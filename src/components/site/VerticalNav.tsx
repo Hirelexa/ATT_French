@@ -21,23 +21,28 @@ export function VerticalNav({
   return (
     <nav
       aria-label="Primary"
-      className={
-        "hidden md:flex flex-col border-l border-[var(--ink)] w-[64px] shrink-0 " +
-        className
-      }
+      className={"hidden md:flex shrink-0 " + className}
     >
       {items.map((it) => {
-        const active = pathname === it.to || (it.to !== "/" && pathname.startsWith(it.to));
+        const active =
+          pathname === it.to || (it.to !== "/" && pathname.startsWith(it.to));
         return (
           <Link
             key={it.to}
             to={it.to}
-            className={
-              "vtab hover:bg-[var(--paleblue)] " +
-              (active ? "bg-[var(--paleblue)] font-semibold" : "bg-[var(--paper)]")
-            }
+            className="group relative flex items-center justify-center border-l border-[var(--ink)] w-[52px] bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)] transition-colors"
           >
-            {it.label}
+            <span
+              className={
+                "relative flex items-center justify-center px-3 py-6 rounded-full transition-colors " +
+                (active ? "bg-[var(--paleblue)]" : "")
+              }
+              style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
+            >
+              <span className="text-[11px] tracking-[0.28em] uppercase font-bold whitespace-nowrap">
+                · {it.label} ·
+              </span>
+            </span>
           </Link>
         );
       })}
