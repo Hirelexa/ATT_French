@@ -1,20 +1,18 @@
 import { useState } from "react";
 import { TRIPS } from "@/data/trips";
-import worldMap from "@/assets/dotted-world-map-white.png";
+import worldMap from "@/assets/world-map-reference.png";
 
 const MARKERS = [
-  { slug: "barcelona-uia",     x: 47.5, y: 34, next: false },
-  { slug: "south-france",      x: 48.5, y: 33, next: true  },
-  { slug: "finland",           x: 52,   y: 23, next: true  },
-  { slug: "morocco",           x: 46,   y: 40, next: false },
-  { slug: "china",             x: 74,   y: 37, next: true  },
-  { slug: "japan",             x: 83,   y: 37, next: false },
-  { slug: "chicago",           x: 22,   y: 35, next: true  },
-  { slug: "brazil-nye",        x: 31,   y: 63, next: false },
-  { slug: "seattle-vancouver", x: 16,   y: 31, next: false },
-  { slug: "andalusia",         x: 46.5, y: 36, next: false },
-  { slug: "milan-salone",      x: 49.5, y: 32, next: false },
-  { slug: "venice-2025",       x: 50.5, y: 32, next: false },
+  { slug: "barcelona-uia",     x: 48.8, y: 31.2, next: true  },
+  { slug: "south-france",      x: 51.2, y: 26.4, next: true  },
+  { slug: "finland",           x: 55.9, y: 17.7, next: true  },
+  { slug: "china",             x: 79.0, y: 28.8, next: true  },
+  { slug: "japan",             x: 85.0, y: 31.2, next: true  },
+  { slug: "chicago",           x: 27.4, y: 33.5, next: true  },
+  { slug: "seattle-vancouver", x: 27.4, y: 44.8, next: true  },
+  { slug: "brazil-nye",        x: 37.6, y: 66.0, next: false },
+  { slug: "morocco",           x: 46.3, y: 42.5, next: false },
+  { slug: "andalusia",         x: 55.9, y: 66.1, next: false },
 ];
 
 const MSG =
@@ -49,10 +47,7 @@ export function MapSection() {
               onFocus={() => setHover(m.slug)}
               onBlur={() => setHover(null)}
               aria-label={trip.destination}
-              className={
-                "absolute -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 md:w-3 md:h-3 rounded-full transition-transform duration-200 hover:scale-105 focus:scale-105 outline-none " +
-                (m.next ? "bg-[var(--coral)]" : "bg-neutral-500")
-              }
+              className="absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 md:w-6 md:h-6 rounded-full bg-transparent cursor-pointer outline-none"
               style={{ left: `${m.x}%`, top: `${m.y}%` }}
             />
           );
