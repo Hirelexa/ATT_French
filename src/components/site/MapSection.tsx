@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TRIPS } from "@/data/trips";
 import worldMap from "@/assets/dotted-world-map.png";
 
@@ -24,22 +24,62 @@ export function MapSection() {
   const current = pinned ?? hover;
   const active = current ? TRIPS.find((t) => t.slug === current) : null;
   const activeMarker = current ? MARKERS.find((m) => m.slug === current) : null;
+  const markerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const popupRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const closePinned = () => {
+    const slug = pinned;
+    setPinned(null);
+    if (slug) {
+      requestAnimationFrame(() => markerRefs.current[slug]?.focus());
+    }
+  };
 
   useEffect(() => {
     if (!pinned) return;
     const onDocClick = (e: MouseEvent) => {
       const el = e.target as HTMLElement;
       if (!el.closest("[data-map-marker]") && !el.closest("[data-map-popup]")) {
-        setPinned(null);
+        closePinned();
       }
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPinned(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closePinned();
+        return;
+      }
+      if (e.key === "Tab" && popupRef.current) {
+        const focusables = popupRef.current.querySelectorAll<HTMLElement>(
+          'button, [href], [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const activeEl = document.activeElement as HTMLElement | null;
+        if (!popupRef.current.contains(activeEl)) {
+          e.preventDefault();
+          first.focus();
+          return;
+        }
+        if (e.shiftKey && activeEl === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && activeEl === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
     document.addEventListener("mousedown", onDocClick);
     document.addEventListener("keydown", onKey);
+    requestAnimationFrame(() => closeBtnRef.current?.focus());
     return () => {
       document.removeEventListener("mousedown", onDocClick);
       document.removeEventListener("keydown", onKey);
     };
+     
   }, [pinned]);
 
   return (
@@ -57,10 +97,13 @@ export function MapSection() {
         {MARKERS.map((m) => {
           const trip = TRIPS.find((t) => t.slug === m.slug)!;
           const isActive = current === m.slug;
+          const popupId = `map-popup-${m.slug}`;
           return (
             <button
               key={m.slug}
+              ref={(el) => { markerRefs.current[m.slug] = el; }}
               data-map-marker
+              type="button"
               onMouseEnter={() => setHover(m.slug)}
               onMouseLeave={() => setHover(null)}
               onFocus={() => setHover(m.slug)}
@@ -69,8 +112,11 @@ export function MapSection() {
                 e.stopPropagation();
                 setPinned((p) => (p === m.slug ? null : m.slug));
               }}
-              aria-label={trip.destination}
+              aria-label={`${trip.destination}, ${trip.country}. ${trip.month} ${trip.dates}. ${m.next ? "Upcoming trip" : "Past trip"}. Press Enter to ${pinned === m.slug ? "close" : "open"} details.`}
               aria-pressed={pinned === m.slug}
+              aria-haspopup="dialog"
+              aria-expanded={pinned === m.slug}
+              aria-controls={pinned === m.slug ? popupId : undefined}
               className={
                 "absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 md:w-7 md:h-7 rounded-full transition-transform duration-200 hover:scale-125 focus:scale-125 outline-none ring-offset-2 ring-offset-[var(--paper)] " +
                 (m.next ? "bg-[var(--coral)]" : "bg-neutral-500") +
@@ -84,7 +130,12 @@ export function MapSection() {
 
         {active && activeMarker && (
           <div
+            ref={popupRef}
             data-map-popup
+            id={`map-popup-${activeMarker.slug}`}
+            role={pinned ? "dialog" : "tooltip"}
+            aria-modal={pinned ? "false" : undefined}
+            aria-label={`${active.destination} trip details`}
             className="absolute z-10 w-56 border border-[var(--ink)] bg-[var(--paper)] shadow-[6px_6px_0_0_var(--ink)]"
             style={{
               left: `min(calc(${activeMarker.x}% + 16px), calc(100% - 240px))`,
@@ -92,7 +143,7 @@ export function MapSection() {
             }}
           >
             <div className="aspect-[4/3] overflow-hidden border-b border-[var(--ink)]">
-              <img src={active.image} alt={active.destination} width={400} height={300} className="w-full h-full object-cover" />
+              <img src={active.image} alt="" width={400} height={300} className="w-full h-full object-cover" />
             </div>
             <div className="p-3 relative">
               <div className="text-sm uppercase font-bold tracking-[0.05em]">{active.destination}</div>
@@ -102,10 +153,12 @@ export function MapSection() {
               <div className="text-[11px] font-semibold mt-1">{active.price}</div>
               {pinned === activeMarker.slug && (
                 <button
-                  aria-label="Close"
-                  onClick={(e) => { e.stopPropagation(); setPinned(null); }}
+                  ref={closeBtnRef}
+                  type="button"
+                  aria-label={`Close ${active.destination} details`}
+                  onClick={(e) => { e.stopPropagation(); closePinned(); }}
                   className="absolute top-1 right-1 w-5 h-5 flex items-center justify-center text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper)] text-xs leading-none"
-                >×</button>
+                ><span aria-hidden="true">×</span></button>
               )}
             </div>
           </div>
