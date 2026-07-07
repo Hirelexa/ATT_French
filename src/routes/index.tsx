@@ -34,10 +34,10 @@ function Index() {
         />
         <div className="absolute inset-0 flex items-center justify-center">
           <div className="text-center text-[var(--ink)] uppercase font-mono leading-[0.92] tracking-[-0.03em] font-medium px-6 max-w-3xl">
-            <div className="text-[22px] sm:text-[28px] md:text-[36px] lg:text-[44px] font-medium mb-1">
+            <div className="text-[18px] sm:text-[22px] md:text-[28px] lg:text-[34px] font-medium mb-1">
               Explore the classics and the newest in architecture
             </div>
-            <div className="text-[22px] sm:text-[28px] md:text-[36px] lg:text-[44px] font-medium">
+            <div className="text-[18px] sm:text-[22px] md:text-[28px] lg:text-[34px] font-medium">
               from all over the world.
             </div>
           </div>
