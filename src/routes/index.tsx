@@ -26,7 +26,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   return (
     <PageFrame>
-      <section className="relative w-full flex-1 min-h-[520px] overflow-hidden border-b border-[var(--ink)]">
+      <section data-nav-target="/" className="relative w-full flex-1 min-h-[520px] overflow-hidden border-b border-[var(--ink)]">
         <img
           src={hero}
           alt="Architectural building"
@@ -40,8 +40,10 @@ function Index() {
           </div>
         </div>
       </section>
-      <MapSection />
-      <CalendarGrid />
+      <div data-nav-target="/trips">
+        <MapSection />
+        <CalendarGrid />
+      </div>
     </PageFrame>
   );
 }
