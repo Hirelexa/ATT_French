@@ -14,6 +14,8 @@ const MARKERS = [
 
 const MSG =
   "EXPLORE THE WORLD'S ARCHITECTURE · DARE TO LIVE A DIFFERENT EXPERIENCE · YOU SEE THE WORLD DIFFERENTLY · ARCHITECTURE IS TO BE EXPERIENCED";
+const FOOT =
+  "· TRIPS DESIGNED BY ARCHITECTS FOR ARCHITECTS · THE WORLD IS NOT JUST TO BE VISITED; IT IS TO BE UNDERSTOOD, LIVED, AND ENVISIONED ·";
 
 export function MapSection() {
   const [hover, setHover] = useState<string | null>(null);
@@ -88,6 +90,10 @@ export function MapSection() {
             </div>
           )}
         </div>
+      </div>
+
+      <div className="border-t border-[var(--ink)] px-6 md:px-10 py-4 text-[11px] tracking-[0.22em] uppercase font-bold text-center">
+        {FOOT}
       </div>
     </section>
   );
