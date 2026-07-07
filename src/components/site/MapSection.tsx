@@ -26,15 +26,15 @@ export function MapSection() {
   const activeMarker = hover ? MARKERS.find((m) => m.slug === hover) : null;
 
   return (
-    <section className="border-t border-[var(--ink)]">
-      <div className="bg-[var(--paper)] text-[var(--ink)] border-b border-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
+    <section className="border-t border-[var(--hairline)]">
+      <div className="bg-[var(--map-bg)] text-[var(--ink)] border-b border-[var(--hairline)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
         <div className="pl-3 md:pl-4 whitespace-nowrap uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none">
           {MSG} · {MSG}
         </div>
       </div>
 
       <div
-        className="relative w-full aspect-[16/10] bg-white border-b border-[var(--ink)] bg-no-repeat bg-center bg-cover"
+        className="relative w-full aspect-[16/10] bg-[var(--map-bg)] border-b border-[var(--hairline)] bg-no-repeat bg-center bg-contain"
         style={{ backgroundImage: `url(${worldMap})` }}
       >
         {MARKERS.map((m) => {
@@ -47,7 +47,7 @@ export function MapSection() {
               onFocus={() => setHover(m.slug)}
               onBlur={() => setHover(null)}
               aria-label={trip.destination}
-              className="absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 md:w-6 md:h-6 rounded-full bg-transparent cursor-pointer outline-none"
+              className="absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 md:w-6 md:h-6 rounded-full bg-transparent cursor-pointer outline-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.18)]"
               style={{ left: `${m.x}%`, top: `${m.y}%` }}
             />
           );
@@ -75,7 +75,7 @@ export function MapSection() {
         )}
       </div>
 
-      <div className="bg-[var(--paper)] text-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
+      <div className="bg-[var(--map-bg)] text-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
         <div className="pl-3 md:pl-4 whitespace-nowrap uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none">
           {FOOT} {FOOT}
         </div>
