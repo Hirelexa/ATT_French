@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { TRIPS } from "@/data/trips";
-import worldMap from "@/assets/world-map-clean.png";
+import worldMap from "@/assets/world-map-reference.png";
 
 const MARKERS = [
   { slug: "barcelona-uia",     x: 48.8, y: 31.2, next: true  },
@@ -39,9 +39,6 @@ export function MapSection() {
       >
         {MARKERS.map((m) => {
           const trip = TRIPS.find((t) => t.slug === m.slug)!;
-          const dotColor = m.next
-            ? "bg-[#FF7A66]"
-            : "bg-[#9CA3AF]";
           return (
             <button
               key={m.slug}
@@ -50,7 +47,7 @@ export function MapSection() {
               onFocus={() => setHover(m.slug)}
               onBlur={() => setHover(null)}
               aria-label={trip.destination}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 md:w-3 md:h-3 rounded-full ${dotColor} cursor-pointer outline-none hover:scale-110 transition-transform`}
+              className="absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 md:w-6 md:h-6 rounded-full bg-transparent cursor-pointer outline-none"
               style={{ left: `${m.x}%`, top: `${m.y}%` }}
             />
           );
