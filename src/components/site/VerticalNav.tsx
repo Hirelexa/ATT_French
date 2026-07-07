@@ -21,7 +21,7 @@ export function VerticalNav({
   return (
     <nav
       aria-label="Primary"
-      className={"hidden md:flex shrink-0 " + className}
+      className={"hidden md:grid grid-cols-4 shrink-0 w-[17vw] min-w-[220px] max-w-[320px] border-l border-[var(--ink)] " + className}
     >
       {items.map((it) => {
         const active =
@@ -30,16 +30,16 @@ export function VerticalNav({
           <Link
             key={it.to}
             to={it.to}
-            className="group relative flex items-center justify-center border-l border-[var(--ink)] w-[52px] bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)] transition-colors"
+            className="group relative flex items-start justify-center border-l border-[var(--ink)] first:border-l-0 bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)] transition-colors pt-6 pb-6"
           >
             <span
               className={
-                "relative flex items-center justify-center px-3 py-6 rounded-full transition-colors " +
+                "relative flex items-center justify-center px-2 py-4 rounded-[14px] transition-colors " +
                 (active ? "bg-[var(--paleblue)]" : "")
               }
               style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
             >
-              <span className="text-[11px] tracking-[0.28em] uppercase font-bold whitespace-nowrap">
+              <span className="text-[22px] md:text-[28px] leading-none tracking-[-0.02em] uppercase font-extrabold whitespace-nowrap">
                 · {it.label} ·
               </span>
             </span>
