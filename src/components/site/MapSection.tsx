@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { TRIPS } from "@/data/trips";
-import worldMap from "@/assets/dotted-world-map.png";
+import worldMap from "@/assets/dotted-world-map-white.png";
 
 const MARKERS = [
   { slug: "barcelona-uia",     x: 47.5, y: 34, next: false },
@@ -36,7 +36,7 @@ export function MapSection() {
       </div>
 
       <div
-        className="relative w-full aspect-[16/10] bg-[var(--paper)] border-b border-[var(--ink)] bg-no-repeat bg-center bg-cover"
+        className="relative w-full aspect-[16/10] bg-white border-b border-[var(--ink)] bg-no-repeat bg-center bg-cover"
         style={{ backgroundImage: `url(${worldMap})` }}
       >
         {MARKERS.map((m) => {
@@ -50,7 +50,7 @@ export function MapSection() {
               onBlur={() => setHover(null)}
               aria-label={trip.destination}
               className={
-                "absolute -translate-x-1/2 -translate-y-1/2 w-3 h-3 md:w-4 md:h-4 rounded-full transition-transform duration-200 hover:scale-110 focus:scale-110 outline-none " +
+                "absolute -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 md:w-3 md:h-3 rounded-full transition-transform duration-200 hover:scale-105 focus:scale-105 outline-none " +
                 (m.next ? "bg-[var(--coral)]" : "bg-neutral-500")
               }
               style={{ left: `${m.x}%`, top: `${m.y}%` }}
