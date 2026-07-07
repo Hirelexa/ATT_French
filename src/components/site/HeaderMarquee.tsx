@@ -12,16 +12,14 @@ export function HeaderMarquee({
   return (
     <div
       className={
-        "relative overflow-hidden border-b border-[var(--ink)] " +
+        "relative overflow-hidden border-b border-[var(--ink)] h-[48px] md:h-[56px] flex items-center " +
         (isCoral
           ? "bg-[var(--coral)] text-[var(--paper)]"
           : "bg-[var(--paper)] text-[var(--ink)]")
       }
     >
-      <div className="marquee-fast py-3 text-[12px] md:text-[13px] tracking-[0.22em] uppercase font-bold">
-        <span>{message} ·&nbsp;</span>
-        <span aria-hidden>{message} ·&nbsp;</span>
-        <span aria-hidden>{message} ·&nbsp;</span>
+      <div className="pl-3 md:pl-4 whitespace-nowrap uppercase font-extrabold text-[15px] md:text-[21px] leading-none tracking-[-0.02em]">
+        {message} ·&nbsp;{message}
       </div>
     </div>
   );
