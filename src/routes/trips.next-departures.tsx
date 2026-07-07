@@ -15,18 +15,11 @@ export const Route = createFileRoute("/trips/next-departures")({
   component: NextDepartures,
 });
 
-const M = "NEXT DEPARTURES";
+const M = "NEXT DEPARTURES · NEXT DEPARTURES · NEXT DEPARTURES · NEXT DEPARTURES · NEXT DEPARTURES";
 
 function NextDepartures() {
   return (
-    <PageFrame marquee="coral">
-      <div className="bg-[var(--coral)] text-[var(--paper)] border-b border-[var(--ink)] overflow-hidden">
-        <div className="marquee-fast py-3 text-lg md:text-2xl tracking-[0.22em] uppercase font-bold">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <span key={i}>{M} ·&nbsp;</span>
-          ))}
-        </div>
-      </div>
+    <PageFrame marquee="coral" marqueeMessage={M}>
 
       <section className="px-6 md:px-10 py-8 border-b border-[var(--ink)]">
         <h1 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">
