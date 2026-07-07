@@ -1,4 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 
 export type NavItem = { label: string; to: string };
 
@@ -17,6 +18,38 @@ export function VerticalNav({
   className?: string;
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [visibleTarget, setVisibleTarget] = useState<string | null>(null);
+
+  useEffect(() => {
+    const nodes = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-nav-target]")
+    );
+    if (nodes.length === 0) {
+      setVisibleTarget(null);
+      return;
+    }
+    const ratios = new Map<string, number>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const t = (e.target as HTMLElement).dataset.navTarget!;
+          ratios.set(t, e.intersectionRatio);
+        }
+        let best: string | null = null;
+        let max = 0;
+        for (const [t, r] of ratios) {
+          if (r > max) {
+            max = r;
+            best = t;
+          }
+        }
+        setVisibleTarget(max > 0 ? best : null);
+      },
+      { threshold: [0, 0.2, 0.4, 0.6, 0.8, 1] }
+    );
+    nodes.forEach((n) => io.observe(n));
+    return () => io.disconnect();
+  }, [pathname]);
 
   return (
     <nav
@@ -24,8 +57,9 @@ export function VerticalNav({
       className={"hidden md:grid grid-cols-4 shrink-0 w-[17vw] min-w-[220px] max-w-[320px] border-l border-[var(--ink)] self-start sticky top-0 h-screen " + className}
     >
       {items.map((it) => {
-        const active =
+        const routeActive =
           pathname === it.to || (it.to !== "/" && pathname.startsWith(it.to));
+        const active = visibleTarget ? visibleTarget === it.to : routeActive;
         return (
           <Link
             key={it.to}
