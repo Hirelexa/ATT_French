@@ -3,18 +3,18 @@ import { TRIPS } from "@/data/trips";
 import worldMap from "@/assets/dotted-world-map.png";
 
 const MARKERS = [
-  { slug: "barcelona-uia",     x: 49, y: 40, next: false },
-  { slug: "south-france",      x: 51, y: 38, next: true  },
-  { slug: "finland",           x: 55, y: 26, next: true  },
-  { slug: "morocco",           x: 47, y: 46, next: false },
-  { slug: "china",             x: 78, y: 40, next: true  },
-  { slug: "japan",             x: 84, y: 42, next: false },
-  { slug: "chicago",           x: 22, y: 40, next: true  },
-  { slug: "brazil-nye",        x: 32, y: 68, next: false },
-  { slug: "seattle-vancouver", x: 18, y: 34, next: false },
-  { slug: "andalusia",         x: 47, y: 42, next: false },
-  { slug: "milan-salone",      x: 51, y: 36, next: false },
-  { slug: "venice-2025",       x: 52, y: 36, next: false },
+  { slug: "barcelona-uia",     x: 47.5, y: 34, next: false },
+  { slug: "south-france",      x: 48.5, y: 33, next: true  },
+  { slug: "finland",           x: 52,   y: 23, next: true  },
+  { slug: "morocco",           x: 46,   y: 40, next: false },
+  { slug: "china",             x: 74,   y: 37, next: true  },
+  { slug: "japan",             x: 83,   y: 37, next: false },
+  { slug: "chicago",           x: 22,   y: 35, next: true  },
+  { slug: "brazil-nye",        x: 31,   y: 63, next: false },
+  { slug: "seattle-vancouver", x: 16,   y: 31, next: false },
+  { slug: "andalusia",         x: 46.5, y: 36, next: false },
+  { slug: "milan-salone",      x: 49.5, y: 32, next: false },
+  { slug: "venice-2025",       x: 50.5, y: 32, next: false },
 ];
 
 const MSG =
