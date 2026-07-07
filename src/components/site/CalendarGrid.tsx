@@ -48,12 +48,12 @@ export function CalendarGrid() {
       </div>
 
       {/* Calendar grid — full width */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 border-b border-[var(--ink)]">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-px bg-[var(--paper)] border-b border-[var(--ink)]">
         {MONTHS.map((m) => {
           const slug = MONTH_TO_SLUG[m];
           const trip = slug ? TRIPS.find((t) => t.slug === slug) : undefined;
           return (
-            <div key={m} className="border-b border-r border-[var(--ink)] aspect-[4/5] flex flex-col bg-[var(--ink)]">
+            <div key={m} className="aspect-[4/5] flex flex-col bg-[var(--ink)]">
               <div className="flex items-center justify-center gap-3 px-3 py-3 text-[12px] md:text-sm tracking-[0.28em] uppercase text-[var(--paper)] font-bold">
                 <span>{m}</span>
                 <span className="opacity-70">2026</span>
