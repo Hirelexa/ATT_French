@@ -33,10 +33,18 @@ function Index() {
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-center text-[var(--ink)] uppercase leading-[0.92] tracking-[-0.03em] font-medium px-6">
-            <div className="text-[42px] md:text-[64px] font-medium mb-2">TYPOGRAPHIE:</div>
-            <div className="text-[52px] md:text-[78px] font-extrabold">TT INTERPHASES</div>
-            <div className="text-[48px] md:text-[72px] font-extrabold">MONO</div>
+          <div className="text-center text-[var(--ink)] leading-[1.05] tracking-[-0.02em] font-medium px-6 max-w-4xl">
+            <div className="text-[28px] md:text-[44px] font-medium mb-4">
+              Explore the classics and the newest in architecture<br />
+              from all over the world.
+            </div>
+            <div className="text-[18px] md:text-[24px] font-semibold uppercase tracking-[0.12em] mt-6 mb-3">
+              Architecture Lovers
+            </div>
+            <div className="text-[16px] md:text-[22px] font-normal leading-[1.4]">
+              From the historic masters to the star architects, passing<br />
+              through local architects and smart constructions.
+            </div>
           </div>
         </div>
       </section>
