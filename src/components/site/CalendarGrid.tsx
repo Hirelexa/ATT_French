@@ -60,7 +60,7 @@ export function CalendarGrid() {
               </div>
               {trip ? (
                 <Link to="/trips/$slug" params={{ slug: trip.slug }} className="group flex-1 flex flex-col">
-                  <div className="flex-1 overflow-hidden mx-2">
+                  <div className="flex-1 overflow-hidden">
                     <img src={trip.image} alt={trip.destination} loading="lazy" width={500} height={600} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"/>
                   </div>
                   <div className="px-3 py-3 flex items-center justify-center gap-3 text-[12px] md:text-sm tracking-[0.28em] uppercase text-[var(--paper)] font-bold">
@@ -69,7 +69,7 @@ export function CalendarGrid() {
                 </Link>
               ) : (
                 <>
-                  <div className="flex-1 mx-2 bg-[var(--paper)]/5 flex items-center justify-center text-[11px] tracking-[0.22em] uppercase text-[var(--paper)]/50">
+                  <div className="flex-1 bg-[var(--paper)]/5 flex items-center justify-center text-[11px] tracking-[0.22em] uppercase text-[var(--paper)]/50">
                     Coming soon
                   </div>
                   <div className="py-3" />
