@@ -8,15 +8,20 @@ import mexico from "@/assets/trip-mexico.jpg";
 import porto from "@/assets/trip-porto.jpg";
 import type { Trip } from "@/components/site/TripCard";
 
+// Real scheduled open travel packages — source: artchitectourstravel.com
 export const TRIPS: Trip[] = [
-  { slug: "barcelona", destination: "Barcelona", country: "Spain",       image: barcelona,  month: "May",       dates: "May 12 — 18, 2026",  price: "€ 3.200" },
-  { slug: "tokyo",     destination: "Tokyo",     country: "Japan",       image: tokyo,      month: "June",      dates: "Jun 04 — 14, 2026",  price: "€ 6.400" },
-  { slug: "chicago",   destination: "Chicago",   country: "USA",         image: chicago,    month: "July",      dates: "Jul 03 — 10, 2026",  price: "€ 4.900" },
-  { slug: "brasilia",  destination: "Brasília",  country: "Brazil",      image: brasilia,   month: "August",    dates: "Aug 15 — 22, 2026",  price: "€ 4.500" },
-  { slug: "copenhagen",destination: "Copenhagen",country: "Denmark",     image: copenhagen, month: "September", dates: "Sep 08 — 14, 2026",  price: "€ 3.800" },
-  { slug: "marrakech", destination: "Marrakech", country: "Morocco",     image: marrakech,  month: "October",   dates: "Oct 06 — 12, 2026",  price: "€ 2.900" },
-  { slug: "mexico",    destination: "Mexico City",country: "Mexico",     image: mexico,     month: "November",  dates: "Nov 03 — 10, 2026",  price: "€ 3.600" },
-  { slug: "porto",     destination: "Porto",     country: "Portugal",    image: porto,      month: "December",  dates: "Dec 02 — 07, 2026",  price: "€ 2.700" },
+  { slug: "china",             destination: "China",              country: "China",         image: tokyo,      month: "October",  dates: "Oct 10 — 23, 2026",   price: "€ 4.750", status: "Open",      duration: "14 days" },
+  { slug: "chicago",           destination: "Chicago",            country: "USA",           image: chicago,    month: "July",     dates: "Jul 11 — 18, 2026",   price: "On request", status: "Open",   duration: "8 days" },
+  { slug: "south-france",      destination: "South of France",    country: "France",        image: mexico,     month: "October",  dates: "Oct 27 — 31, 2026",   price: "€ 1.400", status: "Open",      duration: "5 days" },
+  { slug: "finland",           destination: "Finland · Aalto",    country: "Finland",       image: copenhagen, month: "—",        dates: "Dates on request",     price: "€ 2.650", status: "Open",      duration: "8 days" },
+  { slug: "japan",             destination: "Japan",              country: "Japan",         image: tokyo,      month: "—",        dates: "Tradition + Contemporary", price: "€ 4.580", status: "Completed", duration: "12 days" },
+  { slug: "barcelona-uia",     destination: "Barcelona · UIA",    country: "Spain",         image: barcelona,  month: "—",        dates: "UIA Congress 2026",    price: "€ 1.900", status: "Sold out",  duration: "—" },
+  { slug: "milan-salone",      destination: "Milan · Salone",     country: "Italy",         image: porto,      month: "—",        dates: "Salone del Mobile 2026", price: "€ 850",  status: "Completed", duration: "—" },
+  { slug: "brazil-nye",        destination: "Brazil · NYE",       country: "Brazil",        image: brasilia,   month: "—",        dates: "New Year's Eve Edition", price: "On request", status: "Completed", duration: "—" },
+  { slug: "morocco",           destination: "Casablanca & Rabat", country: "Morocco",       image: marrakech,  month: "—",        dates: "Moroccan Architecture", price: "On request", status: "Completed", duration: "—" },
+  { slug: "seattle-vancouver", destination: "Seattle & Vancouver",country: "USA · Canada",  image: chicago,    month: "—",        dates: "Pacific Northwest",    price: "On request", status: "Completed", duration: "9 days" },
+  { slug: "andalusia",         destination: "Andalusia",          country: "Spain",         image: barcelona,  month: "—",        dates: "Seville · Cadiz · Cordoba · Granada · Malaga", price: "On request", status: "Completed", duration: "—" },
+  { slug: "venice-2025",       destination: "Venice Biennale",    country: "Italy",         image: porto,      month: "—",        dates: "Biennale 2025",        price: "On request", status: "Completed", duration: "4 days" },
 ];
 
 export function getTrip(slug: string) {

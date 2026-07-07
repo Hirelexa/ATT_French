@@ -8,6 +8,8 @@ export type Trip = {
   month: string;
   dates: string;
   price: string;
+  status?: "Open" | "Sold out" | "Completed";
+  duration?: string;
 };
 
 export function TripCard({ trip }: { trip: Trip }) {
@@ -19,7 +21,7 @@ export function TripCard({ trip }: { trip: Trip }) {
     >
       <div className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3 py-2 text-[10px] tracking-[0.22em] uppercase">
         <span>{trip.country}</span>
-        <span>{trip.month}</span>
+        <span>{trip.status ?? trip.month}</span>
       </div>
       <div className="relative aspect-[4/5] overflow-hidden border-b border-[var(--ink)]">
         <img
@@ -37,7 +39,7 @@ export function TripCard({ trip }: { trip: Trip }) {
       <div className="p-4 flex flex-col gap-1">
         <h3 className="text-lg uppercase font-bold tracking-[0.05em]">{trip.destination}</h3>
         <span className="text-[11px] tracking-[0.22em] uppercase text-[var(--muted-foreground)]">
-          {trip.dates}
+          {trip.dates}{trip.duration ? ` · ${trip.duration}` : ""}
         </span>
       </div>
       <div className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3 py-2 text-[10px] tracking-[0.22em] uppercase">
