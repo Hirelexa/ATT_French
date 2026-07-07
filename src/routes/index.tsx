@@ -32,12 +32,13 @@ function Index() {
           alt="Architectural building"
           className="absolute inset-0 w-full h-full object-cover"
         />
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-center text-[var(--ink)] uppercase font-mono leading-[0.9] tracking-[-0.03em] font-medium px-6 max-w-5xl">
-            <div className="text-[32px] sm:text-[40px] md:text-[52px] lg:text-[64px] xl:text-[76px] font-medium mb-2">
+        <div className="absolute inset-0 bg-[var(--paper)]/25" />
+        <div className="absolute inset-0 flex items-center justify-center px-6 py-20">
+          <div className="text-center text-[var(--ink)] uppercase font-mono leading-[1] tracking-[-0.02em] font-medium px-6 py-8 sm:px-10 sm:py-12 max-w-4xl bg-[var(--paper)]/60 backdrop-blur-sm">
+            <div className="text-[22px] sm:text-[28px] md:text-[34px] lg:text-[40px] font-medium mb-2">
               Explore the classics and the newest in architecture
             </div>
-            <div className="text-[32px] sm:text-[40px] md:text-[52px] lg:text-[64px] xl:text-[76px] font-medium">
+            <div className="text-[22px] sm:text-[28px] md:text-[34px] lg:text-[40px] font-medium">
               from all over the world.
             </div>
           </div>
