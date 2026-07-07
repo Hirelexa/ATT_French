@@ -50,7 +50,7 @@ export function MapSection() {
               onBlur={() => setHover(null)}
               aria-label={trip.destination}
               className={
-                "absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 md:w-7 md:h-7 rounded-full transition-transform duration-200 hover:scale-125 focus:scale-125 outline-none " +
+                "absolute -translate-x-1/2 -translate-y-1/2 w-3 h-3 md:w-4 md:h-4 rounded-full transition-transform duration-200 hover:scale-110 focus:scale-110 outline-none " +
                 (m.next ? "bg-[var(--coral)]" : "bg-neutral-500")
               }
               style={{ left: `${m.x}%`, top: `${m.y}%` }}
