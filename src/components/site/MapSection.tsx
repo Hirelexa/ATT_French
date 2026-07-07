@@ -2,7 +2,22 @@ import { useState } from "react";
 import { TRIPS } from "@/data/trips";
 import worldMap from "@/assets/dotted-world-map-reference.png.asset.json";
 
-const MAP_TRIPS = TRIPS.filter((t) => t.map);
+const MONTHLY_SLUGS = [
+  "brazil-nye",
+  "japan",
+  "andalusia",
+  "milan-salone",
+  "venice-2025",
+  "barcelona-uia",
+  "chicago",
+  "seattle-vancouver",
+  "finland",
+  "china",
+  "south-france",
+  "morocco",
+];
+
+const MAP_TRIPS = TRIPS.filter((t) => t.map && MONTHLY_SLUGS.includes(t.slug));
 
 const MSG =
   "EXPLORE THE WORLD'S ARCHITECTURE · DARE TO LIVE A DIFFERENT EXPERIENCE · YOU SEE THE WORLD DIFFERENTLY · ARCHITECTURE IS TO BE EXPERIENCED";
