@@ -24,7 +24,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   return (
     <PageFrame>
-      <section className="relative w-full h-full min-h-[520px] overflow-hidden">
+      <section className="relative w-full flex-1 min-h-[520px] overflow-hidden border-b border-[var(--ink)]">
         <img
           src={hero}
           alt="Architectural building"

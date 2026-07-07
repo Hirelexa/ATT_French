@@ -20,7 +20,7 @@ export function PageFrame({
         <HeaderMarquee variant={marquee} message={marqueeMessage} />
         <MobileNav items={nav} />
         <div className="flex-1 flex">
-          <main className="flex-1 min-w-0">{children}</main>
+          <main className="flex-1 min-w-0 flex flex-col">{children}</main>
           <VerticalNav items={nav} />
         </div>
         <Footer />
