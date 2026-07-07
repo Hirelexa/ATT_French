@@ -140,7 +140,7 @@ export function CalendarGrid() {
         </div>
         <Link
           to="/trips"
-          className="group relative block overflow-hidden border-t border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)] px-6 md:px-10 py-6 md:py-8 text-center transition-colors duration-500 hover:bg-[var(--coral)]"
+          className="group relative block overflow-hidden border-t border-[var(--ink)] bg-[var(--coral)] text-[var(--ink)] px-6 md:px-10 py-6 md:py-8 text-center transition-colors duration-500 hover:bg-[var(--coral)]/90"
         >
           <span className="relative z-10 inline-flex items-center gap-3 text-sm md:text-lg tracking-[0.22em] uppercase font-bold">
             <span className="transition-transform duration-500 group-hover:-translate-y-0.5">View all trips</span>
