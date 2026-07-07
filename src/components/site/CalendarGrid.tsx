@@ -3,9 +3,18 @@ import { TRIPS } from "@/data/trips";
 
 const MONTHS = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
 const MONTH_TO_SLUG: Record<string, string> = {
+  JAN: "brazil-nye",
+  FEB: "japan",
+  MAR: "andalusia",
+  APR: "milan-salone",
+  MAY: "venice-2025",
+  JUN: "barcelona-uia",
   JUL: "chicago",
+  AUG: "seattle-vancouver",
+  SEP: "finland",
   OCT: "china",
   NOV: "south-france",
+  DEC: "morocco",
 };
 
 const TOP =
@@ -46,7 +55,7 @@ export function CalendarGrid() {
                   </div>
                   <div className="px-3 py-2 border-t border-[var(--ink)] flex items-center justify-between text-[11px] tracking-[0.22em] uppercase">
                     <span className="font-bold">{trip.destination}</span>
-                    <span>{trip.dates.split(",")[0]}</span>
+                    <span>{trip.status ?? trip.dates.split(",")[0]}</span>
                   </div>
                 </Link>
               ) : (
