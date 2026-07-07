@@ -10,6 +10,17 @@ export type Trip = {
   price: string;
   status?: "Open" | "Sold out" | "Completed";
   duration?: string;
+  participants?: string;
+  highlightsTag?: string;
+  intro?: string;
+  program?: { date: string; title: string; body: string }[];
+  highlights?: string[];
+  hotels?: string[];
+  bookingConditions?: string[];
+  cancellation?: string[];
+  included?: string[];
+  notIncluded?: string[];
+  addons?: string[];
 };
 
 export function TripCard({ trip }: { trip: Trip }) {
