@@ -54,18 +54,6 @@ export function MapSection() {
           );
         })}
 
-        <div className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: "22%", top: "48%" }}>
-          <div className="bg-[var(--ink)] text-[var(--paper)] px-6 md:px-10 py-2 text-[10px] md:text-[12px] tracking-[0.24em] font-bold uppercase">MONTH</div>
-        </div>
-        <div className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: "20%", top: "64%" }}>
-          <div className="bg-[var(--ink)] text-[var(--paper)] px-6 md:px-10 py-2 text-[10px] md:text-[12px] tracking-[0.24em] font-bold uppercase">DESTINATION</div>
-        </div>
-        <div className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: "72%", top: "28%" }}>
-          <div className="bg-[var(--ink)] text-[var(--paper)] px-6 md:px-10 py-2 text-[10px] md:text-[12px] tracking-[0.24em] font-bold uppercase">MONTH</div>
-        </div>
-        <div className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: "70%", top: "56%" }}>
-          <div className="bg-[var(--ink)] text-[var(--paper)] px-6 md:px-10 py-2 text-[10px] md:text-[12px] tracking-[0.24em] font-bold uppercase">DESTINATION</div>
-        </div>
 
         {active && activeMarker && (
           <div
