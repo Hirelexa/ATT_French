@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { TRIPS } from "@/data/trips";
-import worldMap from "@/assets/dotted-world-map-white.png";
+import worldMap from "@/assets/dotted-world-map-reference.png.asset.json";
 
 const MARKERS = [
   { slug: "barcelona-uia",     x: 47.5, y: 34, next: false },
@@ -37,7 +37,7 @@ export function MapSection() {
 
       <div
         className="relative w-full aspect-[16/10] bg-white border-b border-[var(--ink)] bg-no-repeat bg-center bg-cover"
-        style={{ backgroundImage: `url(${worldMap})` }}
+        style={{ backgroundImage: `url(${worldMap.url})` }}
       >
         {MARKERS.map((m) => {
           const trip = TRIPS.find((t) => t.slug === m.slug)!;
