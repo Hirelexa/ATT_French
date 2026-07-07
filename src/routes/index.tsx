@@ -33,7 +33,7 @@ function Index() {
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-center text-[var(--ink)] uppercase font-mono leading-[0.9] tracking-[-0.03em] font-medium px-6 py-10 md:py-14 lg:py-18 bg-[var(--paper)]/88 backdrop-blur-sm border border-[var(--ink)] max-w-5xl">
+          <div className="text-center text-[var(--ink)] uppercase font-mono leading-[0.9] tracking-[-0.03em] font-medium px-8 py-8 md:px-12 md:py-10 lg:px-16 lg:py-12 bg-[var(--paper)]/82 backdrop-blur-sm border border-[var(--ink)] max-w-4xl mx-6">
             <div className="text-[28px] sm:text-[36px] md:text-[48px] lg:text-[60px] xl:text-[72px] font-medium mb-2">
               Explore the classics and the newest in architecture
             </div>
