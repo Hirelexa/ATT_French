@@ -3,14 +3,18 @@ import { TRIPS } from "@/data/trips";
 import worldMap from "@/assets/dotted-world-map.png";
 
 const MARKERS = [
-  { slug: "barcelona",  x: 49, y: 40, next: true  },
-  { slug: "porto",      x: 46, y: 42, next: true  },
-  { slug: "copenhagen", x: 52, y: 30, next: true  },
-  { slug: "marrakech",  x: 47, y: 46, next: false },
-  { slug: "tokyo",      x: 84, y: 42, next: true  },
-  { slug: "chicago",    x: 22, y: 40, next: false },
-  { slug: "brasilia",   x: 32, y: 68, next: true  },
-  { slug: "mexico",     x: 19, y: 50, next: false },
+  { slug: "barcelona-uia",     x: 49, y: 40, next: false },
+  { slug: "south-france",      x: 51, y: 38, next: true  },
+  { slug: "finland",           x: 55, y: 26, next: true  },
+  { slug: "morocco",           x: 47, y: 46, next: false },
+  { slug: "china",             x: 78, y: 40, next: true  },
+  { slug: "japan",             x: 84, y: 42, next: false },
+  { slug: "chicago",           x: 22, y: 40, next: true  },
+  { slug: "brazil-nye",        x: 32, y: 68, next: false },
+  { slug: "seattle-vancouver", x: 18, y: 34, next: false },
+  { slug: "andalusia",         x: 47, y: 42, next: false },
+  { slug: "milan-salone",      x: 51, y: 36, next: false },
+  { slug: "venice-2025",       x: 52, y: 36, next: false },
 ];
 
 const MSG =
