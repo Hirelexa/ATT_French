@@ -68,8 +68,6 @@
   --coral: oklch(0.68 0.19 32);              /* coral / red-orange */
   --coral-foreground: oklch(0.985 0.004 90);
   --paleblue: oklch(0.90 0.04 235);          /* pale blue nav highlight */
-  --map-bg: oklch(0.958 0 0);                /* cool light-gray (PDF map field) */
-  --hairline: oklch(0.14 0 0 / 0.85);        /* soft near-black hairline */
 
   --background: var(--paper);
   --foreground: var(--ink);

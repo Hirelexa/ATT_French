@@ -1,18 +1,20 @@
 import { useState } from "react";
 import { TRIPS } from "@/data/trips";
-import worldMap from "@/assets/world-map-reference.png";
+import worldMap from "@/assets/dotted-world-map-white.png";
 
 const MARKERS = [
-  { slug: "barcelona-uia",     x: 48.8, y: 31.2, next: true  },
-  { slug: "south-france",      x: 51.2, y: 26.4, next: true  },
-  { slug: "finland",           x: 55.9, y: 17.7, next: true  },
-  { slug: "china",             x: 79.0, y: 28.8, next: true  },
-  { slug: "japan",             x: 85.0, y: 31.2, next: true  },
-  { slug: "chicago",           x: 27.4, y: 33.5, next: true  },
-  { slug: "seattle-vancouver", x: 27.4, y: 44.8, next: true  },
-  { slug: "brazil-nye",        x: 37.6, y: 66.0, next: false },
-  { slug: "morocco",           x: 46.3, y: 42.5, next: false },
-  { slug: "andalusia",         x: 55.9, y: 66.1, next: false },
+  { slug: "barcelona-uia",     x: 47.5, y: 34, next: false },
+  { slug: "south-france",      x: 48.5, y: 33, next: true  },
+  { slug: "finland",           x: 52,   y: 23, next: true  },
+  { slug: "morocco",           x: 46,   y: 40, next: false },
+  { slug: "china",             x: 74,   y: 37, next: true  },
+  { slug: "japan",             x: 83,   y: 37, next: false },
+  { slug: "chicago",           x: 22,   y: 35, next: true  },
+  { slug: "brazil-nye",        x: 31,   y: 63, next: false },
+  { slug: "seattle-vancouver", x: 16,   y: 31, next: false },
+  { slug: "andalusia",         x: 46.5, y: 36, next: false },
+  { slug: "milan-salone",      x: 49.5, y: 32, next: false },
+  { slug: "venice-2025",       x: 50.5, y: 32, next: false },
 ];
 
 const MSG =
@@ -26,15 +28,15 @@ export function MapSection() {
   const activeMarker = hover ? MARKERS.find((m) => m.slug === hover) : null;
 
   return (
-    <section className="border-t border-[var(--hairline)]">
-      <div className="bg-[var(--map-bg)] text-[var(--ink)] border-b border-[var(--hairline)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
+    <section className="border-t border-[var(--ink)]">
+      <div className="bg-[var(--paper)] text-[var(--ink)] border-b border-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
         <div className="pl-3 md:pl-4 whitespace-nowrap uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none">
           {MSG} · {MSG}
         </div>
       </div>
 
       <div
-        className="relative w-full aspect-[16/10] bg-[var(--map-bg)] border-b border-[var(--hairline)] bg-no-repeat bg-center bg-contain"
+        className="relative w-full aspect-[16/10] bg-white border-b border-[var(--ink)] bg-no-repeat bg-center bg-cover"
         style={{ backgroundImage: `url(${worldMap})` }}
       >
         {MARKERS.map((m) => {
@@ -47,7 +49,10 @@ export function MapSection() {
               onFocus={() => setHover(m.slug)}
               onBlur={() => setHover(null)}
               aria-label={trip.destination}
-              className="absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 md:w-6 md:h-6 rounded-full bg-transparent cursor-pointer outline-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.18)]"
+              className={
+                "absolute -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 md:w-3 md:h-3 rounded-full transition-transform duration-200 hover:scale-105 focus:scale-105 outline-none " +
+                (m.next ? "bg-[var(--coral)]" : "bg-neutral-500")
+              }
               style={{ left: `${m.x}%`, top: `${m.y}%` }}
             />
           );
@@ -75,7 +80,7 @@ export function MapSection() {
         )}
       </div>
 
-      <div className="bg-[var(--map-bg)] text-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
+      <div className="bg-[var(--paper)] text-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
         <div className="pl-3 md:pl-4 whitespace-nowrap uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none">
           {FOOT} {FOOT}
         </div>
