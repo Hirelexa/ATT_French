@@ -7,14 +7,17 @@ const MONTH_TO_SLUG: Record<string, string> = {
   SEP: "copenhagen", OCT: "marrakech", NOV: "mexico", DEC: "porto",
 };
 
+const TOP =
+  "PLAN YOUR YEAR OF ARCHITECTURE TOURS · BOOK YOUR SPOT NOW · START DISCOVERING · PLAN YOUR YEAR OF ARCHITECTURE TOURS · BOOK YOUR SPOT NOW ·";
+
 export function CalendarGrid() {
   return (
     <section className="border-t border-[var(--ink)]">
-      <div className="px-6 md:px-10 py-8 border-b border-[var(--ink)] flex items-end justify-between flex-wrap gap-4">
-        <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">
-          Year<br/>Planner 2026
-        </h2>
-        <div className="text-[11px] tracking-[0.22em] uppercase">Curated departures / 12 months</div>
+      <div className="border-b border-[var(--ink)] overflow-hidden bg-[var(--paper)]">
+        <div className="marquee-fast py-3 text-[12px] tracking-[0.22em] uppercase font-bold">
+          <span>{TOP} </span>
+          <span aria-hidden>{TOP} </span>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
