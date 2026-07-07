@@ -3,8 +3,9 @@ import { TRIPS } from "@/data/trips";
 
 const MONTHS = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
 const MONTH_TO_SLUG: Record<string, string> = {
-  MAY: "barcelona", JUN: "tokyo", JUL: "chicago", AUG: "brasilia",
-  SEP: "copenhagen", OCT: "marrakech", NOV: "mexico", DEC: "porto",
+  JUL: "chicago",
+  OCT: "china",
+  NOV: "south-france",
 };
 
 const TOP =
@@ -13,6 +14,14 @@ const TOP =
 export function CalendarGrid() {
   return (
     <section className="border-t border-[var(--ink)]">
+      <div className="px-6 md:px-10 py-10 border-b border-[var(--ink)] text-center">
+        <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">Scheduled Open Travel Packages</h2>
+        <p className="mt-3 text-sm md:text-base uppercase tracking-[0.12em]">The best architectural destinations worldwide</p>
+        <p className="mt-2 text-[11px] tracking-[0.22em] uppercase">
+          <a href="/contact" className="underline">Contact us</a> for information on current open trips
+        </p>
+      </div>
+
       <div className="border-b border-[var(--ink)] overflow-hidden bg-[var(--paper)]">
         <div className="marquee-fast py-3 text-[12px] tracking-[0.22em] uppercase font-bold">
           <span>{TOP} </span>
