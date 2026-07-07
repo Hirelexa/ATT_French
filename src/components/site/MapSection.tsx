@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { TRIPS } from "@/data/trips";
-import worldMap from "@/assets/dotted-world-map-reference.png.asset.json";
+import worldMap from "@/assets/dotted-world-map-clean.png.asset.json";
 
 const MONTHLY_SLUGS = [
   "brazil-nye",
