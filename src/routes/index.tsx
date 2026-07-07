@@ -33,15 +33,17 @@ function Index() {
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-center text-[var(--ink)] leading-[1.05] tracking-[-0.02em] font-medium px-6 max-w-4xl">
-            <div className="text-[28px] md:text-[44px] font-medium mb-4">
-              Explore the classics and the newest in architecture<br />
+          <div className="text-center text-[var(--ink)] uppercase font-mono leading-[0.92] tracking-[-0.03em] font-medium px-6 max-w-5xl">
+            <div className="text-[24px] sm:text-[30px] md:text-[42px] lg:text-[54px] font-medium mb-1">
+              Explore the classics and the newest in architecture
+            </div>
+            <div className="text-[24px] sm:text-[30px] md:text-[42px] lg:text-[54px] font-medium mb-8">
               from all over the world.
             </div>
-            <div className="text-[18px] md:text-[24px] font-semibold uppercase tracking-[0.12em] mt-6 mb-3">
+            <div className="text-[18px] sm:text-[22px] md:text-[28px] lg:text-[34px] font-semibold mb-2">
               Architecture Lovers
             </div>
-            <div className="text-[16px] md:text-[22px] font-normal leading-[1.4]">
+            <div className="text-[14px] sm:text-[16px] md:text-[18px] lg:text-[22px] font-normal leading-[1.35] tracking-[0.02em] max-w-3xl mx-auto">
               From the historic masters to the star architects, passing<br />
               through local architects and smart constructions.
             </div>
