@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { TRIPS } from "@/data/trips";
-import worldMap from "@/assets/world-map-reference.png";
+import worldMap from "@/assets/world-map-clean.png";
 
 const MARKERS = [
   { slug: "barcelona-uia",     x: 48.8, y: 31.2, next: true  },
