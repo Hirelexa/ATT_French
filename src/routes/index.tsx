@@ -24,19 +24,17 @@ export const Route = createFileRoute("/")({
 function Index() {
   return (
     <PageFrame>
-      <section className="relative w-full h-[calc(100vh-14rem)] min-h-[420px] md:h-[calc(100vh-11rem)] overflow-hidden">
+      <section className="relative w-full h-full min-h-[520px] overflow-hidden">
         <img
           src={hero}
           alt="Architectural building"
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-center text-[var(--ink)] font-bold uppercase leading-[0.95] tracking-[0.02em] px-6">
-            <div className="text-sm md:text-base tracking-[0.28em] mb-4">
-              TYPOGRAPHIE:
-            </div>
-            <div className="text-5xl md:text-8xl">TT INTERPHASES</div>
-            <div className="text-5xl md:text-8xl">MONO</div>
+          <div className="text-center text-[var(--ink)] uppercase leading-[0.92] tracking-[-0.03em] font-medium px-6">
+            <div className="text-[42px] md:text-[64px] font-medium mb-2">TYPOGRAPHIE:</div>
+            <div className="text-[52px] md:text-[78px] font-extrabold">TT INTERPHASES</div>
+            <div className="text-[48px] md:text-[72px] font-extrabold">MONO</div>
           </div>
         </div>
       </section>
