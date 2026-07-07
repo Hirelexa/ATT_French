@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { TRIPS } from "@/data/trips";
+import worldMap from "@/assets/dotted-world-map.png";
 
 const MARKERS = [
   { slug: "barcelona",  x: 49, y: 40, next: true  },
@@ -30,7 +31,10 @@ export function MapSection() {
         </div>
       </div>
 
-      <div className="relative w-full aspect-[16/8] md:aspect-[16/7] dot-bg bg-[var(--paper)] border-b border-[var(--ink)]">
+      <div
+        className="relative w-full aspect-[16/8] md:aspect-[16/7] bg-[var(--paper)] border-b border-[var(--ink)] bg-no-repeat bg-center bg-contain"
+        style={{ backgroundImage: `url(${worldMap})` }}
+      >
         {MARKERS.map((m) => {
           const trip = TRIPS.find((t) => t.slug === m.slug)!;
           return (
