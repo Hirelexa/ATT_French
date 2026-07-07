@@ -84,7 +84,7 @@ export function CalendarGrid() {
           Proposed Architecture Trips
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-          {PROPOSED_SLUGS.map((slug) => {
+          {PROPOSED_SLUGS.map((slug, i) => {
             const t = TRIPS.find((x) => x.slug === slug);
             if (!t) return null;
             return (
@@ -92,15 +92,40 @@ export function CalendarGrid() {
                 key={slug}
                 to="/trips/$slug"
                 params={{ slug }}
-                className="group grid grid-cols-[96px_1fr] gap-3 border-b border-r border-[var(--ink)] hover:bg-[var(--paleblue)] transition-colors"
+                style={{ animationDelay: `${i * 80}ms` }}
+                className="group relative block aspect-[4/5] overflow-hidden border-b border-r border-[var(--ink)] animate-fade-in"
               >
-                <div className="aspect-square overflow-hidden border-r border-[var(--ink)]">
-                  <img src={t.image} alt={t.destination} loading="lazy" width={200} height={200} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                <img
+                  src={t.image}
+                  alt={t.destination}
+                  loading="lazy"
+                  width={800}
+                  height={1000}
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-110"
+                />
+                {/* Base gradient for legibility */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                {/* Hover coral wash */}
+                <div className="absolute inset-0 bg-[var(--coral)]/0 group-hover:bg-[var(--coral)]/25 transition-colors duration-500 mix-blend-multiply" />
+
+                {/* Top-left country tag */}
+                <div className="absolute top-3 left-3 right-3 flex items-center justify-between text-[10px] tracking-[0.22em] uppercase text-[var(--paper)]">
+                  <span className="bg-[var(--ink)]/70 backdrop-blur px-2 py-1">{t.country}</span>
+                  <span className="bg-[var(--paper)] text-[var(--ink)] px-2 py-1 font-bold translate-y-[-4px] opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500">Explore →</span>
                 </div>
-                <div className="flex flex-col justify-center py-2 pr-3 min-w-0">
-                  <span className="text-[10px] tracking-[0.22em] uppercase text-[var(--muted-foreground)]">{t.country}</span>
-                  <span className="text-sm uppercase font-bold tracking-[0.03em] truncate">{t.destination}</span>
-                  <span className="text-[10px] tracking-[0.2em] uppercase mt-1 truncate">{t.dates}</span>
+
+                {/* Bottom content */}
+                <div className="absolute bottom-0 left-0 right-0 p-4 md:p-5 text-[var(--paper)]">
+                  <div className="overflow-hidden">
+                    <h3 className="text-xl md:text-2xl font-bold uppercase leading-tight tracking-tight transition-transform duration-500 group-hover:-translate-y-1">
+                      {t.destination}
+                    </h3>
+                  </div>
+                  <div className="mt-1 h-px w-10 bg-[var(--paper)] origin-left scale-x-100 group-hover:scale-x-[6] transition-transform duration-700" />
+                  <div className="mt-2 flex items-center justify-between text-[10px] tracking-[0.22em] uppercase">
+                    <span>{t.dates}</span>
+                    <span className="opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-500">Proposed</span>
+                  </div>
                 </div>
               </Link>
             );
