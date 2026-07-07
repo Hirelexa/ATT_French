@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import hero from "@/assets/hero-architecture.jpg";
 import { PageFrame } from "@/components/site/PageFrame";
+import { MapSection } from "@/components/site/MapSection";
+import { CalendarGrid } from "@/components/site/CalendarGrid";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -38,6 +40,8 @@ function Index() {
           </div>
         </div>
       </section>
+      <MapSection />
+      <CalendarGrid />
     </PageFrame>
   );
 }
