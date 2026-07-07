@@ -77,20 +77,26 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Artchitectours — Architectural Travel Curated by Architects" },
+      { title: "Artchitectours — Travel : Live the Architecture" },
       {
         name: "description",
         content:
           "Travel agency expert in architectural trips. Curated by architects, with a focus on architecture, urbanism and design.",
       },
       { name: "author", content: "Artchitectours" },
-      { property: "og:title", content: "Artchitectours — Architectural Travel" },
+      { property: "og:title", content: "Artchitectours — Travel : Live the Architecture" },
       {
         property: "og:description",
         content: "Curated architectural trips. Live the architecture.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Artchitectours — Travel : Live the Architecture" },
+      { name: "description", content: "Travel agency expert in architectural trips. Curated by architects." },
+      { property: "og:description", content: "Travel agency expert in architectural trips. Curated by architects." },
+      { name: "twitter:description", content: "Travel agency expert in architectural trips. Curated by architects." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/6d4823fe-69d5-4579-8499-48d13e4219de/id-preview-cb318c79--252dc9de-1cf8-478a-8a5f-d71fba941271.lovable.app-1783427817900.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/6d4823fe-69d5-4579-8499-48d13e4219de/id-preview-cb318c79--252dc9de-1cf8-478a-8a5f-d71fba941271.lovable.app-1783427817900.png" },
     ],
     links: [
       {
