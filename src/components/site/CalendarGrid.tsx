@@ -65,7 +65,7 @@ export function CalendarGrid() {
               </div>
               <div className="flex-1 overflow-hidden relative">
                 <img src={trip.image} alt={trip.destination} loading="lazy" width={500} height={600} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"/>
-                <div className="absolute inset-0 bg-[var(--coral)]/0 group-hover:bg-[var(--coral)]/25 transition-colors duration-500 mix-blend-multiply pointer-events-none"/>
+                <div className="absolute inset-0 bg-[var(--coral)]/0 group-hover:bg-[var(--coral)]/40 transition-colors duration-500 mix-blend-multiply pointer-events-none"/>
               </div>
               <div className="px-3 py-3 flex items-center justify-center gap-3 text-[12px] md:text-sm tracking-[0.28em] uppercase text-[var(--paper)] font-bold">
                 <span className="transition-colors duration-300 group-hover:text-[var(--coral)]">{trip.destination}</span>
