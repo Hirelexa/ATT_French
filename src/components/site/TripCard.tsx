@@ -21,6 +21,7 @@ export type Trip = {
   included?: string[];
   notIncluded?: string[];
   addons?: string[];
+  map?: { x: number; y: number };
 };
 
 export function TripCard({ trip }: { trip: Trip }) {
