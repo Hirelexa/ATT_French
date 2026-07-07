@@ -32,7 +32,7 @@ export function MapSection() {
       </div>
 
       <div
-        className="relative w-full aspect-[16/8] md:aspect-[16/7] bg-[var(--paper)] border-b border-[var(--ink)] bg-no-repeat bg-center bg-contain"
+        className="relative w-full aspect-[16/10] bg-[var(--paper)] border-b border-[var(--ink)] bg-no-repeat bg-center bg-cover"
         style={{ backgroundImage: `url(${worldMap})` }}
       >
         {MARKERS.map((m) => {
