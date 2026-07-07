@@ -21,7 +21,7 @@ export function VerticalNav({
   return (
     <nav
       aria-label="Primary"
-      className={"hidden md:grid grid-cols-4 shrink-0 w-[17vw] min-w-[220px] max-w-[320px] border-l border-[var(--ink)] " + className}
+      className={"hidden md:grid grid-cols-4 shrink-0 w-[17vw] min-w-[220px] max-w-[320px] border-l border-[var(--ink)] self-start sticky top-0 h-screen " + className}
     >
       {items.map((it) => {
         const active =
