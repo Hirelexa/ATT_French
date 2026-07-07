@@ -2,20 +2,7 @@ import { useState } from "react";
 import { TRIPS } from "@/data/trips";
 import worldMap from "@/assets/dotted-world-map-reference.png.asset.json";
 
-const MARKERS = [
-  { slug: "barcelona-uia",     x: 47.5, y: 34, next: false },
-  { slug: "south-france",      x: 48.5, y: 33, next: true  },
-  { slug: "finland",           x: 52,   y: 23, next: true  },
-  { slug: "morocco",           x: 46,   y: 40, next: false },
-  { slug: "china",             x: 74,   y: 37, next: true  },
-  { slug: "japan",             x: 83,   y: 37, next: false },
-  { slug: "chicago",           x: 22,   y: 35, next: true  },
-  { slug: "brazil-nye",        x: 31,   y: 63, next: false },
-  { slug: "seattle-vancouver", x: 16,   y: 31, next: false },
-  { slug: "andalusia",         x: 46.5, y: 36, next: false },
-  { slug: "milan-salone",      x: 49.5, y: 32, next: false },
-  { slug: "venice-2025",       x: 50.5, y: 32, next: false },
-];
+const MAP_TRIPS = TRIPS.filter((t) => t.map);
 
 const MSG =
   "EXPLORE THE WORLD'S ARCHITECTURE · DARE TO LIVE A DIFFERENT EXPERIENCE · YOU SEE THE WORLD DIFFERENTLY · ARCHITECTURE IS TO BE EXPERIENCED";
@@ -24,8 +11,7 @@ const FOOT =
 
 export function MapSection() {
   const [hover, setHover] = useState<string | null>(null);
-  const active = hover ? TRIPS.find((t) => t.slug === hover) : null;
-  const activeMarker = hover ? MARKERS.find((m) => m.slug === hover) : null;
+  const active = hover ? MAP_TRIPS.find((t) => t.slug === hover) : null;
 
   return (
     <section className="border-t border-[var(--ink)]">
@@ -39,32 +25,31 @@ export function MapSection() {
         className="relative w-full aspect-[16/10] bg-white border-b border-[var(--ink)] bg-no-repeat bg-center bg-cover"
         style={{ backgroundImage: `url(${worldMap.url})` }}
       >
-        {MARKERS.map((m) => {
-          const trip = TRIPS.find((t) => t.slug === m.slug)!;
+        {MAP_TRIPS.map((trip) => {
+          const isUpcoming = trip.status === "Open";
           return (
             <button
-              key={m.slug}
-              onMouseEnter={() => setHover(m.slug)}
+              key={trip.slug}
+              onMouseEnter={() => setHover(trip.slug)}
               onMouseLeave={() => setHover(null)}
-              onFocus={() => setHover(m.slug)}
+              onFocus={() => setHover(trip.slug)}
               onBlur={() => setHover(null)}
               aria-label={trip.destination}
               className={
                 "absolute -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 md:w-3 md:h-3 rounded-full transition-transform duration-200 hover:scale-105 focus:scale-105 outline-none " +
-                (m.next ? "bg-[var(--coral)]" : "bg-neutral-500")
+                (isUpcoming ? "bg-[var(--coral)]" : "bg-neutral-500")
               }
-              style={{ left: `${m.x}%`, top: `${m.y}%` }}
+              style={{ left: `${trip.map!.x}%`, top: `${trip.map!.y}%` }}
             />
           );
         })}
 
-
-        {active && activeMarker && (
+        {active && (
           <div
             className="pointer-events-none absolute z-10 w-56 border border-[var(--ink)] bg-[var(--paper)] shadow-[6px_6px_0_0_var(--ink)]"
             style={{
-              left: `min(calc(${activeMarker.x}% + 16px), calc(100% - 240px))`,
-              top:  `min(calc(${activeMarker.y}% + 16px), calc(100% - 220px))`,
+              left: `min(calc(${active.map!.x}% + 16px), calc(100% - 240px))`,
+              top:  `min(calc(${active.map!.y}% + 16px), calc(100% - 220px))`,
             }}
           >
             <div className="aspect-[4/3] overflow-hidden border-b border-[var(--ink)]">
