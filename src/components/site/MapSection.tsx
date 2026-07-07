@@ -37,7 +37,7 @@ export function MapSection() {
 
       <div
         className="relative w-full aspect-[16/10] bg-white border-b border-[var(--ink)] bg-no-repeat bg-center bg-cover"
-        style={{ backgroundImage: `url(${worldMap})` }}
+        style={{ backgroundImage: `url(${worldMap.url})` }}
       >
         {MARKERS.map((m) => {
           const trip = TRIPS.find((t) => t.slug === m.slug)!;
