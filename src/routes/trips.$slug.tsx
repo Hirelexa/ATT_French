@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { CTAButton } from "@/components/site/CTAButton";
-import { getTrip, TRIPS } from "@/data/trips";
+import { getTrip, TRIPS, GALLERY_IMAGES } from "@/data/trips";
 import type { Trip } from "@/components/site/TripCard";
 
 export const Route = createFileRoute("/trips/$slug")({
@@ -45,7 +45,14 @@ type TabId = (typeof TABS)[number]["id"];
 function TripDetail() {
   const trip = Route.useLoaderData();
   const [tab, setTab] = useState<TabId>("program");
+  const [heroSrc, setHeroSrc] = useState(trip.image);
   const otherTrips = TRIPS.filter((t) => t.slug !== trip.slug).slice(0, 4);
+
+  // Reset the preview image whenever the visited trip changes.
+  useEffect(() => setHeroSrc(trip.image), [trip.image]);
+
+  const previewDay = (i: number) => setHeroSrc(GALLERY_IMAGES[i % GALLERY_IMAGES.length]);
+  const resetPreview = () => setHeroSrc(trip.image);
 
   const marqueeLine =
     `${trip.destination.toUpperCase()} · ${trip.dates.toUpperCase()} · ` +
@@ -62,10 +69,17 @@ function TripDetail() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr_auto] border-b border-[var(--ink)]">
-        {/* Left: image panel */}
-        <div className="relative aspect-[4/3] lg:aspect-auto lg:min-h-[620px] border-b lg:border-b-0 lg:border-r border-[var(--ink)] overflow-hidden">
-          <img src={trip.image} alt={trip.destination} width={1200} height={900} className="w-full h-full object-cover"/>
+      <div className="flex flex-col lg:flex-row border-b border-[var(--ink)]">
+        {/* Hero image — swaps preview on day hover */}
+        <div className="relative aspect-[4/3] lg:aspect-auto lg:h-[620px] lg:w-[42%] xl:w-[46%] shrink-0 border-b lg:border-b-0 lg:border-r border-[var(--ink)] overflow-hidden">
+          <img
+            key={heroSrc}
+            src={heroSrc}
+            alt={trip.destination}
+            width={1200}
+            height={900}
+            className="hero-fade w-full h-full object-cover"
+          />
           <div className="absolute left-4 top-4 flex flex-col gap-2 max-w-[80%]">
             <span className="inline-block w-fit bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-3 py-1 text-[10px] tracking-[0.22em] uppercase">
               {trip.status ?? "Open"}
@@ -76,40 +90,53 @@ function TripDetail() {
           </div>
         </div>
 
-        {/* Middle: active panel */}
-        <div className="min-w-0 border-b lg:border-b-0 border-[var(--ink)]">
-          <TripPanel trip={trip} tab={tab} />
+        {/* Mobile: active panel directly under the hero */}
+        <div className="lg:hidden min-w-0 border-b border-[var(--ink)]">
+          <TripPanel trip={trip} tab={tab} onDayHover={previewDay} onDayLeave={resetPreview} />
         </div>
 
-        {/* Right: vertical tab pills */}
-        <nav
-          aria-label="Trip sections"
-          className="hidden lg:flex flex-col border-l border-[var(--ink)] w-[64px] shrink-0"
-        >
+        {/* Desktop: accordion of section tabs — click one to expand it in place */}
+        <div className="hidden lg:flex flex-1 min-w-0 lg:h-[620px]">
           {TABS.map((t) => {
             const active = tab === t.id;
             return (
-              <button
+              <div
                 key={t.id}
-                onClick={() => setTab(t.id)}
                 className={
-                  "flex-1 flex items-center justify-center border-b border-[var(--ink)] last:border-b-0 transition-colors " +
-                  (active ? "bg-[var(--paleblue)]" : "hover:bg-[oklch(0.97_0.008_235)]")
+                  "flex h-full border-l border-[var(--ink)] first:border-l-0 " +
+                  (active ? "flex-1 min-w-0" : "shrink-0")
                 }
-                aria-pressed={active}
               >
-                <span
-                  className="flex items-center justify-center px-2 py-4 rounded-[14px]"
-                  style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
+                <button
+                  onClick={() => setTab(t.id)}
+                  aria-pressed={active}
+                  className={
+                    "flex h-full w-[56px] md:w-[64px] shrink-0 items-center justify-center transition-colors " +
+                    (active ? "" : "hover:bg-[oklch(0.97_0.008_235)]")
+                  }
                 >
-                  <span className="text-[13px] md:text-[15px] leading-none tracking-[0.05em] uppercase font-extrabold whitespace-nowrap">
-                    · {t.label} ·
+                  <span
+                    className={
+                      "flex items-center justify-center px-2 py-4 rounded-[14px] transition-colors " +
+                      (active ? "bg-[var(--paleblue)]" : "")
+                    }
+                    style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
+                  >
+                    <span className="text-[13px] md:text-[15px] leading-none tracking-[0.05em] uppercase font-extrabold whitespace-nowrap">
+                      · {t.label} ·
+                    </span>
                   </span>
-                </span>
-              </button>
+                </button>
+
+                {active && (
+                  <div className="min-w-0 flex-1 h-full overflow-y-auto border-l border-[var(--ink)]">
+                    <TripPanel trip={trip} tab={tab} onDayHover={previewDay} onDayLeave={resetPreview} />
+                  </div>
+                )}
+              </div>
             );
           })}
-        </nav>
+        </div>
       </div>
 
       {/* Mobile tabs */}
@@ -159,7 +186,17 @@ function TripDetail() {
   );
 }
 
-function TripPanel({ trip, tab }: { trip: Trip; tab: TabId }) {
+function TripPanel({
+  trip,
+  tab,
+  onDayHover,
+  onDayLeave,
+}: {
+  trip: Trip;
+  tab: TabId;
+  onDayHover?: (index: number) => void;
+  onDayLeave?: () => void;
+}) {
   const wrap = "p-6 md:p-10 flex flex-col gap-6 min-h-[620px]";
   const kicker = "text-[11px] tracking-[0.22em] uppercase";
 
@@ -174,8 +211,13 @@ function TripPanel({ trip, tab }: { trip: Trip; tab: TabId }) {
         <div className={kicker}>01 / Program</div>
         {trip.intro && <p className="text-sm md:text-[15px] leading-relaxed">{trip.intro}</p>}
         <div className="grid gap-4">
-          {rows.map((r) => (
-            <div key={r.date} className="grid grid-cols-1 gap-2">
+          {rows.map((r, i) => (
+            <div
+              key={r.date}
+              className="grid grid-cols-1 gap-2 -mx-2 px-2 py-1 rounded-[10px] transition-colors hover:bg-[var(--paleblue)]"
+              onMouseEnter={() => onDayHover?.(i)}
+              onMouseLeave={() => onDayLeave?.()}
+            >
               <span className="inline-block w-fit bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-3 py-1 text-[11px] tracking-[0.22em] uppercase">
                 {r.date}
               </span>
@@ -218,8 +260,15 @@ function TripPanel({ trip, tab }: { trip: Trip; tab: TabId }) {
       <div className={wrap}>
         <div className={kicker}>03 / Hotels</div>
         <ul className="grid gap-3 text-sm md:text-[15px] leading-relaxed">
-          {items.map((h) => (
-            <li key={h} className="border-t border-[var(--ink)] pt-3 first:border-t-0 first:pt-0">{h}</li>
+          {items.map((h, i) => (
+            <li
+              key={h}
+              className="border-t border-[var(--ink)] first:border-t-0 -mx-2 px-2 py-3 first:pt-0 rounded-[10px] transition-colors hover:bg-[var(--paleblue)]"
+              onMouseEnter={() => onDayHover?.(i)}
+              onMouseLeave={() => onDayLeave?.()}
+            >
+              {h}
+            </li>
           ))}
         </ul>
       </div>
@@ -231,7 +280,7 @@ function TripPanel({ trip, tab }: { trip: Trip; tab: TabId }) {
       <div className={wrap}>
         <div className={kicker}>04 / Price / Terms</div>
         <div className="flex items-baseline gap-4 flex-wrap">
-          <div className="text-4xl md:text-5xl font-bold">{trip.price}</div>
+          <div className="inline-block w-fit bg-[var(--coral)] text-[var(--paper)] px-3 py-1 text-4xl md:text-5xl font-bold">{trip.price}</div>
           <div className="text-[11px] tracking-[0.22em] uppercase">per person · {trip.duration ?? "—"}</div>
         </div>
         {trip.bookingConditions && (
@@ -251,7 +300,7 @@ function TripPanel({ trip, tab }: { trip: Trip; tab: TabId }) {
           </div>
         )}
         <div className="flex flex-wrap gap-3">
-          <CTAButton to="/contact">Book this trip</CTAButton>
+          <CTAButton to="/book/$slug" params={{ slug: trip.slug }}>Book this trip</CTAButton>
         </div>
       </div>
     );

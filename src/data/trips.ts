@@ -8,6 +8,9 @@ import mexico from "@/assets/trip-mexico.jpg";
 import porto from "@/assets/trip-porto.jpg";
 import type { Trip } from "@/components/site/TripCard";
 
+// Shared pool used for the trip-detail "hover a day, preview an image" effect.
+export const GALLERY_IMAGES = [tokyo, barcelona, chicago, brasilia, copenhagen, marrakech, mexico, porto];
+
 const CHINA_PROGRAM = [
   { date: "Oct 10", title: "Arrival in Beijing", body: "Arrival at Beijing Airport and independent transfer to the hotel (check-in from 2 pm). Welcome dinner featuring authentic Beijing cuisine, then free evening at the hotel." },
   { date: "Oct 11", title: "Beijing overview",   body: "Tiananmen Square and the Forbidden City in the morning, lunch overlooking Tiananmen, the Temple of Heaven in the afternoon, closing at the 798 Art District and the UCCA Center (OMA)." },

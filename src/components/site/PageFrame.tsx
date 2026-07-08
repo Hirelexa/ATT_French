@@ -8,11 +8,13 @@ export function PageFrame({
   nav = DEFAULT_NAV,
   marquee = "paper",
   marqueeMessage,
+  navCollapsible = true,
 }: {
   children: ReactNode;
   nav?: NavItem[];
   marquee?: "paper" | "coral";
   marqueeMessage?: string;
+  navCollapsible?: boolean;
 }) {
   return (
     <div className="min-h-screen bg-[oklch(0.96_0.004_90)] p-2 md:p-4 text-[var(--ink)]">
@@ -21,7 +23,7 @@ export function PageFrame({
         <MobileNav items={nav} />
         <div className="flex-1 flex">
           <main className="flex-1 min-w-0 flex flex-col">{children}</main>
-          <VerticalNav items={nav} />
+          <VerticalNav items={nav} collapsible={navCollapsible} />
         </div>
         <Footer />
       </div>

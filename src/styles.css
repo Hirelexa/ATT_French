@@ -176,6 +176,23 @@
   gap: 3rem;
   will-change: transform;
 }
+@utility marquee-viewport {
+  mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+}
+
+/* ---------- Hero image swap (hover a day → preview) ---------- */
+@keyframes hero-fade-in {
+  from { opacity: 0; transform: scale(1.04); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@utility hero-fade {
+  animation: hero-fade-in 500ms ease-out;
+}
+.marquee-viewport:hover .marquee-track,
+.marquee-viewport:hover .marquee-fast {
+  animation-play-state: paused;
+}
 
 /* ---------- Grid line helpers ---------- */
 @utility grid-frame {

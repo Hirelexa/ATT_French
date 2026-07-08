@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { TRIPS } from "@/data/trips";
 import { useMapHighlight } from "./MapHighlightContext";
+import type { Trip } from "./TripCard";
 
 const MONTHS = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
 const MONTH_TO_SLUG: Record<string, string> = {
@@ -29,6 +30,67 @@ const PROPOSED_SLUGS = [
   "venice-workshop",
   "copenhagen-study",
 ];
+
+const PROPOSED_GROUPS = [
+  PROPOSED_SLUGS.slice(0, 3),
+  PROPOSED_SLUGS.slice(3, 6),
+];
+
+function SpotlightCard({
+  trip,
+  delay,
+  className = "",
+}: {
+  trip: Trip;
+  delay: number;
+  className?: string;
+}) {
+  return (
+    <Link
+      to="/trips/$slug"
+      params={{ slug: trip.slug }}
+      style={{ animationDelay: `${delay}ms` }}
+      className={
+        "group relative block overflow-hidden border-[var(--ink)] animate-fade-in " + className
+      }
+    >
+      <img
+        src={trip.image}
+        alt={trip.destination}
+        loading="lazy"
+        width={800}
+        height={1000}
+        className="absolute inset-0 h-full w-full object-cover transition-all duration-700 ease-out group-hover:scale-105 group-hover:opacity-0"
+      />
+      {/* Resting label */}
+      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent p-3 md:p-4 text-[var(--paper)] transition-opacity duration-300 group-hover:opacity-0">
+        <span className="text-[10px] tracking-[0.22em] uppercase opacity-80">{trip.country}</span>
+        <h3 className="text-lg md:text-xl font-bold uppercase leading-tight tracking-tight">
+          {trip.destination}
+        </h3>
+      </div>
+      {/* Hover crossfade — ink panel */}
+      <div className="absolute inset-0 flex flex-col justify-between bg-[var(--ink)] p-4 md:p-6 text-[var(--paper)] opacity-0 transition-opacity duration-500 group-hover:opacity-100">
+        <div>
+          <span className="text-[10px] tracking-[0.22em] uppercase text-[var(--paper)]/60">
+            {trip.country}
+          </span>
+          <h3 className="mt-2 text-2xl md:text-3xl font-bold uppercase leading-[0.95]">
+            {trip.destination}
+          </h3>
+        </div>
+        <div>
+          <div className="mb-3 h-px w-14 origin-left -rotate-6 bg-[var(--coral)]" />
+          <p className="text-[11px] md:text-xs uppercase tracking-[0.14em]">{trip.dates}</p>
+          <p className="mt-2 flex items-center gap-2 text-[10px] tracking-[0.18em] uppercase text-[var(--paper)]/70">
+            Ask us to bring this itinerary back
+            <span aria-hidden>→</span>
+          </p>
+        </div>
+      </div>
+    </Link>
+  );
+}
 
 export function CalendarGrid() {
   const { hovered, setHovered } = useMapHighlight();
@@ -108,51 +170,44 @@ export function CalendarGrid() {
             <a href="/contact" className="underline">Contact us</a> to express your interest or suggest a destination
           </p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-          {PROPOSED_SLUGS.map((slug, i) => {
-            const t = TRIPS.find((x) => x.slug === slug);
-            if (!t) return null;
+        <div>
+          {PROPOSED_GROUPS.map((group, gi) => {
+            const trips = group
+              .map((slug) => TRIPS.find((x) => x.slug === slug))
+              .filter((x): x is (typeof TRIPS)[number] => !!x);
+            if (trips.length === 0) return null;
+            const [big, ...rest] = trips;
+            const reversed = gi % 2 === 1;
             return (
-              <Link
-                key={slug}
-                to="/trips/$slug"
-                params={{ slug }}
-                style={{ animationDelay: `${i * 80}ms` }}
-                className="group relative block aspect-[4/5] overflow-hidden border-b border-r border-[var(--ink)] animate-fade-in"
+              <div
+                key={gi}
+                className={
+                  "flex flex-col md:flex-row border-b border-[var(--ink)] " +
+                  (reversed ? "md:flex-row-reverse" : "")
+                }
               >
-                <img
-                  src={t.image}
-                  alt={t.destination}
-                  loading="lazy"
-                  width={800}
-                  height={1000}
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-110"
+                <SpotlightCard
+                  trip={big}
+                  delay={gi * 240}
+                  className={
+                    "aspect-[4/3] md:aspect-auto md:h-[520px] md:w-2/3 border-b md:border-b-0 border-[var(--ink)] " +
+                    (reversed ? "md:border-l" : "md:border-r")
+                  }
                 />
-                {/* Base gradient for legibility */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-                {/* Hover coral wash */}
-                <div className="absolute inset-0 bg-[var(--coral)]/0 group-hover:bg-[var(--coral)]/25 transition-colors duration-500 mix-blend-multiply" />
-
-                {/* Top-left country tag */}
-                <div className="absolute top-3 left-3 right-3 flex items-center justify-between text-[10px] tracking-[0.22em] uppercase text-[var(--paper)]">
-                  <span className="bg-[var(--ink)]/70 backdrop-blur px-2 py-1">{t.country}</span>
-                  <span className="bg-[var(--paper)] text-[var(--ink)] px-2 py-1 font-bold translate-y-[-4px] opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500">Explore →</span>
+                <div className="flex flex-col md:w-1/3">
+                  {rest.map((t, ri) => (
+                    <SpotlightCard
+                      key={t.slug}
+                      trip={t}
+                      delay={gi * 240 + (ri + 1) * 80}
+                      className={
+                        "aspect-[4/3] md:aspect-auto md:h-[260px] " +
+                        (ri === 0 ? "border-b border-[var(--ink)]" : "")
+                      }
+                    />
+                  ))}
                 </div>
-
-                {/* Bottom content */}
-                <div className="absolute bottom-0 left-0 right-0 p-4 md:p-5 text-[var(--paper)]">
-                  <div className="overflow-hidden">
-                    <h3 className="text-xl md:text-2xl font-bold uppercase leading-tight tracking-tight transition-transform duration-500 group-hover:-translate-y-1">
-                      {t.destination}
-                    </h3>
-                  </div>
-                  <div className="mt-1 h-px w-10 bg-[var(--paper)] origin-left scale-x-100 group-hover:scale-x-[6] transition-transform duration-700" />
-                  <div className="mt-2 flex items-center justify-between text-[10px] tracking-[0.22em] uppercase">
-                    <span>{t.dates}</span>
-                    <span className="opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-500">Proposed</span>
-                  </div>
-                </div>
-              </Link>
+              </div>
             );
           })}
         </div>

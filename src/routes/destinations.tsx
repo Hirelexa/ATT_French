@@ -1,0 +1,111 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { PageFrame } from "@/components/site/PageFrame";
+import { TRIPS } from "@/data/trips";
+import { TRIPS_REGIONS } from "@/routes/trips.index";
+import barcelona from "@/assets/trip-barcelona.jpg";
+import chicago from "@/assets/trip-chicago.jpg";
+import tokyo from "@/assets/trip-tokyo.jpg";
+import marrakech from "@/assets/trip-marrakech.jpg";
+
+export const Route = createFileRoute("/destinations")({
+  head: () => ({
+    meta: [
+      { title: "Destinations — Artchitectours" },
+      {
+        name: "description",
+        content: "Explore architectural trips by region — Europe, the Americas, Asia and the Middle East.",
+      },
+      { property: "og:title", content: "Destinations — Artchitectours" },
+      { property: "og:description", content: "Explore architectural trips by region." },
+    ],
+  }),
+  component: DestinationsPage,
+});
+
+const REGION_IMAGES: Record<string, string> = {
+  europe: barcelona,
+  americas: chicago,
+  asia: tokyo,
+  "africa-middle-east": marrakech,
+};
+
+const M = "DESTINATIONS · DESTINATIONS · DESTINATIONS · DESTINATIONS · DESTINATIONS";
+const KICKER = "text-[11px] tracking-[0.22em] uppercase";
+
+function DestinationsPage() {
+  return (
+    <PageFrame marquee="coral" marqueeMessage={M}>
+      <section className="px-6 md:px-10 py-10 border-b border-[var(--ink)]">
+        <div className={KICKER}>Trips / Destinations</div>
+        <h1 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] mt-2">
+          Explore by region
+        </h1>
+        <p className="mt-3 text-sm md:text-[15px] leading-relaxed max-w-2xl">
+          Architecture doesn't sit still. Pick a region below to jump straight into the departures,
+          landmarks and studios curated there.
+        </p>
+      </section>
+
+      <section className="grid grid-cols-1 sm:grid-cols-2 border-b border-[var(--ink)]">
+        {TRIPS_REGIONS.map((region, i) => {
+          const count = TRIPS.filter((t) => region.countries.includes(t.country)).length;
+          if (!count) return null;
+          return (
+            <Link
+              key={region.slug}
+              to="/trips"
+              search={{ region: region.slug }}
+              className={
+                "group relative flex aspect-[4/3] sm:aspect-[16/10] overflow-hidden border-b border-[var(--ink)] " +
+                (i % 2 === 0 ? "sm:border-r" : "")
+              }
+            >
+              <img
+                src={REGION_IMAGES[region.slug]}
+                alt={region.name}
+                loading="lazy"
+                width={800}
+                height={500}
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+              />
+              <div className="absolute inset-0 bg-[var(--ink)] opacity-0 transition-opacity duration-500 group-hover:opacity-15" />
+              <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+
+              <div className="relative flex flex-1 flex-col justify-between p-6 md:p-8">
+                <span className="inline-block w-fit bg-[var(--paper)] text-[var(--ink)] border border-[var(--ink)] px-3 py-1 text-[10px] tracking-[0.22em] uppercase">
+                  {count} {count === 1 ? "trip" : "trips"}
+                </span>
+                <h2 className="text-white text-3xl md:text-5xl font-bold uppercase leading-[0.9] drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)] transition-transform duration-400 ease-out group-hover:-translate-y-14 md:group-hover:-translate-y-16">
+                  {region.name}
+                </h2>
+              </div>
+
+              <div className="absolute bottom-0 left-0 right-0 h-14 md:h-16 bg-[var(--coral)] text-[var(--paper)] flex items-center justify-between px-6 md:px-8 translate-y-full transition-transform duration-400 ease-out group-hover:translate-y-0">
+                <span className="text-[11px] tracking-[0.22em] uppercase font-bold">View trips</span>
+                <span
+                  aria-hidden
+                  className="text-lg transition-transform duration-300 ease-out group-hover:translate-x-1"
+                >
+                  →
+                </span>
+              </div>
+            </Link>
+          );
+        })}
+      </section>
+
+      <section className="px-6 md:px-10 py-8 flex items-center justify-between flex-wrap gap-4">
+        <span className={KICKER}>
+          {TRIPS.length} trips across {TRIPS_REGIONS.length} regions
+        </span>
+        <Link
+          to="/trips"
+          hash="destinations"
+          className="bg-[var(--ink)] text-white font-bold px-4 py-2 text-[11px] tracking-[0.22em] uppercase hover:bg-[oklch(0.25_0_0)] transition-colors"
+        >
+          Browse full list →
+        </Link>
+      </section>
+    </PageFrame>
+  );
+}

@@ -32,8 +32,9 @@ export function MapSection() {
   return (
     <section className="border-t border-[var(--ink)]">
       <div className="bg-[var(--paper)] text-[var(--ink)] border-b border-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
-        <div className="pl-3 md:pl-4 whitespace-nowrap uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none">
-          {MSG} · {MSG}
+        <div className="marquee-track pl-3 md:pl-4 uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none">
+          <span>{MSG} · </span>
+          <span aria-hidden>{MSG} · </span>
         </div>
       </div>
 
@@ -97,8 +98,9 @@ export function MapSection() {
       </div>
 
       <div className="bg-[var(--paper)] text-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
-        <div className="pl-3 md:pl-4 whitespace-nowrap uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none">
-          {FOOT} {FOOT}
+        <div className="marquee-track pl-3 md:pl-4 uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none">
+          <span>{FOOT} </span>
+          <span aria-hidden>{FOOT} </span>
         </div>
       </div>
     </section>

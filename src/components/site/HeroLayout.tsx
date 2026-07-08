@@ -4,11 +4,13 @@ export function HeroLayout({
   image,
   eyebrow,
   title,
+  intro,
   children,
 }: {
   image: string;
   eyebrow?: string;
   title: ReactNode;
+  intro?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -24,6 +26,9 @@ export function HeroLayout({
           <h1 className="text-4xl md:text-6xl font-bold uppercase leading-[0.92] tracking-tight">
             {title}
           </h1>
+          {intro && (
+            <p className="mt-4 text-sm md:text-[15px] leading-relaxed max-w-md">{intro}</p>
+          )}
         </div>
         <div className="flex flex-col gap-3">{children}</div>
       </div>

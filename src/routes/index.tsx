@@ -26,7 +26,7 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   return (
-    <PageFrame>
+    <PageFrame navCollapsible={false}>
       <section className="relative w-full flex-1 min-h-[520px] overflow-hidden border-b border-[var(--ink)]">
         <img
           src={hero}

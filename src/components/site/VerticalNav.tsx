@@ -1,51 +1,142 @@
+import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 
-export type NavItem = { label: string; to: string };
+const COLLAPSE_KEY = "nav-collapsed";
+
+export type NavSubItem = { label: string; to: string; hash?: string; search?: Record<string, string> };
+export type NavItem = { label: string; to: string; sub?: NavSubItem[] };
 
 export const DEFAULT_NAV: NavItem[] = [
-  { label: "TRIPS", to: "/trips" },
-  { label: "TRAVEL SERVICES", to: "/services" },
-  { label: "ABOUT US", to: "/about" },
-  { label: "CONTACT", to: "/contact" },
+  {
+    label: "TRIPS",
+    to: "/trips",
+    sub: [
+      { label: "Next Departures", to: "/trips/next-departures" },
+      { label: "Destinations", to: "/destinations" },
+      { label: "Create Your Trip", to: "/contact", hash: "form" },
+    ],
+  },
+  {
+    label: "TRAVEL SERVICES",
+    to: "/services",
+    sub: [
+      { label: "Group Trips", to: "/services", search: { service: "group-trips" } },
+      { label: "Custom Itineraries", to: "/services", search: { service: "custom-itineraries" } },
+      { label: "Corporate", to: "/services", search: { service: "corporate" } },
+    ],
+  },
+  {
+    label: "ABOUT US",
+    to: "/about",
+    sub: [
+      { label: "Our Mission", to: "/about", hash: "mission" },
+      { label: "Reviews", to: "/about", hash: "reviews" },
+      { label: "CRS", to: "/about", hash: "csr" },
+    ],
+  },
+  {
+    label: "CONTACT",
+    to: "/contact",
+    sub: [
+      { label: "Get In Touch", to: "/contact", hash: "form" },
+      { label: "Social Media", to: "/contact", hash: "social" },
+      { label: "Artchitectours Passport", to: "/contact", hash: "passport" },
+      { label: "Subscribe Newsletter", to: "/contact", hash: "newsletter" },
+    ],
+  },
 ];
 
 export function VerticalNav({
   items = DEFAULT_NAV,
   className = "",
+  collapsible = true,
 }: {
   items?: NavItem[];
   className?: string;
+  collapsible?: boolean;
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // Always start expanded so server and first client render match; the
+  // persisted preference is applied client-only, after hydration.
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    if (!collapsible) return;
+    setCollapsed(window.localStorage.getItem(COLLAPSE_KEY) === "1");
+  }, [collapsible]);
+
+  function toggle() {
+    setCollapsed((c) => {
+      const next = !c;
+      window.localStorage.setItem(COLLAPSE_KEY, next ? "1" : "0");
+      return next;
+    });
+  }
 
   return (
     <nav
       aria-label="Primary"
-      className={"hidden md:grid grid-cols-4 shrink-0 w-[17vw] min-w-[220px] max-w-[320px] border-l border-[var(--ink)] self-start sticky top-0 h-screen " + className}
+      className={"hidden md:flex shrink-0 border-l border-[var(--ink)] self-start sticky top-0 h-screen " + className}
     >
+      {collapsible && (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
+          aria-expanded={!collapsed}
+          className="flex w-[24px] shrink-0 items-center justify-center border-r border-[var(--ink)] bg-[var(--paper)] text-[13px] hover:bg-[oklch(0.97_0.008_235)] transition-colors"
+        >
+          <span className={"inline-block transition-transform duration-300 " + (collapsed ? "rotate-180" : "")}>
+            ›
+          </span>
+        </button>
+      )}
+
+      <div
+        className={collapsible ? "flex shrink-0 overflow-hidden transition-[max-width] duration-300 ease-out" : "flex shrink-0"}
+        style={collapsible ? { maxWidth: collapsed ? 0 : items.length * 80 + 40 } : undefined}
+      >
       {items.map((it) => {
         const active =
           pathname === it.to || (it.to !== "/" && pathname.startsWith(it.to));
         return (
-          <Link
+          <div
             key={it.to}
-            to={it.to}
-            className="group relative flex items-start justify-center border-l border-[var(--ink)] first:border-l-0 bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)] transition-colors pt-6 pb-6"
+            className="group relative flex w-[56px] md:w-[72px] shrink-0 flex-col items-center border-l border-[var(--ink)] first:border-l-0 bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)] transition-colors px-1 pt-6 pb-6"
           >
-            <span
+            <span aria-hidden className="mb-3 h-1 w-1 rounded-full bg-[var(--ink)]" />
+            <Link
+              to={it.to}
               className={
-                "relative flex items-center justify-center px-2 py-4 rounded-[14px] transition-colors " +
+                "relative flex items-center justify-center px-1 py-3 rounded-[14px] transition-colors outline-none group-hover:bg-[var(--paleblue)] group-focus-within:bg-[var(--paleblue)] " +
                 (active ? "bg-[var(--paleblue)]" : "")
               }
               style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
             >
-              <span className="text-[22px] md:text-[28px] leading-none tracking-[-0.02em] uppercase font-extrabold whitespace-nowrap">
-                · {it.label} ·
+              <span className="text-[18px] md:text-[22px] leading-none tracking-[-0.02em] uppercase font-extrabold whitespace-nowrap">
+                {it.label}
               </span>
-            </span>
-          </Link>
+            </Link>
+
+            {it.sub && it.sub.length > 0 && (
+              <div className="pointer-events-none absolute right-1/2 top-1/2 z-20 flex -translate-y-1/2 translate-x-2 flex-col items-end gap-2 opacity-0 transition-all duration-300 ease-out group-hover:translate-x-0 group-hover:opacity-100 group-focus-within:translate-x-0 group-focus-within:opacity-100 group-hover:pointer-events-auto group-focus-within:pointer-events-auto">
+                {it.sub.map((s) => (
+                  <Link
+                    key={s.label}
+                    to={s.to}
+                    hash={s.hash}
+                    search={s.search}
+                    className="w-max whitespace-nowrap rounded-xl bg-[var(--coral)] px-4 py-2 text-right text-[10px] md:text-[11px] font-extrabold uppercase leading-tight text-[var(--paper)] shadow-[2px_2px_0_0_var(--ink)] transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_var(--ink)]"
+                  >
+                    {s.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
         );
       })}
+      </div>
     </nav>
   );
 }
