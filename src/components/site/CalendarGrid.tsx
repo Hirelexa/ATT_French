@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { TRIPS } from "@/data/trips";
+import { useMapHighlight } from "./MapHighlightContext";
 
 const MONTHS = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
 const MONTH_TO_SLUG: Record<string, string> = {
@@ -30,6 +31,7 @@ const PROPOSED_SLUGS = [
 ];
 
 export function CalendarGrid() {
+  const { hovered, setHovered } = useMapHighlight();
   return (
     <section className="border-t border-[var(--ink)]">
       <div className="px-6 md:px-10 py-10 border-b border-[var(--ink)] text-center">
@@ -52,22 +54,30 @@ export function CalendarGrid() {
         {MONTHS.map((m) => {
           const slug = MONTH_TO_SLUG[m];
           const trip = slug ? TRIPS.find((t) => t.slug === slug) : undefined;
+          const isActive = !!trip && hovered === trip.slug;
           return trip ? (
             <Link
               key={m}
               to="/trips/$slug"
               params={{ slug: trip.slug }}
-              className="group aspect-[4/5] flex flex-col bg-[var(--ink)]"
+              onMouseEnter={() => setHovered(trip.slug)}
+              onMouseLeave={() => setHovered(null)}
+              onFocus={() => setHovered(trip.slug)}
+              onBlur={() => setHovered(null)}
+              className={
+                "group aspect-[4/5] flex flex-col bg-[var(--ink)] outline-none transition-shadow duration-200 " +
+                (isActive ? "ring-2 ring-inset ring-[var(--coral)]" : "")
+              }
             >
               <div className="flex items-center justify-center gap-3 px-3 py-3 text-[12px] md:text-sm tracking-[0.28em] uppercase text-[var(--paper)] font-bold">
                 <span>{m}</span>
                 <span className="opacity-70">2026</span>
               </div>
               <div className="flex-1 overflow-hidden relative">
-                <img src={trip.image} alt={trip.destination} loading="lazy" width={500} height={600} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"/>
-                  <div className="absolute inset-0 bg-[var(--coral)]/0 group-hover:bg-[var(--coral)]/25 transition-colors duration-500 mix-blend-multiply pointer-events-none"/>
+                <img src={trip.image} alt={trip.destination} loading="lazy" width={500} height={600} className={"w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 " + (isActive ? "scale-105" : "")}/>
+                  <div className={"absolute inset-0 bg-[var(--coral)]/0 group-hover:bg-[var(--coral)]/25 transition-colors duration-500 mix-blend-multiply pointer-events-none " + (isActive ? "bg-[var(--coral)]/25" : "")}/>
                 </div>
-                <div className="px-3 py-3 flex items-center justify-center gap-3 text-[12px] md:text-sm tracking-[0.28em] uppercase text-[var(--paper)] font-bold transition-colors duration-300 group-hover:bg-[var(--coral)] group-hover:text-[var(--ink)]">
+                <div className={"px-3 py-3 flex items-center justify-center gap-3 text-[12px] md:text-sm tracking-[0.28em] uppercase text-[var(--paper)] font-bold transition-colors duration-300 group-hover:bg-[var(--coral)] group-hover:text-[var(--ink)] " + (isActive ? "bg-[var(--coral)] text-[var(--ink)]" : "")}>
                   <span>{trip.destination}</span>
                 </div>
             </Link>

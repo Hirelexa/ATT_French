@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { TRIPS } from "@/data/trips";
-import worldMap from "@/assets/dotted-world-map-clean.png.asset.json";
+import worldMap from "@/assets/dotted-world-map.png";
+import { useMapHighlight } from "./MapHighlightContext";
 
 const MONTHLY_SLUGS = [
   "brazil-nye",
@@ -25,8 +26,8 @@ const FOOT =
   "· TRIPS DESIGNED BY ARCHITECTS FOR ARCHITECTS · THE WORLD IS NOT JUST TO BE VISITED; IT IS TO BE UNDERSTOOD, LIVED, AND ENVISIONED ·";
 
 export function MapSection() {
-  const [hover, setHover] = useState<string | null>(null);
-  const active = hover ? MAP_TRIPS.find((t) => t.slug === hover) : null;
+  const { hovered, setHovered } = useMapHighlight();
+  const active = hovered ? MAP_TRIPS.find((t) => t.slug === hovered) : null;
 
   return (
     <section className="border-t border-[var(--ink)]">
@@ -38,20 +39,27 @@ export function MapSection() {
 
       <div
         className="relative w-full aspect-[16/10] bg-white border-b border-[var(--ink)] bg-no-repeat bg-center bg-cover"
-        style={{ backgroundImage: `url(${worldMap.url})` }}
+        style={{ backgroundImage: `url(${worldMap})` }}
       >
         {MAP_TRIPS.map((trip) => {
           const isUpcoming = trip.status === "Open";
+          const isActive = hovered === trip.slug;
           return (
-            <button
+            <Link
               key={trip.slug}
-              onMouseEnter={() => setHover(trip.slug)}
-              onMouseLeave={() => setHover(null)}
-              onFocus={() => setHover(trip.slug)}
-              onBlur={() => setHover(null)}
+              to="/trips/$slug"
+              params={{ slug: trip.slug }}
+              onMouseEnter={() => setHovered(trip.slug)}
+              onMouseLeave={() => setHovered(null)}
+              onFocus={() => setHovered(trip.slug)}
+              onBlur={() => setHovered(null)}
               aria-label={trip.destination}
               className={
-                "absolute -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 md:w-3 md:h-3 rounded-full transition-transform duration-200 hover:scale-105 focus:scale-105 outline-none " +
+                "absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-all duration-200 outline-none ring-offset-2 " +
+                (isActive
+                  ? "w-3.5 h-3.5 md:w-4 md:h-4 ring-2 ring-[var(--ink)] scale-110"
+                  : "w-2.5 h-2.5 md:w-3 md:h-3 hover:scale-105 focus:scale-105") +
+                " " +
                 (isUpcoming ? "bg-[var(--coral)]" : "bg-neutral-500")
               }
               style={{ left: `${trip.map!.x}%`, top: `${trip.map!.y}%` }}
@@ -67,6 +75,14 @@ export function MapSection() {
               top:  `min(calc(${active.map!.y}% + 16px), calc(100% - 220px))`,
             }}
           >
+            <div
+              className={
+                "flex items-center justify-between px-3 py-1.5 text-[10px] tracking-[0.22em] uppercase text-[var(--paper)] " +
+                (active.status === "Open" ? "bg-[var(--coral)]" : "bg-neutral-500")
+              }
+            >
+              <span>{active.status ?? active.month}</span>
+            </div>
             <div className="aspect-[4/3] overflow-hidden border-b border-[var(--ink)]">
               <img src={active.image} alt={active.destination} width={400} height={300} className="w-full h-full object-cover" />
             </div>

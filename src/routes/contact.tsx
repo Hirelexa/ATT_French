@@ -31,9 +31,13 @@ function ContactPage() {
           <div className="text-[11px] tracking-[0.22em] uppercase mb-3">Get in touch</div>
           <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">Tell us about your trip</h2>
           <div className="mt-8 grid gap-3 text-[11px] tracking-[0.22em] uppercase">
-            <div>Email · hello@artchitectours.com</div>
-            <div>Phone · +34 000 000 000</div>
-            <div>Studio · Barcelona · ES</div>
+            <div>Email · info@artchitectours.com</div>
+            <div>Spain · +34 935 196 690</div>
+            <div>U.S. · +1 646 741 2375</div>
+            <div>U.K. · +44 203 318 2153</div>
+            <div>France · +33 184 886 993</div>
+            <div>Headquarters · Barcelona · ES</div>
+            <div>Mon–Fri · 9:30am–6pm CET</div>
           </div>
         </div>
 
@@ -56,10 +60,14 @@ function ContactPage() {
         </form>
       </section>
 
-      <section id="social" className="grid grid-cols-2 md:grid-cols-4 border-b border-[var(--ink)]">
-        {["Instagram","Linkedin","Youtube","Pinterest"].map((s) => (
-          <a key={s} href="#" className="p-6 md:p-10 border-r border-[var(--ink)] last:border-r-0 text-sm md:text-lg uppercase tracking-[0.12em] font-bold hover:bg-[var(--paleblue)] transition-colors">
-            {s} →
+      <section id="social" className="grid grid-cols-1 md:grid-cols-3 border-b border-[var(--ink)]">
+        {[
+          { label: "Facebook", href: "https://www.facebook.com/artchitectourstravel" },
+          { label: "X / Twitter", href: "https://twitter.com/artchitectourstravel" },
+          { label: "Youtube", href: "https://www.youtube.com/user/artchitectoursEsp" },
+        ].map((s) => (
+          <a key={s.label} href={s.href} target="_blank" rel="noreferrer" className="p-6 md:p-10 border-r border-[var(--ink)] last:border-r-0 text-sm md:text-lg uppercase tracking-[0.12em] font-bold hover:bg-[var(--paleblue)] transition-colors">
+            {s.label} →
           </a>
         ))}
       </section>

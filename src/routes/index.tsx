@@ -3,6 +3,7 @@ import hero from "@/assets/hero-architecture.jpg";
 import { PageFrame } from "@/components/site/PageFrame";
 import { MapSection } from "@/components/site/MapSection";
 import { CalendarGrid } from "@/components/site/CalendarGrid";
+import { MapHighlightProvider } from "@/components/site/MapHighlightContext";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -43,8 +44,10 @@ function Index() {
           </div>
         </div>
       </section>
-      <MapSection />
-      <CalendarGrid />
+      <MapHighlightProvider>
+        <MapSection />
+        <CalendarGrid />
+      </MapHighlightProvider>
     </PageFrame>
   );
 }
