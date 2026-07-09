@@ -60,32 +60,25 @@ function SpotlightCard({
         loading="lazy"
         width={800}
         height={1000}
-        className="absolute inset-0 h-full w-full object-cover transition-all duration-700 ease-out group-hover:scale-105 group-hover:opacity-0"
+        className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
       />
-      {/* Resting label */}
-      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent p-3 md:p-4 text-[var(--paper)] transition-opacity duration-300 group-hover:opacity-0">
+      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent transition-colors duration-500" />
+      <div className="absolute inset-x-0 bottom-0 p-3 md:p-4 text-[var(--paper)]">
         <span className="text-[10px] tracking-[0.22em] uppercase opacity-80">{trip.country}</span>
-        <h3 className="text-lg md:text-xl font-bold uppercase leading-tight tracking-tight">
+        <h3 className="text-lg md:text-xl font-bold uppercase leading-tight tracking-tight transition-transform duration-500 ease-out group-hover:-translate-y-1">
           {trip.destination}
         </h3>
-      </div>
-      {/* Hover crossfade — ink panel */}
-      <div className="absolute inset-0 flex flex-col justify-between bg-[var(--ink)] p-4 md:p-6 text-[var(--paper)] opacity-0 transition-opacity duration-500 group-hover:opacity-100">
-        <div>
-          <span className="text-[10px] tracking-[0.22em] uppercase text-[var(--paper)]/60">
-            {trip.country}
-          </span>
-          <h3 className="mt-2 text-2xl md:text-3xl font-bold uppercase leading-[0.95]">
-            {trip.destination}
-          </h3>
-        </div>
-        <div>
-          <div className="mb-3 h-px w-14 origin-left -rotate-6 bg-[var(--coral)]" />
-          <p className="text-[11px] md:text-xs uppercase tracking-[0.14em]">{trip.dates}</p>
-          <p className="mt-2 flex items-center gap-2 text-[10px] tracking-[0.18em] uppercase text-[var(--paper)]/70">
-            Ask us to bring this itinerary back
-            <span aria-hidden>→</span>
-          </p>
+        <div className="grid grid-rows-[0fr] group-hover:grid-rows-[1fr] transition-[grid-template-rows] duration-500 ease-out">
+          <div className="overflow-hidden">
+            <div className="pt-2 flex flex-col gap-2">
+              <div className="h-px w-14 origin-left -rotate-6 bg-[var(--coral)]" />
+              <p className="text-[11px] md:text-xs uppercase tracking-[0.14em] opacity-90">{trip.dates}</p>
+              <p className="flex items-center gap-2 text-[10px] tracking-[0.18em] uppercase opacity-80">
+                Ask us to bring this itinerary back
+                <span aria-hidden className="transition-transform duration-300 ease-out group-hover:translate-x-1">→</span>
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </Link>

@@ -103,11 +103,11 @@ export const TRIPS: Trip[] = [
   { slug: "andalusia",         destination: "Andalusia",          country: "Spain",         image: barcelona,  month: "March",    dates: "Seville · Cordoba · Granada",    price: "On request", status: "Completed", duration: "—",    map: { x: 46, y: 40 } },
   { slug: "venice-2025",       destination: "Venice Biennale",    country: "Italy",         image: porto,      month: "May",      dates: "Biennale 2025",                  price: "On request", status: "Completed", duration: "4 days", map: { x: 55, y: 29 } },
   { slug: "venice-2024",       destination: "Venice · Arte",      country: "Italy",         image: porto,      month: "—",        dates: "Biennale Arte 2024",             price: "On request", status: "Completed", duration: "—",    map: { x: 51, y: 32.5 } },
-  { slug: "milan-2024",        destination: "Milan · Design",     country: "Italy",         image: porto,      month: "—",        dates: "Architecture & Design 2024",     price: "On request", status: "Completed", duration: "—",    map: { x: 49, y: 31.5 } },
+  { slug: "milan-2024",        destination: "Milan · Design",     country: "Italy",         image: tokyo,      month: "—",        dates: "Architecture & Design 2024",     price: "On request", status: "Completed", duration: "—",    map: { x: 49, y: 31.5 } },
   { slug: "oslo",              destination: "Oslo",               country: "Norway",        image: copenhagen, month: "—",        dates: "Norwegian Architecture",         price: "On request", status: "Completed", duration: "—",    map: { x: 49.5, y: 22 } },
   { slug: "qatar-emirates",    destination: "Qatar & Emirates",   country: "Middle East",   image: marrakech,  month: "—",        dates: "Doha · Dubai · Abu Dhabi",       price: "On request", status: "Completed", duration: "—",    map: { x: 53, y: 48 } },
-  { slug: "venice-workshop",   destination: "Venice · Workshop",  country: "Italy",         image: porto,      month: "—",        dates: "Urban Workshop 2023",            price: "On request", status: "Completed", duration: "—",    map: { x: 50, y: 32.5 } },
-  { slug: "copenhagen-study",  destination: "Copenhagen · Study", country: "Denmark",       image: copenhagen, month: "—",        dates: "Study Trip 2023",                price: "On request", status: "Completed", duration: "—",    map: { x: 49, y: 24 } },
+  { slug: "venice-workshop",   destination: "Venice · Workshop",  country: "Italy",         image: mexico,     month: "—",        dates: "Urban Workshop 2023",            price: "On request", status: "Completed", duration: "—",    map: { x: 50, y: 32.5 } },
+  { slug: "copenhagen-study",  destination: "Copenhagen · Study", country: "Denmark",       image: chicago,    month: "—",        dates: "Study Trip 2023",                price: "On request", status: "Completed", duration: "—",    map: { x: 49, y: 24 } },
 ];
 
 export function getTrip(slug: string) {

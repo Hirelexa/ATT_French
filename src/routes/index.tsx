@@ -27,15 +27,16 @@ export const Route = createFileRoute("/")({
 function Index() {
   return (
     <PageFrame navCollapsible={false}>
-      <section className="relative w-full flex-1 min-h-[520px] overflow-hidden border-b border-[var(--ink)]">
+      <section className="relative w-full flex-1 min-h-[560px] sm:min-h-[640px] lg:min-h-[720px] overflow-hidden border-b border-[var(--ink)]">
         <img
           src={hero}
           alt="Architectural building"
           className="absolute inset-0 w-full h-full object-cover"
         />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black/50" />
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-center text-[var(--ink)] uppercase font-mono leading-[1.05] tracking-[-0.03em] font-medium px-6 max-w-3xl">
-            <div className="text-[16px] sm:text-[20px] md:text-[26px] lg:text-[32px] font-medium">
+          <div className="text-center text-white uppercase leading-[1.1] tracking-[-0.02em] font-bold px-6 max-w-3xl drop-shadow-[0_2px_18px_rgba(0,0,0,0.55)]">
+            <div className="text-[22px] sm:text-[28px] md:text-[36px] lg:text-[44px]">
               Explore the classics<br />
               and the newest<br />
               in architecture<br />

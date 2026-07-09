@@ -1,5 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Facebook, Twitter, Instagram, Youtube, Mail, Star } from "lucide-react";
 import img from "@/assets/trip-copenhagen.jpg";
+import brasilia from "@/assets/trip-brasilia.jpg";
+import passportCover from "@/assets/contact-passport.jpg";
+import newsletterCover from "@/assets/contact-newsletter.jpg";
 import { PageFrame } from "@/components/site/PageFrame";
 import { HeroLayout } from "@/components/site/HeroLayout";
 import { CTAButton } from "@/components/site/CTAButton";
@@ -30,63 +34,246 @@ function ContactPage() {
         <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)]">
           <div className="text-[11px] tracking-[0.22em] uppercase mb-3">Get in touch</div>
           <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">Tell us about your trip</h2>
+          <p className="mt-4 text-sm leading-relaxed max-w-sm">
+            Do you want to receive information about one of our services or destinations? Contact us!
+          </p>
           <div className="mt-8 grid gap-3 text-[11px] tracking-[0.22em] uppercase">
             <div>Email · info@artchitectours.com</div>
+            <div>Skype · Artchitectourstravel</div>
             <div>Spain · +34 935 196 690</div>
             <div>U.S. · +1 646 741 2375</div>
             <div>U.K. · +44 203 318 2153</div>
             <div>France · +33 184 886 993</div>
+            <div>Mexico · +52 554 161 4970</div>
+            <div>Brazil · +55 113 958 8474</div>
             <div>Headquarters · Barcelona · ES</div>
             <div>Mon–Fri · 9:30am–6pm CET</div>
+            <div className="normal-case tracking-normal text-[var(--muted-foreground)]">Response within 24/48 hours, Mon–Fri.</div>
           </div>
         </div>
 
         <form className="p-6 md:p-10 grid gap-4" onSubmit={(e) => e.preventDefault()}>
-          {[
-            { label: "Name",  type: "text",  name: "name"  },
-            { label: "Email", type: "email", name: "email" },
-            { label: "Destination of interest", type: "text", name: "destination" },
-          ].map((f) => (
-            <label key={f.name} className="grid gap-2">
-              <span className="text-[11px] tracking-[0.22em] uppercase">{f.label}</span>
-              <input type={f.type} name={f.name} className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-3 text-sm uppercase tracking-[0.05em] focus:outline-none focus:bg-[var(--paleblue)]"/>
-            </label>
-          ))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {[
+              { label: "First name", type: "text", name: "firstName" },
+              { label: "Last name", type: "text", name: "lastName" },
+              { label: "Email", type: "email", name: "email" },
+              { label: "Phone", type: "tel", name: "phone" },
+              { label: "Destination", type: "text", name: "destination" },
+              { label: "Group size", type: "number", name: "groupSize" },
+            ].map((f) => (
+              <label key={f.name} className="grid gap-2">
+                <span className="text-[11px] tracking-[0.22em] uppercase">{f.label}</span>
+                <input type={f.type} name={f.name} className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-3 text-sm uppercase tracking-[0.05em] focus:outline-none focus:bg-[var(--paleblue)]"/>
+              </label>
+            ))}
+          </div>
+
+          <label className="grid gap-2">
+            <span className="text-[11px] tracking-[0.22em] uppercase">Inquiry type</span>
+            <select name="inquiryType" defaultValue="" className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-3 text-sm uppercase tracking-[0.05em] focus:outline-none focus:bg-[var(--paleblue)]">
+              <option value="" disabled>Select an option</option>
+              {["Tours", "Conferences", "Trips", "Events", "Presentations / Workshops", "Collaboration", "Other"].map((o) => (
+                <option key={o} value={o}>{o}</option>
+              ))}
+            </select>
+          </label>
+
           <label className="grid gap-2">
             <span className="text-[11px] tracking-[0.22em] uppercase">Message</span>
-            <textarea rows={5} name="message" className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-3 text-sm uppercase tracking-[0.05em] focus:outline-none focus:bg-[var(--paleblue)]"/>
+            <textarea rows={4} name="message" className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-3 text-sm uppercase tracking-[0.05em] focus:outline-none focus:bg-[var(--paleblue)]"/>
           </label>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+            <label className="grid gap-2">
+              <span className="text-[11px] tracking-[0.22em] uppercase">Language</span>
+              <select name="language" defaultValue="English" className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-3 text-sm uppercase tracking-[0.05em] focus:outline-none focus:bg-[var(--paleblue)]">
+                {["English", "French", "Spanish", "Portuguese"].map((o) => (
+                  <option key={o} value={o}>{o}</option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-center gap-2 text-[11px] tracking-[0.22em] uppercase pb-3">
+              <input type="checkbox" name="subscribeNewsletter" className="h-4 w-4 accent-[var(--coral)]" />
+              Subscribe to newsletter
+            </label>
+          </div>
+
           <CTAButton>Send Enquiry</CTAButton>
         </form>
       </section>
 
-      <section id="social" className="grid grid-cols-1 md:grid-cols-3 border-b border-[var(--ink)]">
-        {[
-          { label: "Facebook", href: "https://www.facebook.com/artchitectourstravel" },
-          { label: "X / Twitter", href: "https://twitter.com/artchitectourstravel" },
-          { label: "Youtube", href: "https://www.youtube.com/user/artchitectoursEsp" },
-        ].map((s) => (
-          <a key={s.label} href={s.href} target="_blank" rel="noreferrer" className="p-6 md:p-10 border-r border-[var(--ink)] last:border-r-0 text-sm md:text-lg uppercase tracking-[0.12em] font-bold hover:bg-[var(--paleblue)] transition-colors">
-            {s.label} →
-          </a>
-        ))}
+      <section id="social" className="border-b border-[var(--ink)]">
+        <div className="px-6 md:px-10 pt-8 pb-2">
+          <div className="text-[11px] tracking-[0.22em] uppercase mb-3">Follow along</div>
+          <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95]">Find us everywhere</h2>
+        </div>
+        <div className="grid grid-cols-3 sm:grid-cols-6 border-t border-[var(--ink)] mt-6">
+          {[
+            { label: "Facebook", Icon: Facebook, href: "https://www.facebook.com/artchitectourstravel" },
+            { label: "X / Twitter", Icon: Twitter, href: "https://twitter.com/artchitectourstravel" },
+            { label: "Instagram", Icon: Instagram, href: "https://www.instagram.com/artchitectours/" },
+            { label: "Youtube", Icon: Youtube, href: "https://www.youtube.com/user/artchitectoursEsp" },
+            { label: "Email", Icon: Mail, href: "mailto:info@artchitectours.com" },
+            { label: "TripAdvisor", Icon: Star, href: "https://www.tripadvisor.es/Attraction_Review-g187497-d3916526-Reviews-Artchitectours-Barcelona_Catalonia.html" },
+          ].map((s) => (
+            <a
+              key={s.label}
+              href={s.href}
+              target="_blank"
+              rel="noreferrer"
+              className="group flex flex-col items-center justify-center gap-3 p-6 md:p-8 border-[var(--ink)] border-r border-b sm:border-b-0 [&:nth-child(3n)]:border-r-0 sm:[&:nth-child(3n)]:border-r sm:last:border-r-0 hover:bg-[var(--ink)] transition-colors"
+            >
+              <s.Icon className="w-6 h-6 md:w-7 md:h-7 text-[var(--ink)] group-hover:text-[var(--paper)] transition-colors" strokeWidth={1.75} />
+              <span className="text-[10px] tracking-[0.18em] uppercase font-bold text-[var(--ink)] group-hover:text-[var(--paper)] transition-colors">
+                {s.label}
+              </span>
+            </a>
+          ))}
+        </div>
       </section>
 
-      <section id="passport" className="grid grid-cols-1 md:grid-cols-2 border-b border-[var(--ink)]">
-        <div className="p-6 md:p-10 border-b md:border-b-0 md:border-r border-[var(--ink)]">
-          <div className="text-[11px] tracking-[0.22em] uppercase mb-3">Artchitectours Passport</div>
-          <h2 className="text-3xl md:text-4xl font-bold uppercase leading-[0.95]">Loyalty for lifelong travelers</h2>
-          <p className="mt-4 text-sm uppercase tracking-[0.05em] leading-relaxed">
-            Members unlock priority booking, private previews and companion perks across every departure.
-          </p>
+      <section id="worldwide" className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] border-b border-[var(--ink)]">
+        <div className="relative aspect-[4/3] lg:aspect-auto overflow-hidden border-b lg:border-b-0 lg:border-r border-[var(--ink)] group">
+          <img
+            src={brasilia}
+            alt="Artchitectours Brazil"
+            loading="lazy"
+            width={800}
+            height={600}
+            className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+          />
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 via-black/5 to-transparent" />
+          <span className="absolute bottom-4 left-4 text-[var(--paper)] text-[11px] tracking-[0.22em] uppercase font-bold">
+            Also on the ground in Brazil
+          </span>
         </div>
-        <div id="newsletter" className="p-6 md:p-10">
-          <div className="text-[11px] tracking-[0.22em] uppercase mb-3">Newsletter</div>
-          <h2 className="text-3xl md:text-4xl font-bold uppercase leading-[0.95]">One monthly dispatch</h2>
-          <form className="mt-6 grid grid-cols-[1fr_auto] gap-0" onSubmit={(e) => e.preventDefault()}>
-            <input type="email" placeholder="YOUR EMAIL" className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-3 text-sm uppercase tracking-[0.12em]"/>
-            <button className="btn-coral btn-coral-hover">Subscribe</button>
-          </form>
+        <div className="p-6 md:p-10">
+          <div className="text-[11px] tracking-[0.22em] uppercase mb-3">Worldwide</div>
+          <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-6">Local sites, everywhere we go</h2>
+          <div className="grid gap-0 divide-y divide-[var(--ink)] border-t border-[var(--ink)]">
+            {[
+              { label: "Spain", href: "https://viajesarquitectura.com" },
+              { label: "France", href: "https://voyagesarchitecture.fr" },
+              { label: "Catalonia", href: "https://artchitectours.cat" },
+              { label: "Brazil", href: "https://artchitectours.com.br" },
+            ].map((r) => (
+              <a
+                key={r.label}
+                href={r.href}
+                target="_blank"
+                rel="noreferrer"
+                className="group flex items-center justify-between py-3 text-sm uppercase tracking-[0.12em] font-bold hover:text-[var(--coral)] transition-colors"
+              >
+                <span>{r.label}</span>
+                <span aria-hidden className="transition-transform duration-300 ease-out group-hover:translate-x-1">→</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="passport" className="border-b border-[var(--ink)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr]">
+          <div className="relative aspect-video lg:aspect-auto overflow-hidden border-b lg:border-b-0 lg:border-r border-[var(--ink)] group">
+            <img
+              src={passportCover}
+              alt="Passport Artchitectours — for architecture trips and tours"
+              loading="lazy"
+              className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+            />
+          </div>
+          <div className="p-6 md:p-10">
+            <div className="text-[11px] tracking-[0.22em] uppercase mb-3">Loyalty Program</div>
+            <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-4">Artchitectours Passport</h2>
+            <p className="text-sm leading-relaxed max-w-xl">
+              Artchitectours wants to reward your loyalty — thank you for trusting us. Every trip or guided tour booked earns you a <strong>visa</strong> in your digital passport (delivered as a PDF); collect them to unlock better discounts on what comes next.
+            </p>
+
+            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-6">
+              <div>
+                <div className="text-[11px] tracking-[0.22em] uppercase font-bold border-b border-[var(--ink)] pb-2 mb-2">Full trips &amp; tours</div>
+                <ul>
+                  {[
+                    ["From 2 trips", "5% off"],
+                    ["From 3–4 trips", "10% off"],
+                    ["From 5–6 trips", "15% off"],
+                    ["From 7–8 trips", "20% off"],
+                  ].map(([tier, discount]) => (
+                    <li key={tier} className="flex items-center justify-between py-2 border-b border-dashed border-[var(--ink)]/30 hover:bg-[var(--paleblue)] transition-colors px-1">
+                      <span className="text-sm">{tier}</span>
+                      <span className="text-sm font-bold text-[var(--coral)]">{discount}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <div className="text-[11px] tracking-[0.22em] uppercase font-bold border-b border-[var(--ink)] pb-2 mb-2">Guided visits (4h / 8h)</div>
+                <ul>
+                  {[
+                    ["From 2 visits", "10% off"],
+                    ["From 3–4 visits", "20% off"],
+                    ["From 5–6 visits", "25% off"],
+                    ["From 7–8 visits", "Free tour"],
+                  ].map(([tier, discount]) => (
+                    <li key={tier} className="flex items-center justify-between py-2 border-b border-dashed border-[var(--ink)]/30 hover:bg-[var(--paleblue)] transition-colors px-1">
+                      <span className="text-sm">{tier}</span>
+                      <span className="text-sm font-bold text-[var(--coral)]">{discount}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <p className="mt-6 text-[10px] tracking-[0.1em] uppercase text-[var(--muted-foreground)] max-w-xl">
+              Your passport is updated and emailed to you after every trip or tour booked. Cannot be combined with other promotions.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="newsletter" className="border-b border-[var(--ink)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr]">
+          <div className="p-6 md:p-10 order-2 lg:order-1">
+            <div className="text-[11px] tracking-[0.22em] uppercase mb-3">Newsletter</div>
+            <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-4">Stay up to date on new departures</h2>
+            <p className="text-sm leading-relaxed max-w-lg mb-2">
+              Stay up to date with upcoming architecture trip departures and special promotions — and get a <strong>$/€100 discount</strong> on your next architectural trip.
+            </p>
+
+            <ol className="mt-6 grid gap-2 max-w-lg">
+              {[
+                "Follow us on Instagram and/or Facebook",
+                "Comment on any of our posts",
+                "Tag your friends on Instagram and/or Facebook",
+                "Share our post or story with your friends",
+                "Subscribe via the form below",
+              ].map((step, i) => (
+                <li key={step} className="flex items-center gap-3 text-sm">
+                  <span className="shrink-0 w-6 h-6 flex items-center justify-center bg-[var(--ink)] text-[var(--paper)] text-[11px] font-bold">
+                    {i + 1}
+                  </span>
+                  {step}
+                </li>
+              ))}
+            </ol>
+
+            <form className="mt-6 grid grid-cols-[1fr_auto] gap-0 max-w-lg" onSubmit={(e) => e.preventDefault()}>
+              <input type="email" placeholder="YOUR EMAIL" className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-3 text-sm uppercase tracking-[0.12em]"/>
+              <button className="btn-coral btn-coral-hover">Subscribe</button>
+            </form>
+            <p className="mt-3 text-[10px] tracking-[0.1em] uppercase text-[var(--muted-foreground)] max-w-lg">
+              Not combinable with other offers. Subscription must remain valid until the end of your trip.
+            </p>
+          </div>
+          <div className="relative aspect-video lg:aspect-auto overflow-hidden border-b lg:border-b-0 lg:border-l border-[var(--ink)] order-1 lg:order-2 group">
+            <img
+              src={newsletterCover}
+              alt="Follow us on Instagram for the newsletter promotion"
+              loading="lazy"
+              className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+            />
+          </div>
         </div>
       </section>
     </PageFrame>

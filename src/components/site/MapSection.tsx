@@ -72,8 +72,8 @@ export function MapSection() {
           <div
             className="pointer-events-none absolute z-10 w-56 border border-[var(--ink)] bg-[var(--paper)] shadow-[6px_6px_0_0_var(--ink)]"
             style={{
-              left: `min(calc(${active.map!.x}% + 16px), calc(100% - 240px))`,
-              top:  `min(calc(${active.map!.y}% + 16px), calc(100% - 220px))`,
+              left: `min(calc(${active.map!.x}% + 16px), calc(100% - 256px))`,
+              top:  `min(calc(${active.map!.y}% + 16px), calc(100% - 296px))`,
             }}
           >
             <div

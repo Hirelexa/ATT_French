@@ -18,7 +18,7 @@ export function HeroLayout({
       <div className="relative aspect-[4/3] lg:aspect-auto lg:min-h-[560px] border-b lg:border-b-0 lg:border-r border-[var(--ink)] overflow-hidden">
         <img src={image} alt="" width={1400} height={1000} className="w-full h-full object-cover"/>
       </div>
-      <div className="p-6 md:p-10 flex flex-col justify-between gap-8">
+      <div className="p-6 md:p-10 flex flex-col justify-center gap-8">
         <div>
           {eyebrow && (
             <div className="text-[11px] tracking-[0.22em] uppercase mb-4">{eyebrow}</div>
