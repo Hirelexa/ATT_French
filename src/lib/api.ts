@@ -1,10 +1,47 @@
 import type { Trip } from "@/components/site/TripCard";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8007/api/v1/trip";
+// Trip listing/detail + bookings live in we_travel_service, mounted under /we-travel by main.py.
+const WE_TRAVEL_API_BASE_URL =
+  import.meta.env.VITE_API_URL ?? "http://localhost:8000/we-travel/api/v1/public";
+// Inquiries/newsletter have no equivalent route in we_travel_service yet, so they still go
+// to trip-service, which already implements them.
+const TRIP_SERVICE_API_BASE_URL =
+  import.meta.env.VITE_TRIP_SERVICE_API_URL ?? "http://localhost:8007/api/v1/trip";
 
-type TripListResponse = {
-  data: Trip[];
-  meta: { total: number; page: number; limit: number };
+type PublicTourMeta = { label: string; value: string };
+
+type PublicTourListItem = {
+  slug: string;
+  title: string;
+  city: string;
+  heroImage: string;
+  gallery: string[];
+  meta: PublicTourMeta[];
+  relatedSlugs: string[];
+};
+
+type PublicTourProgramDay = { date: string; title: string; body: string };
+
+type PublicTourDetail = PublicTourListItem & {
+  description: string[];
+  sourceUrl?: string | null;
+  price?: string | null;
+  duration?: string | null;
+  dates?: string | null;
+  status?: string | null;
+  program: PublicTourProgramDay[];
+  highlights: string[];
+  hotels: string[];
+  bookingConditions: string[];
+  cancellation: string[];
+  included: string[];
+  notIncluded: string[];
+  addons: string[];
+};
+
+type PublicTourListResponse = {
+  data: PublicTourListItem[];
+  meta: { total: number; page: number | null; limit: number | null };
 };
 
 type TripListParams = {
@@ -14,36 +51,105 @@ type TripListParams = {
   limit?: number;
 };
 
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+export type Destination = {
+  slug: string;
+  name: string;
+  country: string;
+  continent: string;
+  image: string;
+  description: string;
+  sourceUrl?: string | null;
+};
+
+type DestinationListResponse = {
+  data: Destination[];
+  meta: { total: number; page: number | null; limit: number | null };
+};
+
+async function apiFetch<T>(path: string, init?: RequestInit, baseUrl: string = WE_TRAVEL_API_BASE_URL): Promise<T> {
+  const res = await fetch(`${baseUrl}${path}`, {
     ...init,
     headers: { "Content-Type": "application/json", ...init?.headers },
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.detail ?? `Request failed with status ${res.status}`);
+    throw new Error(body.detail ?? body.error ?? `Request failed with status ${res.status}`);
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 
+function metaValue(meta: PublicTourMeta[], label: string): string | undefined {
+  return meta.find((m) => m.label === label)?.value;
+}
+
+// Map+month aren't exposed by we_travel_service's public API — those stay placeholder
+// until (if ever) the backend grows a map-pin/calendar-month concept for trips.
+function toTrip(item: PublicTourListItem): Trip {
+  return {
+    slug: item.slug,
+    destination: item.title,
+    country: item.city,
+    image: item.heroImage,
+    month: "-",
+    dates: "Dates on request",
+    price: "On request",
+    status: "Open",
+    duration: metaValue(item.meta, "Duration"),
+    participants: metaValue(item.meta, "Group size"),
+    highlightsTag: metaValue(item.meta, "Category"),
+    program: [],
+    highlights: [],
+    hotels: [],
+    bookingConditions: [],
+    cancellation: [],
+    included: [],
+    notIncluded: [],
+    addons: [],
+    map: undefined,
+  };
+}
+
+function toTripDetail(item: PublicTourDetail): Trip {
+  return {
+    ...toTrip(item),
+    dates: item.dates ?? "Dates on request",
+    price: item.price ?? "On request",
+    status: (item.status as Trip["status"]) ?? "Open",
+    duration: item.duration ?? metaValue(item.meta, "Duration"),
+    intro: item.description.join("\n\n") || undefined,
+    program: item.program,
+    highlights: item.highlights,
+    hotels: item.hotels,
+    bookingConditions: item.bookingConditions,
+    cancellation: item.cancellation,
+    included: item.included,
+    notIncluded: item.notIncluded,
+    addons: item.addons,
+  };
+}
+
 export async function fetchTrips(params: TripListParams = {}): Promise<Trip[]> {
   const search = new URLSearchParams();
-  if (params.region) search.set("region", params.region);
-  if (params.status) search.set("status", params.status);
-  if (params.exclude) search.set("exclude", params.exclude);
   if (params.limit) search.set("limit", String(params.limit));
   const qs = search.toString();
-  const res = await apiFetch<TripListResponse>(`/trips${qs ? `?${qs}` : ""}`);
-  return res.data;
+  const res = await apiFetch<PublicTourListResponse>(`/tours${qs ? `?${qs}` : ""}`);
+  const trips = res.data.map((item) => toTrip(item));
+  return params.exclude ? trips.filter((t) => t.slug !== params.exclude) : trips;
 }
 
 export async function fetchTrip(slug: string): Promise<Trip | undefined> {
   try {
-    return await apiFetch<Trip>(`/trips/${encodeURIComponent(slug)}`);
+    const item = await apiFetch<PublicTourDetail>(`/tours/${encodeURIComponent(slug)}`);
+    return toTripDetail(item);
   } catch {
     return undefined;
   }
+}
+
+export async function fetchDestinations(): Promise<Destination[]> {
+  const res = await apiFetch<DestinationListResponse>("/destinations");
+  return res.data;
 }
 
 export type BookingPayload = {
@@ -77,15 +183,17 @@ export type InquiryPayload = {
 };
 
 export async function createInquiry(payload: InquiryPayload) {
-  return apiFetch<{ id: string; status: string }>("/inquiries", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+  return apiFetch<{ id: string; status: string }>(
+    "/inquiries",
+    { method: "POST", body: JSON.stringify(payload) },
+    TRIP_SERVICE_API_BASE_URL,
+  );
 }
 
 export async function subscribeNewsletter(email: string) {
-  return apiFetch<{ status: string }>("/newsletter", {
-    method: "POST",
-    body: JSON.stringify({ email }),
-  });
+  return apiFetch<{ status: string }>(
+    "/newsletter",
+    { method: "POST", body: JSON.stringify({ email }) },
+    TRIP_SERVICE_API_BASE_URL,
+  );
 }

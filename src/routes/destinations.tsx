@@ -1,14 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
-import { TRIPS_REGIONS } from "@/routes/trips.index";
-import { fetchTrips } from "@/lib/api";
+import { fetchTrips, fetchDestinations } from "@/lib/api";
+import { groupTripsByRegion } from "@/lib/regions";
 import barcelona from "@/assets/trip-barcelona.jpg";
 import chicago from "@/assets/trip-chicago.jpg";
 import tokyo from "@/assets/trip-tokyo.jpg";
 import marrakech from "@/assets/trip-marrakech.jpg";
 
 export const Route = createFileRoute("/destinations")({
-  loader: () => fetchTrips(),
+  loader: async () => {
+    const [trips, destinations] = await Promise.all([fetchTrips(), fetchDestinations()]);
+    return { trips, destinations };
+  },
   head: () => ({
     meta: [
       { title: "Destinations — Artchitectours" },
@@ -29,12 +32,15 @@ const REGION_IMAGES: Record<string, string> = {
   asia: tokyo,
   "africa-middle-east": marrakech,
 };
+const FALLBACK_REGION_IMAGE = barcelona;
 
 const M = "DESTINATIONS · DESTINATIONS · DESTINATIONS · DESTINATIONS · DESTINATIONS";
 const KICKER = "text-[11px] tracking-[0.22em] uppercase";
 
 function DestinationsPage() {
-  const trips = Route.useLoaderData();
+  const { trips, destinations } = Route.useLoaderData();
+  const regions = groupTripsByRegion(trips, destinations);
+
   return (
     <PageFrame marquee="coral" marqueeMessage={M}>
       <section className="px-6 md:px-10 py-10 border-b border-[var(--ink)]">
@@ -49,8 +55,8 @@ function DestinationsPage() {
       </section>
 
       <section className="grid grid-cols-1 sm:grid-cols-2 border-b border-[var(--ink)]">
-        {TRIPS_REGIONS.map((region, i) => {
-          const count = trips.filter((t) => region.countries.includes(t.country)).length;
+        {regions.map((region, i) => {
+          const count = region.trips.length;
           if (!count) return null;
           return (
             <Link
@@ -63,7 +69,7 @@ function DestinationsPage() {
               }
             >
               <img
-                src={REGION_IMAGES[region.slug]}
+                src={REGION_IMAGES[region.slug] ?? FALLBACK_REGION_IMAGE}
                 alt={region.name}
                 loading="lazy"
                 width={800}
@@ -98,7 +104,7 @@ function DestinationsPage() {
 
       <section className="px-6 md:px-10 py-8 flex items-center justify-between flex-wrap gap-4">
         <span className={KICKER}>
-          {trips.length} trips across {TRIPS_REGIONS.length} regions
+          {trips.length} trips across {regions.length} regions
         </span>
         <Link
           to="/trips"
