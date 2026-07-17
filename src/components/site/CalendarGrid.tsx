@@ -1,40 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { TRIPS } from "@/data/trips";
 import { useMapHighlight } from "./MapHighlightContext";
 import type { Trip } from "./TripCard";
 
 const MONTHS = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
-const MONTH_TO_SLUG: Record<string, string> = {
-  JAN: "brazil-nye",
-  FEB: "japan",
-  MAR: "andalusia",
-  APR: "milan-salone",
-  MAY: "venice-2025",
-  JUN: "barcelona-uia",
-  JUL: "chicago",
-  AUG: "seattle-vancouver",
-  SEP: "finland",
-  OCT: "china",
-  NOV: "south-france",
-  DEC: "morocco",
-};
 
 const TOP =
   "PLAN YOUR YEAR OF ARCHITECTURE TOURS · BOOK YOUR SPOT NOW · START DISCOVERING · PLAN YOUR YEAR OF ARCHITECTURE TOURS · BOOK YOUR SPOT NOW ·";
-
-const PROPOSED_SLUGS = [
-  "venice-2024",
-  "milan-2024",
-  "oslo",
-  "qatar-emirates",
-  "venice-workshop",
-  "copenhagen-study",
-];
-
-const PROPOSED_GROUPS = [
-  PROPOSED_SLUGS.slice(0, 3),
-  PROPOSED_SLUGS.slice(3, 6),
-];
 
 function SpotlightCard({
   trip,
@@ -85,8 +56,20 @@ function SpotlightCard({
   );
 }
 
-export function CalendarGrid() {
+export function CalendarGrid({ trips }: { trips: Trip[] }) {
   const { hovered, setHovered } = useMapHighlight();
+
+  // Assign one "Open" trip per calendar month slot, in order; leftover months show "Coming soon".
+  const openTrips = trips.filter((t) => t.status === "Open");
+  const monthTrips: (Trip | undefined)[] = MONTHS.map((_, i) => openTrips[i]);
+
+  // Non-open trips (Completed/Sold out) are shown as "Proposed" itineraries, grouped 3-at-a-time.
+  const proposedTrips = trips.filter((t) => t.status !== "Open");
+  const PROPOSED_GROUPS: Trip[][] = [];
+  for (let i = 0; i < proposedTrips.length; i += 3) {
+    PROPOSED_GROUPS.push(proposedTrips.slice(i, i + 3));
+  }
+
   return (
     <section className="border-t border-[var(--ink)]">
       <div className="px-6 md:px-10 py-10 border-b border-[var(--ink)] text-center">
@@ -106,9 +89,8 @@ export function CalendarGrid() {
 
       {/* Calendar grid — full width */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-px bg-[var(--paper)] border-b border-[var(--ink)]">
-        {MONTHS.map((m) => {
-          const slug = MONTH_TO_SLUG[m];
-          const trip = slug ? TRIPS.find((t) => t.slug === slug) : undefined;
+        {MONTHS.map((m, i) => {
+          const trip = monthTrips[i];
           const isActive = !!trip && hovered === trip.slug;
           return trip ? (
             <Link
@@ -165,11 +147,8 @@ export function CalendarGrid() {
         </div>
         <div>
           {PROPOSED_GROUPS.map((group, gi) => {
-            const trips = group
-              .map((slug) => TRIPS.find((x) => x.slug === slug))
-              .filter((x): x is (typeof TRIPS)[number] => !!x);
-            if (trips.length === 0) return null;
-            const [big, ...rest] = trips;
+            if (group.length === 0) return null;
+            const [big, ...rest] = group;
             const reversed = gi % 2 === 1;
             return (
               <div

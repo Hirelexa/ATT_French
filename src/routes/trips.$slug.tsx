@@ -2,25 +2,28 @@ import { useEffect, useState } from "react";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { CTAButton } from "@/components/site/CTAButton";
-import { getTrip, TRIPS, GALLERY_IMAGES } from "@/data/trips";
+import { GALLERY_IMAGES } from "@/data/trips";
+import { fetchTrip, fetchTrips } from "@/lib/api";
 import type { Trip } from "@/components/site/TripCard";
 
 export const Route = createFileRoute("/trips/$slug")({
-  loader: ({ params }) => {
-    const trip = getTrip(params.slug);
+  loader: async ({ params }) => {
+    const trip = await fetchTrip(params.slug);
     if (!trip) throw notFound();
-    return trip;
+    const otherTrips = await fetchTrips({ exclude: params.slug, limit: 4 });
+    return { trip, otherTrips };
   },
   head: ({ loaderData }) => {
     if (!loaderData) {
       return { meta: [{ title: "Trip not found — Artchitectours" }, { name: "robots", content: "noindex" }] };
     }
+    const { trip } = loaderData;
     return {
       meta: [
-        { title: `${loaderData.destination} — Artchitectours` },
-        { name: "description", content: `Architectural trip to ${loaderData.destination}. ${loaderData.dates}.` },
-        { property: "og:title", content: `${loaderData.destination} — Artchitectours` },
-        { property: "og:description", content: `Architectural trip to ${loaderData.destination}. ${loaderData.dates}.` },
+        { title: `${trip.destination} — Artchitectours` },
+        { name: "description", content: `Architectural trip to ${trip.destination}. ${trip.dates}.` },
+        { property: "og:title", content: `${trip.destination} — Artchitectours` },
+        { property: "og:description", content: `Architectural trip to ${trip.destination}. ${trip.dates}.` },
       ],
     };
   },
@@ -43,10 +46,9 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 function TripDetail() {
-  const trip = Route.useLoaderData();
+  const { trip, otherTrips } = Route.useLoaderData();
   const [tab, setTab] = useState<TabId>("program");
   const [heroSrc, setHeroSrc] = useState(trip.image);
-  const otherTrips = TRIPS.filter((t) => t.slug !== trip.slug).slice(0, 4);
 
   // Reset the preview image whenever the visited trip changes.
   useEffect(() => setHeroSrc(trip.image), [trip.image]);

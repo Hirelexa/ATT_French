@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { TripCard } from "@/components/site/TripCard";
-import { TRIPS } from "@/data/trips";
+import { fetchTrips } from "@/lib/api";
 
 type TripsSearch = { region?: string };
 
 export const Route = createFileRoute("/trips/")({
+  loader: () => fetchTrips(),
   validateSearch: (search: Record<string, unknown>): TripsSearch => ({
     region: typeof search.region === "string" ? search.region : undefined,
   }),
@@ -21,13 +22,14 @@ export const Route = createFileRoute("/trips/")({
 });
 
 function TripsIndex() {
+  const allTrips = Route.useLoaderData();
   const { region: regionSlug } = Route.useSearch();
   const activeRegion = REGIONS.find((r) => r.slug === regionSlug);
   const regionsToShow = activeRegion ? [activeRegion] : REGIONS;
 
   const headingCount = activeRegion
-    ? TRIPS.filter((t) => activeRegion.countries.includes(t.country)).length
-    : TRIPS.length;
+    ? allTrips.filter((t) => activeRegion.countries.includes(t.country)).length
+    : allTrips.length;
 
   return (
     <PageFrame>
@@ -41,7 +43,7 @@ function TripsIndex() {
           </span>
         </div>
         {regionsToShow.map((region, i) => {
-          const trips = TRIPS.filter((t) => region.countries.includes(t.country));
+          const trips = allTrips.filter((t) => region.countries.includes(t.country));
           if (!trips.length) return null;
           return (
             <div key={region.name} id={region.slug} className="scroll-mt-[52px]">
