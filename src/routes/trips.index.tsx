@@ -1,12 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { TripCard } from "@/components/site/TripCard";
-import { fetchTrips } from "@/lib/api";
+import { fetchTrips, fetchDestinations } from "@/lib/api";
+import { groupTripsByRegion } from "@/lib/regions";
 
 type TripsSearch = { region?: string };
 
 export const Route = createFileRoute("/trips/")({
-  loader: () => fetchTrips(),
+  loader: async () => {
+    const [trips, destinations] = await Promise.all([fetchTrips(), fetchDestinations()]);
+    return { trips, destinations };
+  },
   validateSearch: (search: Record<string, unknown>): TripsSearch => ({
     region: typeof search.region === "string" ? search.region : undefined,
   }),
@@ -22,14 +26,13 @@ export const Route = createFileRoute("/trips/")({
 });
 
 function TripsIndex() {
-  const allTrips = Route.useLoaderData();
+  const { trips: allTrips, destinations } = Route.useLoaderData();
   const { region: regionSlug } = Route.useSearch();
-  const activeRegion = REGIONS.find((r) => r.slug === regionSlug);
-  const regionsToShow = activeRegion ? [activeRegion] : REGIONS;
+  const regions = groupTripsByRegion(allTrips, destinations);
+  const activeRegion = regions.find((r) => r.slug === regionSlug);
+  const regionsToShow = activeRegion ? [activeRegion] : regions;
 
-  const headingCount = activeRegion
-    ? allTrips.filter((t) => activeRegion.countries.includes(t.country)).length
-    : allTrips.length;
+  const headingCount = activeRegion ? activeRegion.trips.length : allTrips.length;
 
   return (
     <PageFrame>
@@ -43,10 +46,10 @@ function TripsIndex() {
           </span>
         </div>
         {regionsToShow.map((region, i) => {
-          const trips = allTrips.filter((t) => region.countries.includes(t.country));
+          const trips = region.trips;
           if (!trips.length) return null;
           return (
-            <div key={region.name} id={region.slug} className="scroll-mt-[52px]">
+            <div key={region.slug} id={region.slug} className="scroll-mt-[52px]">
               {!activeRegion && (
                 <div className="flex items-center gap-4 md:gap-6 px-6 md:px-10 py-6 md:py-8 border-b border-t-4 border-t-[var(--coral)] border-[var(--ink)] bg-[oklch(0.97_0.008_235)]">
                   <span aria-hidden className="text-3xl md:text-5xl font-bold text-[var(--coral)] leading-none shrink-0">
@@ -85,12 +88,3 @@ function TripsIndex() {
     </PageFrame>
   );
 }
-
-const REGIONS: { name: string; slug: string; countries: string[] }[] = [
-  { name: "Europe", slug: "europe", countries: ["Spain", "Italy", "France", "Finland", "Norway", "Denmark"] },
-  { name: "Americas", slug: "americas", countries: ["USA", "USA · Canada", "Brazil"] },
-  { name: "Asia", slug: "asia", countries: ["Japan", "China"] },
-  { name: "Africa & Middle East", slug: "africa-middle-east", countries: ["Morocco", "Middle East", "UAE"] },
-];
-
-export const TRIPS_REGIONS = REGIONS;
