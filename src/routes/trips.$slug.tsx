@@ -53,7 +53,10 @@ function TripDetail() {
   // Reset the preview image whenever the visited trip changes.
   useEffect(() => setHeroSrc(trip.image), [trip.image]);
 
-  const previewDay = (i: number) => setHeroSrc(GALLERY_IMAGES[i % GALLERY_IMAGES.length]);
+  // Prefer the trip's own uploaded gallery (We Travel) for the hover-preview effect;
+  // only fall back to the generic stock pool when a trip has no gallery of its own.
+  const previewPool = trip.gallery && trip.gallery.length > 0 ? trip.gallery : GALLERY_IMAGES;
+  const previewDay = (i: number) => setHeroSrc(previewPool[i % previewPool.length]);
   const resetPreview = () => setHeroSrc(trip.image);
 
   const marqueeLine =
@@ -301,9 +304,32 @@ function TripPanel({
             </ul>
           </div>
         )}
-        <div className="flex flex-wrap gap-3">
-          <CTAButton to="/book/$slug" params={{ slug: trip.slug }}>Book this trip</CTAButton>
-        </div>
+
+        {trip.departures && trip.departures.length > 0 ? (
+          <div>
+            <div className={kicker + " mb-3"}>Select a departure date</div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {trip.departures.map((d) => (
+                <Link
+                  key={d.tourId}
+                  to="/book/$slug"
+                  params={{ slug: trip.slug }}
+                  search={{ date: d.date, tourId: d.tourId }}
+                  className="flex items-center justify-between border border-[var(--ink)] px-4 py-3 text-left transition-colors hover:bg-[var(--coral)] hover:text-[var(--paper)]"
+                >
+                  <span className="text-sm uppercase font-bold tracking-[0.05em]">
+                    {new Date(d.date + "T00:00:00").toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" })}
+                  </span>
+                  <span className="text-[11px] tracking-[0.18em] uppercase">{d.availableSlots} spots left</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-3">
+            <CTAButton to="/book/$slug" params={{ slug: trip.slug }}>Book this trip</CTAButton>
+          </div>
+        )}
       </div>
     );
   }
