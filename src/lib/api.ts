@@ -10,6 +10,8 @@ const TRIP_SERVICE_API_BASE_URL =
 
 type PublicTourMeta = { label: string; value: string };
 
+export type PublicTourDeparture = { tourId: string; date: string; returnDate?: string | null; availableSlots: number };
+
 type PublicTourListItem = {
   slug: string;
   title: string;
@@ -18,6 +20,7 @@ type PublicTourListItem = {
   gallery: string[];
   meta: PublicTourMeta[];
   relatedSlugs: string[];
+  departures: PublicTourDeparture[];
 };
 
 type PublicTourProgramDay = { date: string; title: string; body: string };
@@ -106,7 +109,14 @@ function toTrip(item: PublicTourListItem): Trip {
     included: [],
     notIncluded: [],
     addons: [],
+    gallery: item.gallery,
     map: undefined,
+    departures: item.departures.map((d) => ({
+      tourId: d.tourId,
+      date: d.date,
+      returnDate: d.returnDate ?? undefined,
+      availableSlots: d.availableSlots,
+    })),
   };
 }
 
@@ -160,6 +170,8 @@ export type BookingPayload = {
   travelers: number;
   paymentMethod: "card" | "bank";
   paymentToken?: string;
+  tourId?: string;
+  departureDate?: string;
 };
 
 export async function createBooking(payload: BookingPayload) {
