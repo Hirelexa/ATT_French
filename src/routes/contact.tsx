@@ -33,9 +33,10 @@ function ContactPage() {
 
   async function handleInquirySubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const formEl = e.currentTarget;
     setInquiryError(null);
     setInquirySubmitting(true);
-    const form = new FormData(e.currentTarget);
+    const form = new FormData(formEl);
     try {
       await createInquiry({
         firstName: String(form.get("firstName") ?? ""),
@@ -50,7 +51,7 @@ function ContactPage() {
         subscribeNewsletter: form.get("subscribeNewsletter") === "on",
       });
       setInquirySent(true);
-      e.currentTarget.reset();
+      formEl.reset();
     } catch (err) {
       setInquiryError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -60,13 +61,14 @@ function ContactPage() {
 
   async function handleNewsletterSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const formEl = e.currentTarget;
     setNewsletterError(null);
     setNewsletterSubmitting(true);
-    const form = new FormData(e.currentTarget);
+    const form = new FormData(formEl);
     try {
       await subscribeNewsletter(String(form.get("email") ?? ""));
       setNewsletterSent(true);
-      e.currentTarget.reset();
+      formEl.reset();
     } catch (err) {
       setNewsletterError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
