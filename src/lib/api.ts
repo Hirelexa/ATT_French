@@ -142,6 +142,7 @@ function toTripDetail(item: PublicTourDetail): Trip {
 export async function fetchTrips(params: TripListParams = {}): Promise<Trip[]> {
   const search = new URLSearchParams();
   if (params.limit) search.set("limit", String(params.limit));
+  search.set("site", "trip");
   const qs = search.toString();
   const res = await apiFetch<PublicTourListResponse>(`/tours${qs ? `?${qs}` : ""}`);
   const trips = res.data.map((item) => toTrip(item));
@@ -150,7 +151,7 @@ export async function fetchTrips(params: TripListParams = {}): Promise<Trip[]> {
 
 export async function fetchTrip(slug: string): Promise<Trip | undefined> {
   try {
-    const item = await apiFetch<PublicTourDetail>(`/tours/${encodeURIComponent(slug)}`);
+    const item = await apiFetch<PublicTourDetail>(`/tours/${encodeURIComponent(slug)}?site=trip`);
     return toTripDetail(item);
   } catch {
     return undefined;
