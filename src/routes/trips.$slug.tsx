@@ -4,7 +4,7 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { CTAButton } from "@/components/site/CTAButton";
 import { GALLERY_IMAGES } from "@/data/trips";
 import { fetchTrip, fetchTrips } from "@/lib/api";
-import type { Trip } from "@/components/site/TripCard";
+import type { Trip, HotelItem } from "@/components/site/TripCard";
 
 export const Route = createFileRoute("/trips/$slug")({
   loader: async ({ params }) => {
@@ -57,6 +57,7 @@ function TripDetail() {
   // only fall back to the generic stock pool when a trip has no gallery of its own.
   const previewPool = trip.gallery && trip.gallery.length > 0 ? trip.gallery : GALLERY_IMAGES;
   const previewDay = (i: number) => setHeroSrc(previewPool[i % previewPool.length]);
+  const previewImage = (src?: string | null) => { if (src) setHeroSrc(src); };
   const resetPreview = () => setHeroSrc(trip.image);
 
   const marqueeLine =
@@ -97,7 +98,7 @@ function TripDetail() {
 
         {/* Mobile: active panel directly under the hero */}
         <div className="lg:hidden min-w-0 border-b border-[var(--ink)]">
-          <TripPanel trip={trip} tab={tab} onDayHover={previewDay} onDayLeave={resetPreview} />
+          <TripPanel trip={trip} tab={tab} onDayHover={previewDay} onDayLeave={resetPreview} onImageHover={previewImage} />
         </div>
 
         {/* Desktop: accordion of section tabs — click one to expand it in place */}
@@ -135,7 +136,7 @@ function TripDetail() {
 
                 {active && (
                   <div className="min-w-0 flex-1 h-full overflow-y-auto border-l border-[var(--ink)]">
-                    <TripPanel trip={trip} tab={tab} onDayHover={previewDay} onDayLeave={resetPreview} />
+                    <TripPanel trip={trip} tab={tab} onDayHover={previewDay} onDayLeave={resetPreview} onImageHover={previewImage} />
                   </div>
                 )}
               </div>
@@ -196,11 +197,13 @@ function TripPanel({
   tab,
   onDayHover,
   onDayLeave,
+  onImageHover,
 }: {
   trip: Trip;
   tab: TabId;
   onDayHover?: (index: number) => void;
   onDayLeave?: () => void;
+  onImageHover?: (src?: string | null) => void;
 }) {
   const wrap = "p-6 md:p-10 flex flex-col gap-6 min-h-[620px]";
   const kicker = "text-[11px] tracking-[0.22em] uppercase";
@@ -260,19 +263,28 @@ function TripPanel({
   }
 
   if (tab === "hotels") {
-    const items = trip.hotels ?? ["Hand-picked design and heritage hotels. En-suite rooms, breakfast included."];
+    const items: HotelItem[] = trip.hotels && trip.hotels.length > 0
+      ? trip.hotels
+      : [{ title: "Hand-picked design and heritage hotels. En-suite rooms, breakfast included." }];
     return (
       <div className={wrap}>
         <div className={kicker}>03 / Hotels</div>
         <ul className="grid gap-3 text-sm md:text-[15px] leading-relaxed">
           {items.map((h, i) => (
             <li
-              key={h}
-              className="border-t border-[var(--ink)] first:border-t-0 -mx-2 px-2 py-3 first:pt-0 rounded-[10px] transition-colors hover:bg-[var(--paleblue)]"
-              onMouseEnter={() => onDayHover?.(i)}
+              key={`${h.title}-${i}`}
+              className="border-t border-[var(--ink)] first:border-t-0 -mx-2 px-2 py-3 first:pt-0 rounded-[10px] transition-colors hover:bg-[var(--paleblue)] flex items-start gap-3"
+              onMouseEnter={() => (h.image ? onImageHover?.(h.image) : onDayHover?.(i))}
               onMouseLeave={() => onDayLeave?.()}
             >
-              {h}
+              {h.image && (
+                <img src={h.image} alt={h.title} width={64} height={64} className="w-16 h-16 object-cover shrink-0 border border-[var(--ink)]" />
+              )}
+              <div className="min-w-0">
+                <div className="font-bold uppercase tracking-[0.02em]">{h.title}</div>
+                {h.location && <div className="text-[13px] text-[color-mix(in_oklch,var(--ink)_70%,transparent)]">{h.location}</div>}
+                {h.price && <div className="text-[13px] mt-0.5">{h.price}</div>}
+              </div>
             </li>
           ))}
         </ul>

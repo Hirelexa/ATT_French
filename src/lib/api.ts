@@ -1,4 +1,5 @@
 import type { Trip } from "@/components/site/TripCard";
+import { countryToMapPosition } from "@/lib/mapCoordinates";
 
 // Trip listing/detail + bookings live in we_travel_service, mounted under /we-travel by main.py.
 const WE_TRAVEL_API_BASE_URL =
@@ -16,6 +17,7 @@ type PublicTourListItem = {
   slug: string;
   title: string;
   city: string;
+  country?: string | null;
   heroImage: string;
   gallery: string[];
   meta: PublicTourMeta[];
@@ -24,6 +26,8 @@ type PublicTourListItem = {
 };
 
 type PublicTourProgramDay = { date: string; title: string; body: string };
+
+type PublicHotelItem = { image?: string | null; title: string; location?: string | null; price?: string | null };
 
 type PublicTourDetail = PublicTourListItem & {
   description: string[];
@@ -34,7 +38,7 @@ type PublicTourDetail = PublicTourListItem & {
   status?: string | null;
   program: PublicTourProgramDay[];
   highlights: string[];
-  hotels: string[];
+  hotels: PublicHotelItem[];
   bookingConditions: string[];
   cancellation: string[];
   included: string[];
@@ -86,8 +90,8 @@ function metaValue(meta: PublicTourMeta[], label: string): string | undefined {
   return meta.find((m) => m.label === label)?.value;
 }
 
-// Map+month aren't exposed by we_travel_service's public API — those stay placeholder
-// until (if ever) the backend grows a map-pin/calendar-month concept for trips.
+// Month isn't exposed by we_travel_service's public API yet, so it stays a placeholder.
+// The map pin is derived from the trip's destination country (approximate centroid).
 function toTrip(item: PublicTourListItem): Trip {
   return {
     slug: item.slug,
@@ -110,7 +114,7 @@ function toTrip(item: PublicTourListItem): Trip {
     notIncluded: [],
     addons: [],
     gallery: item.gallery,
-    map: undefined,
+    map: countryToMapPosition(item.country),
     departures: item.departures.map((d) => ({
       tourId: d.tourId,
       date: d.date,
