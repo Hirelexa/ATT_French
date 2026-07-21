@@ -2,6 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { CalendarDays } from "lucide-react";
 
+export type HotelItem = {
+  image?: string | null;
+  title: string;
+  location?: string | null;
+  price?: string | null;
+};
+
 export type Trip = {
   slug: string;
   destination: string;
@@ -17,7 +24,7 @@ export type Trip = {
   intro?: string;
   program?: { date: string; title: string; body: string }[];
   highlights?: string[];
-  hotels?: string[];
+  hotels?: HotelItem[];
   bookingConditions?: string[];
   cancellation?: string[];
   included?: string[];
