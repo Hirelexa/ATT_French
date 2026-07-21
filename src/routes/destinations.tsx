@@ -69,7 +69,7 @@ function DestinationsPage() {
               }
             >
               <img
-                src={REGION_IMAGES[region.slug] ?? FALLBACK_REGION_IMAGE}
+                src={region.image || REGION_IMAGES[region.slug] || FALLBACK_REGION_IMAGE}
                 alt={region.name}
                 loading="lazy"
                 width={800}
