@@ -1,17 +1,32 @@
 import type { Trip } from "@/components/site/TripCard";
 import { countryToMapPosition } from "@/lib/mapCoordinates";
+import { createServerFn } from "@tanstack/react-start";
+
+if (typeof process !== "undefined" && process.env) {
+  process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
+}
 
 // Trip listing/detail + bookings live in we_travel_service, mounted under /we-travel by main.py.
 const WE_TRAVEL_API_BASE_URL =
-  import.meta.env.VITE_API_URL ?? "http://localhost:8000/we-travel/api/v1/public";
+  import.meta.env.VITE_API_URL ??
+  (import.meta.env.VITE_API_BASE_URL
+    ? `${import.meta.env.VITE_API_BASE_URL}/public`
+    : "http://localhost:8000/we-travel/api/v1/public");
 // Inquiries/newsletter have no equivalent route in we_travel_service yet, so they still go
 // to trip-service, which already implements them.
 const TRIP_SERVICE_API_BASE_URL =
-  import.meta.env.VITE_TRIP_SERVICE_API_URL ?? "http://localhost:8007/api/v1/trip";
+  import.meta.env.VITE_TRIP_SERVICE_API_URL ??
+  import.meta.env.VITE_TRIP_API_BASE_URL ??
+  "http://localhost:8007/api/v1/trip";
 
 type PublicTourMeta = { label: string; value: string };
 
-export type PublicTourDeparture = { tourId: string; date: string; returnDate?: string | null; availableSlots: number };
+export type PublicTourDeparture = {
+  tourId: string;
+  date: string;
+  returnDate?: string | null;
+  availableSlots: number;
+};
 
 type PublicTourListItem = {
   slug: string;
@@ -27,7 +42,12 @@ type PublicTourListItem = {
 
 type PublicTourProgramDay = { date: string; title: string; body: string };
 
-type PublicHotelItem = { image?: string | null; title: string; location?: string | null; price?: string | null };
+type PublicHotelItem = {
+  image?: string | null;
+  title: string;
+  location?: string | null;
+  price?: string | null;
+};
 
 type PublicTourDetail = PublicTourListItem & {
   description: string[];
@@ -73,7 +93,11 @@ type DestinationListResponse = {
   meta: { total: number; page: number | null; limit: number | null };
 };
 
-async function apiFetch<T>(path: string, init?: RequestInit, baseUrl: string = WE_TRAVEL_API_BASE_URL): Promise<T> {
+async function apiFetch<T>(
+  path: string,
+  init?: RequestInit,
+  baseUrl: string = WE_TRAVEL_API_BASE_URL,
+): Promise<T> {
   const res = await fetch(`${baseUrl}${path}`, {
     ...init,
     headers: { "Content-Type": "application/json", ...init?.headers },
@@ -143,7 +167,7 @@ function toTripDetail(item: PublicTourDetail): Trip {
   };
 }
 
-export async function fetchTrips(params: TripListParams = {}): Promise<Trip[]> {
+async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> {
   const search = new URLSearchParams();
   if (params.limit) search.set("limit", String(params.limit));
   search.set("site", "trip");
@@ -153,7 +177,7 @@ export async function fetchTrips(params: TripListParams = {}): Promise<Trip[]> {
   return params.exclude ? trips.filter((t) => t.slug !== params.exclude) : trips;
 }
 
-export async function fetchTrip(slug: string): Promise<Trip | undefined> {
+async function fetchTripInternal(slug: string): Promise<Trip | undefined> {
   try {
     const item = await apiFetch<PublicTourDetail>(`/tours/${encodeURIComponent(slug)}?site=trip`);
     return toTripDetail(item);
@@ -162,7 +186,7 @@ export async function fetchTrip(slug: string): Promise<Trip | undefined> {
   }
 }
 
-export async function fetchDestinations(): Promise<Destination[]> {
+async function fetchDestinationsInternal(): Promise<Destination[]> {
   const res = await apiFetch<DestinationListResponse>("/destinations");
   return res.data;
 }
@@ -179,7 +203,7 @@ export type BookingPayload = {
   departureDate?: string;
 };
 
-export async function createBooking(payload: BookingPayload) {
+async function createBookingInternal(payload: BookingPayload) {
   return apiFetch<{ id: string; status: string; message: string }>("/bookings", {
     method: "POST",
     body: JSON.stringify(payload),
@@ -199,7 +223,7 @@ export type InquiryPayload = {
   subscribeNewsletter: boolean;
 };
 
-export async function createInquiry(payload: InquiryPayload) {
+async function createInquiryInternal(payload: InquiryPayload) {
   return apiFetch<{ id: string; status: string }>(
     "/inquiries",
     { method: "POST", body: JSON.stringify(payload) },
@@ -207,10 +231,68 @@ export async function createInquiry(payload: InquiryPayload) {
   );
 }
 
-export async function subscribeNewsletter(email: string) {
+async function subscribeNewsletterInternal(email: string) {
   return apiFetch<{ status: string }>(
     "/newsletter",
     { method: "POST", body: JSON.stringify({ email }) },
     TRIP_SERVICE_API_BASE_URL,
   );
+}
+
+const getTripsServer = createServerFn({ method: "GET" })
+  .validator((params: TripListParams) => params)
+  .handler(async ({ data }) => {
+    return fetchTripsInternal(data);
+  });
+
+const getTripServer = createServerFn({ method: "GET" })
+  .validator((slug: string) => slug)
+  .handler(async ({ data }) => {
+    return fetchTripInternal(data);
+  });
+
+const getDestinationsServer = createServerFn({ method: "GET" }).handler(async () => {
+  return fetchDestinationsInternal();
+});
+
+const createBookingServer = createServerFn({ method: "POST" })
+  .validator((payload: BookingPayload) => payload)
+  .handler(async ({ data }) => {
+    return createBookingInternal(data);
+  });
+
+const createInquiryServer = createServerFn({ method: "POST" })
+  .validator((payload: InquiryPayload) => payload)
+  .handler(async ({ data }) => {
+    return createInquiryInternal(data);
+  });
+
+const subscribeNewsletterServer = createServerFn({ method: "POST" })
+  .validator((email: string) => email)
+  .handler(async ({ data }) => {
+    return subscribeNewsletterInternal(data);
+  });
+
+export async function fetchTrips(params: TripListParams = {}): Promise<Trip[]> {
+  return getTripsServer({ data: params });
+}
+
+export async function fetchTrip(slug: string): Promise<Trip | undefined> {
+  return getTripServer({ data: slug });
+}
+
+export async function fetchDestinations(): Promise<Destination[]> {
+  return getDestinationsServer();
+}
+
+export async function createBooking(payload: BookingPayload) {
+  return createBookingServer({ data: payload });
+}
+
+export async function createInquiry(payload: InquiryPayload) {
+  return createInquiryServer({ data: payload });
+}
+
+export async function subscribeNewsletter(email: string) {
+  return subscribeNewsletterServer({ data: email });
 }
