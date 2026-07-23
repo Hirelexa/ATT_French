@@ -2,7 +2,36 @@ import { Link } from "@tanstack/react-router";
 import { useMapHighlight } from "./MapHighlightContext";
 import type { Trip } from "./TripCard";
 
-const MONTHS = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
+// Every real departure (from we_travel_service Tour rows, managed via the CRM's
+// /crm/calendar page) a trip has, each slotted into its own calendar month/year —
+// a trip scheduled for both March and August shows up under both. Deliberately
+// includes past-dated departures too: the CRM assigns a trip to a month, and
+// that assignment should keep showing on this calendar even once the date has
+// elapsed, rather than silently disappearing (the booking flow elsewhere is
+// what's responsible for hiding past dates from customers).
+//
+// The API sends plain calendar dates ("2026-08-31", no time component), which JS
+// parses as UTC midnight. Reading the month/year back out with the LOCAL getters
+// (getMonth/getFullYear) re-interprets that instant in the viewer's timezone, so
+// anyone west of UTC could see a trip dated the 1st shift into the previous
+// month/day. Use the UTC getters instead so the calendar month always matches
+// the date exactly as it was entered, regardless of the visitor's timezone.
+function departureMonths(trip: Trip): { date: Date; year: number; month: number }[] {
+  const byMonth = new Map<number, { date: Date; year: number; month: number }>();
+  for (const d of trip.departures ?? []) {
+    const date = new Date(d.date);
+    if (Number.isNaN(date.getTime())) continue;
+    const month = date.getUTCMonth();
+    const existing = byMonth.get(month);
+    // If a trip has two departures in the same month, keep the earliest one.
+    if (!existing || date.getTime() < existing.date.getTime()) {
+      byMonth.set(month, { date, year: date.getUTCFullYear(), month });
+    }
+  }
+  return Array.from(byMonth.values());
+}
 
 const TOP =
   "PLAN YOUR YEAR OF ARCHITECTURE TOURS · BOOK YOUR SPOT NOW · START DISCOVERING · PLAN YOUR YEAR OF ARCHITECTURE TOURS · BOOK YOUR SPOT NOW ·";
@@ -34,40 +63,64 @@ function SpotlightCard({
         className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent transition-colors duration-500" />
-      <div className="absolute inset-x-0 bottom-0 p-3 md:p-4 text-[var(--paper)]">
-        <span className="text-[10px] tracking-[0.22em] uppercase opacity-80">{trip.country}</span>
-        <h3 className="text-lg md:text-xl font-bold uppercase leading-tight tracking-tight transition-transform duration-500 ease-out group-hover:-translate-y-1">
+      <div className="absolute inset-x-0 bottom-0 p-4 md:p-6 text-[var(--paper)]">
+        <span className="text-[9px] md:text-[10px] tracking-[0.22em] uppercase font-bold text-white/70 block mb-1">
+          {trip.country}
+        </span>
+        <h3 className="text-base md:text-xl font-extrabold uppercase leading-tight tracking-tight text-white drop-shadow-sm transition-transform duration-500 ease-out group-hover:-translate-y-0.5">
           {trip.destination}
         </h3>
-        <div className="grid grid-rows-[0fr] group-hover:grid-rows-[1fr] transition-[grid-template-rows] duration-500 ease-out">
-          <div className="overflow-hidden">
-            <div className="pt-2 flex flex-col gap-2">
-              <div className="h-px w-14 origin-left -rotate-6 bg-[var(--coral)]" />
-              <p className="text-[11px] md:text-xs uppercase tracking-[0.14em] opacity-90">{trip.dates}</p>
-              <p className="flex items-center gap-2 text-[10px] tracking-[0.18em] uppercase opacity-80">
-                Ask us to bring this itinerary back
-                <span aria-hidden className="transition-transform duration-300 ease-out group-hover:translate-x-1">→</span>
-              </p>
-            </div>
-          </div>
-        </div>
       </div>
     </Link>
   );
 }
 
+type CalendarTile = { key: string; month: number; year: number; trip?: Trip };
+
 export function CalendarGrid({ trips }: { trips: Trip[] }) {
   const { hovered, setHovered } = useMapHighlight();
 
-  // Assign one "Open" trip per calendar month slot, in order; leftover months show "Coming soon".
+  // Only "Open" (upcoming/active) trips are eligible for the scheduled calendar —
+  // Completed/Sold out trips never appear here regardless of their departure dates.
   const openTrips = trips.filter((t) => t.status === "Open");
-  const monthTrips: (Trip | undefined)[] = MONTHS.map((_, i) => openTrips[i]);
 
-  // Non-open trips (Completed/Sold out) are shown as "Proposed" itineraries, grouped 3-at-a-time.
-  const proposedTrips = trips.filter((t) => t.status !== "Open");
+  // Group every open trip's soonest upcoming departure by its real calendar
+  // month (Jan=0..Dec=11), independent of which month it is right now — this is
+  // what keeps the row in fixed Jan→Dec order instead of rolling from today,
+  // and lets more than one trip land under the same month.
+  const entriesByMonth = new Map<number, { trip: Trip; date: Date; year: number }[]>();
+  for (const trip of openTrips) {
+    for (const { month, date, year } of departureMonths(trip)) {
+      const list = entriesByMonth.get(month) ?? [];
+      list.push({ trip, date, year });
+      entriesByMonth.set(month, list);
+    }
+  }
+  for (const list of entriesByMonth.values()) {
+    list.sort((a, b) => a.date.getTime() - b.date.getTime());
+  }
+
+  const now = new Date();
+  const tiles: CalendarTile[] = [];
+  for (let month = 0; month < 12; month++) {
+    const entries = entriesByMonth.get(month);
+    if (entries && entries.length > 0) {
+      for (const entry of entries) {
+        tiles.push({ key: `${month}-${entry.trip.slug}`, month, year: entry.year, trip: entry.trip });
+      }
+    } else {
+      // No scheduled departure this month — keep the month visible as a
+      // placeholder so Jan..Dec always renders as a complete, ordered row.
+      tiles.push({ key: `${month}-empty`, month, year: now.getFullYear() });
+    }
+  }
+
+  // Proposed trips spotlight the currently Open trips from the backend — fully
+  // dynamic, no static/local fallback data. Grouped into rows of up to 3
+  // (a big spotlight card + up to 2 smaller ones); the last row may be short.
   const PROPOSED_GROUPS: Trip[][] = [];
-  for (let i = 0; i < proposedTrips.length; i += 3) {
-    PROPOSED_GROUPS.push(proposedTrips.slice(i, i + 3));
+  for (let i = 0; i < openTrips.length; i += 3) {
+    PROPOSED_GROUPS.push(openTrips.slice(i, i + 3));
   }
 
   return (
@@ -87,14 +140,14 @@ export function CalendarGrid({ trips }: { trips: Trip[] }) {
         </div>
       </div>
 
-      {/* Calendar grid — full width */}
+      {/* Calendar grid — full width, fixed Jan→Dec order */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-px bg-[var(--paper)] border-b border-[var(--ink)]">
-        {MONTHS.map((m, i) => {
-          const trip = monthTrips[i];
+        {tiles.map(({ key, year, month, trip }) => {
+          const m = MONTHS[month];
           const isActive = !!trip && hovered === trip.slug;
           return trip ? (
             <Link
-              key={m}
+              key={key}
               to="/trips/$slug"
               params={{ slug: trip.slug }}
               onMouseEnter={() => setHovered(trip.slug)}
@@ -108,21 +161,21 @@ export function CalendarGrid({ trips }: { trips: Trip[] }) {
             >
               <div className="flex items-center justify-center gap-3 px-3 py-3 text-[12px] md:text-sm tracking-[0.28em] uppercase text-[var(--paper)] font-bold">
                 <span>{m}</span>
-                <span className="opacity-70">2026</span>
+                <span className="opacity-70">{year}</span>
               </div>
               <div className="flex-1 overflow-hidden relative">
-                <img src={trip.image} alt={trip.destination} loading="lazy" width={500} height={600} className={"w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 " + (isActive ? "scale-105" : "")}/>
-                  <div className={"absolute inset-0 bg-[var(--coral)]/0 group-hover:bg-[var(--coral)]/25 transition-colors duration-500 mix-blend-multiply pointer-events-none " + (isActive ? "bg-[var(--coral)]/25" : "")}/>
-                </div>
-                <div className={"px-3 py-3 flex items-center justify-center gap-3 text-[12px] md:text-sm tracking-[0.28em] uppercase text-[var(--paper)] font-bold transition-colors duration-300 group-hover:bg-[var(--coral)] group-hover:text-[var(--ink)] " + (isActive ? "bg-[var(--coral)] text-[var(--ink)]" : "")}>
-                  <span>{trip.destination}</span>
-                </div>
+                <img src={trip.image} alt={trip.destination} loading="lazy" width={500} height={600} className={"w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 " + (isActive ? "scale-105" : "")} />
+                <div className={"absolute inset-0 bg-[var(--coral)]/0 group-hover:bg-[var(--coral)]/25 transition-colors duration-500 mix-blend-multiply pointer-events-none " + (isActive ? "bg-[var(--coral)]/25" : "")} />
+              </div>
+              <div className={"px-3 py-3 flex items-center justify-center gap-3 text-[12px] md:text-sm tracking-[0.28em] uppercase text-[var(--paper)] font-bold transition-colors duration-300 group-hover:bg-[var(--coral)] group-hover:text-[var(--ink)] " + (isActive ? "bg-[var(--coral)] text-[var(--ink)]" : "")}>
+                <span>{trip.destination}</span>
+              </div>
             </Link>
           ) : (
-            <div key={m} className="aspect-[4/5] flex flex-col bg-[var(--ink)]">
+            <div key={key} className="aspect-[4/5] flex flex-col bg-[var(--ink)]">
               <div className="flex items-center justify-center gap-3 px-3 py-3 text-[12px] md:text-sm tracking-[0.28em] uppercase text-[var(--paper)] font-bold">
                 <span>{m}</span>
-                <span className="opacity-70">2026</span>
+                <span className="opacity-70">{year}</span>
               </div>
               <div className="flex-1 bg-[var(--paper)]/5 flex items-center justify-center text-[11px] tracking-[0.22em] uppercase text-[var(--paper)]/50">
                 Coming soon
@@ -187,7 +240,7 @@ export function CalendarGrid({ trips }: { trips: Trip[] }) {
           to="/trips"
           className="group relative block overflow-hidden border-t border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] px-6 md:px-10 py-6 md:py-8 text-center transition-colors duration-500 hover:bg-[var(--coral)] hover:text-[var(--paper)]"
         >
-          <span className="relative z-10 inline-flex items-center gap-3 text-sm md:text-lg tracking-[0.22em] uppercase font-bold">
+          <span className="relative z-10 inline-flex items-center justify-center gap-3 text-sm md:text-lg tracking-[0.22em] uppercase font-bold">
             <span className="transition-transform duration-500 group-hover:-translate-y-0.5">View all trips</span>
             <span className="inline-block transition-transform duration-500 group-hover:translate-x-2" aria-hidden>→</span>
           </span>

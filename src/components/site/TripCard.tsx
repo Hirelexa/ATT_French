@@ -52,7 +52,15 @@ function DatePickerButton({ trip }: { trip: Trip }) {
     return () => document.removeEventListener("click", onDocClick);
   }, [open]);
 
-  const departures = trip.departures ?? [];
+  // The homepage calendar and CRM intentionally show past-dated departures too
+  // (so an admin's month assignment stays visible even once it's elapsed), but
+  // a customer must never be able to book an already-departed date — filter to
+  // future-only right here, at the point of booking.
+  const now = Date.now();
+  const departures = (trip.departures ?? []).filter((d) => {
+    const t = new Date(d.date).getTime();
+    return !Number.isNaN(t) && t >= now;
+  });
   if (departures.length === 0) return null;
 
   return (

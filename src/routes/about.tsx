@@ -23,15 +23,10 @@ import partnerLake from "@/assets/csr-partner-lake.jpg";
 import { PageFrame } from "@/components/site/PageFrame";
 import { HeroLayout } from "@/components/site/HeroLayout";
 import { CTAButton } from "@/components/site/CTAButton";
+import { fetchSiteStats } from "@/lib/api";
 
 export const Route = createFileRoute("/about")({
-  loader: async () => {
-    try {
-      return await fetchStats();
-    } catch {
-      return null;
-    }
-  },
+  loader: () => fetchSiteStats(),
   head: () => ({
     meta: [
       { title: "About Us — Artchitectours" },
@@ -112,7 +107,7 @@ function CSRAccordionItem({
 }
 
 function AboutPage() {
-  const stats = Route.useLoaderData();
+  const siteStats = Route.useLoaderData();
   const [openCsr, setOpenCsr] = useState<{ unicef: boolean; co2: boolean }>({ unicef: true, co2: false });
   const toggleCsr = (id: "unicef" | "co2") => setOpenCsr((s) => ({ ...s, [id]: !s[id] }));
 
@@ -176,8 +171,8 @@ function AboutPage() {
 
       <section className="grid grid-cols-3 border-b border-[var(--ink)] text-center">
         {[
-          { n: countriesVal, l: "Countries visited" },
-          { n: clientsVal, l: "Clients per year" },
+          { n: siteStats.countriesVisited, l: "Countries visited" },
+          { n: siteStats.clientsPerYear, l: "Clients per year" },
           { n: "2005", l: "Founded in Barcelona" },
         ].map((s, i) => (
           <div key={s.l} className={"p-6 md:p-10 " + (i < 2 ? "border-r border-[var(--ink)]" : "")}>
