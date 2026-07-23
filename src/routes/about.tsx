@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Star } from "lucide-react";
+import { fetchStats } from "@/lib/api";
 import img from "@/assets/trip-mexico.jpg";
 import brasilia from "@/assets/trip-brasilia.jpg";
 import marrakech from "@/assets/trip-marrakech.jpg";
@@ -24,6 +25,13 @@ import { HeroLayout } from "@/components/site/HeroLayout";
 import { CTAButton } from "@/components/site/CTAButton";
 
 export const Route = createFileRoute("/about")({
+  loader: async () => {
+    try {
+      return await fetchStats();
+    } catch {
+      return null;
+    }
+  },
   head: () => ({
     meta: [
       { title: "About Us — Artchitectours" },
@@ -104,8 +112,12 @@ function CSRAccordionItem({
 }
 
 function AboutPage() {
+  const stats = Route.useLoaderData();
   const [openCsr, setOpenCsr] = useState<{ unicef: boolean; co2: boolean }>({ unicef: true, co2: false });
   const toggleCsr = (id: "unicef" | "co2") => setOpenCsr((s) => ({ ...s, [id]: !s[id] }));
+
+  const countriesVal = stats?.countries ? String(stats.countries) : "50";
+  const clientsVal = stats?.personsPerYear ? stats.personsPerYear.toLocaleString("en-US") : "20,000";
 
   return (
     <PageFrame>
@@ -164,8 +176,8 @@ function AboutPage() {
 
       <section className="grid grid-cols-3 border-b border-[var(--ink)] text-center">
         {[
-          { n: "50", l: "Countries visited" },
-          { n: "20,000", l: "Clients per year" },
+          { n: countriesVal, l: "Countries visited" },
+          { n: clientsVal, l: "Clients per year" },
           { n: "2005", l: "Founded in Barcelona" },
         ].map((s, i) => (
           <div key={s.l} className={"p-6 md:p-10 " + (i < 2 ? "border-r border-[var(--ink)]" : "")}>

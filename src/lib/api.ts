@@ -12,6 +12,20 @@ const WE_TRAVEL_API_BASE_URL =
   (import.meta.env.VITE_API_BASE_URL
     ? `${import.meta.env.VITE_API_BASE_URL}/public`
     : "http://localhost:8000/we-travel/api/v1/public");
+
+const TOURS_API_BASE_URL =
+  import.meta.env.VITE_TOURS_API_BASE_URL ??
+  (import.meta.env.VITE_API_BASE_URL
+    ? import.meta.env.VITE_API_BASE_URL.replace("/we-travel/api/v1", "/tours/api")
+    : "http://localhost:8000/tours/api");
+
+export type StatsResponse = {
+  collaborators: number;
+  cities: number;
+  countries: number;
+  personsPerYear: number;
+  clients: number;
+};
 // Inquiries/newsletter have no equivalent route in we_travel_service yet, so they still go
 // to trip-service, which already implements them.
 const TRIP_SERVICE_API_BASE_URL =
@@ -295,4 +309,12 @@ export async function createInquiry(payload: InquiryPayload) {
 
 export async function subscribeNewsletter(email: string) {
   return subscribeNewsletterServer({ data: email });
+}
+
+const getStatsServer = createServerFn({ method: "GET" }).handler(async () => {
+  return apiFetch<StatsResponse>("/stats", undefined, TOURS_API_BASE_URL);
+});
+
+export async function fetchStats(): Promise<StatsResponse> {
+  return getStatsServer();
 }
