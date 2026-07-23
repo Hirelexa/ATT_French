@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Star } from "lucide-react";
-import { fetchStats } from "@/lib/api";
 import img from "@/assets/trip-mexico.jpg";
 import brasilia from "@/assets/trip-brasilia.jpg";
 import marrakech from "@/assets/trip-marrakech.jpg";
@@ -110,9 +109,6 @@ function AboutPage() {
   const siteStats = Route.useLoaderData();
   const [openCsr, setOpenCsr] = useState<{ unicef: boolean; co2: boolean }>({ unicef: true, co2: false });
   const toggleCsr = (id: "unicef" | "co2") => setOpenCsr((s) => ({ ...s, [id]: !s[id] }));
-
-  const countriesVal = stats?.countries ? String(stats.countries) : "50";
-  const clientsVal = stats?.personsPerYear ? stats.personsPerYear.toLocaleString("en-US") : "20,000";
 
   return (
     <PageFrame>
