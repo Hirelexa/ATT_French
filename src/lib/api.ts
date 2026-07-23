@@ -359,3 +359,11 @@ export async function createInquiry(payload: InquiryPayload) {
 export async function subscribeNewsletter(email: string) {
   return subscribeNewsletterServer({ data: email });
 }
+
+const getStatsServer = createServerFn({ method: "GET" }).handler(async () => {
+  return apiFetch<StatsResponse>("/stats", undefined, TOURS_API_BASE_URL);
+});
+
+export async function fetchStats(): Promise<StatsResponse> {
+  return getStatsServer();
+}
