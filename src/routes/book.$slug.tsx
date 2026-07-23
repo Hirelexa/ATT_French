@@ -64,9 +64,14 @@ function BookingPage() {
   const [expiry, setExpiry] = useState("");
 
   // Synchronize with the actual We Travel departure the user picked on the trip page,
-  // rather than trusting the raw query string on its own.
+  // rather than trusting the raw query string on its own. The API can include
+  // past-dated departures (kept visible for the CRM's calendar), so also guard
+  // against someone landing here with an already-departed date/tourId.
+  const now = Date.now();
   const departure = trip.departures?.find(
-    (d) => (selectedTourId && d.tourId === selectedTourId) || (selectedDate && d.date === selectedDate),
+    (d) =>
+      new Date(d.date).getTime() >= now &&
+      ((selectedTourId && d.tourId === selectedTourId) || (selectedDate && d.date === selectedDate)),
   );
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {

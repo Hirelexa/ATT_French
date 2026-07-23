@@ -293,6 +293,14 @@ function TripPanel({
   }
 
   if (tab === "price") {
+    // The API returns every scheduled departure, including past-dated ones
+    // (kept around so the CRM's calendar assignment stays visible even once
+    // elapsed) — a customer must never be offered an already-departed date.
+    const now = Date.now();
+    const bookableDepartures = (trip.departures ?? []).filter((d) => {
+      const t = new Date(d.date).getTime();
+      return !Number.isNaN(t) && t >= now;
+    });
     return (
       <div className={wrap}>
         <div className={kicker}>04 / Price / Terms</div>
@@ -317,11 +325,11 @@ function TripPanel({
           </div>
         )}
 
-        {trip.departures && trip.departures.length > 0 ? (
+        {bookableDepartures.length > 0 ? (
           <div>
             <div className={kicker + " mb-3"}>Select a departure date</div>
             <div className="grid gap-2 sm:grid-cols-2">
-              {trip.departures.map((d) => (
+              {bookableDepartures.map((d) => (
                 <Link
                   key={d.tourId}
                   to="/book/$slug"
