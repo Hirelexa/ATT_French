@@ -2,11 +2,17 @@ import { useState } from "react";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { CTAButton } from "@/components/site/CTAButton";
-import { getTrip } from "@/data/trips";
+import { fetchTrip, createBooking } from "@/lib/api";
+
+type BookSearch = { date?: string; tourId?: string };
 
 export const Route = createFileRoute("/book/$slug")({
-  loader: ({ params }) => {
-    const trip = getTrip(params.slug);
+  validateSearch: (search: Record<string, unknown>): BookSearch => ({
+    date: typeof search.date === "string" ? search.date : undefined,
+    tourId: typeof search.tourId === "string" ? search.tourId : undefined,
+  }),
+  loader: async ({ params }) => {
+    const trip = await fetchTrip(params.slug);
     if (!trip) throw notFound();
     return trip;
   },
@@ -43,17 +49,54 @@ function formatExpiry(value: string) {
   return digits.length > 2 ? `${digits.slice(0, 2)} / ${digits.slice(2)}` : digits;
 }
 
+function formatDepartureDate(iso: string) {
+  return new Date(iso + "T00:00:00").toLocaleDateString(undefined, { day: "2-digit", month: "long", year: "numeric" });
+}
+
 function BookingPage() {
   const trip = Route.useLoaderData();
+  const { date: selectedDate, tourId: selectedTourId } = Route.useSearch();
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [method, setMethod] = useState<Method>("card");
   const [cardNumber, setCardNumber] = useState("");
   const [expiry, setExpiry] = useState("");
 
-  function handleSubmit(e: React.FormEvent) {
+  // Synchronize with the actual We Travel departure the user picked on the trip page,
+  // rather than trusting the raw query string on its own. The API can include
+  // past-dated departures (kept visible for the CRM's calendar), so also guard
+  // against someone landing here with an already-departed date/tourId.
+  const now = Date.now();
+  const departure = trip.departures?.find(
+    (d) =>
+      new Date(d.date).getTime() >= now &&
+      ((selectedTourId && d.tourId === selectedTourId) || (selectedDate && d.date === selectedDate)),
+  );
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSubmitted(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setError(null);
+    setSubmitting(true);
+    const form = new FormData(e.currentTarget);
+    try {
+      await createBooking({
+        tripSlug: trip.slug,
+        name: String(form.get("name") ?? ""),
+        email: String(form.get("email") ?? ""),
+        phone: String(form.get("phone") ?? ""),
+        travelers: Number(form.get("travelers") ?? 1),
+        paymentMethod: method,
+        tourId: departure?.tourId,
+        departureDate: departure?.date ?? selectedDate,
+      });
+      setSubmitted(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -74,7 +117,7 @@ function BookingPage() {
               </h2>
               <p className="text-sm leading-relaxed max-w-md">
                 We've received your details for {trip.destination}. Our team will confirm availability
-                against the {trip.dates.toLowerCase()} departure and follow up by email
+                against the {departure ? formatDepartureDate(departure.date) : trip.dates.toLowerCase()} departure and follow up by email
                 {method === "bank"
                   ? " with wire transfer instructions and a booking reference."
                   : " to finalize your secure card payment."}
@@ -234,8 +277,12 @@ function BookingPage() {
                 Deposit due today · balance follows the payment schedule shown alongside
               </div>
 
-              <button type="submit" className="btn-coral btn-coral-hover w-fit">
-                Confirm booking <span aria-hidden>→</span>
+              {error && (
+                <div className="text-sm text-red-600 border border-red-600 px-3 py-2">{error}</div>
+              )}
+
+              <button type="submit" disabled={submitting} className="btn-coral btn-coral-hover w-fit disabled:opacity-60">
+                {submitting ? "Sending..." : "Confirm booking"} {!submitting && <span aria-hidden>→</span>}
               </button>
             </form>
           )}
@@ -259,6 +306,13 @@ function BookingPage() {
             <div className={KICKER + " text-[var(--muted-foreground)]"}>
               {trip.dates}{trip.duration ? ` · ${trip.duration}` : ""}
             </div>
+
+            {departure && (
+              <div className="inline-flex items-center gap-2 w-fit bg-[var(--paleblue)] border border-[var(--ink)] px-3 py-2">
+                <span className={KICKER}>Departure selected</span>
+                <span className="text-sm font-bold">{formatDepartureDate(departure.date)}</span>
+              </div>
+            )}
 
             <div className={KICKER + " mt-2"}>Trip total</div>
             <div className="inline-block w-fit bg-[var(--coral)] text-[var(--paper)] px-3 py-1 text-3xl md:text-4xl font-bold">

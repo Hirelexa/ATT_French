@@ -4,8 +4,10 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { MapSection } from "@/components/site/MapSection";
 import { CalendarGrid } from "@/components/site/CalendarGrid";
 import { MapHighlightProvider } from "@/components/site/MapHighlightContext";
+import { fetchTrips } from "@/lib/api";
 
 export const Route = createFileRoute("/")({
+  loader: () => fetchTrips(),
   head: () => ({
     meta: [
       { title: "Artchitectours — Travel : Live the Architecture" },
@@ -25,6 +27,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const trips = Route.useLoaderData();
   return (
     <PageFrame navCollapsible={false}>
       <section className="relative w-full flex-1 min-h-[560px] sm:min-h-[640px] lg:min-h-[720px] overflow-hidden border-b border-[var(--ink)]">
@@ -46,8 +49,8 @@ function Index() {
         </div>
       </section>
       <MapHighlightProvider>
-        <MapSection />
-        <CalendarGrid />
+        <MapSection trips={trips} />
+        <CalendarGrid trips={trips} />
       </MapHighlightProvider>
     </PageFrame>
   );

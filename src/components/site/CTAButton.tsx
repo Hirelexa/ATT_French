@@ -7,13 +7,18 @@ type Props = {
   hash?: string;
   search?: Record<string, string>;
   href?: string;
+  disabled?: boolean;
   children: ReactNode;
   className?: string;
 };
 
-export function CTAButton({ to, params, hash, search, href, children, className = "" }: Props) {
+export function CTAButton({ to, params, hash, search, href, disabled, children, className = "" }: Props) {
   const cls = "btn-coral btn-coral-hover " + className;
   if (to) return <Link to={to} params={params} hash={hash} search={search} className={cls}>{children} <span aria-hidden>→</span></Link>;
   if (href) return <a href={href} className={cls}>{children} <span aria-hidden>→</span></a>;
-  return <button className={cls} type="button">{children} <span aria-hidden>→</span></button>;
+  return (
+    <button className={cls + " disabled:opacity-60"} type="submit" disabled={disabled}>
+      {children} <span aria-hidden>→</span>
+    </button>
+  );
 }

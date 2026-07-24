@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
-import { TRIPS } from "@/data/trips";
+import { fetchTrips } from "@/lib/api";
 
 export const Route = createFileRoute("/trips/next-departures")({
+  loader: () => fetchTrips({ status: "Open" }),
   head: () => ({
     meta: [
       { title: "Next Departures — Artchitectours" },
@@ -19,7 +20,7 @@ const M = "NEXT DEPARTURES · NEXT DEPARTURES · NEXT DEPARTURES · NEXT DEPARTU
 const BADGE_TOPS = ["22%", "58%", "38%", "66%"];
 
 function NextDepartures() {
-  const open = TRIPS.filter((t) => t.status === "Open");
+  const open = Route.useLoaderData();
 
   return (
     <PageFrame marquee="coral" marqueeMessage={M}>

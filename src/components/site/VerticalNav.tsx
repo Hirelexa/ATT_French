@@ -76,7 +76,7 @@ export function VerticalNav({
   return (
     <nav
       aria-label="Primary"
-      className={"hidden md:flex shrink-0 border-l border-[var(--ink)] self-start sticky top-0 h-screen " + className}
+      className={"hidden md:flex shrink-0 border-l border-[var(--ink)] self-start sticky top-0 h-screen z-30 " + className}
     >
       {collapsible && (
         <button
@@ -84,7 +84,7 @@ export function VerticalNav({
           onClick={toggle}
           aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
           aria-expanded={!collapsed}
-          className="flex w-[24px] shrink-0 items-center justify-center border-r border-[var(--ink)] bg-[var(--paper)] text-[13px] hover:bg-[oklch(0.97_0.008_235)] transition-colors"
+          className="flex w-[24px] shrink-0 items-center justify-center border-r border-[var(--ink)] bg-[var(--paper)] text-[13px] hover:bg-[oklch(0.97_0.008_235)] transition-colors z-10"
         >
           <span className={"inline-block transition-transform duration-300 " + (collapsed ? "rotate-180" : "")}>
             ›
@@ -93,49 +93,53 @@ export function VerticalNav({
       )}
 
       <div
-        className={collapsible ? "flex shrink-0 overflow-hidden transition-[max-width] duration-300 ease-out" : "flex shrink-0"}
+        className={
+          collapsible
+            ? "flex shrink-0 transition-[max-width] duration-300 ease-out " + (collapsed ? "overflow-hidden" : "overflow-visible")
+            : "flex shrink-0 overflow-visible"
+        }
         style={collapsible ? { maxWidth: collapsed ? 0 : items.length * 80 + 40 } : undefined}
       >
-      {items.map((it) => {
-        const active =
-          pathname === it.to || (it.to !== "/" && pathname.startsWith(it.to));
-        return (
-          <div
-            key={it.to}
-            className="group relative flex w-[56px] md:w-[72px] shrink-0 flex-col items-center border-l border-[var(--ink)] first:border-l-0 bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)] transition-colors px-1 pt-6 pb-6"
-          >
-            <span aria-hidden className="mb-3 h-1 w-1 rounded-full bg-[var(--ink)]" />
-            <Link
-              to={it.to}
-              className={
-                "relative flex items-center justify-center px-1 py-3 rounded-[14px] transition-colors outline-none group-hover:bg-[var(--paleblue)] group-focus-within:bg-[var(--paleblue)] " +
-                (active ? "bg-[var(--paleblue)]" : "")
-              }
-              style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
+        {items.map((it) => {
+          const active =
+            pathname === it.to || (it.to !== "/" && pathname.startsWith(it.to));
+          return (
+            <div
+              key={it.to}
+              className="group relative flex w-[56px] md:w-[72px] shrink-0 flex-col items-center border-l border-[var(--ink)] first:border-l-0 bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)] transition-colors px-1 pt-6 pb-6"
             >
-              <span className="text-[18px] md:text-[22px] leading-none tracking-[-0.02em] uppercase font-extrabold whitespace-nowrap">
-                {it.label}
-              </span>
-            </Link>
+              <span aria-hidden className="mb-3 h-1 w-1 rounded-full bg-[var(--ink)]" />
+              <Link
+                to={it.to}
+                className={
+                  "relative flex items-center justify-center px-1 py-3 rounded-[14px] transition-colors outline-none group-hover:bg-[var(--paleblue)] group-focus-within:bg-[var(--paleblue)] " +
+                  (active ? "bg-[var(--paleblue)]" : "")
+                }
+                style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
+              >
+                <span className="text-[18px] md:text-[22px] leading-none tracking-[-0.02em] uppercase font-extrabold whitespace-nowrap">
+                  {it.label}
+                </span>
+              </Link>
 
-            {it.sub && it.sub.length > 0 && (
-              <div className="pointer-events-none absolute right-1/2 top-1/2 z-20 flex -translate-y-1/2 translate-x-2 flex-col items-end gap-2 opacity-0 transition-all duration-300 ease-out group-hover:translate-x-0 group-hover:opacity-100 group-focus-within:translate-x-0 group-focus-within:opacity-100 group-hover:pointer-events-auto group-focus-within:pointer-events-auto">
-                {it.sub.map((s) => (
-                  <Link
-                    key={s.label}
-                    to={s.to}
-                    hash={s.hash}
-                    search={s.search}
-                    className="w-max whitespace-nowrap rounded-xl bg-[var(--coral)] px-4 py-2 text-right text-[10px] md:text-[11px] font-extrabold uppercase leading-tight text-[var(--paper)] shadow-[2px_2px_0_0_var(--ink)] transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_var(--ink)]"
-                  >
-                    {s.label}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-        );
-      })}
+              {it.sub && it.sub.length > 0 && (
+                <div className="pointer-events-none absolute right-full top-1/2 z-40 pr-3 flex -translate-y-1/2 flex-col items-end gap-2 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100 group-focus-within:opacity-100 group-hover:pointer-events-auto group-focus-within:pointer-events-auto">
+                  {it.sub.map((s) => (
+                    <Link
+                      key={s.label}
+                      to={s.to}
+                      hash={s.hash}
+                      search={s.search}
+                      className="w-max whitespace-nowrap rounded-xl bg-[var(--coral)] px-4 py-2 text-right text-[10px] md:text-[11px] font-extrabold uppercase leading-tight text-[var(--paper)] border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_var(--ink)]"
+                    >
+                      {s.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
     </nav>
   );

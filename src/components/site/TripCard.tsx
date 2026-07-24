@@ -1,4 +1,13 @@
-import { Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { CalendarDays } from "lucide-react";
+
+export type HotelItem = {
+  image?: string | null;
+  title: string;
+  location?: string | null;
+  price?: string | null;
+};
 
 export type Trip = {
   slug: string;
@@ -15,25 +24,105 @@ export type Trip = {
   intro?: string;
   program?: { date: string; title: string; body: string }[];
   highlights?: string[];
-  hotels?: string[];
+  hotels?: HotelItem[];
   bookingConditions?: string[];
   cancellation?: string[];
   included?: string[];
   notIncluded?: string[];
   addons?: string[];
+  gallery?: string[];
   map?: { x: number; y: number };
+  departures?: { tourId: string; date: string; returnDate?: string; availableSlots: number }[];
 };
 
-export function TripCard({ trip }: { trip: Trip }) {
+function formatShortDate(iso: string) {
+  return new Date(iso + "T00:00:00").toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function DatePickerButton({ trip }: { trip: Trip }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onDocClick(e: MouseEvent) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("click", onDocClick);
+    return () => document.removeEventListener("click", onDocClick);
+  }, [open]);
+
+  // The homepage calendar and CRM intentionally show past-dated departures too
+  // (so an admin's month assignment stays visible even once it's elapsed), but
+  // a customer must never be able to book an already-departed date — filter to
+  // future-only right here, at the point of booking.
+  const now = Date.now();
+  const departures = (trip.departures ?? []).filter((d) => {
+    const t = new Date(d.date).getTime();
+    return !Number.isNaN(t) && t >= now;
+  });
+  if (departures.length === 0) return null;
+
   return (
-    <Link
-      to="/trips/$slug"
-      params={{ slug: trip.slug }}
-      className="group flex flex-col border border-[var(--ink)] bg-[var(--paper)] transition-transform duration-300 hover:-translate-y-1"
+    <div ref={wrapRef} className="relative">
+      <button
+        type="button"
+        aria-label="Pick a departure date"
+        aria-expanded={open}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen((o) => !o);
+        }}
+        className="flex items-center justify-center w-6 h-6 rounded-full bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--coral)] hover:text-[var(--paper)] transition-colors"
+      >
+        <CalendarDays size={13} strokeWidth={2} />
+      </button>
+
+      {open && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="absolute right-0 top-full mt-2 z-20 w-56 bg-[var(--paper)] text-[var(--ink)] border border-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)] normal-case tracking-normal"
+        >
+          <div className="px-3 py-2 border-b border-[var(--ink)] text-[10px] tracking-[0.18em] uppercase font-bold">
+            Select a date
+          </div>
+          <div className="max-h-52 overflow-y-auto">
+            {departures.map((d) => (
+              <Link
+                key={d.tourId}
+                to="/book/$slug"
+                params={{ slug: trip.slug }}
+                search={{ date: d.date, tourId: d.tourId }}
+                className="flex items-center justify-between px-3 py-2 text-[11px] border-b border-[var(--ink)]/20 last:border-b-0 hover:bg-[var(--paleblue)] transition-colors"
+              >
+                <span className="font-bold">{formatShortDate(d.date)}</span>
+                <span className="text-[10px] uppercase tracking-[0.12em] text-[var(--muted-foreground)]">
+                  {d.availableSlots} left
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function TripCard({ trip }: { trip: Trip }) {
+  const navigate = useNavigate();
+
+  return (
+    <div
+      onClick={() => navigate({ to: "/trips/$slug", params: { slug: trip.slug } })}
+      className="group flex flex-col border border-[var(--ink)] bg-[var(--paper)] transition-transform duration-300 hover:-translate-y-1 cursor-pointer"
     >
       <div className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3 py-2 text-[10px] tracking-[0.22em] uppercase">
         <span>{trip.country}</span>
-        <span>{trip.status ?? trip.month}</span>
+        <div className="flex items-center gap-2">
+          <span>{trip.status ?? trip.month}</span>
+          <DatePickerButton trip={trip} />
+        </div>
       </div>
       <div className="relative aspect-[4/5] overflow-hidden border-b border-[var(--ink)]">
         <img
@@ -58,6 +147,6 @@ export function TripCard({ trip }: { trip: Trip }) {
         <span>View trip</span>
         <span aria-hidden>→</span>
       </div>
-    </Link>
+    </div>
   );
 }

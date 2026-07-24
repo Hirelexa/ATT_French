@@ -1,32 +1,16 @@
 import { Link } from "@tanstack/react-router";
-import { TRIPS } from "@/data/trips";
 import worldMap from "@/assets/dotted-world-map.png";
 import { useMapHighlight } from "./MapHighlightContext";
-
-const MONTHLY_SLUGS = [
-  "brazil-nye",
-  "japan",
-  "andalusia",
-  "milan-salone",
-  "venice-2025",
-  "barcelona-uia",
-  "chicago",
-  "seattle-vancouver",
-  "finland",
-  "china",
-  "south-france",
-  "morocco",
-];
-
-const MAP_TRIPS = TRIPS.filter((t) => t.map && MONTHLY_SLUGS.includes(t.slug));
+import type { Trip } from "./TripCard";
 
 const MSG =
   "EXPLORE THE WORLD'S ARCHITECTURE · DARE TO LIVE A DIFFERENT EXPERIENCE · YOU SEE THE WORLD DIFFERENTLY · ARCHITECTURE IS TO BE EXPERIENCED";
 const FOOT =
   "· TRIPS DESIGNED BY ARCHITECTS FOR ARCHITECTS · THE WORLD IS NOT JUST TO BE VISITED; IT IS TO BE UNDERSTOOD, LIVED, AND ENVISIONED ·";
 
-export function MapSection() {
+export function MapSection({ trips }: { trips: Trip[] }) {
   const { hovered, setHovered } = useMapHighlight();
+  const MAP_TRIPS = trips.filter((t) => t.map);
   const active = hovered ? MAP_TRIPS.find((t) => t.slug === hovered) : null;
 
   return (

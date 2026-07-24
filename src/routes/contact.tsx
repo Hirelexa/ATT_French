@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Facebook, Twitter, Instagram, Youtube, Mail, Star } from "lucide-react";
 import img from "@/assets/trip-copenhagen.jpg";
@@ -7,6 +8,7 @@ import newsletterCover from "@/assets/contact-newsletter.jpg";
 import { PageFrame } from "@/components/site/PageFrame";
 import { HeroLayout } from "@/components/site/HeroLayout";
 import { CTAButton } from "@/components/site/CTAButton";
+import { createInquiry, subscribeNewsletter } from "@/lib/api";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -21,6 +23,59 @@ export const Route = createFileRoute("/contact")({
 });
 
 function ContactPage() {
+  const [inquirySubmitting, setInquirySubmitting] = useState(false);
+  const [inquirySent, setInquirySent] = useState(false);
+  const [inquiryError, setInquiryError] = useState<string | null>(null);
+
+  const [newsletterSubmitting, setNewsletterSubmitting] = useState(false);
+  const [newsletterSent, setNewsletterSent] = useState(false);
+  const [newsletterError, setNewsletterError] = useState<string | null>(null);
+
+  async function handleInquirySubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formEl = e.currentTarget;
+    setInquiryError(null);
+    setInquirySubmitting(true);
+    const form = new FormData(formEl);
+    try {
+      await createInquiry({
+        firstName: String(form.get("firstName") ?? ""),
+        lastName: String(form.get("lastName") ?? ""),
+        email: String(form.get("email") ?? ""),
+        phone: String(form.get("phone") ?? ""),
+        destination: String(form.get("destination") ?? "") || undefined,
+        groupSize: form.get("groupSize") ? Number(form.get("groupSize")) : undefined,
+        inquiryType: String(form.get("inquiryType") ?? ""),
+        message: String(form.get("message") ?? ""),
+        language: String(form.get("language") ?? "English"),
+        subscribeNewsletter: form.get("subscribeNewsletter") === "on",
+      });
+      setInquirySent(true);
+      formEl.reset();
+    } catch (err) {
+      setInquiryError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setInquirySubmitting(false);
+    }
+  }
+
+  async function handleNewsletterSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formEl = e.currentTarget;
+    setNewsletterError(null);
+    setNewsletterSubmitting(true);
+    const form = new FormData(formEl);
+    try {
+      await subscribeNewsletter(String(form.get("email") ?? ""));
+      setNewsletterSent(true);
+      formEl.reset();
+    } catch (err) {
+      setNewsletterError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setNewsletterSubmitting(false);
+    }
+  }
+
   return (
     <PageFrame>
       <HeroLayout image={img} eyebrow="Contact" title={<>Say hello.<br/>Start planning.</>}>
@@ -52,7 +107,7 @@ function ContactPage() {
           </div>
         </div>
 
-        <form className="p-6 md:p-10 grid gap-4" onSubmit={(e) => e.preventDefault()}>
+        <form className="p-6 md:p-10 grid gap-4" onSubmit={handleInquirySubmit}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {[
               { label: "First name", type: "text", name: "firstName" },
@@ -99,7 +154,18 @@ function ContactPage() {
             </label>
           </div>
 
-          <CTAButton>Send Enquiry</CTAButton>
+          {inquiryError && (
+            <div className="text-sm text-red-600 border border-red-600 px-3 py-2">{inquiryError}</div>
+          )}
+          {inquirySent && (
+            <div className="text-sm text-[var(--coral)] border border-[var(--coral)] px-3 py-2 uppercase tracking-[0.1em]">
+              Thanks — we've received your enquiry.
+            </div>
+          )}
+
+          <CTAButton disabled={inquirySubmitting}>
+            {inquirySubmitting ? "Sending..." : "Send Enquiry"}
+          </CTAButton>
         </form>
       </section>
 
@@ -258,10 +324,18 @@ function ContactPage() {
               ))}
             </ol>
 
-            <form className="mt-6 grid grid-cols-[1fr_auto] gap-0 max-w-lg" onSubmit={(e) => e.preventDefault()}>
-              <input type="email" placeholder="YOUR EMAIL" className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-3 text-sm uppercase tracking-[0.12em]"/>
-              <button className="btn-coral btn-coral-hover">Subscribe</button>
+            <form className="mt-6 grid grid-cols-[1fr_auto] gap-0 max-w-lg" onSubmit={handleNewsletterSubmit}>
+              <input required type="email" name="email" placeholder="YOUR EMAIL" className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-3 text-sm uppercase tracking-[0.12em]"/>
+              <button type="submit" disabled={newsletterSubmitting} className="btn-coral btn-coral-hover disabled:opacity-60">
+                {newsletterSubmitting ? "..." : "Subscribe"}
+              </button>
             </form>
+            {newsletterError && (
+              <p className="mt-2 text-sm text-red-600">{newsletterError}</p>
+            )}
+            {newsletterSent && (
+              <p className="mt-2 text-sm text-[var(--coral)] uppercase tracking-[0.1em]">Subscribed — welcome aboard.</p>
+            )}
             <p className="mt-3 text-[10px] tracking-[0.1em] uppercase text-[var(--muted-foreground)] max-w-lg">
               Not combinable with other offers. Subscription must remain valid until the end of your trip.
             </p>
