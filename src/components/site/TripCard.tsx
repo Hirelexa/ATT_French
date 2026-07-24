@@ -7,6 +7,13 @@ export type HotelItem = {
   title: string;
   location?: string | null;
   price?: string | null;
+  rating?: "3*" | "4*" | "5*" | string | null;
+};
+
+export type TransportOption = {
+  mode: "FLIGHTS" | "TRAIN" | "CAR" | string;
+  departureCity: string;
+  price?: string | null;
 };
 
 export type Trip = {
@@ -24,7 +31,8 @@ export type Trip = {
   intro?: string;
   program?: { date: string; title: string; body: string }[];
   highlights?: string[];
-  hotels?: HotelItem[];
+  hotels?: (HotelItem | string)[];
+  transport?: TransportOption[];
   bookingConditions?: string[];
   cancellation?: string[];
   included?: string[];

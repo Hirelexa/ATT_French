@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as TripsRouteImport } from './routes/trips'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as DestinationsRouteImport } from './routes/destinations'
+import { Route as CreateTripRouteImport } from './routes/create-trip'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
@@ -33,6 +34,11 @@ const ServicesRoute = ServicesRouteImport.update({
 const DestinationsRoute = DestinationsRouteImport.update({
   id: '/destinations',
   path: '/destinations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreateTripRoute = CreateTripRouteImport.update({
+  id: '/create-trip',
+  path: '/create-trip',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
+  '/create-trip': typeof CreateTripRoute
   '/destinations': typeof DestinationsRoute
   '/services': typeof ServicesRoute
   '/trips': typeof TripsRouteWithChildren
@@ -87,6 +94,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
+  '/create-trip': typeof CreateTripRoute
   '/destinations': typeof DestinationsRoute
   '/services': typeof ServicesRoute
   '/book/$slug': typeof BookSlugRoute
@@ -99,6 +107,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
+  '/create-trip': typeof CreateTripRoute
   '/destinations': typeof DestinationsRoute
   '/services': typeof ServicesRoute
   '/trips': typeof TripsRouteWithChildren
@@ -113,6 +122,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/contact'
+    | '/create-trip'
     | '/destinations'
     | '/services'
     | '/trips'
@@ -125,6 +135,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/contact'
+    | '/create-trip'
     | '/destinations'
     | '/services'
     | '/book/$slug'
@@ -136,6 +147,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/contact'
+    | '/create-trip'
     | '/destinations'
     | '/services'
     | '/trips'
@@ -149,6 +161,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   ContactRoute: typeof ContactRoute
+  CreateTripRoute: typeof CreateTripRoute
   DestinationsRoute: typeof DestinationsRoute
   ServicesRoute: typeof ServicesRoute
   TripsRoute: typeof TripsRouteWithChildren
@@ -176,6 +189,13 @@ declare module '@tanstack/react-router' {
       path: '/destinations'
       fullPath: '/destinations'
       preLoaderRoute: typeof DestinationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/create-trip': {
+      id: '/create-trip'
+      path: '/create-trip'
+      fullPath: '/create-trip'
+      preLoaderRoute: typeof CreateTripRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -248,6 +268,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   ContactRoute: ContactRoute,
+  CreateTripRoute: CreateTripRoute,
   DestinationsRoute: DestinationsRoute,
   ServicesRoute: ServicesRoute,
   TripsRoute: TripsRouteWithChildren,

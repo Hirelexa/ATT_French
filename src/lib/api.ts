@@ -45,6 +45,8 @@ type PublicTourListItem = {
   departures: PublicTourDeparture[];
   status?: string | null;
   price?: string | null;
+  dates?: string | null;
+  month?: string | null;
 };
 
 type PublicTourProgramDay = { date: string; title: string; body: string };
@@ -53,6 +55,13 @@ type PublicHotelItem = {
   image?: string | null;
   title: string;
   location?: string | null;
+  price?: string | null;
+  rating?: string | null;
+};
+
+type PublicTransportOption = {
+  mode: string;
+  departureCity: string;
   price?: string | null;
 };
 
@@ -66,6 +75,7 @@ type PublicTourDetail = PublicTourListItem & {
   program: PublicTourProgramDay[];
   highlights: string[];
   hotels: PublicHotelItem[];
+  transport: PublicTransportOption[];
   bookingConditions: string[];
   cancellation: string[];
   included: string[];
@@ -122,8 +132,9 @@ function metaValue(meta: PublicTourMeta[] | undefined, label: string): string | 
   return meta.find((m) => m.label.toLowerCase() === label.toLowerCase())?.value;
 }
 
-// Month isn't exposed by we_travel_service's public API yet, so it stays a placeholder.
 // The map pin is derived from the trip's destination country (approximate centroid).
+// month/dates come straight from the backend (crud._trip_calendar_info), which
+// derives them from the trip's real Tour departures — never hardcoded here.
 function toTrip(item: PublicTourListItem): Trip {
   const staticMatch = TRIPS.find(
     (t) => t.slug === item.slug || item.slug.startsWith(t.slug) || t.slug.startsWith(item.slug) || item.slug.split("-")[0] === t.slug.split("-")[0]
@@ -134,13 +145,13 @@ function toTrip(item: PublicTourListItem): Trip {
     destination: item.title,
     country: item.city,
     image: item.heroImage,
-    month: staticMatch?.month ?? "-",
-    dates: staticMatch?.dates ?? "Dates on request",
+    month: item.month ?? "-",
+    dates: item.dates ?? "Dates on request",
     price:
       (item.price && item.price !== "On request")
         ? item.price
         : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? "On request"),
-    status: (item.status as Trip["status"]) ?? staticMatch?.status ?? "Open",
+    status: (item.status as Trip["status"]) ?? "Open",
     duration: metaValue(item.meta, "Duration") ?? staticMatch?.duration,
     participants: metaValue(item.meta, "Group size") ?? staticMatch?.participants,
     highlightsTag: metaValue(item.meta, "Category") ?? staticMatch?.highlightsTag,
@@ -174,14 +185,16 @@ function toTripDetail(item: PublicTourDetail): Trip {
   );
   return {
     ...base,
-    dates: item.dates ?? staticMatch?.dates ?? base.dates,
+    dates: item.dates ?? base.dates,
     price: (item.price && item.price !== "On request") ? item.price : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? base.price),
-    status: (item.status as Trip["status"]) ?? staticMatch?.status ?? base.status,
+    status: (item.status as Trip["status"]) ?? base.status,
     duration: item.duration ?? metaValue(item.meta, "Duration") ?? staticMatch?.duration,
     intro: item.description?.join("\n\n") || staticMatch?.intro,
     program: item.program?.length ? item.program : (staticMatch?.program ?? []),
     highlights: item.highlights?.length ? item.highlights : (staticMatch?.highlights ?? []),
     hotels: item.hotels?.length ? item.hotels : (staticMatch?.hotels ?? []),
+    // Transport is purely dynamic — no static/mock fallback, unlike the other fields above.
+    transport: item.transport ?? [],
     bookingConditions: item.bookingConditions?.length ? item.bookingConditions : (staticMatch?.bookingConditions ?? []),
     cancellation: item.cancellation?.length ? item.cancellation : (staticMatch?.cancellation ?? []),
     included: item.included?.length ? item.included : (staticMatch?.included ?? []),
@@ -358,12 +371,4 @@ export async function createInquiry(payload: InquiryPayload) {
 
 export async function subscribeNewsletter(email: string) {
   return subscribeNewsletterServer({ data: email });
-}
-
-const getStatsServer = createServerFn({ method: "GET" }).handler(async () => {
-  return apiFetch<StatsResponse>("/stats", undefined, TOURS_API_BASE_URL);
-});
-
-export async function fetchStats(): Promise<StatsResponse> {
-  return getStatsServer();
 }
