@@ -5,6 +5,7 @@ import { MapSection } from "@/components/site/MapSection";
 import { CalendarGrid } from "@/components/site/CalendarGrid";
 import { MapHighlightProvider } from "@/components/site/MapHighlightContext";
 import { fetchTrips } from "@/lib/api";
+import { usePageZoom } from "@/lib/usePageZoom";
 
 export const Route = createFileRoute("/")({
   loader: () => fetchTrips(),
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const trips = Route.useLoaderData();
+  usePageZoom();
   return (
     <PageFrame navCollapsible={false}>
       <section className="relative w-full flex-1 min-h-[560px] sm:min-h-[640px] lg:min-h-[720px] overflow-hidden border-b border-[var(--ink)]">

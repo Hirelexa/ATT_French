@@ -3,6 +3,7 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { TripCard } from "@/components/site/TripCard";
 import { fetchTrips, fetchDestinations } from "@/lib/api";
 import { groupTripsByRegion } from "@/lib/regions";
+import { usePageZoom } from "@/lib/usePageZoom";
 
 type TripsSearch = { region?: string };
 
@@ -29,6 +30,7 @@ export const Route = createFileRoute("/trips/")({
 });
 
 function TripsIndex() {
+  usePageZoom();
   const { trips: allTrips, destinations } = Route.useLoaderData();
   const { region: regionSlug } = Route.useSearch();
   const regions = groupTripsByRegion(allTrips, destinations);

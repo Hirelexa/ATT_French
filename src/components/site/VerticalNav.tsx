@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
+import { ChevronRight } from "lucide-react";
 
 const COLLAPSE_KEY = "nav-collapsed";
 
@@ -84,11 +85,14 @@ export function VerticalNav({
           onClick={toggle}
           aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
           aria-expanded={!collapsed}
-          className="flex w-[24px] shrink-0 items-center justify-center border-r border-[var(--ink)] bg-[var(--paper)] text-[13px] hover:bg-[oklch(0.97_0.008_235)] transition-colors z-10"
+          className="flex w-[32px] md:w-[36px] shrink-0 items-center justify-center border-r border-[var(--ink)] bg-[var(--paper)] hover:bg-[#FF5A4E]/10 transition-colors z-10 cursor-pointer group"
         >
-          <span className={"inline-block transition-transform duration-300 " + (collapsed ? "rotate-180" : "")}>
-            ›
-          </span>
+          <ChevronRight
+            className={
+              "w-7 h-7 md:w-8 md:h-8 text-[#FF5A4E] stroke-[3.5] transition-transform duration-300 " +
+              (collapsed ? "rotate-180" : "")
+            }
+          />
         </button>
       )}
 
@@ -106,7 +110,7 @@ export function VerticalNav({
           return (
             <div
               key={it.to}
-              className="group relative flex w-[56px] md:w-[72px] shrink-0 flex-col items-center border-l border-[var(--ink)] first:border-l-0 bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)] transition-colors px-1 pt-6 pb-6"
+              className="nav-item-col group relative flex w-[56px] md:w-[72px] shrink-0 flex-col items-center border-l border-[var(--ink)] first:border-l-0 bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)] transition-colors px-1 pt-6 pb-6"
             >
               <span aria-hidden className="mb-3 h-1 w-1 rounded-full bg-[var(--ink)]" />
               <Link
@@ -117,7 +121,7 @@ export function VerticalNav({
                 }
                 style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
               >
-                <span className="text-[18px] md:text-[22px] leading-none tracking-[-0.02em] uppercase font-extrabold whitespace-nowrap">
+                <span className="nav-item-label text-[18px] md:text-[22px] leading-none tracking-[-0.02em] uppercase font-extrabold whitespace-nowrap">
                   {it.label}
                 </span>
               </Link>
@@ -130,7 +134,7 @@ export function VerticalNav({
                       to={s.to}
                       hash={s.hash}
                       search={s.search}
-                      className="w-max whitespace-nowrap rounded-xl bg-[var(--coral)] px-4 py-2 text-right text-[10px] md:text-[11px] font-extrabold uppercase leading-tight text-[var(--paper)] border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_var(--ink)]"
+                      className="nav-sub-label w-max whitespace-nowrap rounded-xl bg-[var(--coral)] px-4 py-2 text-right text-[10px] md:text-[11px] font-extrabold uppercase leading-tight text-[var(--paper)] border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_var(--ink)]"
                     >
                       {s.label}
                     </Link>

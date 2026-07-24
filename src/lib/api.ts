@@ -22,6 +22,28 @@ const TRIP_SERVICE_API_BASE_URL =
   import.meta.env.VITE_TRIP_SERVICE_API_URL ??
   import.meta.env.VITE_TRIP_API_BASE_URL ??
   "http://localhost:8007/api/v1/trip";
+// Brevo-clone marketing/CRM service — additive contact capture only, never blocks
+// or changes the existing inquiry/newsletter flows above.
+const BREVO_API_BASE_URL =
+  import.meta.env.VITE_BREVO_API_BASE_URL ?? "http://localhost:8000/brevo/api/v1";
+
+async function syncContactToBrevo(contact: {
+  email: string;
+  first_name?: string;
+  last_name?: string;
+  phone?: string;
+  source: string;
+}) {
+  try {
+    await fetch(`${BREVO_API_BASE_URL}/public/contacts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(contact),
+    });
+  } catch {
+    // Best-effort only — never surface Brevo sync failures to the caller.
+  }
+}
 
 type PublicTourMeta = { label: string; value: string };
 
@@ -292,19 +314,29 @@ export type InquiryPayload = {
 };
 
 async function createInquiryInternal(payload: InquiryPayload) {
-  return apiFetch<{ id: string; status: string }>(
+  const result = await apiFetch<{ id: string; status: string }>(
     "/inquiries",
     { method: "POST", body: JSON.stringify(payload) },
     TRIP_SERVICE_API_BASE_URL,
   );
+  await syncContactToBrevo({
+    email: payload.email,
+    first_name: payload.firstName,
+    last_name: payload.lastName,
+    phone: payload.phone,
+    source: "Trips Portal Inquiry",
+  });
+  return result;
 }
 
 async function subscribeNewsletterInternal(email: string) {
-  return apiFetch<{ status: string }>(
+  const result = await apiFetch<{ status: string }>(
     "/newsletter",
     { method: "POST", body: JSON.stringify({ email }) },
     TRIP_SERVICE_API_BASE_URL,
   );
+  await syncContactToBrevo({ email, source: "Trips Portal Newsletter" });
+  return result;
 }
 
 const getTripsServer = createServerFn({ method: "GET" })

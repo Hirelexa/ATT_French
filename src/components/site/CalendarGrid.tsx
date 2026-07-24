@@ -93,9 +93,8 @@ export function CalendarGrid({ trips }: { trips: Trip[] }) {
     }
   }
 
-  // Limit Proposed Architecture Trips section on home page to at most 6 open trips.
-  // All additional trips are accessible via the "View all trips" button below.
-  const proposedTrips = openTrips.slice(0, 6);
+  // Show every open trip here — the list grows/shrinks with whatever the API returns.
+  const proposedTrips = openTrips;
   const PROPOSED_GROUPS: Trip[][] = [];
   for (let i = 0; i < proposedTrips.length; i += 3) {
     PROPOSED_GROUPS.push(proposedTrips.slice(i, i + 3));
@@ -167,7 +166,7 @@ export function CalendarGrid({ trips }: { trips: Trip[] }) {
       {/* Spacer band to separate scheduled from proposed */}
       <div className="h-6 md:h-10 bg-[var(--paper)] border-b border-[var(--ink)]" />
 
-      {/* Proposed trips — below the scheduled calendar (limited to 6) */}
+      {/* Proposed trips — below the scheduled calendar, one card per open trip */}
       <div className="border-b border-[var(--ink)]">
         <div className="px-6 md:px-10 py-10 border-b border-[var(--ink)] text-center">
           <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">Proposed Architecture Trips</h2>

@@ -536,7 +536,7 @@ export function TripGridDetail({
 
           {/* BOTTOM RIGHT ACTION BAR: ARROW & GET MY BUDGET */}
           <div className="pt-3 flex items-center justify-end space-x-3 shrink-0">
-            <span className="text-lg font-bold text-black select-none">→</span>
+            <span className="text-2xl md:text-3xl font-black text-[#FF5A4E] select-none">→</span>
             <button
               onClick={handleProceedToBudget}
               className="bg-[#FF5A4E] hover:bg-[#E0483E] text-white font-mono font-bold text-xs md:text-sm uppercase px-6 py-2.5 rounded-full border border-black shadow-[2px_2px_0_0_black] transition-transform active:translate-y-0.5 tracking-wide"

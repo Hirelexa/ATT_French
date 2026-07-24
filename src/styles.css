@@ -242,3 +242,24 @@
   background-image: radial-gradient(var(--ink) 1px, transparent 1.2px);
   background-size: 14px 14px;
 }
+
+/* ---------- Per-route compact density (home + trips list only) ---------- */
+/* Toggled on <html> by usePageZoom() so other routes stay at normal size.
+   Uses font-size (not CSS `zoom`) so Tailwind's rem-based text + spacing scale
+   down together while the layout stays fluid and still fills the viewport —
+   `zoom` instead rendered the page then shrank it, leaving blank margins. */
+html.page-zoom-80 {
+  font-size: 95%;
+}
+
+/* The right-hand vertical nav uses fixed px sizes (not rem), so it doesn't
+   scale with the font-size above — bump it directly on these routes. */
+html.page-zoom-80 .nav-item-col {
+  width: 84px;
+}
+html.page-zoom-80 .nav-item-label {
+  font-size: 26px;
+}
+html.page-zoom-80 .nav-sub-label {
+  font-size: 13px;
+}
