@@ -1,11 +1,8 @@
 import { useEffect } from "react";
 
-/** Applies the 80% page zoom (see .page-zoom-80 in styles.css) only while the calling route is mounted. */
+/** Global 75% page scale is applied across all routes via styles.css */
 export function usePageZoom() {
   useEffect(() => {
-    document.documentElement.classList.add("page-zoom-80");
-    return () => {
-      document.documentElement.classList.remove("page-zoom-80");
-    };
+    // 75% zoom active globally
   }, []);
 }

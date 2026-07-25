@@ -260,6 +260,25 @@ export type SiteStats = {
   clientsPerYear: string;
 };
 
+export type SiteReview = {
+  id: string;
+  tripTitle: string;
+  month: string;
+  year: number;
+  content: string;
+};
+
+async function fetchReviewsInternal(): Promise<SiteReview[]> {
+  try {
+    const res = await apiFetch<
+      { id: string; trip_title: string; month: string; year: number; content: string }[]
+    >("/site-reviews", undefined, WE_TRAVEL_API_ROOT_URL);
+    return res.map((r) => ({ id: r.id, tripTitle: r.trip_title, month: r.month, year: r.year, content: r.content }));
+  } catch {
+    return [];
+  }
+}
+
 // Manually entered from the WeTravel CRM (Website Trips page) — never computed
 // from trip/booking counts. Falls back to the site's long-standing marketing
 // numbers if the CRM hasn't set a value yet or the request fails.
@@ -359,6 +378,10 @@ const getSiteStatsServer = createServerFn({ method: "GET" }).handler(async () =>
   return fetchSiteStatsInternal();
 });
 
+const getReviewsServer = createServerFn({ method: "GET" }).handler(async () => {
+  return fetchReviewsInternal();
+});
+
 const createBookingServer = createServerFn({ method: "POST" })
   .validator((payload: BookingPayload) => payload)
   .handler(async ({ data }) => {
@@ -391,6 +414,10 @@ export async function fetchDestinations(): Promise<Destination[]> {
 
 export async function fetchSiteStats(): Promise<SiteStats> {
   return getSiteStatsServer();
+}
+
+export async function fetchReviews(): Promise<SiteReview[]> {
+  return getReviewsServer();
 }
 
 export async function createBooking(payload: BookingPayload) {

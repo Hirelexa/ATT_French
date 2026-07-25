@@ -1,7 +1,7 @@
 export function Logo({ className = "h-8 w-auto" }: { className?: string }) {
   return (
     <svg
-      viewBox="0 105 600 180"
+      viewBox="0 100 600 195"
       className={className}
       role="img"
       aria-label="Artchitectours"

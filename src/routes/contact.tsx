@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Facebook, Twitter, Instagram, Youtube, Mail, Star } from "lucide-react";
+import { Facebook, Instagram, Youtube, Mail, Star, MapPin } from "lucide-react";
 import img from "@/assets/trip-copenhagen.jpg";
 import brasilia from "@/assets/trip-brasilia.jpg";
 import passportCover from "@/assets/contact-passport.jpg";
@@ -9,6 +9,10 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { HeroLayout } from "@/components/site/HeroLayout";
 import { CTAButton } from "@/components/site/CTAButton";
 import { createInquiry, subscribeNewsletter } from "@/lib/api";
+
+const fieldLabelClass = "text-xs tracking-[0.22em] uppercase";
+const fieldClass =
+  "border border-[var(--ink)] bg-[var(--paper)] px-4 py-3.5 text-[15px] uppercase tracking-[0.05em] focus:outline-none focus:bg-[var(--paleblue)]";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -92,7 +96,7 @@ function ContactPage() {
           <p className="mt-4 text-sm leading-relaxed max-w-sm">
             Do you want to receive information about one of our services or destinations? Contact us!
           </p>
-          <div className="mt-8 grid gap-3 text-[11px] tracking-[0.22em] uppercase">
+          <div className="mt-8 grid gap-3 text-sm md:text-[15px] tracking-[0.15em] uppercase">
             <div>Email · info@artchitectours.com</div>
             <div>Skype · Artchitectourstravel</div>
             <div>Spain · +34 935 196 690</div>
@@ -118,15 +122,15 @@ function ContactPage() {
               { label: "Group size", type: "number", name: "groupSize" },
             ].map((f) => (
               <label key={f.name} className="grid gap-2">
-                <span className="text-[11px] tracking-[0.22em] uppercase">{f.label}</span>
-                <input type={f.type} name={f.name} className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-3 text-sm uppercase tracking-[0.05em] focus:outline-none focus:bg-[var(--paleblue)]"/>
+                <span className={fieldLabelClass}>{f.label}</span>
+                <input type={f.type} name={f.name} className={fieldClass}/>
               </label>
             ))}
           </div>
 
           <label className="grid gap-2">
-            <span className="text-[11px] tracking-[0.22em] uppercase">Inquiry type</span>
-            <select name="inquiryType" defaultValue="" className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-3 text-sm uppercase tracking-[0.05em] focus:outline-none focus:bg-[var(--paleblue)]">
+            <span className={fieldLabelClass}>Inquiry type</span>
+            <select name="inquiryType" defaultValue="" className={fieldClass}>
               <option value="" disabled>Select an option</option>
               {["Tours", "Conferences", "Trips", "Events", "Presentations / Workshops", "Collaboration", "Other"].map((o) => (
                 <option key={o} value={o}>{o}</option>
@@ -135,21 +139,21 @@ function ContactPage() {
           </label>
 
           <label className="grid gap-2">
-            <span className="text-[11px] tracking-[0.22em] uppercase">Message</span>
-            <textarea rows={4} name="message" className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-3 text-sm uppercase tracking-[0.05em] focus:outline-none focus:bg-[var(--paleblue)]"/>
+            <span className={fieldLabelClass}>Message</span>
+            <textarea rows={5} name="message" className={fieldClass}/>
           </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
             <label className="grid gap-2">
-              <span className="text-[11px] tracking-[0.22em] uppercase">Language</span>
-              <select name="language" defaultValue="English" className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-3 text-sm uppercase tracking-[0.05em] focus:outline-none focus:bg-[var(--paleblue)]">
+              <span className={fieldLabelClass}>Language</span>
+              <select name="language" defaultValue="English" className={fieldClass}>
                 {["English", "French", "Spanish", "Portuguese"].map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
             </label>
-            <label className="flex items-center gap-2 text-[11px] tracking-[0.22em] uppercase pb-3">
-              <input type="checkbox" name="subscribeNewsletter" className="h-4 w-4 accent-[var(--coral)]" />
+            <label className="flex items-center gap-2 text-xs tracking-[0.22em] uppercase pb-3">
+              <input type="checkbox" name="subscribeNewsletter" className="h-5 w-5 accent-[var(--coral)]" />
               Subscribe to newsletter
             </label>
           </div>
@@ -177,7 +181,7 @@ function ContactPage() {
         <div className="grid grid-cols-3 sm:grid-cols-6 border-t border-[var(--ink)] mt-6">
           {[
             { label: "Facebook", Icon: Facebook, href: "https://www.facebook.com/artchitectourstravel" },
-            { label: "X / Twitter", Icon: Twitter, href: "https://twitter.com/artchitectourstravel" },
+            { label: "Google Reviews", Icon: MapPin, href: "https://www.google.com/maps/search/?api=1&query=Artchitectours" },
             { label: "Instagram", Icon: Instagram, href: "https://www.instagram.com/artchitectours/" },
             { label: "Youtube", Icon: Youtube, href: "https://www.youtube.com/user/artchitectoursEsp" },
             { label: "Email", Icon: Mail, href: "mailto:info@artchitectours.com" },

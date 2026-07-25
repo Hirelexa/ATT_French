@@ -9,7 +9,7 @@ export type NavItem = { label: string; to: string; sub?: NavSubItem[] };
 
 export const DEFAULT_NAV: NavItem[] = [
   {
-    label: "TRIPS",
+    label: "TRIPS ·",
     to: "/trips",
     sub: [
       { label: "Next Departures", to: "/trips/next-departures" },
@@ -18,7 +18,7 @@ export const DEFAULT_NAV: NavItem[] = [
     ],
   },
   {
-    label: "TRAVEL SERVICES",
+    label: "TRAVEL SERVICES ·",
     to: "/services",
     sub: [
       { label: "Group Trips", to: "/services", search: { service: "group-trips" } },
@@ -27,7 +27,7 @@ export const DEFAULT_NAV: NavItem[] = [
     ],
   },
   {
-    label: "ABOUT US",
+    label: "ABOUT US ·",
     to: "/about",
     sub: [
       { label: "Our Mission", to: "/about", hash: "mission" },
@@ -36,7 +36,7 @@ export const DEFAULT_NAV: NavItem[] = [
     ],
   },
   {
-    label: "CONTACT",
+    label: "CONTACT ·",
     to: "/contact",
     sub: [
       { label: "Get In Touch", to: "/contact", hash: "form" },
@@ -77,7 +77,7 @@ export function VerticalNav({
   return (
     <nav
       aria-label="Primary"
-      className={"hidden md:flex shrink-0 border-l border-[var(--ink)] self-start sticky top-0 h-screen z-30 " + className}
+      className={"hidden md:flex shrink-0 border-l border-[var(--ink)] self-start sticky top-0 h-[133.334vh] z-30 " + className}
     >
       {collapsible && (
         <button
@@ -85,11 +85,11 @@ export function VerticalNav({
           onClick={toggle}
           aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
           aria-expanded={!collapsed}
-          className="flex w-[32px] md:w-[36px] shrink-0 items-center justify-center border-r border-[var(--ink)] bg-[var(--paper)] hover:bg-[#FF5A4E]/10 transition-colors z-10 cursor-pointer group"
+          className="flex w-[40px] md:w-[48px] shrink-0 items-center justify-center border-r border-[var(--ink)] bg-[var(--paper)] hover:bg-[#FF5A4E]/10 transition-colors z-10 cursor-pointer group"
         >
           <ChevronRight
             className={
-              "w-7 h-7 md:w-8 md:h-8 text-[#FF5A4E] stroke-[3.5] transition-transform duration-300 " +
+              "w-8 h-8 md:w-9 md:h-9 text-[#FF5A4E] stroke-[3.5] transition-transform duration-300 " +
               (collapsed ? "rotate-180" : "")
             }
           />
@@ -110,9 +110,8 @@ export function VerticalNav({
           return (
             <div
               key={it.to}
-              className="nav-item-col group relative flex w-[56px] md:w-[72px] shrink-0 flex-col items-center border-l border-[var(--ink)] first:border-l-0 bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)] transition-colors px-1 pt-6 pb-6"
+              className="nav-item-col group relative flex w-[56px] md:w-[72px] shrink-0 flex-col items-center justify-start border-l border-[var(--ink)] first:border-l-0 bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)] transition-colors px-1 pt-10 pb-6"
             >
-              <span aria-hidden className="mb-3 h-1 w-1 rounded-full bg-[var(--ink)]" />
               <Link
                 to={it.to}
                 className={
@@ -127,14 +126,14 @@ export function VerticalNav({
               </Link>
 
               {it.sub && it.sub.length > 0 && (
-                <div className="pointer-events-none absolute right-full top-1/2 z-40 pr-3 flex -translate-y-1/2 flex-col items-end gap-2 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100 group-focus-within:opacity-100 group-hover:pointer-events-auto group-focus-within:pointer-events-auto">
+                <div className="pointer-events-none absolute right-full top-[290px] z-40 pr-4 flex flex-col items-end gap-2 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100 group-focus-within:opacity-100 group-hover:pointer-events-auto group-focus-within:pointer-events-auto">
                   {it.sub.map((s) => (
                     <Link
                       key={s.label}
                       to={s.to}
                       hash={s.hash}
                       search={s.search}
-                      className="nav-sub-label w-max whitespace-nowrap rounded-xl bg-[var(--coral)] px-4 py-2 text-right text-[10px] md:text-[11px] font-extrabold uppercase leading-tight text-[var(--paper)] border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_var(--ink)]"
+                      className="nav-sub-label w-max whitespace-nowrap rounded-xl bg-[var(--coral)] px-5 py-3 text-right text-[13px] md:text-sm font-extrabold uppercase leading-tight text-[var(--paper)] border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_var(--ink)]"
                     >
                       {s.label}
                     </Link>

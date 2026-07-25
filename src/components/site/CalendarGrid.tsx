@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useMapHighlight } from "./MapHighlightContext";
+import { CTAButton } from "./CTAButton";
 import type { Trip } from "./TripCard";
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -118,7 +119,7 @@ export function CalendarGrid({ trips }: { trips: Trip[] }) {
       </div>
 
       {/* Calendar grid — full width, fixed Jan→Dec order */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-px bg-[var(--paper)] border-b border-[var(--ink)]">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-px bg-[var(--paper)] border-b border-[var(--ink)]">
         {tiles.map(({ key, year, month, trip }) => {
           const m = MONTHS[month];
           const isActive = !!trip && hovered === trip.slug;
@@ -222,6 +223,9 @@ export function CalendarGrid({ trips }: { trips: Trip[] }) {
             <span className="inline-block transition-transform duration-500 group-hover:translate-x-2" aria-hidden>→</span>
           </span>
         </Link>
+        <div className="border-t border-[var(--ink)] px-6 md:px-10 py-8 md:py-10 flex justify-center">
+          <CTAButton to="/contact" hash="form">Customize Your Trip</CTAButton>
+        </div>
       </div>
 
       <p className="px-6 md:px-10 py-10 border-t border-[var(--ink)] text-sm md:text-base uppercase tracking-[0.12em] leading-relaxed max-w-5xl">
