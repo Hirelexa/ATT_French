@@ -332,6 +332,26 @@ export type InquiryPayload = {
   subscribeNewsletter: boolean;
 };
 
+async function syncBrevoSubscriber(email: string, firstName?: string, lastName?: string) {
+  try {
+    await apiFetch(
+      "/public/subscribe",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          email,
+          first_name: firstName || undefined,
+          last_name: lastName || undefined,
+          source: "artchitectours-grid-journey",
+        }),
+      },
+      BREVO_API_BASE_URL,
+    );
+  } catch (err) {
+    console.error("[brevo] subscriber sync failed (non-blocking):", err);
+  }
+}
+
 async function createInquiryInternal(payload: InquiryPayload) {
   const result = await apiFetch<{ id: string; status: string }>(
     "/inquiries",
