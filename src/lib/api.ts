@@ -22,6 +22,11 @@ const TRIP_SERVICE_API_BASE_URL =
   import.meta.env.VITE_TRIP_SERVICE_API_URL ??
   import.meta.env.VITE_TRIP_API_BASE_URL ??
   "http://localhost:8007/api/v1/trip";
+// Newsletter opt-ins are also synced into brevo_services (the admin portal's
+// Brevo/CRM module) so subscribers show up as Contacts there. Best-effort:
+// failures here never block the existing trip-service newsletter/inquiry flow.
+const BREVO_API_BASE_URL =
+  import.meta.env.VITE_BREVO_API_BASE_URL ?? "http://localhost:8000/brevo/api/v1";
 
 type PublicTourMeta = { label: string; value: string };
 
@@ -278,20 +283,46 @@ export type InquiryPayload = {
   subscribeNewsletter: boolean;
 };
 
+async function syncBrevoSubscriber(email: string, firstName?: string, lastName?: string) {
+  try {
+    await apiFetch(
+      "/public/subscribe",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          email,
+          first_name: firstName || undefined,
+          last_name: lastName || undefined,
+          source: "artchitectours-grid-journey",
+        }),
+      },
+      BREVO_API_BASE_URL,
+    );
+  } catch (err) {
+    console.error("[brevo] subscriber sync failed (non-blocking):", err);
+  }
+}
+
 async function createInquiryInternal(payload: InquiryPayload) {
-  return apiFetch<{ id: string; status: string }>(
+  const result = await apiFetch<{ id: string; status: string }>(
     "/inquiries",
     { method: "POST", body: JSON.stringify(payload) },
     TRIP_SERVICE_API_BASE_URL,
   );
+  if (payload.subscribeNewsletter) {
+    await syncBrevoSubscriber(payload.email, payload.firstName, payload.lastName);
+  }
+  return result;
 }
 
 async function subscribeNewsletterInternal(email: string) {
-  return apiFetch<{ status: string }>(
+  const result = await apiFetch<{ status: string }>(
     "/newsletter",
     { method: "POST", body: JSON.stringify({ email }) },
     TRIP_SERVICE_API_BASE_URL,
   );
+  await syncBrevoSubscriber(email);
+  return result;
 }
 
 const getTripsServer = createServerFn({ method: "GET" })
