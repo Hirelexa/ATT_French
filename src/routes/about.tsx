@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Star } from "lucide-react";
 import img from "@/assets/trip-mexico.jpg";
 import brasilia from "@/assets/trip-brasilia.jpg";
 import marrakech from "@/assets/trip-marrakech.jpg";
@@ -22,6 +21,7 @@ import partnerLake from "@/assets/csr-partner-lake.jpg";
 import { PageFrame } from "@/components/site/PageFrame";
 import { HeroLayout } from "@/components/site/HeroLayout";
 import { CTAButton } from "@/components/site/CTAButton";
+import { ReviewsSection } from "@/components/site/ReviewsSection";
 import { fetchSiteStats } from "@/lib/api";
 
 export const Route = createFileRoute("/about")({
@@ -61,20 +61,20 @@ function CSRAccordionItem({
   children: ReactNode;
 }) {
   return (
-    <div>
+    <div className="border border-[var(--ink)]">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="w-full flex items-center justify-between gap-4 p-6 text-left hover:bg-[var(--paleblue)] transition-colors"
+        className="w-full flex items-center justify-between gap-4 p-7 md:p-8 text-left hover:bg-[var(--paleblue)] transition-colors"
       >
         <span>
-          <span className="block text-lg md:text-2xl font-bold uppercase tracking-[0.05em]">{title}</span>
-          <span className="block mt-1 text-[11px] tracking-[0.22em] uppercase text-[var(--muted-foreground)]">{subtitle}</span>
+          <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.05em]">{title}</span>
+          <span className="block mt-1.5 text-xs md:text-sm tracking-[0.22em] uppercase text-[var(--muted-foreground)]">{subtitle}</span>
         </span>
         <span
           aria-hidden
-          className={"text-3xl font-light leading-none shrink-0 transition-transform duration-300 ease-out " + (open ? "rotate-45" : "")}
+          className={"text-4xl font-light leading-none shrink-0 transition-transform duration-300 ease-out " + (open ? "rotate-45" : "")}
         >
           +
         </span>
@@ -139,6 +139,8 @@ function AboutPage() {
           <p>Artchitectours is the world's reference travel, tours and events agency related to architecture and urban planning worldwide. We began in 2005 doing guided visits with architects in Barcelona, and since then our vocation has been to expand ourselves, covering new countries and cities all over the world.</p>
           <p>Our team, formed by local collaborator architects around the world, works to spread architecture, urbanism and design through their passion and knowledge. Our headquarters are in Barcelona, where our architects' team designs and prepares your tailor-made journey or event.</p>
           <p>We work with architecture firms, colleges and universities, and tourism and event agencies worldwide — building thematic trips around architecture, art and design.</p>
+          <p>Every itinerary is designed and vetted by a practicing architect, not a generic tour operator — from the first site visit to the final published program, the goal is always the same: get closer to the buildings, the people who made them, and the cities that grew around them.</p>
+          <p>Today that means a standing network of local collaborators on the ground across Europe, the Americas and beyond, so every trip we run — however far from Barcelona — still opens the doors a purely commercial tour never could.</p>
         </div>
       </section>
 
@@ -214,6 +216,7 @@ function AboutPage() {
           </div>
           <div className="flex flex-wrap gap-3">
             {[
+              { l: "English", domain: "artchitectours.com", href: "https://www.artchitectours.com/" },
               { l: "Spain", domain: "artchitectours.es", href: "https://artchitectours.es" },
               { l: "France", domain: "artchitectours.fr", href: "https://artchitectours.fr" },
               { l: "Catalonia", domain: "artchitectours.cat", href: "https://artchitectours.cat" },
@@ -238,45 +241,7 @@ function AboutPage() {
         </div>
       </section>
 
-      <section id="reviews" className="border-b border-[var(--ink)]">
-        <div className="px-6 md:px-10 pt-6 md:pt-10 pb-6">
-          <div className="text-[11px] tracking-[0.22em] uppercase mb-6">03 / Reviews</div>
-          <div className="border border-[var(--ink)] bg-[var(--paleblue)] p-6 md:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div className="flex items-center gap-5">
-              <span className="text-6xl md:text-7xl font-bold leading-none">5.0</span>
-              <div>
-                <div className="flex gap-0.5 text-[var(--coral)]">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star key={i} className="w-5 h-5 md:w-6 md:h-6 fill-current" />
-                  ))}
-                </div>
-                <div className="mt-1 text-[11px] tracking-[0.22em] uppercase font-bold">17 reviews on TripAdvisor</div>
-              </div>
-            </div>
-            <a
-              href="https://www.tripadvisor.es/Attraction_Review-g187497-d3916526-Reviews-Artchitectours-Barcelona_Catalonia.html"
-              target="_blank"
-              rel="noreferrer"
-              className="btn-coral btn-coral-hover shrink-0"
-            >
-              Read reviews on TripAdvisor <span aria-hidden>→</span>
-            </a>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 border-t border-[var(--ink)]">
-          {[
-            { q: "Voyage très bien organisé malgré le contexte. Le timing était respecté à la lettre. Première fois que nous faisions un voyage organisé et cela a été une découverte. Quel confort d'être guidé en permanence !", a: "Trip to Japan — March 2020" },
-            { q: "Merci pour ce voyage agréable et bien organisé. Le Japon est un beau pays et notre groupe était très sympathique, ce qui a donné du piquant à notre voyage ! À refaire !", a: "Trip to Japan — March 2020" },
-            { q: "Un enthousiasme des guides et une organisation du voyage sans reproche par le représentant de l'agence nous a invité à un joli voyage.", a: "Trip to Japan — March 2020" },
-            { q: "Nous gardons le souvenir d'un très beau voyage culturel intelligemment organisé.", a: "Trip to Japan — March 2020" },
-          ].map((r, i) => (
-            <blockquote key={i} className="p-6 md:p-10 border-b md:border-b-0 border-[var(--ink)] [&:nth-child(-n+2)]:md:border-b [&:nth-child(odd)]:md:border-r flex flex-col justify-between gap-6">
-              <p className="text-lg uppercase leading-tight tracking-[0.02em]">"{r.q}"</p>
-              <footer className="text-[11px] tracking-[0.22em] uppercase">{r.a}</footer>
-            </blockquote>
-          ))}
-        </div>
-      </section>
+      <ReviewsSection />
 
       <section id="csr" className="p-6 md:p-10 flex flex-col gap-6">
         <div className="text-[11px] tracking-[0.22em] uppercase">04 / CSR</div>
@@ -287,7 +252,7 @@ function AboutPage() {
           At Artchitectours, we recognize the profound impact of travel and architecture on local communities and the environment. Our commitment to CSR reflects our dedication to ethical and sustainable practices.
         </p>
 
-        <div className="border border-[var(--ink)] divide-y divide-[var(--ink)] max-w-4xl">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
           <CSRAccordionItem
             open={openCsr.unicef}
             onToggle={() => toggleCsr("unicef")}
@@ -305,12 +270,12 @@ function AboutPage() {
             <p>
               Multiplica entities donate to <strong>Escuelas para África</strong> (Schools for Africa), an initiative founded in 2004 with the Nelson Mandela Foundation and the Peter Krämer Foundation to build child-friendly schools — safe spaces that pair education with access to water, healthcare, food and sanitation.
             </p>
-            <div className="grid grid-cols-2 gap-4 mt-1 border-t border-[var(--ink)] pt-4">
-              <div>
+            <div className="grid grid-cols-2 divide-x divide-[var(--ink)] border border-[var(--ink)] mt-1">
+              <div className="p-4">
                 <div className="text-3xl font-bold leading-none">28.5M</div>
                 <div className="mt-1 text-[10px] tracking-[0.15em] uppercase text-[var(--muted-foreground)]">Children reached since 2005</div>
               </div>
-              <div>
+              <div className="p-4">
                 <div className="text-3xl font-bold leading-none">13</div>
                 <div className="mt-1 text-[10px] tracking-[0.15em] uppercase text-[var(--muted-foreground)]">African countries, with a focus on children with disabilities</div>
               </div>
@@ -404,7 +369,7 @@ function AboutPage() {
           </CSRAccordionItem>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6 max-w-4xl">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-6 max-w-4xl">
           {[
             { t: "Sustainable travel", body: "We prioritize eco-friendly travel options and support local businesses to minimize our carbon footprint." },
             { t: "Community connection", body: "Our tours are designed to respect local cultures and foster genuine engagement with the communities we visit." },

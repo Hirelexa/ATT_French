@@ -157,6 +157,13 @@
   }
 }
 
+/* ---------- Global 75% Page Scale ---------- */
+html {
+  zoom: 0.75;
+  -moz-transform: scale(0.75);
+  -moz-transform-origin: top left;
+}
+
 /* ---------- Marquee ---------- */
 @keyframes marquee {
   from { transform: translateX(0); }
@@ -242,3 +249,15 @@
   background-image: radial-gradient(var(--ink) 1px, transparent 1.2px);
   background-size: 14px 14px;
 }
+
+/* Nav item adjustments */
+.nav-item-col {
+  width: 68px;
+}
+.nav-item-label {
+  font-size: 20px;
+}
+.nav-sub-label {
+  font-size: 14px;
+}
+
