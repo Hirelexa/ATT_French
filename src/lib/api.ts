@@ -22,6 +22,28 @@ const TRIP_SERVICE_API_BASE_URL =
   import.meta.env.VITE_TRIP_SERVICE_API_URL ??
   import.meta.env.VITE_TRIP_API_BASE_URL ??
   "http://localhost:8007/api/v1/trip";
+// Brevo-clone marketing/CRM service — additive contact capture only, never blocks
+// or changes the existing inquiry/newsletter flows above.
+const BREVO_API_BASE_URL =
+  import.meta.env.VITE_BREVO_API_BASE_URL ?? "http://localhost:8000/brevo/api/v1";
+
+async function syncContactToBrevo(contact: {
+  email: string;
+  first_name?: string;
+  last_name?: string;
+  phone?: string;
+  source: string;
+}) {
+  try {
+    await fetch(`${BREVO_API_BASE_URL}/public/contacts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(contact),
+    });
+  } catch {
+    // Best-effort only — never surface Brevo sync failures to the caller.
+  }
+}
 
 type PublicTourMeta = { label: string; value: string };
 
@@ -45,6 +67,8 @@ type PublicTourListItem = {
   departures: PublicTourDeparture[];
   status?: string | null;
   price?: string | null;
+  dates?: string | null;
+  month?: string | null;
 };
 
 type PublicTourProgramDay = { date: string; title: string; body: string };
@@ -53,6 +77,13 @@ type PublicHotelItem = {
   image?: string | null;
   title: string;
   location?: string | null;
+  price?: string | null;
+  rating?: string | null;
+};
+
+type PublicTransportOption = {
+  mode: string;
+  departureCity: string;
   price?: string | null;
 };
 
@@ -66,6 +97,7 @@ type PublicTourDetail = PublicTourListItem & {
   program: PublicTourProgramDay[];
   highlights: string[];
   hotels: PublicHotelItem[];
+  transport: PublicTransportOption[];
   bookingConditions: string[];
   cancellation: string[];
   included: string[];
@@ -122,8 +154,9 @@ function metaValue(meta: PublicTourMeta[] | undefined, label: string): string | 
   return meta.find((m) => m.label.toLowerCase() === label.toLowerCase())?.value;
 }
 
-// Month isn't exposed by we_travel_service's public API yet, so it stays a placeholder.
 // The map pin is derived from the trip's destination country (approximate centroid).
+// month/dates come straight from the backend (crud._trip_calendar_info), which
+// derives them from the trip's real Tour departures — never hardcoded here.
 function toTrip(item: PublicTourListItem): Trip {
   const staticMatch = TRIPS.find(
     (t) => t.slug === item.slug || item.slug.startsWith(t.slug) || t.slug.startsWith(item.slug) || item.slug.split("-")[0] === t.slug.split("-")[0]
@@ -134,13 +167,13 @@ function toTrip(item: PublicTourListItem): Trip {
     destination: item.title,
     country: item.city,
     image: item.heroImage,
-    month: staticMatch?.month ?? "-",
-    dates: staticMatch?.dates ?? "Dates on request",
+    month: item.month ?? "-",
+    dates: item.dates ?? "Dates on request",
     price:
       (item.price && item.price !== "On request")
         ? item.price
         : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? "On request"),
-    status: (item.status as Trip["status"]) ?? staticMatch?.status ?? "Open",
+    status: (item.status as Trip["status"]) ?? "Open",
     duration: metaValue(item.meta, "Duration") ?? staticMatch?.duration,
     participants: metaValue(item.meta, "Group size") ?? staticMatch?.participants,
     highlightsTag: metaValue(item.meta, "Category") ?? staticMatch?.highlightsTag,
@@ -174,14 +207,16 @@ function toTripDetail(item: PublicTourDetail): Trip {
   );
   return {
     ...base,
-    dates: item.dates ?? staticMatch?.dates ?? base.dates,
+    dates: item.dates ?? base.dates,
     price: (item.price && item.price !== "On request") ? item.price : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? base.price),
-    status: (item.status as Trip["status"]) ?? staticMatch?.status ?? base.status,
+    status: (item.status as Trip["status"]) ?? base.status,
     duration: item.duration ?? metaValue(item.meta, "Duration") ?? staticMatch?.duration,
     intro: item.description?.join("\n\n") || staticMatch?.intro,
     program: item.program?.length ? item.program : (staticMatch?.program ?? []),
     highlights: item.highlights?.length ? item.highlights : (staticMatch?.highlights ?? []),
     hotels: item.hotels?.length ? item.hotels : (staticMatch?.hotels ?? []),
+    // Transport is purely dynamic — no static/mock fallback, unlike the other fields above.
+    transport: item.transport ?? [],
     bookingConditions: item.bookingConditions?.length ? item.bookingConditions : (staticMatch?.bookingConditions ?? []),
     cancellation: item.cancellation?.length ? item.cancellation : (staticMatch?.cancellation ?? []),
     included: item.included?.length ? item.included : (staticMatch?.included ?? []),
@@ -224,6 +259,25 @@ export type SiteStats = {
   countriesVisited: string;
   clientsPerYear: string;
 };
+
+export type SiteReview = {
+  id: string;
+  tripTitle: string;
+  month: string;
+  year: number;
+  content: string;
+};
+
+async function fetchReviewsInternal(): Promise<SiteReview[]> {
+  try {
+    const res = await apiFetch<
+      { id: string; trip_title: string; month: string; year: number; content: string }[]
+    >("/site-reviews", undefined, WE_TRAVEL_API_ROOT_URL);
+    return res.map((r) => ({ id: r.id, tripTitle: r.trip_title, month: r.month, year: r.year, content: r.content }));
+  } catch {
+    return [];
+  }
+}
 
 // Manually entered from the WeTravel CRM (Website Trips page) — never computed
 // from trip/booking counts. Falls back to the site's long-standing marketing
@@ -278,20 +332,50 @@ export type InquiryPayload = {
   subscribeNewsletter: boolean;
 };
 
+async function syncBrevoSubscriber(email: string, firstName?: string, lastName?: string) {
+  try {
+    await apiFetch(
+      "/public/subscribe",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          email,
+          first_name: firstName || undefined,
+          last_name: lastName || undefined,
+          source: "artchitectours-grid-journey",
+        }),
+      },
+      BREVO_API_BASE_URL,
+    );
+  } catch (err) {
+    console.error("[brevo] subscriber sync failed (non-blocking):", err);
+  }
+}
+
 async function createInquiryInternal(payload: InquiryPayload) {
-  return apiFetch<{ id: string; status: string }>(
+  const result = await apiFetch<{ id: string; status: string }>(
     "/inquiries",
     { method: "POST", body: JSON.stringify(payload) },
     TRIP_SERVICE_API_BASE_URL,
   );
+  await syncContactToBrevo({
+    email: payload.email,
+    first_name: payload.firstName,
+    last_name: payload.lastName,
+    phone: payload.phone,
+    source: "Trips Portal Inquiry",
+  });
+  return result;
 }
 
 async function subscribeNewsletterInternal(email: string) {
-  return apiFetch<{ status: string }>(
+  const result = await apiFetch<{ status: string }>(
     "/newsletter",
     { method: "POST", body: JSON.stringify({ email }) },
     TRIP_SERVICE_API_BASE_URL,
   );
+  await syncContactToBrevo({ email, source: "Trips Portal Newsletter" });
+  return result;
 }
 
 const getTripsServer = createServerFn({ method: "GET" })
@@ -312,6 +396,10 @@ const getDestinationsServer = createServerFn({ method: "GET" }).handler(async ()
 
 const getSiteStatsServer = createServerFn({ method: "GET" }).handler(async () => {
   return fetchSiteStatsInternal();
+});
+
+const getReviewsServer = createServerFn({ method: "GET" }).handler(async () => {
+  return fetchReviewsInternal();
 });
 
 const createBookingServer = createServerFn({ method: "POST" })
@@ -348,6 +436,10 @@ export async function fetchSiteStats(): Promise<SiteStats> {
   return getSiteStatsServer();
 }
 
+export async function fetchReviews(): Promise<SiteReview[]> {
+  return getReviewsServer();
+}
+
 export async function createBooking(payload: BookingPayload) {
   return createBookingServer({ data: payload });
 }
@@ -358,12 +450,4 @@ export async function createInquiry(payload: InquiryPayload) {
 
 export async function subscribeNewsletter(email: string) {
   return subscribeNewsletterServer({ data: email });
-}
-
-const getStatsServer = createServerFn({ method: "GET" }).handler(async () => {
-  return apiFetch<StatsResponse>("/stats", undefined, TOURS_API_BASE_URL);
-});
-
-export async function fetchStats(): Promise<StatsResponse> {
-  return getStatsServer();
 }

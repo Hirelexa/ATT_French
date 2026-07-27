@@ -7,6 +7,13 @@ export type HotelItem = {
   title: string;
   location?: string | null;
   price?: string | null;
+  rating?: "3*" | "4*" | "5*" | string | null;
+};
+
+export type TransportOption = {
+  mode: "FLIGHTS" | "TRAIN" | "CAR" | string;
+  departureCity: string;
+  price?: string | null;
 };
 
 export type Trip = {
@@ -24,7 +31,8 @@ export type Trip = {
   intro?: string;
   program?: { date: string; title: string; body: string }[];
   highlights?: string[];
-  hotels?: HotelItem[];
+  hotels?: (HotelItem | string)[];
+  transport?: TransportOption[];
   bookingConditions?: string[];
   cancellation?: string[];
   included?: string[];
@@ -111,13 +119,28 @@ function DatePickerButton({ trip }: { trip: Trip }) {
 
 export function TripCard({ trip }: { trip: Trip }) {
   const navigate = useNavigate();
+  const [hovering, setHovering] = useState(false);
+  const [frame, setFrame] = useState(0);
+  const slides = [trip.image, ...(trip.gallery ?? [])];
+
+  useEffect(() => {
+    if (!hovering || slides.length < 2) return;
+    const id = setInterval(() => setFrame((f) => (f + 1) % slides.length), 1200);
+    return () => clearInterval(id);
+  }, [hovering, slides.length]);
+
+  useEffect(() => {
+    if (!hovering) setFrame(0);
+  }, [hovering]);
 
   return (
     <div
       onClick={() => navigate({ to: "/trips/$slug", params: { slug: trip.slug } })}
+      onMouseEnter={() => setHovering(true)}
+      onMouseLeave={() => setHovering(false)}
       className="group flex flex-col border border-[var(--ink)] bg-[var(--paper)] transition-transform duration-300 hover:-translate-y-1 cursor-pointer"
     >
-      <div className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3 py-2 text-[10px] tracking-[0.22em] uppercase">
+      <div className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3 py-2 text-[11px] md:text-xs tracking-[0.22em] uppercase">
         <span>{trip.country}</span>
         <div className="flex items-center gap-2">
           <span>{trip.status ?? trip.month}</span>
@@ -125,25 +148,31 @@ export function TripCard({ trip }: { trip: Trip }) {
         </div>
       </div>
       <div className="relative aspect-[4/5] overflow-hidden border-b border-[var(--ink)]">
-        <img
-          src={trip.image}
-          alt={trip.destination}
-          loading="lazy"
-          width={800}
-          height={1000}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-        />
-        <span className="absolute top-3 right-3 bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-2 py-1 text-[10px] tracking-[0.2em] uppercase">
+        {slides.map((src, i) => (
+          <img
+            key={src + i}
+            src={src}
+            alt={trip.destination}
+            loading="lazy"
+            width={800}
+            height={1000}
+            className={
+              "absolute inset-0 w-full h-full object-cover transition-opacity duration-500 group-hover:scale-105 " +
+              (i === frame ? "opacity-100" : "opacity-0")
+            }
+          />
+        ))}
+        <span className="absolute top-3 right-3 bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-2 py-1 text-[11px] md:text-xs tracking-[0.2em] uppercase">
           {trip.price}
         </span>
       </div>
       <div className="p-4 flex flex-col gap-1">
-        <h3 className="text-lg uppercase font-bold tracking-[0.05em]">{trip.destination}</h3>
+        <h3 className="text-xl md:text-2xl uppercase font-bold tracking-[0.05em]">{trip.destination}</h3>
         <span className="text-[11px] tracking-[0.22em] uppercase text-[var(--muted-foreground)]">
           {trip.dates}{trip.duration ? ` · ${trip.duration}` : ""}
         </span>
       </div>
-      <div className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3 py-2 text-[10px] tracking-[0.22em] uppercase">
+      <div className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3 py-2 text-[11px] md:text-xs tracking-[0.22em] uppercase">
         <span>View trip</span>
         <span aria-hidden>→</span>
       </div>

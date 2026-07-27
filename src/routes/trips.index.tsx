@@ -3,10 +3,14 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { TripCard } from "@/components/site/TripCard";
 import { fetchTrips, fetchDestinations } from "@/lib/api";
 import { groupTripsByRegion } from "@/lib/regions";
+import { usePageZoom } from "@/lib/usePageZoom";
 
 type TripsSearch = { region?: string };
 
 export const Route = createFileRoute("/trips/")({
+  // Trip content is edited live from the CRM, so cached loader data must not be
+  // reused across visits — otherwise edits don't show up until a hard refresh.
+  staleTime: 0,
   loader: async () => {
     const [trips, destinations] = await Promise.all([fetchTrips(), fetchDestinations()]);
     return { trips, destinations };
@@ -26,6 +30,7 @@ export const Route = createFileRoute("/trips/")({
 });
 
 function TripsIndex() {
+  usePageZoom();
   const { trips: allTrips, destinations } = Route.useLoaderData();
   const { region: regionSlug } = Route.useSearch();
   const regions = groupTripsByRegion(allTrips, destinations);
