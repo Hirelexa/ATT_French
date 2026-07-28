@@ -103,6 +103,8 @@ type PublicTourDetail = PublicTourListItem & {
   included: string[];
   notIncluded: string[];
   addons: string[];
+  checkoutQuestions?: any[];
+  tasks?: any[];
 };
 
 type PublicTourListResponse = {
@@ -222,6 +224,8 @@ function toTripDetail(item: PublicTourDetail): Trip {
     included: item.included?.length ? item.included : (staticMatch?.included ?? []),
     notIncluded: item.notIncluded?.length ? item.notIncluded : (staticMatch?.notIncluded ?? []),
     addons: item.addons?.length ? item.addons : (staticMatch?.addons ?? []),
+    checkoutQuestions: item.checkoutQuestions,
+    tasks: item.tasks,
   };
 }
 
