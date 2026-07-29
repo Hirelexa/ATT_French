@@ -56,7 +56,11 @@ function TripDetail() {
 
       {/* Main 3-Column Reference UI Layout */}
       <div className="p-4 md:p-8 bg-[var(--paper)] border-b border-[var(--ink)]">
-        <TripGridDetail trip={trip} />
+        {/* key={trip.slug} forces a remount when navigating between trips —
+            TripGridDetail seeds selectedDeparture/selectedReturn/selectedStar
+            etc. from `trip` via useState only once at mount, so without a
+            remount it keeps showing the previous trip's selected date. */}
+        <TripGridDetail key={trip.slug} trip={trip} />
       </div>
 
       {/* More departures section */}
