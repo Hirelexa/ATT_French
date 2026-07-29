@@ -69,6 +69,8 @@ type PublicTourListItem = {
   price?: string | null;
   dates?: string | null;
   month?: string | null;
+  departureDate?: string | null;
+  returnDate?: string | null;
 };
 
 type PublicTourProgramDay = { date: string; title: string; body: string };
@@ -169,6 +171,8 @@ function toTrip(item: PublicTourListItem): Trip {
     image: item.heroImage,
     month: item.month ?? "-",
     dates: item.dates ?? "Dates on request",
+    departureDate: item.departureDate ?? undefined,
+    returnDate: item.returnDate ?? undefined,
     price:
       (item.price && item.price !== "On request")
         ? item.price

@@ -23,6 +23,8 @@ export type Trip = {
   image: string;
   month: string;
   dates: string;
+  departureDate?: string;
+  returnDate?: string;
   price: string;
   status?: "Open" | "Sold out" | "Completed";
   duration?: string;

@@ -125,8 +125,13 @@ export function TripGridDetail({
 
   // Dynamic interactive UI customization states
   const departures = trip?.departures ?? [];
-  const initialDeparture = departures[0]?.date ?? "";
-  const initialReturn = departures[0]?.returnDate ?? "";
+  // No scheduled Tour departure yet? Fall back to the wizard's own
+  // start_date/end_date (trip.departureDate/returnDate) instead of the
+  // combined "dates" display string, so Departure and Arrival populate
+  // independently rather than one showing the whole range and the other
+  // staying blank.
+  const initialDeparture = departures[0]?.date ?? trip?.departureDate ?? "";
+  const initialReturn = departures[0]?.returnDate ?? trip?.returnDate ?? "";
 
   const [selectedDeparture, setSelectedDeparture] = useState<string>(initialDeparture);
   const [selectedReturn, setSelectedReturn] = useState<string>(initialReturn);
@@ -351,7 +356,7 @@ export function TripGridDetail({
                     onClick={() => setDatePickerOpen(!datePickerOpen)}
                     className="font-mono text-xs md:text-sm font-bold uppercase tracking-wider text-black/80 hover:text-black hover:underline text-left"
                   >
-                    {formatDateDisplay(selectedDeparture || trip.dates)}
+                    {formatDateDisplay(selectedDeparture)}
                   </button>
                 </div>
 
