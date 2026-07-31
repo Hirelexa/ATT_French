@@ -1,8 +1,14 @@
 import { useState } from "react";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
+import { loadStripe } from "@stripe/stripe-js";
+import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { PageFrame } from "@/components/site/PageFrame";
 import { CTAButton } from "@/components/site/CTAButton";
-import { fetchTrip, createBooking } from "@/lib/api";
+import { fetchTrip, createBooking, confirmBookingPayment } from "@/lib/api";
+
+// Loaded once at module scope per Stripe.js guidance — recreating it per render
+// tears down and reinitializes the whole Elements instance.
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as string);
 
 type BookSearch = { date?: string; tourId?: string };
 
@@ -39,29 +45,40 @@ const KICKER = "text-[11px] tracking-[0.22em] uppercase";
 
 type Method = "card" | "bank";
 
-function formatCardNumber(value: string) {
-  const digits = value.replace(/\D/g, "").slice(0, 16);
-  return digits.replace(/(.{4})/g, "$1 ").trim();
-}
-
-function formatExpiry(value: string) {
-  const digits = value.replace(/\D/g, "").slice(0, 4);
-  return digits.length > 2 ? `${digits.slice(0, 2)} / ${digits.slice(2)}` : digits;
-}
+const CARD_ELEMENT_OPTIONS = {
+  hidePostalCode: true,
+  style: {
+    base: {
+      fontSize: "14px",
+      fontFamily: "inherit",
+      color: "var(--ink)",
+      "::placeholder": { color: "var(--muted-foreground)" },
+    },
+    invalid: { color: "#dc2626" },
+  },
+};
 
 function formatDepartureDate(iso: string) {
   return new Date(iso + "T00:00:00").toLocaleDateString(undefined, { day: "2-digit", month: "long", year: "numeric" });
 }
 
 function BookingPage() {
+  return (
+    <Elements stripe={stripePromise}>
+      <BookingForm />
+    </Elements>
+  );
+}
+
+function BookingForm() {
   const trip = Route.useLoaderData();
   const { date: selectedDate, tourId: selectedTourId } = Route.useSearch();
+  const stripe = useStripe();
+  const elements = useElements();
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [method, setMethod] = useState<Method>("card");
-  const [cardNumber, setCardNumber] = useState("");
-  const [expiry, setExpiry] = useState("");
 
   // Synchronize with the actual We Travel departure the user picked on the trip page,
   // rather than trusting the raw query string on its own. The API can include
@@ -79,17 +96,43 @@ function BookingPage() {
     setError(null);
     setSubmitting(true);
     const form = new FormData(e.currentTarget);
+    const name = String(form.get("name") ?? "");
+    const email = String(form.get("email") ?? "");
     try {
-      await createBooking({
+      const booking = await createBooking({
         tripSlug: trip.slug,
-        name: String(form.get("name") ?? ""),
-        email: String(form.get("email") ?? ""),
+        name,
+        email,
         phone: String(form.get("phone") ?? ""),
         travelers: Number(form.get("travelers") ?? 1),
         paymentMethod: method,
         tourId: departure?.tourId,
         departureDate: departure?.date ?? selectedDate,
       });
+
+      if (method === "card") {
+        if (!booking.clientSecret) {
+          throw new Error("Card payment couldn't be started for this trip. Please try bank transfer or contact us.");
+        }
+        if (!stripe || !elements) {
+          throw new Error("Payment form is still loading — please try again in a moment.");
+        }
+        const cardElement = elements.getElement(CardElement);
+        if (!cardElement) {
+          throw new Error("Card details are missing. Please fill in your card and try again.");
+        }
+        const { error: stripeError, paymentIntent } = await stripe.confirmCardPayment(booking.clientSecret, {
+          payment_method: { card: cardElement, billing_details: { name, email } },
+        });
+        if (stripeError) {
+          throw new Error(stripeError.message ?? "Card payment failed. Please check your card details.");
+        }
+        if (paymentIntent?.status !== "succeeded") {
+          throw new Error("Payment could not be completed. Please try again.");
+        }
+        await confirmBookingPayment(paymentIntent.id);
+      }
+
       setSubmitted(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
@@ -200,50 +243,11 @@ function BookingPage() {
                       <input required type="text" name="cardName" autoComplete="cc-name" className={FIELD_CLS} />
                     </label>
                     <label className="grid gap-2">
-                      <span className={KICKER}>Card number</span>
-                      <input
-                        required
-                        type="text"
-                        inputMode="numeric"
-                        name="cardNumber"
-                        autoComplete="cc-number"
-                        placeholder="0000 0000 0000 0000"
-                        maxLength={19}
-                        value={cardNumber}
-                        onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
-                        className={FIELD_CLS}
-                      />
+                      <span className={KICKER}>Card details</span>
+                      <div className={FIELD_CLS + " normal-case"}>
+                        <CardElement options={CARD_ELEMENT_OPTIONS} />
+                      </div>
                     </label>
-                    <div className="grid grid-cols-2 gap-4">
-                      <label className="grid gap-2">
-                        <span className={KICKER}>Expiry</span>
-                        <input
-                          required
-                          type="text"
-                          inputMode="numeric"
-                          name="expiry"
-                          autoComplete="cc-exp"
-                          placeholder="MM / YY"
-                          maxLength={7}
-                          value={expiry}
-                          onChange={(e) => setExpiry(formatExpiry(e.target.value))}
-                          className={FIELD_CLS}
-                        />
-                      </label>
-                      <label className="grid gap-2">
-                        <span className={KICKER}>CVC</span>
-                        <input
-                          required
-                          type="text"
-                          inputMode="numeric"
-                          name="cvc"
-                          autoComplete="cc-csc"
-                          placeholder="000"
-                          maxLength={4}
-                          className={FIELD_CLS}
-                        />
-                      </label>
-                    </div>
                   </div>
                 ) : (
                   <div className="grid gap-4">
@@ -281,7 +285,11 @@ function BookingPage() {
                 <div className="text-sm text-red-600 border border-red-600 px-3 py-2">{error}</div>
               )}
 
-              <button type="submit" disabled={submitting} className="btn-coral btn-coral-hover w-fit disabled:opacity-60">
+              <button
+                type="submit"
+                disabled={submitting || (method === "card" && !stripe)}
+                className="btn-coral btn-coral-hover w-fit disabled:opacity-60"
+              >
                 {submitting ? "Sending..." : "Confirm booking"} {!submitting && <span aria-hidden>→</span>}
               </button>
             </form>
