@@ -43,6 +43,8 @@ export type Trip = {
   gallery?: string[];
   map?: { x: number; y: number };
   departures?: { tourId: string; date: string; returnDate?: string; availableSlots: number }[];
+  checkoutQuestions?: any[];
+  tasks?: any[];
 };
 
 function formatShortDate(iso: string) {

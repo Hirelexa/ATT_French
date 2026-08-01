@@ -58,6 +58,8 @@ const CARD_ELEMENT_OPTIONS = {
   },
 };
 
+
+
 function formatDepartureDate(iso: string) {
   return new Date(iso + "T00:00:00").toLocaleDateString(undefined, { day: "2-digit", month: "long", year: "numeric" });
 }
@@ -182,17 +184,65 @@ function BookingForm() {
                 <div className={KICKER + " mb-4"}>01 / Traveler details</div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="grid gap-2">
-                    <span className={KICKER}>Full name</span>
-                    <input required type="text" name="name" autoComplete="name" className={FIELD_CLS} />
+                    <span className={KICKER}>First Name <span className="text-[var(--coral)]">*</span></span>
+                    <input required type="text" name="first_name" placeholder="Enter first name" className={FIELD_CLS} />
                   </label>
                   <label className="grid gap-2">
-                    <span className={KICKER}>Email</span>
-                    <input required type="email" name="email" autoComplete="email" className={FIELD_CLS} />
+                    <span className={KICKER}>Last Name <span className="text-[var(--coral)]">*</span></span>
+                    <input required type="text" name="last_name" placeholder="Enter last name" className={FIELD_CLS} />
                   </label>
                   <label className="grid gap-2">
-                    <span className={KICKER}>Phone</span>
-                    <input required type="tel" name="phone" autoComplete="tel" className={FIELD_CLS} />
+                    <span className={KICKER}>Email <span className="text-[var(--coral)]">*</span></span>
+                    <input required type="email" name="email" placeholder="Enter email" className={FIELD_CLS} />
                   </label>
+                  <label className="grid gap-2">
+                    <span className={KICKER}>Phone Number <span className="text-[var(--coral)]">*</span></span>
+                    <input required type="tel" name="phone" placeholder="Enter phone number" className={FIELD_CLS} />
+                  </label>
+
+                  {/* Custom fields configured by the admin */}
+                  {(trip.checkoutQuestions || []).map((q: any) => {
+                    const inputName = `q_${q.id}`;
+                    const isRequired = q.required;
+                    const labelText = q.label;
+                    
+                    let type = "text";
+                    if (labelText.toLowerCase().includes("email")) type = "email";
+                    else if (labelText.toLowerCase().includes("phone") || labelText.toLowerCase().includes("tel")) type = "tel";
+                    
+                    if (q.type === "textarea" || labelText.toLowerCase().includes("note") || labelText.toLowerCase().includes("special request")) {
+                      return (
+                        <label key={q.id} className="grid gap-2 sm:col-span-2">
+                          <span className={KICKER}>
+                            {labelText} {isRequired && <span className="text-[var(--coral)]">*</span>}
+                          </span>
+                          <textarea
+                            required={isRequired}
+                            name={inputName}
+                            placeholder={`Enter ${labelText.toLowerCase()}`}
+                            rows={3}
+                            className={FIELD_CLS}
+                          />
+                        </label>
+                      );
+                    }
+                    
+                    return (
+                      <label key={q.id} className="grid gap-2">
+                        <span className={KICKER}>
+                          {labelText} {isRequired && <span className="text-[var(--coral)]">*</span>}
+                        </span>
+                        <input
+                          required={isRequired}
+                          type={type}
+                          name={inputName}
+                          placeholder={`Enter ${labelText.toLowerCase()}`}
+                          className={FIELD_CLS}
+                        />
+                      </label>
+                    );
+                  })}
+
                   <label className="grid gap-2">
                     <span className={KICKER}>Travelers</span>
                     <input required type="number" min={1} defaultValue={1} name="travelers" className={FIELD_CLS} />

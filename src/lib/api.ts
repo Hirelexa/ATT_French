@@ -105,6 +105,8 @@ type PublicTourDetail = PublicTourListItem & {
   included: string[];
   notIncluded: string[];
   addons: string[];
+  checkoutQuestions?: any[];
+  tasks?: any[];
 };
 
 type PublicTourListResponse = {
@@ -226,6 +228,8 @@ function toTripDetail(item: PublicTourDetail): Trip {
     included: item.included?.length ? item.included : (staticMatch?.included ?? []),
     notIncluded: item.notIncluded?.length ? item.notIncluded : (staticMatch?.notIncluded ?? []),
     addons: item.addons?.length ? item.addons : (staticMatch?.addons ?? []),
+    checkoutQuestions: item.checkoutQuestions,
+    tasks: item.tasks,
   };
 }
 
@@ -351,6 +355,26 @@ export type InquiryPayload = {
   subscribeNewsletter: boolean;
 };
 
+async function syncBrevoSubscriber(email: string, firstName?: string, lastName?: string) {
+  try {
+    await apiFetch(
+      "/public/subscribe",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          email,
+          first_name: firstName || undefined,
+          last_name: lastName || undefined,
+          source: "artchitectours-grid-journey",
+        }),
+      },
+      BREVO_API_BASE_URL,
+    );
+  } catch (err) {
+    console.error("[brevo] subscriber sync failed (non-blocking):", err);
+  }
+}
+
 async function createInquiryInternal(payload: InquiryPayload) {
   const result = await apiFetch<{ id: string; status: string }>(
     "/inquiries",
@@ -367,13 +391,69 @@ async function createInquiryInternal(payload: InquiryPayload) {
   return result;
 }
 
-async function subscribeNewsletterInternal(email: string) {
-  const result = await apiFetch<{ status: string }>(
-    "/newsletter",
-    { method: "POST", body: JSON.stringify({ email }) },
-    TRIP_SERVICE_API_BASE_URL,
-  );
-  await syncContactToBrevo({ email, source: "Trips Portal Newsletter" });
+export type NewsletterPayload = {
+  email: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+  destination: string;
+  groupSize: number;
+  inquiryType: string;
+  message?: string;
+  subscribeNewsletter: boolean;
+  language: string;
+};
+
+async function subscribeNewsletterInternal(payload: NewsletterPayload) {
+  let result = { status: "subscribed" };
+  
+  // 1. If user checked "Yes, subscribe me", register email in the newsletter list (triggers welcome email)
+  if (payload.subscribeNewsletter) {
+    try {
+      result = await apiFetch<{ status: string }>(
+        "/newsletter",
+        { method: "POST", body: JSON.stringify({ email: payload.email }) },
+        TRIP_SERVICE_API_BASE_URL,
+      );
+    } catch (err) {
+      console.error("[newsletter] subscription call failed:", err);
+    }
+  }
+  
+  // 2. Register as a complete inquiry lead in the backend so it maps to the CRM, lists, etc.
+  try {
+    await apiFetch(
+      "/inquiries",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          firstName: payload.firstName,
+          lastName: payload.lastName,
+          email: payload.email,
+          phone: payload.phone || "",
+          destination: payload.destination,
+          groupSize: payload.groupSize,
+          inquiryType: payload.inquiryType,
+          message: payload.message || "Newsletter subscription request.",
+          language: payload.language,
+          subscribeNewsletter: payload.subscribeNewsletter
+        })
+      },
+      TRIP_SERVICE_API_BASE_URL
+    );
+  } catch (err) {
+    console.error("[newsletter] inquiry sync failed:", err);
+  }
+
+  // 3. Sync to Brevo-clone database
+  await syncContactToBrevo({
+    email: payload.email,
+    first_name: payload.firstName,
+    last_name: payload.lastName,
+    phone: payload.phone,
+    source: `Trips Portal Newsletter (${payload.destination})`,
+  });
+  
   return result;
 }
 
@@ -420,7 +500,7 @@ const createInquiryServer = createServerFn({ method: "POST" })
   });
 
 const subscribeNewsletterServer = createServerFn({ method: "POST" })
-  .validator((email: string) => email)
+  .validator((payload: NewsletterPayload) => payload)
   .handler(async ({ data }) => {
     return subscribeNewsletterInternal(data);
   });
@@ -457,6 +537,6 @@ export async function createInquiry(payload: InquiryPayload) {
   return createInquiryServer({ data: payload });
 }
 
-export async function subscribeNewsletter(email: string) {
-  return subscribeNewsletterServer({ data: email });
+export async function subscribeNewsletter(payload: NewsletterPayload) {
+  return subscribeNewsletterServer({ data: payload });
 }
