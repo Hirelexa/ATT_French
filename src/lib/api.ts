@@ -320,11 +320,26 @@ export type BookingPayload = {
   departureDate?: string;
 };
 
-async function createBookingInternal(payload: BookingPayload) {
-  return apiFetch<{ id: string; status: string; message: string }>("/bookings", {
+export type BookingResult = {
+  id: string;
+  status: string;
+  message: string;
+  clientSecret?: string | null;
+  paymentIntentId?: string | null;
+};
+
+async function createBookingInternal(payload: BookingPayload): Promise<BookingResult> {
+  return apiFetch<BookingResult>("/bookings", {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+async function confirmBookingPaymentInternal(paymentIntentId: string) {
+  return apiFetch<{ status: string; paymentStatus: string; bookingId: string; bookingStatus: string | null }>(
+    "/bookings/confirm-payment",
+    { method: "POST", body: JSON.stringify({ paymentIntentId }) },
+  );
 }
 
 export type InquiryPayload = {
@@ -472,6 +487,12 @@ const createBookingServer = createServerFn({ method: "POST" })
     return createBookingInternal(data);
   });
 
+const confirmBookingPaymentServer = createServerFn({ method: "POST" })
+  .validator((paymentIntentId: string) => paymentIntentId)
+  .handler(async ({ data }) => {
+    return confirmBookingPaymentInternal(data);
+  });
+
 const createInquiryServer = createServerFn({ method: "POST" })
   .validator((payload: InquiryPayload) => payload)
   .handler(async ({ data }) => {
@@ -506,6 +527,10 @@ export async function fetchReviews(): Promise<SiteReview[]> {
 
 export async function createBooking(payload: BookingPayload) {
   return createBookingServer({ data: payload });
+}
+
+export async function confirmBookingPayment(paymentIntentId: string) {
+  return confirmBookingPaymentServer({ data: paymentIntentId });
 }
 
 export async function createInquiry(payload: InquiryPayload) {

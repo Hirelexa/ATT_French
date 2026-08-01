@@ -8,6 +8,10 @@ import tokyo from "@/assets/trip-tokyo.jpg";
 import marrakech from "@/assets/trip-marrakech.jpg";
 
 export const Route = createFileRoute("/destinations")({
+  // Trip/destination content is edited live from the CRM, so cached loader
+  // data must not be reused — otherwise live-sync updates never show up
+  // (see the identical comment on routes/trips.index.tsx).
+  staleTime: 0,
   loader: async () => {
     const [trips, destinations] = await Promise.all([fetchTrips(), fetchDestinations()]);
     return { trips, destinations };
