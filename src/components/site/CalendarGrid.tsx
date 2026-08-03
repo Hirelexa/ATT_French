@@ -94,8 +94,8 @@ export function CalendarGrid({ trips }: { trips: Trip[] }) {
     }
   }
 
-  // Show every open trip here — the list grows/shrinks with whatever the API returns.
-  const proposedTrips = openTrips;
+  // Show only the first 6 open trips here; the rest are available on the /trips page.
+  const proposedTrips = openTrips.slice(0, 6);
   const PROPOSED_GROUPS: Trip[][] = [];
   for (let i = 0; i < proposedTrips.length; i += 3) {
     PROPOSED_GROUPS.push(proposedTrips.slice(i, i + 3));
