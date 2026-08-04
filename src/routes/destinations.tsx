@@ -31,10 +31,11 @@ export const Route = createFileRoute("/destinations")({
 });
 
 const REGION_IMAGES: Record<string, string> = {
-  europe: barcelona,
-  americas: chicago,
-  asia: tokyo,
-  "africa-middle-east": marrakech,
+  "european-architecture": barcelona,
+  "mediterranean-european-architecture": barcelona,
+  america: chicago,
+  "asia-and-oceania": tokyo,
+  "africa-and-middle-east": marrakech,
 };
 const FALLBACK_REGION_IMAGE = barcelona;
 
