@@ -259,7 +259,11 @@ async function fetchTripInternal(slug: string): Promise<Trip | undefined> {
 }
 
 async function fetchDestinationsInternal(): Promise<Destination[]> {
-  const res = await apiFetch<DestinationListResponse>("/destinations");
+  // Without this filter the backend also returns the tours site's legacy
+  // destinations (continent = "Europe", "Asia", etc.), some of which share
+  // a name with a trips destination (e.g. two "Milan" records) and silently
+  // clobber the correct region in groupTripsByRegion()'s name-keyed map.
+  const res = await apiFetch<DestinationListResponse>("/destinations?destination_type=trips");
   return res.data;
 }
 
