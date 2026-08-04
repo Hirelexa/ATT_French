@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Star, ChevronLeft, ChevronRight } from "lucide-react";
 import { fetchReviews, type SiteReview } from "@/lib/api";
+import { subscribeRealtime } from "@/lib/realtime";
 
 export type Review = { q: string; a: string };
 
@@ -19,6 +20,16 @@ export function ReviewsSection() {
 
   useEffect(() => {
     fetchReviews().then((data) => setReviews(data.map(toReview)));
+  }, []);
+
+  // Live updates: a review created/edited/deleted from the WeTravel admin
+  // refreshes this list instantly, without a manual refresh.
+  useEffect(() => {
+    return subscribeRealtime(({ event_type }) => {
+      if (event_type === "review.created" || event_type === "review.updated" || event_type === "review.deleted") {
+        fetchReviews().then((data) => setReviews(data.map(toReview)));
+      }
+    });
   }, []);
 
   if (reviews.length === 0) return null;

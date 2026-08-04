@@ -11,6 +11,16 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { subscribeRealtime } from "../lib/realtime";
+
+const TRIP_RELATED_EVENTS = new Set([
+  "trip.created", "trip.updated", "trip.deleted",
+  "booking.created", "booking.updated",
+  "payment.completed", "invoice.created",
+  "destination.created", "destination.updated", "destination.deleted",
+  "review.created", "review.updated", "review.deleted",
+  "availability.updated",
+]);
 
 function NotFoundComponent() {
   return (
@@ -156,6 +166,18 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+
+  // Trips/bookings/payments are edited live from the WeTravel admin. Re-run the
+  // current route's loader(s) the moment a relevant event arrives, so the page
+  // updates in place instead of waiting for the next navigation/refresh.
+  useEffect(() => {
+    return subscribeRealtime(({ event_type }) => {
+      if (TRIP_RELATED_EVENTS.has(event_type)) {
+        router.invalidate();
+      }
+    });
+  }, [router]);
 
   return (
     <QueryClientProvider client={queryClient}>

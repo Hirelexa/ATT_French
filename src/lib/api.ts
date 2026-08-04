@@ -69,6 +69,8 @@ type PublicTourListItem = {
   price?: string | null;
   dates?: string | null;
   month?: string | null;
+  departureDate?: string | null;
+  returnDate?: string | null;
 };
 
 type PublicTourProgramDay = { date: string; title: string; body: string };
@@ -171,6 +173,8 @@ function toTrip(item: PublicTourListItem): Trip {
     image: item.heroImage,
     month: item.month ?? "-",
     dates: item.dates ?? "Dates on request",
+    departureDate: item.departureDate ?? undefined,
+    returnDate: item.returnDate ?? undefined,
     price:
       (item.price && item.price !== "On request")
         ? item.price
@@ -316,11 +320,26 @@ export type BookingPayload = {
   departureDate?: string;
 };
 
-async function createBookingInternal(payload: BookingPayload) {
-  return apiFetch<{ id: string; status: string; message: string }>("/bookings", {
+export type BookingResult = {
+  id: string;
+  status: string;
+  message: string;
+  clientSecret?: string | null;
+  paymentIntentId?: string | null;
+};
+
+async function createBookingInternal(payload: BookingPayload): Promise<BookingResult> {
+  return apiFetch<BookingResult>("/bookings", {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+async function confirmBookingPaymentInternal(paymentIntentId: string) {
+  return apiFetch<{ status: string; paymentStatus: string; bookingId: string; bookingStatus: string | null }>(
+    "/bookings/confirm-payment",
+    { method: "POST", body: JSON.stringify({ paymentIntentId }) },
+  );
 }
 
 export type InquiryPayload = {
@@ -372,13 +391,69 @@ async function createInquiryInternal(payload: InquiryPayload) {
   return result;
 }
 
-async function subscribeNewsletterInternal(email: string) {
-  const result = await apiFetch<{ status: string }>(
-    "/newsletter",
-    { method: "POST", body: JSON.stringify({ email }) },
-    TRIP_SERVICE_API_BASE_URL,
-  );
-  await syncContactToBrevo({ email, source: "Trips Portal Newsletter" });
+export type NewsletterPayload = {
+  email: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+  destination: string;
+  groupSize: number;
+  inquiryType: string;
+  message?: string;
+  subscribeNewsletter: boolean;
+  language: string;
+};
+
+async function subscribeNewsletterInternal(payload: NewsletterPayload) {
+  let result = { status: "subscribed" };
+  
+  // 1. If user checked "Yes, subscribe me", register email in the newsletter list (triggers welcome email)
+  if (payload.subscribeNewsletter) {
+    try {
+      result = await apiFetch<{ status: string }>(
+        "/newsletter",
+        { method: "POST", body: JSON.stringify({ email: payload.email }) },
+        TRIP_SERVICE_API_BASE_URL,
+      );
+    } catch (err) {
+      console.error("[newsletter] subscription call failed:", err);
+    }
+  }
+  
+  // 2. Register as a complete inquiry lead in the backend so it maps to the CRM, lists, etc.
+  try {
+    await apiFetch(
+      "/inquiries",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          firstName: payload.firstName,
+          lastName: payload.lastName,
+          email: payload.email,
+          phone: payload.phone || "",
+          destination: payload.destination,
+          groupSize: payload.groupSize,
+          inquiryType: payload.inquiryType,
+          message: payload.message || "Newsletter subscription request.",
+          language: payload.language,
+          subscribeNewsletter: payload.subscribeNewsletter
+        })
+      },
+      TRIP_SERVICE_API_BASE_URL
+    );
+  } catch (err) {
+    console.error("[newsletter] inquiry sync failed:", err);
+  }
+
+  // 3. Sync to Brevo-clone database
+  await syncContactToBrevo({
+    email: payload.email,
+    first_name: payload.firstName,
+    last_name: payload.lastName,
+    phone: payload.phone,
+    source: `Trips Portal Newsletter (${payload.destination})`,
+  });
+  
   return result;
 }
 
@@ -412,6 +487,12 @@ const createBookingServer = createServerFn({ method: "POST" })
     return createBookingInternal(data);
   });
 
+const confirmBookingPaymentServer = createServerFn({ method: "POST" })
+  .validator((paymentIntentId: string) => paymentIntentId)
+  .handler(async ({ data }) => {
+    return confirmBookingPaymentInternal(data);
+  });
+
 const createInquiryServer = createServerFn({ method: "POST" })
   .validator((payload: InquiryPayload) => payload)
   .handler(async ({ data }) => {
@@ -419,7 +500,7 @@ const createInquiryServer = createServerFn({ method: "POST" })
   });
 
 const subscribeNewsletterServer = createServerFn({ method: "POST" })
-  .validator((email: string) => email)
+  .validator((payload: NewsletterPayload) => payload)
   .handler(async ({ data }) => {
     return subscribeNewsletterInternal(data);
   });
@@ -448,10 +529,14 @@ export async function createBooking(payload: BookingPayload) {
   return createBookingServer({ data: payload });
 }
 
+export async function confirmBookingPayment(paymentIntentId: string) {
+  return confirmBookingPaymentServer({ data: paymentIntentId });
+}
+
 export async function createInquiry(payload: InquiryPayload) {
   return createInquiryServer({ data: payload });
 }
 
-export async function subscribeNewsletter(email: string) {
-  return subscribeNewsletterServer({ data: email });
+export async function subscribeNewsletter(payload: NewsletterPayload) {
+  return subscribeNewsletterServer({ data: payload });
 }

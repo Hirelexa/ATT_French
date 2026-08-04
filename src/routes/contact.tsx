@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Facebook, Instagram, Youtube, Mail, Star, MapPin } from "lucide-react";
 import img from "@/assets/trip-copenhagen.jpg";
@@ -34,6 +34,22 @@ function ContactPage() {
   const [newsletterSubmitting, setNewsletterSubmitting] = useState(false);
   const [newsletterSent, setNewsletterSent] = useState(false);
   const [newsletterError, setNewsletterError] = useState<string | null>(null);
+  const [isNewsletterOpen, setIsNewsletterOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const handleHashChange = () => {
+        if (window.location.hash === "#newsletter") {
+          setIsNewsletterOpen(true);
+        }
+      };
+      // Check on initial load
+      handleHashChange();
+      // Listen to changes
+      window.addEventListener("hashchange", handleHashChange);
+      return () => window.removeEventListener("hashchange", handleHashChange);
+    }
+  }, []);
 
   async function handleInquirySubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -70,7 +86,18 @@ function ContactPage() {
     setNewsletterSubmitting(true);
     const form = new FormData(formEl);
     try {
-      await subscribeNewsletter(String(form.get("email") ?? ""));
+      await subscribeNewsletter({
+        email: String(form.get("email") ?? ""),
+        firstName: String(form.get("firstName") ?? ""),
+        lastName: String(form.get("lastName") ?? ""),
+        phone: String(form.get("phone") ?? "") || undefined,
+        destination: String(form.get("destination") ?? ""),
+        groupSize: Number(form.get("groupSize") ?? "1"),
+        inquiryType: String(form.get("inquiryType") ?? "Newsletter Subscription"),
+        message: String(form.get("message") ?? ""),
+        subscribeNewsletter: form.get("subscribeNewsletter") === "true",
+        language: String(form.get("language") ?? "English"),
+      });
       setNewsletterSent(true);
       formEl.reset();
     } catch (err) {
@@ -302,55 +329,128 @@ function ContactPage() {
         </div>
       </section>
 
-      <section id="newsletter" className="border-b border-[var(--ink)]">
-        <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr]">
-          <div className="p-6 md:p-10 order-2 lg:order-1">
-            <div className="text-[11px] tracking-[0.22em] uppercase mb-3">Newsletter</div>
-            <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-4">Stay up to date on new departures</h2>
-            <p className="text-sm leading-relaxed max-w-lg mb-2">
-              Stay up to date with upcoming architecture trip departures and special promotions — and get a <strong>$/€100 discount</strong> on your next architectural trip.
+      <section id="newsletter" className="border-b border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)]">
+        <button
+          onClick={() => setIsNewsletterOpen(!isNewsletterOpen)}
+          className="w-full px-6 md:px-10 py-6 flex items-center justify-between text-left focus:outline-none hover:bg-[var(--ink)]/5 transition-colors"
+        >
+          <div className="flex flex-col">
+            <span className="uppercase text-[10px] tracking-[0.22em] text-[var(--muted-foreground)] mb-1">
+              Keep Updated
+            </span>
+            <span className="uppercase font-bold text-lg md:text-xl tracking-[0.05em]">
+              • Newsletter Subscription
+            </span>
+          </div>
+          <span
+            className={`text-sm transition-transform duration-300 ${isNewsletterOpen ? "rotate-180" : ""}`}
+          >
+            ▼
+          </span>
+        </button>
+
+        <div
+          className={`overflow-hidden transition-all duration-500 ease-in-out ${isNewsletterOpen ? "max-h-[1400px] border-t border-[var(--ink)] p-6 md:p-10 bg-[var(--ink)]/5" : "max-h-0"}`}
+        >
+          <div className="max-w-xl mx-auto">
+            <p className="text-xs md:text-sm text-center mb-8 tracking-[0.05em] uppercase text-[var(--muted-foreground)]">
+              Subscribe to our Newsletter to receive our last news and updates
             </p>
 
-            <ol className="mt-6 grid gap-2 max-w-lg">
-              {[
-                "Follow us on Instagram and/or Facebook",
-                "Comment on any of our posts",
-                "Tag your friends on Instagram and/or Facebook",
-                "Share our post or story with your friends",
-                "Subscribe via the form below",
-              ].map((step, i) => (
-                <li key={step} className="flex items-center gap-3 text-sm">
-                  <span className="shrink-0 w-6 h-6 flex items-center justify-center bg-[var(--ink)] text-[var(--paper)] text-[11px] font-bold">
-                    {i + 1}
-                  </span>
-                  {step}
-                </li>
-              ))}
-            </ol>
+            {newsletterSent ? (
+              <div className="text-center p-6 border border-[var(--ink)] bg-[var(--paper)]">
+                <span className="text-4xl mb-3 block">✉️</span>
+                <h3 className="text-lg font-bold uppercase tracking-[0.1em]">Welcome Aboard</h3>
+                <p className="mt-2 text-sm text-[var(--muted-foreground)]">
+                  Subscribed successfully! You will receive updates and special departure alerts shortly.
+                </p>
+              </div>
+            ) : (
+              <form className="grid gap-4" onSubmit={handleNewsletterSubmit}>
+                {newsletterError && (
+                  <div className="text-sm text-red-600 border border-red-600 px-3 py-2">{newsletterError}</div>
+                )}
 
-            <form className="mt-6 grid grid-cols-[1fr_auto] gap-0 max-w-lg" onSubmit={handleNewsletterSubmit}>
-              <input required type="email" name="email" placeholder="YOUR EMAIL" className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-3 text-sm uppercase tracking-[0.12em]"/>
-              <button type="submit" disabled={newsletterSubmitting} className="btn-coral btn-coral-hover disabled:opacity-60">
-                {newsletterSubmitting ? "..." : "Subscribe"}
-              </button>
-            </form>
-            {newsletterError && (
-              <p className="mt-2 text-sm text-red-600">{newsletterError}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <label className="grid gap-2">
+                    <span className={fieldLabelClass}>First name *</span>
+                    <input required type="text" name="firstName" className={fieldClass} disabled={newsletterSubmitting} />
+                  </label>
+                  <label className="grid gap-2">
+                    <span className={fieldLabelClass}>Last name *</span>
+                    <input required type="text" name="lastName" className={fieldClass} disabled={newsletterSubmitting} />
+                  </label>
+                </div>
+
+                <label className="grid gap-2">
+                  <span className={fieldLabelClass}>Email *</span>
+                  <input required type="email" name="email" className={fieldClass} disabled={newsletterSubmitting} />
+                </label>
+
+                <label className="grid gap-2">
+                  <span className={fieldLabelClass}>Phone</span>
+                  <input type="tel" name="phone" className={fieldClass} disabled={newsletterSubmitting} />
+                </label>
+
+                <label className="grid gap-2">
+                  <span className={fieldLabelClass}>Destination *</span>
+                  <input required type="text" name="destination" placeholder="e.g. Barcelona, Copenhagen, Tokyo" className={fieldClass} disabled={newsletterSubmitting} />
+                </label>
+
+                <label className="grid gap-2">
+                  <span className={fieldLabelClass}>Group size *</span>
+                  <input required type="number" name="groupSize" min={1} defaultValue={1} className={fieldClass} disabled={newsletterSubmitting} />
+                </label>
+
+                <label className="grid gap-2">
+                  <span className={fieldLabelClass}>Inquiry type *</span>
+                  <select required name="inquiryType" defaultValue="Newsletter Subscription" className={fieldClass} disabled={newsletterSubmitting}>
+                    <option value="Newsletter Subscription">Newsletter Subscription</option>
+                    <option value="Tour Package">Tour Package</option>
+                    <option value="Tailor Made Tour">Tailor Made Tour</option>
+                    <option value="Architecture Workshop">Architecture Workshop</option>
+                    <option value="Architecture Talk">Architecture Talk</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </label>
+
+                <label className="grid gap-2">
+                  <span className={fieldLabelClass}>Message</span>
+                  <textarea rows={4} name="message" className={fieldClass} disabled={newsletterSubmitting} />
+                </label>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                  <label className="grid gap-2">
+                    <span className={fieldLabelClass}>Subscribe to newsletter *</span>
+                    <select required name="subscribeNewsletter" defaultValue="true" className={fieldClass} disabled={newsletterSubmitting}>
+                      <option value="true">Yes, subscribe me</option>
+                      <option value="false">No</option>
+                    </select>
+                  </label>
+                  <label className="grid gap-2">
+                    <span className={fieldLabelClass}>Preferred language *</span>
+                    <select required name="language" defaultValue="English" className={fieldClass} disabled={newsletterSubmitting}>
+                      <option value="English">English</option>
+                      <option value="Spanish">Spanish</option>
+                      <option value="French">French</option>
+                      <option value="Portuguese">Portuguese</option>
+                    </select>
+                  </label>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={newsletterSubmitting}
+                  className="mt-4 w-full btn-coral btn-coral-hover py-3.5 text-xs font-bold uppercase tracking-[0.22em] disabled:opacity-60 text-white bg-[var(--coral)] transition-colors hover:opacity-90"
+                >
+                  {newsletterSubmitting ? "Sending..." : "Subscribe"}
+                </button>
+              </form>
             )}
-            {newsletterSent && (
-              <p className="mt-2 text-sm text-[var(--coral)] uppercase tracking-[0.1em]">Subscribed — welcome aboard.</p>
-            )}
-            <p className="mt-3 text-[10px] tracking-[0.1em] uppercase text-[var(--muted-foreground)] max-w-lg">
+
+            <p className="mt-6 text-[10px] tracking-[0.1em] uppercase text-[var(--muted-foreground)] text-center">
               Not combinable with other offers. Subscription must remain valid until the end of your trip.
             </p>
-          </div>
-          <div className="relative aspect-video lg:aspect-auto overflow-hidden border-b lg:border-b-0 lg:border-l border-[var(--ink)] order-1 lg:order-2 group">
-            <img
-              src={newsletterCover}
-              alt="Follow us on Instagram for the newsletter promotion"
-              loading="lazy"
-              className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-            />
           </div>
         </div>
       </section>
