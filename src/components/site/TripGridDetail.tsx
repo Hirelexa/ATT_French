@@ -235,7 +235,7 @@ export function TripGridDetail({
   const navigate = useNavigate();
   // No panel is pre-opened — every tab, including Program, only expands
   // once clicked. Clicking the open tab again collapses it.
-  const [activeTab, setActiveTab] = useState<TabKey | null>(null);
+  const [activeTab, setActiveTab] = useState<TabKey | null>("program");
 
   if (isLoading) {
     return (
@@ -326,40 +326,42 @@ export function TripGridDetail({
             return (
               <div
                 key={tab.key}
-                className="h-full overflow-hidden border-r border-[var(--ink)]/20 last:border-r-0 shrink-0"
+                className="h-full flex flex-row overflow-hidden border-r border-[var(--ink)]/20 last:border-r-0 shrink-0"
                 style={{
                   flex: expanded ? "1 1 0%" : `0 0 ${COLLAPSED_PX}px`,
                   transition: "flex 350ms ease-in-out",
                 }}
               >
-                {expanded ? (
-                  <div className="h-full w-full flex flex-col min-w-[240px]">
-                    <button
-                      onClick={() => setActiveTab(null)}
-                      className="shrink-0 flex items-center justify-between border-b border-[var(--ink)]/20 px-4 md:px-6 py-3 group"
-                    >
-                      <span className="font-mono font-extrabold text-xs md:text-sm tracking-[0.12em] uppercase rounded-2xl px-2 py-1 bg-[var(--paleblue)]">
-                        {tab.label} ·
-                      </span>
-                      <span className="text-[var(--ink)]/40 group-hover:text-[var(--ink)] text-xs">✕</span>
-                    </button>
-                    <div className="flex-1 overflow-y-auto p-6 md:p-8 space-y-6">
+                {/* Content area: grows to fill when expanded, shrinks to 0 when collapsed */}
+                <div
+                  className={`h-full overflow-y-auto ${expanded ? "border-r border-[var(--ink)]/20" : ""}`}
+                  style={{
+                    flex: expanded ? "1 1 0%" : "0 0 0px",
+                    transition: "flex 350ms ease-in-out",
+                  }}
+                >
+                  {expanded && (
+                    <div className="p-6 md:p-8 space-y-6 min-w-[240px]">
                       {renderPanelContent(tab.key)}
                     </div>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => setActiveTab(tab.key)}
-                    className="w-full h-full flex items-center justify-center group"
+                  )}
+                </div>
+
+                {/* Vertical Label Area */}
+                <button
+                  onClick={() => setActiveTab(expanded ? null : tab.key)}
+                  className="h-full shrink-0 flex items-center justify-center group"
+                  style={{ width: `${COLLAPSED_PX}px` }}
+                >
+                  <span
+                    className={`font-mono font-extrabold text-[11px] md:text-xs tracking-[0.12em] uppercase whitespace-nowrap rounded-2xl px-2 py-3 transition-colors ${
+                      expanded ? "" : "bg-[var(--paleblue)] group-hover:opacity-80"
+                    }`}
+                    style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
                   >
-                    <span
-                      className="font-mono font-extrabold text-[11px] md:text-xs tracking-[0.12em] uppercase whitespace-nowrap rounded-2xl px-2 py-3 transition-colors group-hover:bg-[var(--paleblue)]/60"
-                      style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
-                    >
-                      {tab.label} ·
-                    </span>
-                  </button>
-                )}
+                    {tab.label} ·
+                  </span>
+                </button>
               </div>
             );
           })}

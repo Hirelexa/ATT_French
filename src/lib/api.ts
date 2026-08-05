@@ -193,7 +193,6 @@ function toTrip(item: PublicTourListItem): Trip {
     addons: staticMatch?.addons ?? [],
     gallery: item.gallery,
     map:
-      staticMatch?.map ??
       countryToMapPosition(item.country, item.continent) ??
       countryToMapPosition(item.city, item.continent) ??
       countryToMapPosition(item.title, item.continent),
