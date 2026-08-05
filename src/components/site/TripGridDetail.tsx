@@ -32,7 +32,9 @@ export function TripGridDetail({
   onRetry,
 }: TripGridDetailProps) {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<TabKey>("program");
+  // No tab is pre-opened — every tab, including Program, only shows its
+  // content once the user clicks it, so all 5 behave identically.
+  const [activeTab, setActiveTab] = useState<TabKey | null>(null);
 
   if (isLoading) {
     return (
@@ -103,6 +105,12 @@ export function TripGridDetail({
         <div className="flex-1 flex overflow-hidden">
           {/* Active tab content */}
           <div className="flex-1 overflow-y-auto p-6 md:p-8 space-y-6">
+            {activeTab === null && (
+              <div className="h-full flex items-center justify-center text-xs font-mono text-[var(--ink)]/50 uppercase tracking-wider text-center">
+                Select a tab to view program, highlights, hotels, price &amp; terms or add-ons.
+              </div>
+            )}
+
             {activeTab === "program" && (
               programDays.length > 0 ? (
                 programDays.map((dayItem, index) => (
