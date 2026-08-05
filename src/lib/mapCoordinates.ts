@@ -91,6 +91,20 @@ const CONTINENT_COORDS: Record<string, LatLng> = {
   oceania: { lat: -25.0, lng: 140.0 },
 };
 
+// The dotted-world-map.png asset isn't a precise equirectangular projection, so a few
+// small/thin countries land in open ocean when run through toXY() below. Pin those to
+// their nearest actual landmass pixel (measured directly against the image).
+const MANUAL_XY_OVERRIDES: Record<string, { x: number; y: number }> = {
+  iceland: { x: 41.44, y: 27.28 },
+  japan: { x: 83.38, y: 44.54 },
+  "south africa": { x: 52.0, y: 77.68 },
+  australia: { x: 86.38, y: 78.47 },
+  "new zealand": { x: 92.62, y: 81.94 },
+  ireland: { x: 44.75, y: 35.22 },
+  vietnam: { x: 75.19, y: 55.95 },
+  malaysia: { x: 75.31, y: 61.21 },
+};
+
 // Maps lat/lng onto the dotted-world-map.png background image (1600x1008 aspect ratio).
 // Image coverage parameters:
 // - Longitude: 0 deg lng is at 47.145%, 0.269879% per deg lng.
@@ -110,12 +124,15 @@ export function countryToMapPosition(
 ): { x: number; y: number } | undefined {
   if (country) {
     const key = country.trim().toLowerCase();
+    const override = MANUAL_XY_OVERRIDES[key];
+    if (override) return override;
+
     const exact = COUNTRY_COORDS[key];
     if (exact) return toXY(exact);
 
     for (const [k, coords] of Object.entries(COUNTRY_COORDS)) {
       if (key.includes(k) || k.includes(key)) {
-        return toXY(coords);
+        return MANUAL_XY_OVERRIDES[k] ?? toXY(coords);
       }
     }
   }
