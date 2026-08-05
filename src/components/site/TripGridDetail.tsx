@@ -279,24 +279,25 @@ export function TripGridDetail({
             )}
           </div>
 
-          {/* Tab rail — horizontal pill labels stacked vertically, matching the
-              site's nav pill treatment (var(--paleblue) highlight). */}
-          <div className="w-32 md:w-40 shrink-0 border-l-2 border-[var(--ink)] flex flex-col">
+          {/* Tab rail — vertical-text columns side by side (not stacked rows),
+              matching the site's nav pill treatment (var(--paleblue) highlight). */}
+          <div className="shrink-0 border-l-2 border-[var(--ink)] flex flex-row h-full">
             {TABS.map((tab) => {
               const active = activeTab === tab.key;
               return (
                 <button
                   key={tab.key}
                   onClick={() => setActiveTab(tab.key)}
-                  className="flex-1 flex items-center justify-center border-b border-[var(--ink)]/20 last:border-b-0 px-2 group"
+                  className="h-full flex items-center justify-center border-r border-[var(--ink)]/20 last:border-r-0 px-1.5 py-3 group"
                 >
                   <span
                     className={
-                      "font-mono font-extrabold text-[11px] md:text-xs tracking-[0.08em] uppercase whitespace-nowrap rounded-2xl px-3 py-2 transition-colors " +
+                      "font-mono font-extrabold text-[11px] md:text-xs tracking-[0.12em] uppercase whitespace-nowrap rounded-2xl px-2 py-3 transition-colors " +
                       (active
                         ? "bg-[var(--paleblue)]"
                         : "group-hover:bg-[var(--paleblue)]/60")
                     }
+                    style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
                   >
                     {tab.label} ·
                   </span>
