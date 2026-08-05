@@ -3,6 +3,8 @@ import worldMap from "@/assets/dotted-world-map.png";
 import { useMapHighlight } from "./MapHighlightContext";
 import type { Trip } from "./TripCard";
 
+type PlottedTrip = Trip & { map: { x: number; y: number } };
+
 const MSG =
   "DARE TO LIVE A DIFFERENT EXPERIENCE · YOU SEE THE WORLD DIFFERENTLY · ARCHITECTURE IS TO BE EXPERIENCED · EXPLORE THE WORLD'S ARCHITECTURE";
 const FOOT =
@@ -10,7 +12,11 @@ const FOOT =
 
 export function MapSection({ trips }: { trips: Trip[] }) {
   const { hovered, setHovered } = useMapHighlight();
-  const MAP_TRIPS = trips.filter((t) => t.map);
+
+  // trip.map is computed by the API layer (fetchTrips → toTrip) from the trip's
+  // live country/city/continent via countryToMapPosition — never hardcoded here,
+  // so newly created trips plot on the map automatically.
+  const MAP_TRIPS = trips.filter((t): t is PlottedTrip => !!t.map);
   const active = hovered ? MAP_TRIPS.find((t) => t.slug === hovered) : null;
 
   return (
@@ -47,7 +53,7 @@ export function MapSection({ trips }: { trips: Trip[] }) {
                 " " +
                 (isUpcoming ? "bg-[var(--coral)]" : "bg-neutral-500")
               }
-              style={{ left: `${trip.map!.x}%`, top: `${trip.map!.y}%` }}
+              style={{ left: `${trip.map.x}%`, top: `${trip.map.y}%` }}
             />
           );
         })}
@@ -56,8 +62,8 @@ export function MapSection({ trips }: { trips: Trip[] }) {
           <div
             className="pointer-events-none absolute z-10 w-56 border border-[var(--ink)] bg-[var(--paper)] shadow-[6px_6px_0_0_var(--ink)]"
             style={{
-              left: `min(calc(${active.map!.x}% + 16px), calc(100% - 256px))`,
-              top:  `min(calc(${active.map!.y}% + 16px), calc(100% - 296px))`,
+              left: `min(calc(${active.map.x}% + 16px), calc(100% - 256px))`,
+              top:  `min(calc(${active.map.y}% + 16px), calc(100% - 296px))`,
             }}
           >
             <div

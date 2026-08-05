@@ -80,6 +80,7 @@ const COUNTRY_COORDS: Record<string, LatLng> = {
   andalusia: { lat: 37.38, lng: -5.98 },
   seville: { lat: 37.38, lng: -5.98 },
   "south of france": { lat: 43.6, lng: 3.9 },
+  "middle east": { lat: 25.2, lng: 55.27 },
 };
 
 const CONTINENT_COORDS: Record<string, LatLng> = {
@@ -96,13 +97,13 @@ const CONTINENT_COORDS: Record<string, LatLng> = {
 // their nearest actual landmass pixel (measured directly against the image).
 const MANUAL_XY_OVERRIDES: Record<string, { x: number; y: number }> = {
   iceland: { x: 41.44, y: 27.28 },
-  japan: { x: 83.38, y: 44.54 },
-  "south africa": { x: 52.0, y: 77.68 },
+  japan: { x: 84.0, y: 40.0 },
+  "south africa": { x: 52.44, y: 76.79 },
   australia: { x: 86.38, y: 78.47 },
-  "new zealand": { x: 92.62, y: 81.94 },
+  "new zealand": { x: 91.31, y: 83.33 },
   ireland: { x: 44.75, y: 35.22 },
   vietnam: { x: 75.19, y: 55.95 },
-  malaysia: { x: 75.31, y: 61.21 },
+  malaysia: { x: 76.44, y: 62.0 },
 };
 
 // Maps lat/lng onto the dotted-world-map.png background image (1600x1008 aspect ratio).
