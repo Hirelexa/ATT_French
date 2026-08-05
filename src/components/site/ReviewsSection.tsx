@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Star, ChevronLeft, ChevronRight } from "lucide-react";
 import { fetchReviews, type SiteReview } from "@/lib/api";
 import { subscribeRealtime } from "@/lib/realtime";
@@ -6,6 +6,7 @@ import { subscribeRealtime } from "@/lib/realtime";
 export type Review = { q: string; a: string };
 
 const PAGE_SIZE = 4;
+const ROTATE_MS = 6000;
 
 function toReview(r: SiteReview): Review {
   // Some entries already include a "Trip to " prefix in the trip title itself —
@@ -32,12 +33,45 @@ export function ReviewsSection() {
     });
   }, []);
 
+  const pageCount = Math.ceil(reviews.length / PAGE_SIZE);
+
+  // Auto-rotate every 6s. Any manual prev/next/dot interaction resets the timer.
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  useEffect(() => {
+    if (pageCount <= 1) return;
+    intervalRef.current = setInterval(() => {
+      setPage((p) => (p + 1) % pageCount);
+    }, ROTATE_MS);
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }, [pageCount]);
+
+  useEffect(() => {
+    // Reviews may load after mount / shrink after a realtime update — keep the
+    // current page in range instead of pointing past the end of the array.
+    if (page >= pageCount) setPage(0);
+  }, [pageCount, page]);
+
+  const resetTimer = () => {
+    if (intervalRef.current) clearInterval(intervalRef.current);
+    if (pageCount > 1) {
+      intervalRef.current = setInterval(() => {
+        setPage((p) => (p + 1) % pageCount);
+      }, ROTATE_MS);
+    }
+  };
+
   if (reviews.length === 0) return null;
 
-  const pageCount = Math.ceil(reviews.length / PAGE_SIZE);
-  const visible = reviews.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
-  const goPrev = () => setPage((p) => (p - 1 + pageCount) % pageCount);
-  const goNext = () => setPage((p) => (p + 1) % pageCount);
+  // Wrap around the array (rather than slicing) so fewer-than-PAGE_SIZE
+  // remaining reviews still fill four slots by continuing from the start.
+  const visible = Array.from({ length: Math.min(PAGE_SIZE, reviews.length) }, (_, i) =>
+    reviews[(page * PAGE_SIZE + i) % reviews.length]
+  );
+  const goPrev = () => { setPage((p) => (p - 1 + pageCount) % pageCount); resetTimer(); };
+  const goNext = () => { setPage((p) => (p + 1) % pageCount); resetTimer(); };
+  const goTo = (p: number) => { setPage(p); resetTimer(); };
 
   return (
     <section id="reviews" className="border-b border-[var(--ink)]">
@@ -65,8 +99,8 @@ export function ReviewsSection() {
           </a>
         </div>
       </div>
-      <div className="relative">
-        <div className="grid grid-cols-1 md:grid-cols-2 border-t border-[var(--ink)]">
+      <div className="relative overflow-hidden">
+        <div key={page} className="reviews-fade grid grid-cols-1 md:grid-cols-2 border-t border-[var(--ink)]">
           {visible.map((r, i) => (
             <blockquote
               key={page * PAGE_SIZE + i}
@@ -105,7 +139,7 @@ export function ReviewsSection() {
               key={i}
               type="button"
               aria-label={`Show page ${i + 1}`}
-              onClick={() => setPage(i)}
+              onClick={() => goTo(i)}
               className={"h-1.5 w-6 rounded-full transition-colors " + (i === page ? "bg-[var(--coral)]" : "bg-[var(--ink)]/20")}
             />
           ))}

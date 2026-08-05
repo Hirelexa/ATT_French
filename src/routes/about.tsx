@@ -37,78 +37,9 @@ export const Route = createFileRoute("/about")({
   component: AboutPage,
 });
 
-function CSRAccordionItem({
-  open,
-  onToggle,
-  title,
-  subtitle,
-  image,
-  imageAlt,
-  imageAspect = "aspect-[4/3]",
-  badge,
-  badgeAlt,
-  children,
-}: {
-  open: boolean;
-  onToggle: () => void;
-  title: string;
-  subtitle: string;
-  image: string;
-  imageAlt: string;
-  imageAspect?: string;
-  badge?: string;
-  badgeAlt?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="border border-[var(--ink)]">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        className="w-full flex items-center justify-between gap-4 p-7 md:p-8 text-left hover:bg-[var(--paleblue)] transition-colors"
-      >
-        <span>
-          <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.05em]">{title}</span>
-          <span className="block mt-1.5 text-xs md:text-sm tracking-[0.22em] uppercase text-[var(--muted-foreground)]">{subtitle}</span>
-        </span>
-        <span
-          aria-hidden
-          className={"text-4xl font-light leading-none shrink-0 transition-transform duration-300 ease-out " + (open ? "rotate-45" : "")}
-        >
-          +
-        </span>
-      </button>
-      <div className={"grid transition-[grid-template-rows] duration-300 ease-out " + (open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
-        <div className="overflow-hidden">
-          <div className="px-6 pb-6 flex flex-col gap-6">
-            <div className={"relative w-full " + imageAspect + " overflow-hidden border border-[var(--ink)] group"}>
-              <img
-                src={image}
-                alt={imageAlt}
-                loading="lazy"
-                className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-              />
-              {badge && (
-                <div className="absolute bottom-3 right-3 w-20 h-20 bg-[var(--paper)] border border-[var(--ink)] p-1.5">
-                  <img src={badge} alt={badgeAlt} className="w-full h-full object-contain" />
-                </div>
-              )}
-            </div>
-            <div className="flex flex-col gap-3 text-sm normal-case tracking-normal leading-relaxed">
-              {children}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function AboutPage() {
   const siteStats = Route.useLoaderData();
-  const [openCsr, setOpenCsr] = useState<{ unicef: boolean; co2: boolean }>({ unicef: true, co2: false });
-  const toggleCsr = (id: "unicef" | "co2") => setOpenCsr((s) => ({ ...s, [id]: !s[id] }));
+  const [activeCsr, setActiveCsr] = useState<"unicef" | "co2" | null>("unicef");
 
   return (
     <PageFrame>
@@ -252,124 +183,222 @@ function AboutPage() {
           At Artchitectours, we recognize the profound impact of travel and architecture on local communities and the environment. Our commitment to CSR reflects our dedication to ethical and sustainable practices.
         </p>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-          <CSRAccordionItem
-            open={openCsr.unicef}
-            onToggle={() => toggleCsr("unicef")}
-            title="UNICEF · Pymes Amigas"
-            subtitle="Partner since 2021"
-            image={unicefImg}
-            imageAlt="UNICEF field program with children"
-            imageAspect="aspect-[21/9]"
-            badge={unicefSeal}
-            badgeAlt="Formamos parte de Pymes Amigas — UNICEF, 2025"
+        <div className="flex flex-col">
+          {/* Tabs Row */}
+          <div className="grid grid-cols-1 md:grid-cols-2 border border-[var(--ink)]">
+            <button
+              onClick={() => setActiveCsr(activeCsr === "unicef" ? null : "unicef")}
+              className={`p-6 md:p-8 text-left transition-colors flex items-center justify-between border-b md:border-b-0 md:border-r border-[var(--ink)] hover:bg-[var(--paleblue)] ${
+                activeCsr === "unicef" ? "bg-[var(--paleblue)]" : ""
+              }`}
+            >
+              <span>
+                <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.05em]">UNICEF · PYMES AMIGAS</span>
+                <span className="block mt-1.5 text-xs md:text-sm tracking-[0.22em] uppercase text-[var(--muted-foreground)]">PARTNER SINCE 2021</span>
+              </span>
+              <span
+                className={`text-4xl font-light leading-none shrink-0 transition-transform duration-300 ease-out ${
+                  activeCsr === "unicef" ? "rotate-45" : ""
+                }`}
+              >
+                +
+              </span>
+            </button>
+            <button
+              onClick={() => setActiveCsr(activeCsr === "co2" ? null : "co2")}
+              className={`p-6 md:p-8 text-left transition-colors flex items-center justify-between hover:bg-[var(--paleblue)] ${
+                activeCsr === "co2" ? "bg-[var(--paleblue)]" : ""
+              }`}
+            >
+              <span>
+                <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.05em]">CO₂ FOOTPRINT</span>
+                <span className="block mt-1.5 text-xs md:text-sm tracking-[0.22em] uppercase text-[var(--muted-foreground)]">CARBON OFFSETTING</span>
+              </span>
+              <span
+                className={`text-4xl font-light leading-none shrink-0 transition-transform duration-300 ease-out ${
+                  activeCsr === "co2" ? "rotate-45" : ""
+                }`}
+              >
+                +
+              </span>
+            </button>
+          </div>
+
+          {/* Full-width expanding content area */}
+          <div
+            className={`grid transition-[grid-template-rows] duration-500 ease-in-out ${
+              activeCsr ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+            }`}
           >
-            <p>
-              Since 2021, Artchitectours has been part of UNICEF's <strong>Pymes Amigas</strong> program — an initiative designed for small and medium-sized enterprises, professional associations and other private-sector groups committed to childhood and sustainable development. We contribute an annual donation to UNICEF Spain's <strong>"Multiplica por la Infancia"</strong> scheme, which pools many small collaborations to multiply their impact.
-            </p>
-            <p>
-              Multiplica entities donate to <strong>Escuelas para África</strong> (Schools for Africa), an initiative founded in 2004 with the Nelson Mandela Foundation and the Peter Krämer Foundation to build child-friendly schools — safe spaces that pair education with access to water, healthcare, food and sanitation.
-            </p>
-            <div className="grid grid-cols-2 divide-x divide-[var(--ink)] border border-[var(--ink)] mt-1">
-              <div className="p-4">
-                <div className="text-3xl font-bold leading-none">28.5M</div>
-                <div className="mt-1 text-[10px] tracking-[0.15em] uppercase text-[var(--muted-foreground)]">Children reached since 2005</div>
-              </div>
-              <div className="p-4">
-                <div className="text-3xl font-bold leading-none">13</div>
-                <div className="mt-1 text-[10px] tracking-[0.15em] uppercase text-[var(--muted-foreground)]">African countries, with a focus on children with disabilities</div>
-              </div>
-            </div>
+            <div className="overflow-hidden border-x border-b border-[var(--ink)] border-t-0">
+              <div className="p-6 md:p-10 relative">
+                {activeCsr === "unicef" && (
+                  <div className="animate-in fade-in zoom-in-95 duration-500">
+                    <div className="grid grid-cols-1 lg:grid-cols-4 xl:grid-cols-5 gap-8">
+                      {/* Left: Image */}
+                      <div className="lg:col-span-2 xl:col-span-2 relative w-full h-64 lg:h-auto min-h-[300px] overflow-hidden border border-[var(--ink)] group">
+                        <img
+                          src={unicefImg}
+                          alt="UNICEF field program with children"
+                          loading="lazy"
+                          className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                        />
+                        <div className="absolute bottom-4 right-4 w-24 h-24 bg-[var(--paper)] border border-[var(--ink)] p-2">
+                          <img
+                            src={unicefSeal}
+                            alt="Formamos parte de Pymes Amigas — UNICEF, 2025"
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                      </div>
+                      {/* Right: Content */}
+                      <div className="lg:col-span-2 xl:col-span-3 flex flex-col gap-8">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm normal-case tracking-normal leading-relaxed">
+                          <p>
+                            Since 2021, Artchitectours has been part of UNICEF's <strong>Pymes Amigas</strong> program — an initiative designed for small and medium-sized enterprises, professional associations and other private-sector groups committed to childhood and sustainable development. We contribute an annual donation to UNICEF Spain's <strong>"Multiplica por la Infancia"</strong> scheme, which pools many small collaborations to multiply their impact.
+                          </p>
+                          <p>
+                            Multiplica entities donate to <strong>Escuelas para África</strong> (Schools for Africa), an initiative founded in 2004 with the Nelson Mandela Foundation and the Peter Krämer Foundation to build child-friendly schools — safe spaces that pair education with access to water, healthcare, food and sanitation.
+                          </p>
+                        </div>
 
-            <div className="border-t border-[var(--ink)] pt-4">
-              <div className="grid grid-cols-2 gap-2">
-                <div className="group aspect-[4/3] overflow-hidden border border-[var(--ink)]">
-                  <img src={unicefHandshake} alt="Artchitectours and UNICEF Spain sealing the Pymes Amigas partnership" loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                </div>
-                <div className="group aspect-[4/3] overflow-hidden border border-[var(--ink)]">
-                  <img src={unicefSigning} alt="Signing the UNICEF Pymes Amigas agreement" loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                </div>
-              </div>
-              <p className="mt-2 text-[11px] italic text-[var(--muted-foreground)]">
-                The CEO of Artchitectours, Mr. Jordi Puig, with the Member of the Board of Trustees of UNICEF Spanish Committee, Mrs. Anna Folch.
-              </p>
-            </div>
-          </CSRAccordionItem>
+                        <div className="grid grid-cols-2 divide-x divide-[var(--ink)] border border-[var(--ink)]">
+                          <div className="p-4 md:p-6">
+                            <div className="text-3xl md:text-5xl font-bold leading-none">28.5M</div>
+                            <div className="mt-2 text-[10px] md:text-xs tracking-[0.15em] uppercase text-[var(--muted-foreground)]">Children reached since 2005</div>
+                          </div>
+                          <div className="p-4 md:p-6">
+                            <div className="text-3xl md:text-5xl font-bold leading-none">13</div>
+                            <div className="mt-2 text-[10px] md:text-xs tracking-[0.15em] uppercase text-[var(--muted-foreground)]">African countries, with a focus on children with disabilities</div>
+                          </div>
+                        </div>
 
-          <CSRAccordionItem
-            open={openCsr.co2}
-            onToggle={() => toggleCsr("co2")}
-            title="CO₂ Footprint"
-            subtitle="Carbon offsetting"
-            image={co2Img}
-            imageAlt="Forest conservation area"
-            imageAspect="aspect-[21/9]"
-            badge={co2Badge}
-            badgeAlt="CO2 — committed to the environment"
-          >
-            <p>
-              Our commitment to the environment is a priority that guides all our actions. Through our <strong>partnership with Sustainable Travel International</strong> (STI) — an organization that has connected travelers and businesses with verified carbon-offset projects since 2002 — we offset <strong>100% of the CO₂ emissions</strong> generated by our trips, investing in audited international projects that protect vulnerable ecosystems and promote renewable energy.
-            </p>
-
-            <div className="border border-[var(--ink)] overflow-x-auto">
-              <table className="w-full text-xs sm:text-sm min-w-[420px]">
-                <thead>
-                  <tr className="bg-[var(--ink)] text-[var(--paper)] uppercase text-[10px] tracking-[0.1em]">
-                    <th className="text-left font-bold px-3 py-2">Trip</th>
-                    <th className="text-left font-bold px-3 py-2">Days</th>
-                    <th className="text-right font-bold px-3 py-2">CO₂ offset</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    ["Finland · Alvar Aalto", "8", "15.625 t"],
-                    ["Barcelona · Legacy Architecture", "7", "26.25 t"],
-                    ["Japan", "15", "580 t"],
-                  ].map(([trip, days, offset]) => (
-                    <tr key={trip} className="border-t border-[var(--ink)] hover:bg-[var(--paleblue)] transition-colors">
-                      <td className="px-3 py-2">{trip}</td>
-                      <td className="px-3 py-2">{days}</td>
-                      <td className="px-3 py-2 text-right font-bold text-[var(--coral)]">{offset}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <p>
-              Beyond offsetting, we choose hotels, restaurants and transport providers with responsible practices, favor walkable itineraries and paperless documentation, and build in visits to buildings certified <strong>LEED</strong> or <strong>BREEAM</strong> — exploring green architecture and urban regeneration first-hand in cities like Copenhagen, Vienna and Medellín.
-            </p>
-
-            <div className="border-t border-[var(--ink)] pt-4">
-              <div className="text-[10px] tracking-[0.22em] uppercase text-[var(--muted-foreground)] mb-3">Projects we help support</div>
-              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2">
-                {[
-                  { src: copenhagen, alt: "Green architecture in Copenhagen", label: "Copenhagen" },
-                  { src: partnerAmazon, alt: "Amazon river community conservation", label: "Amazon" },
-                  { src: partnerWind, alt: "Wind farm renewable energy", label: "Wind farm" },
-                  { src: partnerMacaws, alt: "Macaw habitat conservation", label: "Macaws" },
-                  { src: partnerCoffee, alt: "Sustainable coffee growing", label: "Coffee" },
-                  { src: partnerGorilla, alt: "Gorilla habitat conservation", label: "Gorillas" },
-                  { src: partnerLake, alt: "Lakeside habitat conservation", label: "Wetlands" },
-                ].map((p) => (
-                  <div key={p.alt} className="group relative aspect-square overflow-hidden border border-[var(--ink)]">
-                    <img
-                      src={p.src}
-                      alt={p.alt}
-                      loading="lazy"
-                      className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-110"
-                    />
-                    <div className="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out bg-[var(--ink)]/90 text-[var(--paper)] text-[9px] sm:text-[10px] tracking-[0.12em] uppercase font-bold text-center py-1.5">
-                      {p.label}
+                        <div className="border-t border-[var(--ink)] pt-4">
+                          <div className="grid grid-cols-2 gap-4">
+                            <div className="group aspect-[4/3] overflow-hidden border border-[var(--ink)]">
+                              <img
+                                src={unicefHandshake}
+                                alt="Artchitectours and UNICEF Spain sealing the Pymes Amigas partnership"
+                                loading="lazy"
+                                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              />
+                            </div>
+                            <div className="group aspect-[4/3] overflow-hidden border border-[var(--ink)]">
+                              <img
+                                src={unicefSigning}
+                                alt="Signing the UNICEF Pymes Amigas agreement"
+                                loading="lazy"
+                                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              />
+                            </div>
+                          </div>
+                          <p className="mt-3 text-[11px] italic text-[var(--muted-foreground)]">
+                            The CEO of Artchitectours, Mr. Jordi Puig, with the Member of the Board of Trustees of UNICEF Spanish Committee, Mrs. Anna Folch.
+                          </p>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                ))}
+                )}
+
+                {activeCsr === "co2" && (
+                  <div className="animate-in fade-in zoom-in-95 duration-500">
+                    <div className="grid grid-cols-1 lg:grid-cols-4 xl:grid-cols-5 gap-8">
+                      {/* Left: Image */}
+                      <div className="lg:col-span-2 xl:col-span-2 relative w-full h-64 lg:h-auto min-h-[300px] overflow-hidden border border-[var(--ink)] group">
+                        <img
+                          src={co2Img}
+                          alt="Forest conservation area"
+                          loading="lazy"
+                          className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                        />
+                        <div className="absolute bottom-4 right-4 w-24 h-24 bg-[var(--paper)] border border-[var(--ink)] p-2">
+                          <img
+                            src={co2Badge}
+                            alt="CO2 — committed to the environment"
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                      </div>
+                      {/* Right: Content */}
+                      <div className="lg:col-span-2 xl:col-span-3 flex flex-col gap-6">
+                        <div className="text-sm normal-case tracking-normal leading-relaxed flex flex-col gap-4">
+                          <p>
+                            Our commitment to the environment is a priority that guides all our actions. Through our <strong>partnership with Sustainable Travel International</strong> (STI) — an organization that has connected travelers and businesses with verified carbon-offset projects since 2002 — we offset <strong>100% of the CO₂ emissions</strong> generated by our trips, investing in audited international projects that protect vulnerable ecosystems and promote renewable energy.
+                          </p>
+                          <div className="border border-[var(--ink)] overflow-x-auto">
+                            <table className="w-full text-xs sm:text-sm min-w-[420px]">
+                              <thead>
+                                <tr className="bg-[var(--ink)] text-[var(--paper)] uppercase text-[10px] tracking-[0.1em]">
+                                  <th className="text-left font-bold px-3 py-2">Trip</th>
+                                  <th className="text-left font-bold px-3 py-2">Days</th>
+                                  <th className="text-right font-bold px-3 py-2">CO₂ offset</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {[
+                                  ["Finland · Alvar Aalto", "8", "15.625 t"],
+                                  ["Barcelona · Legacy Architecture", "7", "26.25 t"],
+                                  ["Japan", "15", "580 t"],
+                                ].map(([trip, days, offset]) => (
+                                  <tr
+                                    key={trip}
+                                    className="border-t border-[var(--ink)] hover:bg-[var(--paleblue)] transition-colors"
+                                  >
+                                    <td className="px-3 py-2">{trip}</td>
+                                    <td className="px-3 py-2">{days}</td>
+                                    <td className="px-3 py-2 text-right font-bold text-[var(--coral)]">{offset}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                          <p>
+                            Beyond offsetting, we choose hotels, restaurants and transport providers with responsible practices, favor walkable itineraries and paperless documentation, and build in visits to buildings certified <strong>LEED</strong> or <strong>BREEAM</strong> — exploring green architecture and urban regeneration first-hand in cities like Copenhagen, Vienna and Medellín.
+                          </p>
+                        </div>
+
+                        <div className="border-t border-[var(--ink)] pt-4">
+                          <div className="text-[10px] tracking-[0.22em] uppercase text-[var(--muted-foreground)] mb-3">
+                            Projects we help support
+                          </div>
+                          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2">
+                            {[
+                              { src: copenhagen, alt: "Green architecture in Copenhagen", label: "Copenhagen" },
+                              { src: partnerAmazon, alt: "Amazon river community conservation", label: "Amazon" },
+                              { src: partnerWind, alt: "Wind farm renewable energy", label: "Wind farm" },
+                              { src: partnerMacaws, alt: "Macaw habitat conservation", label: "Macaws" },
+                              { src: partnerCoffee, alt: "Sustainable coffee growing", label: "Coffee" },
+                              { src: partnerGorilla, alt: "Gorilla habitat conservation", label: "Gorillas" },
+                              { src: partnerLake, alt: "Lakeside habitat conservation", label: "Wetlands" },
+                            ].map((p) => (
+                              <div
+                                key={p.alt}
+                                className="group relative aspect-square overflow-hidden border border-[var(--ink)]"
+                              >
+                                <img
+                                  src={p.src}
+                                  alt={p.alt}
+                                  loading="lazy"
+                                  className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-110"
+                                />
+                                <div className="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out bg-[var(--ink)]/90 text-[var(--paper)] text-[9px] sm:text-[10px] tracking-[0.12em] uppercase font-bold text-center py-1.5">
+                                  {p.label}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
-          </CSRAccordionItem>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-6 max-w-4xl">
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-x-8 gap-y-6 w-full pt-4">
           {[
             { t: "Sustainable travel", body: "We prioritize eco-friendly travel options and support local businesses to minimize our carbon footprint." },
             { t: "Community connection", body: "Our tours are designed to respect local cultures and foster genuine engagement with the communities we visit." },
@@ -377,9 +406,9 @@ function AboutPage() {
             { t: "Local partnerships", body: "A portion of our profits is allocated to local organizations focused on conservation, education and community development." },
             { t: "Employee development", body: "We invest in training our own team, so socially responsible practice runs through every trip we design." },
           ].map((c) => (
-            <div key={c.t} className="border-t border-[var(--ink)] pt-3">
+            <div key={c.t} className="border-t border-[var(--ink)] pt-4">
               <div className="text-sm font-bold uppercase tracking-[0.05em]">{c.t}</div>
-              <p className="mt-1 text-sm normal-case tracking-normal leading-relaxed text-[var(--muted-foreground)]">{c.body}</p>
+              <p className="mt-2 text-sm normal-case tracking-normal leading-relaxed text-[var(--muted-foreground)]">{c.body}</p>
             </div>
           ))}
         </div>

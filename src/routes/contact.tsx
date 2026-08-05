@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Facebook, Instagram, Youtube, Mail, Star, MapPin } from "lucide-react";
 import img from "@/assets/trip-copenhagen.jpg";
@@ -34,22 +34,6 @@ function ContactPage() {
   const [newsletterSubmitting, setNewsletterSubmitting] = useState(false);
   const [newsletterSent, setNewsletterSent] = useState(false);
   const [newsletterError, setNewsletterError] = useState<string | null>(null);
-  const [isNewsletterOpen, setIsNewsletterOpen] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const handleHashChange = () => {
-        if (window.location.hash === "#newsletter") {
-          setIsNewsletterOpen(true);
-        }
-      };
-      // Check on initial load
-      handleHashChange();
-      // Listen to changes
-      window.addEventListener("hashchange", handleHashChange);
-      return () => window.removeEventListener("hashchange", handleHashChange);
-    }
-  }, []);
 
   async function handleInquirySubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -330,28 +314,16 @@ function ContactPage() {
       </section>
 
       <section id="newsletter" className="border-b border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)]">
-        <button
-          onClick={() => setIsNewsletterOpen(!isNewsletterOpen)}
-          className="w-full px-6 md:px-10 py-6 flex items-center justify-between text-left focus:outline-none hover:bg-[var(--ink)]/5 transition-colors"
-        >
-          <div className="flex flex-col">
-            <span className="uppercase text-[10px] tracking-[0.22em] text-[var(--muted-foreground)] mb-1">
-              Keep Updated
-            </span>
-            <span className="uppercase font-bold text-lg md:text-xl tracking-[0.05em]">
-              • Newsletter Subscription
-            </span>
-          </div>
-          <span
-            className={`text-sm transition-transform duration-300 ${isNewsletterOpen ? "rotate-180" : ""}`}
-          >
-            ▼
+        <div className="px-6 md:px-10 py-6">
+          <span className="uppercase text-[10px] tracking-[0.22em] text-[var(--muted-foreground)] mb-1 block">
+            Keep Updated
           </span>
-        </button>
+          <span className="uppercase font-bold text-lg md:text-xl tracking-[0.05em] block">
+            • Newsletter Subscription
+          </span>
+        </div>
 
-        <div
-          className={`overflow-hidden transition-all duration-500 ease-in-out ${isNewsletterOpen ? "max-h-[1400px] border-t border-[var(--ink)] p-6 md:p-10 bg-[var(--ink)]/5" : "max-h-0"}`}
-        >
+        <div className="border-t border-[var(--ink)] p-6 md:p-10 bg-[var(--ink)]/5">
           <div className="max-w-xl mx-auto">
             <p className="text-xs md:text-sm text-center mb-8 tracking-[0.05em] uppercase text-[var(--muted-foreground)]">
               Subscribe to our Newsletter to receive our last news and updates
