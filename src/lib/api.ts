@@ -73,7 +73,7 @@ type PublicTourListItem = {
   returnDate?: string | null;
 };
 
-type PublicTourProgramDay = { date: string; title: string; body: string };
+type PublicTourProgramDay = { date: string; title: string; body: string; images?: string[] };
 
 type PublicHotelItem = {
   image?: string | null;
