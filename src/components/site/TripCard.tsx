@@ -31,7 +31,7 @@ export type Trip = {
   participants?: string;
   highlightsTag?: string;
   intro?: string;
-  program?: { date: string; title: string; body: string }[];
+  program?: { date: string; title: string; body: string; images?: string[] }[];
   highlights?: string[];
   hotels?: (HotelItem | string)[];
   transport?: TransportOption[];
