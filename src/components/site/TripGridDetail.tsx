@@ -20,7 +20,13 @@ function hotelTitle(h: HotelItem | string): string {
 
 // ---- Each tab owns its own dedicated content component ----
 
-function ProgramPanel({ programDays }: { programDays: NonNullable<Trip["program"]> }) {
+function ProgramPanel({
+  programDays,
+  onDayHover,
+}: {
+  programDays: NonNullable<Trip["program"]>;
+  onDayHover: (images: string[] | undefined) => void;
+}) {
   if (programDays.length === 0) {
     return (
       <div className="text-xs font-mono text-[var(--ink)]/60 uppercase tracking-wider">
@@ -30,23 +36,33 @@ function ProgramPanel({ programDays }: { programDays: NonNullable<Trip["program"
   }
   return (
     <>
-      {programDays.map((dayItem, index) => (
-        <div key={index} className="flex flex-col items-start space-y-2">
-          <span className="bg-[var(--coral)] text-[var(--paper)] font-mono font-bold text-xs px-3 py-1 rounded-full uppercase tracking-wider">
-            {dayItem.date || `Day ${index + 1}`}
-          </span>
-          <div className="pt-1">
-            {dayItem.title && (
-              <div className="font-mono text-xs font-bold uppercase tracking-wide mb-1">
-                {dayItem.title}
-              </div>
-            )}
-            <p className="font-mono text-xs md:text-[13px] leading-relaxed text-[var(--ink)]/90 tracking-wide">
-              {dayItem.body || dayItem.title || "No body content for this day."}
-            </p>
+      {programDays.map((dayItem, index) => {
+        const hasImages = (dayItem.images?.length ?? 0) > 0;
+        return (
+          <div
+            key={index}
+            onMouseEnter={() => hasImages && onDayHover(dayItem.images)}
+            onMouseLeave={() => hasImages && onDayHover(undefined)}
+            className={`flex flex-col items-start space-y-2 -mx-2 px-2 py-1 rounded-lg transition-colors ${hasImages ? "cursor-pointer hover:bg-[var(--paleblue)]/40" : ""
+              }`}
+          >
+            <span className="bg-[var(--coral)] text-[var(--paper)] font-mono font-bold text-xs px-3 py-1 rounded-full uppercase tracking-wider">
+              {dayItem.date || `Day ${index + 1}`}
+              {hasImages && <span className="ml-1.5 opacity-70">📷</span>}
+            </span>
+            <div className="pt-1">
+              {dayItem.title && (
+                <div className="font-mono text-xs font-bold uppercase tracking-wide mb-1">
+                  {dayItem.title}
+                </div>
+              )}
+              <p className="font-mono text-xs md:text-[13px] leading-relaxed text-[var(--ink)]/90 tracking-wide">
+                {dayItem.body || dayItem.title || "No body content for this day."}
+              </p>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </>
   );
 }
@@ -236,6 +252,10 @@ export function TripGridDetail({
   // No panel is pre-opened — every tab, including Program, only expands
   // once clicked. Clicking the open tab again collapses it.
   const [activeTab, setActiveTab] = useState<TabKey | null>("program");
+  // Hovering a day with its own photos (real per-day images from the trip's
+  // WordPress content) swaps the hero image; leaving it reverts to the
+  // trip's default cover image.
+  const [hoveredDayImages, setHoveredDayImages] = useState<string[] | undefined>(undefined);
 
   if (isLoading) {
     return (
@@ -288,7 +308,7 @@ export function TripGridDetail({
   function renderPanelContent(key: TabKey) {
     switch (key) {
       case "program":
-        return <ProgramPanel programDays={programDays} />;
+        return <ProgramPanel programDays={programDays} onDayHover={setHoveredDayImages} />;
       case "highlights":
         return <HighlightsPanel highlights={highlights} />;
       case "hotels":
@@ -303,18 +323,25 @@ export function TripGridDetail({
   return (
     <div className="w-full font-mono bg-[var(--paper)] text-[var(--ink)]">
       <div className="flex flex-col lg:flex-row border-2 border-[var(--ink)] lg:h-[680px]">
-        {/* LEFT: hero image — fixed, never changes with tab state */}
-        <div className="lg:w-1/2 shrink-0 h-72 lg:h-full overflow-hidden bg-neutral-900 border-b-2 lg:border-b-0 lg:border-r-2 border-[var(--ink)]">
-          {trip.image ? (
+        {/* LEFT: hero image — swaps to the hovered day's own photo (when the
+            trip has real per-day images) and reverts on mouse-leave; falls
+            back to the trip's default cover image otherwise. */}
+        <div className="lg:w-1/2 shrink-0 h-72 lg:h-full overflow-hidden bg-neutral-900 border-b-2 lg:border-b-0 lg:border-r-2 border-[var(--ink)] relative">
+          {trip.image || hoveredDayImages?.[0] ? (
             <img
-              src={trip.image}
+              src={hoveredDayImages?.[0] || trip.image}
               alt={trip.destination}
-              className="w-full h-full object-cover object-center"
+              className="w-full h-full object-cover object-center transition-opacity duration-200"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-white text-xs uppercase p-4 text-center">
               No hero image returned from API
             </div>
+          )}
+          {hoveredDayImages && hoveredDayImages.length > 0 && (
+            <span className="absolute bottom-3 left-3 bg-[var(--ink)]/80 text-[var(--paper)] font-mono text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full">
+              Day photo
+            </span>
           )}
         </div>
 
@@ -354,9 +381,8 @@ export function TripGridDetail({
                   style={{ width: `${COLLAPSED_PX}px` }}
                 >
                   <span
-                    className={`font-mono font-extrabold text-[11px] md:text-xs tracking-[0.12em] uppercase whitespace-nowrap rounded-2xl px-2 py-3 transition-colors ${
-                      expanded ? "" : "bg-[var(--paleblue)] group-hover:opacity-80"
-                    }`}
+                    className={`font-mono font-extrabold text-[11px] md:text-xs tracking-[0.12em] uppercase whitespace-nowrap rounded-2xl px-2 py-3 transition-colors ${expanded ? "" : "bg-[var(--paleblue)] group-hover:opacity-80"
+                      }`}
                     style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
                   >
                     {tab.label} ·
