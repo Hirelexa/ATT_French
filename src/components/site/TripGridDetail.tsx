@@ -318,9 +318,9 @@ export function TripGridDetail({
           )}
         </div>
 
-        {/* RIGHT: horizontal accordion — one panel expands at a time, the
+        {/* RIGHT (DESKTOP): horizontal accordion — one panel expands at a time, the
             other 4 collapse to a fixed-width vertical-label column. */}
-        <div className="flex-1 flex flex-row overflow-hidden">
+        <div className="hidden lg:flex flex-1 flex-row overflow-hidden">
           {TABS.map((tab) => {
             const expanded = activeTab === tab.key;
             return (
@@ -350,7 +350,7 @@ export function TripGridDetail({
                 {/* Vertical Label Area */}
                 <button
                   onClick={() => setActiveTab(expanded ? null : tab.key)}
-                  className="h-full shrink-0 flex items-center justify-center group"
+                  className="h-full shrink-0 flex items-center justify-center group cursor-pointer"
                   style={{ width: `${COLLAPSED_PX}px` }}
                 >
                   <span
@@ -362,6 +362,36 @@ export function TripGridDetail({
                     {tab.label} ·
                   </span>
                 </button>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* RIGHT (MOBILE): vertical accordion — panels stack vertically and expand naturally */}
+        <div className="flex lg:hidden flex-col w-full divide-y divide-[var(--ink)] border-t border-[var(--ink)]/20 lg:border-t-0">
+          {TABS.map((tab) => {
+            const expanded = activeTab === tab.key;
+            return (
+              <div key={tab.key} className="flex flex-col">
+                {/* Tab Header Button */}
+                <button
+                  onClick={() => setActiveTab(expanded ? null : tab.key)}
+                  className={`w-full flex items-center justify-between px-5 py-4 text-left font-mono font-extrabold text-xs tracking-[0.15em] uppercase transition-colors duration-150 cursor-pointer ${
+                    expanded ? "bg-[var(--paleblue)] text-[var(--ink)]" : "bg-[var(--paper)] text-[var(--ink)]/80 hover:bg-[var(--paleblue)]/40"
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span className="text-[14px] font-mono leading-none font-bold shrink-0 ml-4">
+                    {expanded ? "[-]" : "[+]"}
+                  </span>
+                </button>
+
+                {/* Tab Content Panel */}
+                {expanded && (
+                  <div className="p-5 bg-[var(--paper)] border-t border-[var(--ink)]/10 space-y-6 animate-in fade-in slide-in-from-top-2 duration-200">
+                    {renderPanelContent(tab.key)}
+                  </div>
+                )}
               </div>
             );
           })}
