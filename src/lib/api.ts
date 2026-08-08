@@ -205,6 +205,8 @@ function toTrip(item: PublicTourListItem): Trip {
   };
 }
 
+import { cleanRawMarkup } from "@/lib/sanitizeProgramText";
+
 function toTripDetail(item: PublicTourDetail): Trip {
   const base = toTrip(item);
   const staticMatch = TRIPS.find(
@@ -216,17 +218,24 @@ function toTripDetail(item: PublicTourDetail): Trip {
     price: (item.price && item.price !== "On request") ? item.price : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? base.price),
     status: (item.status as Trip["status"]) ?? base.status,
     duration: item.duration ?? metaValue(item.meta, "Duration") ?? staticMatch?.duration,
-    intro: item.description?.join("\n\n") || staticMatch?.intro,
-    program: item.program?.length ? item.program : (staticMatch?.program ?? []),
-    highlights: item.highlights?.length ? item.highlights : (staticMatch?.highlights ?? []),
+    intro: item.description?.map(cleanRawMarkup).filter(Boolean).join("\n\n") || staticMatch?.intro,
+    program: item.program?.length
+      ? item.program.map((p) => ({
+          ...p,
+          title: cleanRawMarkup(p.title),
+          body: cleanRawMarkup(p.body),
+          date: cleanRawMarkup(p.date),
+        }))
+      : (staticMatch?.program ?? []),
+    highlights: item.highlights?.length ? item.highlights.map(cleanRawMarkup) : (staticMatch?.highlights ?? []),
     hotels: item.hotels?.length ? item.hotels : (staticMatch?.hotels ?? []),
     // Transport is purely dynamic — no static/mock fallback, unlike the other fields above.
     transport: item.transport ?? [],
-    bookingConditions: item.bookingConditions?.length ? item.bookingConditions : (staticMatch?.bookingConditions ?? []),
-    cancellation: item.cancellation?.length ? item.cancellation : (staticMatch?.cancellation ?? []),
-    included: item.included?.length ? item.included : (staticMatch?.included ?? []),
-    notIncluded: item.notIncluded?.length ? item.notIncluded : (staticMatch?.notIncluded ?? []),
-    addons: item.addons?.length ? item.addons : (staticMatch?.addons ?? []),
+    bookingConditions: item.bookingConditions?.length ? item.bookingConditions.map(cleanRawMarkup) : (staticMatch?.bookingConditions ?? []),
+    cancellation: item.cancellation?.length ? item.cancellation.map(cleanRawMarkup) : (staticMatch?.cancellation ?? []),
+    included: item.included?.length ? item.included.map(cleanRawMarkup) : (staticMatch?.included ?? []),
+    notIncluded: item.notIncluded?.length ? item.notIncluded.map(cleanRawMarkup) : (staticMatch?.notIncluded ?? []),
+    addons: item.addons?.length ? item.addons.map(cleanRawMarkup) : (staticMatch?.addons ?? []),
     checkoutQuestions: item.checkoutQuestions,
     tasks: item.tasks,
   };

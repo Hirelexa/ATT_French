@@ -20,6 +20,8 @@ function hotelTitle(h: HotelItem | string): string {
 
 // ---- Each tab owns its own dedicated content component ----
 
+import { sanitizeAndFormatParagraphs, cleanRawMarkup } from "@/lib/sanitizeProgramText";
+
 function ProgramPanel({
   programDays,
   onDayHover,
@@ -38,27 +40,39 @@ function ProgramPanel({
     <>
       {programDays.map((dayItem, index) => {
         const hasImages = (dayItem.images?.length ?? 0) > 0;
+        const cleanTitle = cleanRawMarkup(dayItem.title || "");
+        const paragraphs = sanitizeAndFormatParagraphs(
+          dayItem.body || dayItem.title || "No body content for this day."
+        );
+
         return (
           <div
             key={index}
             onMouseEnter={() => hasImages && onDayHover(dayItem.images)}
             onMouseLeave={() => hasImages && onDayHover(undefined)}
-            className={`flex flex-col items-start space-y-2 -mx-2 px-2 py-1 rounded-lg transition-colors ${hasImages ? "cursor-pointer hover:bg-[var(--paleblue)]/40" : ""
+            className={`flex flex-col items-start space-y-2 -mx-2 px-2 py-2 rounded-lg transition-colors ${hasImages ? "cursor-pointer hover:bg-[var(--paleblue)]/40" : ""
               }`}
           >
             <span className="bg-[var(--coral)] text-[var(--paper)] font-mono font-bold text-xs px-3 py-1 rounded-full uppercase tracking-wider">
-              {dayItem.date || `Day ${index + 1}`}
+              {cleanRawMarkup(dayItem.date) || `Day ${index + 1}`}
               {hasImages && <span className="ml-1.5 opacity-70">📷</span>}
             </span>
-            <div className="pt-1">
-              {dayItem.title && (
-                <div className="font-mono text-xs font-bold uppercase tracking-wide mb-1">
-                  {dayItem.title}
+            <div className="pt-1 w-full">
+              {cleanTitle && (
+                <div className="font-mono text-xs font-bold uppercase tracking-wide mb-1.5 text-[var(--ink)]">
+                  {cleanTitle}
                 </div>
               )}
-              <p className="font-mono text-xs md:text-[13px] leading-relaxed text-[var(--ink)]/90 tracking-wide">
-                {dayItem.body || dayItem.title || "No body content for this day."}
-              </p>
+              <div className="space-y-2">
+                {paragraphs.map((para, pIdx) => (
+                  <p
+                    key={pIdx}
+                    className="font-mono text-xs md:text-[13px] leading-relaxed text-[var(--ink)]/90 tracking-wide"
+                  >
+                    {para}
+                  </p>
+                ))}
+              </div>
             </div>
           </div>
         );
@@ -80,7 +94,7 @@ function HighlightsPanel({ highlights }: { highlights: string[] }) {
       {highlights.map((h, i) => (
         <li key={i} className="flex items-start gap-2 text-xs md:text-[13px] leading-relaxed">
           <span className="text-[var(--coral)] font-bold shrink-0">·</span>
-          <span>{h}</span>
+          <span>{cleanRawMarkup(h)}</span>
         </li>
       ))}
     </ul>
@@ -99,23 +113,24 @@ function HotelsPanel({ hotels }: { hotels: NonNullable<Trip["hotels"]> }) {
     <div className="space-y-4">
       {hotels.map((h, i) => {
         const item = typeof h === "string" ? null : h;
+        const title = cleanRawMarkup(hotelTitle(h));
         return (
           <div key={i} className="flex items-start gap-3 border-b border-[var(--ink)]/15 pb-3">
             {item?.image && (
               <img
                 src={item.image}
-                alt={hotelTitle(h)}
+                alt={title}
                 className="w-16 h-16 object-cover shrink-0 border border-[var(--ink)]/20"
               />
             )}
             <div className="flex-1 space-y-1">
-              <div className="font-bold text-xs uppercase tracking-wide">{hotelTitle(h)}</div>
+              <div className="font-bold text-xs uppercase tracking-wide">{title}</div>
               {item?.location && (
-                <div className="text-[11px] text-[var(--ink)]/70">📍 {item.location}</div>
+                <div className="text-[11px] text-[var(--ink)]/70">📍 {cleanRawMarkup(item.location)}</div>
               )}
-              {item?.rating && <div className="text-[11px] text-[var(--ink)]/70">{item.rating}</div>}
+              {item?.rating && <div className="text-[11px] text-[var(--ink)]/70">{cleanRawMarkup(item.rating)}</div>}
               {item?.price && (
-                <div className="text-[11px] font-bold text-[var(--coral)]">{item.price}</div>
+                <div className="text-[11px] font-bold text-[var(--coral)]">{cleanRawMarkup(item.price)}</div>
               )}
             </div>
           </div>
@@ -138,7 +153,7 @@ function PriceTermsPanel({
     <div className="space-y-6">
       <div>
         <div className="text-[11px] uppercase tracking-widest text-[var(--ink)]/60 mb-1">Price</div>
-        <div className="text-2xl font-black text-[var(--coral)]">{trip.price || "On request"}</div>
+        <div className="text-2xl font-black text-[var(--coral)]">{cleanRawMarkup(trip.price || "On request")}</div>
       </div>
 
       {departures.length > 0 && (
@@ -151,7 +166,7 @@ function PriceTermsPanel({
                 onClick={() => onProceedToBudget(d.date)}
                 className="w-full flex items-center justify-between text-left px-3 py-2 text-xs font-bold uppercase border border-[var(--ink)]/20 hover:border-[var(--ink)] hover:bg-[var(--coral)] hover:text-[var(--paper)] transition-colors"
               >
-                <span>{d.date}</span>
+                <span>{cleanRawMarkup(d.date)}</span>
                 <span className="text-[10px] font-normal">{d.availableSlots} spots</span>
               </button>
             ))}
@@ -164,7 +179,7 @@ function PriceTermsPanel({
           <div className="text-[11px] uppercase tracking-widest text-[var(--ink)]/60 mb-2">Included</div>
           <ul className="space-y-1">
             {trip.included!.map((item, i) => (
-              <li key={i} className="text-xs leading-relaxed">+ {item}</li>
+              <li key={i} className="text-xs leading-relaxed">+ {cleanRawMarkup(item)}</li>
             ))}
           </ul>
         </div>
@@ -175,7 +190,7 @@ function PriceTermsPanel({
           <div className="text-[11px] uppercase tracking-widest text-[var(--ink)]/60 mb-2">Not included</div>
           <ul className="space-y-1">
             {trip.notIncluded!.map((item, i) => (
-              <li key={i} className="text-xs leading-relaxed">− {item}</li>
+              <li key={i} className="text-xs leading-relaxed">− {cleanRawMarkup(item)}</li>
             ))}
           </ul>
         </div>
@@ -186,7 +201,7 @@ function PriceTermsPanel({
           <div className="text-[11px] uppercase tracking-widest text-[var(--ink)]/60 mb-2">Booking conditions</div>
           <ul className="space-y-1">
             {trip.bookingConditions!.map((item, i) => (
-              <li key={i} className="text-xs leading-relaxed">{item}</li>
+              <li key={i} className="text-xs leading-relaxed">{cleanRawMarkup(item)}</li>
             ))}
           </ul>
         </div>
@@ -197,7 +212,7 @@ function PriceTermsPanel({
           <div className="text-[11px] uppercase tracking-widest text-[var(--ink)]/60 mb-2">Cancellation</div>
           <ul className="space-y-1">
             {trip.cancellation!.map((item, i) => (
-              <li key={i} className="text-xs leading-relaxed">{item}</li>
+              <li key={i} className="text-xs leading-relaxed">{cleanRawMarkup(item)}</li>
             ))}
           </ul>
         </div>
@@ -205,7 +220,7 @@ function PriceTermsPanel({
 
       <button
         onClick={() => onProceedToBudget(departures[0]?.date)}
-        className="bg-[var(--coral)] hover:opacity-90 text-[var(--paper)] font-mono font-bold text-xs md:text-sm uppercase px-6 py-2.5 rounded-full border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] transition-transform active:translate-y-0.5 tracking-wide"
+        className="bg-[var(--coral)] hover:opacity-90 text-[var(--paper)] font-mono font-bold text-xs md:text-sm uppercase px-6 py-2.5 rounded-full border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] transition-transform active:translate-y-0.5 tracking-wide cursor-pointer"
       >
         • GET MY BUDGET •
       </button>
@@ -226,7 +241,7 @@ function AddOnsPanel({ addons }: { addons: string[] }) {
       {addons.map((a, i) => (
         <li key={i} className="flex items-start gap-2 text-xs md:text-[13px] leading-relaxed">
           <span className="text-[var(--coral)] font-bold shrink-0">·</span>
-          <span>{a}</span>
+          <span>{cleanRawMarkup(a)}</span>
         </li>
       ))}
     </ul>
