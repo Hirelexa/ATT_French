@@ -1,10 +1,11 @@
-import { useState } from "react";
-import { createFileRoute, notFound, Link } from "@tanstack/react-router";
+import { useState, useEffect } from "react";
+import { createFileRoute, notFound, Link, useNavigate } from "@tanstack/react-router";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { PageFrame } from "@/components/site/PageFrame";
 import { CTAButton } from "@/components/site/CTAButton";
 import { fetchTrip, createBooking, confirmBookingPayment } from "@/lib/api";
+import { isLoggedIn, getToken, getUser } from "@/lib/auth";
 
 // Loaded once at module scope per Stripe.js guidance — recreating it per render
 // tears down and reinitializes the whole Elements instance.
@@ -75,12 +76,22 @@ function BookingPage() {
 function BookingForm() {
   const trip = Route.useLoaderData();
   const { date: selectedDate, tourId: selectedTourId } = Route.useSearch();
+  const navigate = useNavigate();
   const stripe = useStripe();
   const elements = useElements();
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [method, setMethod] = useState<Method>("card");
+  // Trip Registration requires being logged in. `null` = not checked yet
+  // (avoids an SSR/client hydration mismatch, since auth lives in
+  // localStorage — unavailable during server render).
+  const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
+  const user = getUser();
+
+  useEffect(() => {
+    setLoggedIn(isLoggedIn());
+  }, []);
 
   // Synchronize with the actual We Travel departure the user picked on the trip page,
   // rather than trusting the raw query string on its own. The API can include
@@ -110,6 +121,7 @@ function BookingForm() {
         paymentMethod: method,
         tourId: departure?.tourId,
         departureDate: departure?.date ?? selectedDate,
+        authToken: getToken() ?? undefined,
       });
 
       if (method === "card") {
@@ -152,7 +164,36 @@ function BookingForm() {
       <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] border-b border-[var(--ink)]">
         {/* Booking + payment form */}
         <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)]">
-          {submitted ? (
+          {loggedIn === false ? (
+            <div className="flex flex-col gap-4 items-start">
+              <span className="inline-block w-fit bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-3 py-1 text-[10px] tracking-[0.22em] uppercase">
+                Login required
+              </span>
+              <h2 className="text-2xl md:text-3xl font-bold uppercase leading-[0.95]">
+                Log in to register for this trip.
+              </h2>
+              <p className="text-sm leading-relaxed max-w-md">
+                Creating a free account takes a minute and lets us keep your booking details, payment
+                status, and travel documents in one place.
+              </p>
+              <div className="flex flex-wrap items-center gap-4 mt-2">
+                <Link
+                  to="/login"
+                  search={{ redirect: `/book/${trip.slug}${selectedDate ? `?date=${selectedDate}` : ""}` }}
+                  className="btn-coral btn-coral-hover"
+                >
+                  Log in
+                </Link>
+                <Link
+                  to="/register"
+                  search={{ redirect: `/book/${trip.slug}${selectedDate ? `?date=${selectedDate}` : ""}` }}
+                  className="text-[11px] tracking-[0.22em] uppercase hover:underline"
+                >
+                  Create an account
+                </Link>
+              </div>
+            </div>
+          ) : submitted ? (
             <div className="flex flex-col gap-4 items-start">
               <span className="inline-block w-fit bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-3 py-1 text-[10px] tracking-[0.22em] uppercase">
                 Request received

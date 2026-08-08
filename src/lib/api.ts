@@ -282,18 +282,29 @@ export type SiteStats = {
 
 export type SiteReview = {
   id: string;
-  tripTitle: string;
-  month: string;
-  year: number;
+  tripTitle?: string | null;
+  month?: string | null;
+  year?: number | null;
   content: string;
+  // Present only for Google-sourced reviews — manually entered ones never set these.
+  authorName?: string | null;
+  rating?: number | null;
 };
 
 async function fetchReviewsInternal(): Promise<SiteReview[]> {
   try {
     const res = await apiFetch<
-      { id: string; trip_title: string; month: string; year: number; content: string }[]
+      { id: string; trip_title?: string | null; month?: string | null; year?: number | null; content: string; author_name?: string | null; rating?: number | null }[]
     >("/site-reviews", undefined, WE_TRAVEL_API_ROOT_URL);
-    return res.map((r) => ({ id: r.id, tripTitle: r.trip_title, month: r.month, year: r.year, content: r.content }));
+    return res.map((r) => ({
+      id: r.id,
+      tripTitle: r.trip_title,
+      month: r.month,
+      year: r.year,
+      content: r.content,
+      authorName: r.author_name,
+      rating: r.rating,
+    }));
   } catch {
     return [];
   }
@@ -320,6 +331,118 @@ async function fetchSiteStatsInternal(): Promise<SiteStats> {
   }
 }
 
+export type CmsSectionItem = {
+  id: string;
+  title?: string | null;
+  subtitle?: string | null;
+  body?: string | null;
+  imageUrl?: string | null;
+  linkUrl?: string | null;
+};
+
+export type CmsSection = {
+  sectionKey: string;
+  title?: string | null;
+  subtitle?: string | null;
+  body?: string | null;
+  imageUrl?: string | null;
+  items: CmsSectionItem[];
+};
+
+export type CmsPage = {
+  slug: string;
+  title?: string | null;
+  sections: CmsSection[];
+};
+
+async function fetchCmsPageInternal(slug: string): Promise<CmsPage | undefined> {
+  try {
+    const res = await apiFetch<{
+      slug: string;
+      title?: string | null;
+      sections: {
+        section_key: string;
+        title?: string | null;
+        subtitle?: string | null;
+        body?: string | null;
+        image_url?: string | null;
+        items?: { id: string; title?: string | null; subtitle?: string | null; body?: string | null; image_url?: string | null; link_url?: string | null }[];
+      }[];
+    }>(`/cms/pages/${slug}`, undefined, WE_TRAVEL_API_ROOT_URL);
+    return {
+      slug: res.slug,
+      title: res.title,
+      sections: (res.sections || []).map((sec) => ({
+        sectionKey: sec.section_key,
+        title: sec.title,
+        subtitle: sec.subtitle,
+        body: sec.body,
+        imageUrl: sec.image_url,
+        items: (sec.items || []).map((item) => ({
+          id: item.id,
+          title: item.title,
+          subtitle: item.subtitle,
+          body: item.body,
+          imageUrl: item.image_url,
+          linkUrl: item.link_url,
+        })),
+      })),
+    };
+  } catch {
+    // Page not seeded yet, or the CMS is unreachable — caller falls back to hardcoded copy.
+    return undefined;
+  }
+}
+
+export function getCmsSection(page: CmsPage | undefined, sectionKey: string): CmsSection | undefined {
+  return page?.sections.find((sec) => sec.sectionKey === sectionKey);
+}
+
+export type CmsFormField = {
+  name: string;
+  label: string;
+  fieldType: string;
+  required: boolean;
+  options: string[] | null;
+};
+
+export type CmsForm = {
+  formKey: string;
+  title?: string | null;
+  fields: CmsFormField[];
+};
+
+async function fetchCmsFormInternal(formKey: string): Promise<CmsForm | undefined> {
+  try {
+    const res = await apiFetch<{
+      form_key: string;
+      title?: string | null;
+      fields: { name: string; label: string; field_type: string; required: boolean; options?: string[] | null }[];
+    }>(`/cms/forms/${formKey}`, undefined, WE_TRAVEL_API_ROOT_URL);
+    return {
+      formKey: res.form_key,
+      title: res.title,
+      fields: (res.fields || []).map((f) => ({
+        name: f.name,
+        label: f.label,
+        fieldType: f.field_type,
+        required: f.required,
+        options: f.options ?? null,
+      })),
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+// A select option can be encoded as "value::Label" when the submitted value
+// must differ from the displayed text (e.g. a yes/no select whose value is
+// the literal string "true"/"false"); otherwise the same string is both.
+export function parseCmsOption(raw: string): { value: string; label: string } {
+  const sep = raw.indexOf("::");
+  return sep === -1 ? { value: raw, label: raw } : { value: raw.slice(0, sep), label: raw.slice(sep + 2) };
+}
+
 export type BookingPayload = {
   tripSlug: string;
   name: string;
@@ -330,6 +453,11 @@ export type BookingPayload = {
   paymentToken?: string;
   tourId?: string;
   departureDate?: string;
+  // Customer's access token (see src/lib/auth.ts) — Trip Registration requires
+  // being logged in; the backend rejects this call without it. Stripped out
+  // before the rest of the payload is sent as the JSON body, sent instead as
+  // an Authorization header.
+  authToken?: string;
 };
 
 export type BookingResult = {
@@ -341,9 +469,11 @@ export type BookingResult = {
 };
 
 async function createBookingInternal(payload: BookingPayload): Promise<BookingResult> {
+  const { authToken, ...body } = payload;
   return apiFetch<BookingResult>("/bookings", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify(body),
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
   });
 }
 
@@ -493,6 +623,18 @@ const getReviewsServer = createServerFn({ method: "GET" }).handler(async () => {
   return fetchReviewsInternal();
 });
 
+const getCmsPageServer = createServerFn({ method: "GET" })
+  .validator((slug: string) => slug)
+  .handler(async ({ data }) => {
+    return fetchCmsPageInternal(data);
+  });
+
+const getCmsFormServer = createServerFn({ method: "GET" })
+  .validator((formKey: string) => formKey)
+  .handler(async ({ data }) => {
+    return fetchCmsFormInternal(data);
+  });
+
 const createBookingServer = createServerFn({ method: "POST" })
   .validator((payload: BookingPayload) => payload)
   .handler(async ({ data }) => {
@@ -535,6 +677,14 @@ export async function fetchSiteStats(): Promise<SiteStats> {
 
 export async function fetchReviews(): Promise<SiteReview[]> {
   return getReviewsServer();
+}
+
+export async function fetchCmsPage(slug: string): Promise<CmsPage | undefined> {
+  return getCmsPageServer({ data: slug });
+}
+
+export async function fetchCmsForm(formKey: string): Promise<CmsForm | undefined> {
+  return getCmsFormServer({ data: formKey });
 }
 
 export async function createBooking(payload: BookingPayload) {
