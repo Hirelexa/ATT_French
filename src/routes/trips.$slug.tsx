@@ -3,6 +3,8 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { fetchTrip, fetchTrips } from "@/lib/api";
 import { TripGridDetail } from "@/components/site/TripGridDetail";
 
+import { cleanRawMarkup } from "@/lib/sanitizeProgramText";
+
 export const Route = createFileRoute("/trips/$slug")({
   // Trip content is edited live from the CRM, so cached loader data must not be
   // reused across visits — otherwise edits don't show up until a hard refresh.
@@ -18,12 +20,20 @@ export const Route = createFileRoute("/trips/$slug")({
       return { meta: [{ title: "Trip not found — Artchitectours" }, { name: "robots", content: "noindex" }] };
     }
     const { trip } = loaderData;
+    const cleanDestination = cleanRawMarkup(trip.destination);
+    const cleanDates = cleanRawMarkup(trip.dates);
+    const metaDesc = cleanRawMarkup(
+      trip.intro
+        ? `${cleanDestination} Architectural Journey: ${trip.intro.slice(0, 150)}...`
+        : `Architect-led travel to ${cleanDestination}. ${cleanDates}. Private access, studio visits, and landmark architecture.`
+    );
+
     return {
       meta: [
-        { title: `${trip.destination} — Artchitectours` },
-        { name: "description", content: `Architectural trip to ${trip.destination}. ${trip.dates}.` },
-        { property: "og:title", content: `${trip.destination} — Artchitectours` },
-        { property: "og:description", content: `Architectural trip to ${trip.destination}. ${trip.dates}.` },
+        { title: `${cleanDestination} Architectural Trip — Artchitectours` },
+        { name: "description", content: metaDesc },
+        { property: "og:title", content: `${cleanDestination} Architectural Trip — Artchitectours` },
+        { property: "og:description", content: metaDesc },
       ],
     };
   },
