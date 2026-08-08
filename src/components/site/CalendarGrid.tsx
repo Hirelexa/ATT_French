@@ -94,11 +94,50 @@ export function CalendarGrid({ trips }: { trips: Trip[] }) {
     }
   }
 
-  // Show only the first 6 open trips here; the rest are available on the /trips page.
-  const proposedTrips = openTrips.slice(0, 6);
-  const PROPOSED_GROUPS: Trip[][] = [];
-  for (let i = 0; i < proposedTrips.length; i += 3) {
-    PROPOSED_GROUPS.push(proposedTrips.slice(i, i + 3));
+  // Curated by the client on the WordPress site (artchitectourstravel.com's
+  // "PROPOSED ARCHITECTURE TRIPS" section) rather than auto-picked — all 4
+  // real cards from that section, in the same order. The Chicago card's WP
+  // link (/chicago-architecture-richard-rogers-frank-lloyd-wright/) is itself
+  // a dead URL, but the real page exists in WordPress under a different slug
+  // (chicago-architecture-frank-lloyd-wright-mies-van-der-rohe) with matching
+  // title/content — that's the trip already in our system as
+  // "architecture-of-chicago-wright-mies".
+  const PROPOSED_CANDIDATES = [
+    ["brazilian-architecture-niemeyer", "brazil-nye", "brazil"],
+    ["architecture-of-france", "south-france", "france"],
+    ["architecture-of-chicago-wright-mies", "chicago", "usa"],
+    ["spanish-architecture-catalan-modernism", "andalusia", "barcelona-uia", "spain"],
+  ];
+
+  const matchedSlugs = new Set<string>();
+  const proposedTrips: Trip[] = [];
+
+  for (const group of PROPOSED_CANDIDATES) {
+    const found = trips.find(
+      (t) =>
+        !matchedSlugs.has(t.slug) &&
+        group.some(
+          (cand) =>
+            t.slug === cand ||
+            t.slug.includes(cand) ||
+            cand.includes(t.slug) ||
+            t.slug.split("-")[0] === cand.split("-")[0] ||
+            t.destination.toLowerCase().includes(cand.toLowerCase())
+        )
+    );
+    if (found) {
+      proposedTrips.push(found);
+      matchedSlugs.add(found.slug);
+    }
+  }
+
+  // Fallback: If any slot is missing, fill from trips to always provide exactly 4 trips
+  for (const t of trips) {
+    if (proposedTrips.length >= 4) break;
+    if (!matchedSlugs.has(t.slug)) {
+      proposedTrips.push(t);
+      matchedSlugs.add(t.slug);
+    }
   }
 
   return (
@@ -167,7 +206,7 @@ export function CalendarGrid({ trips }: { trips: Trip[] }) {
       {/* Spacer band to separate scheduled from proposed */}
       <div className="h-6 md:h-10 bg-[var(--paper)] border-b border-[var(--ink)]" />
 
-      {/* Proposed trips — below the scheduled calendar, one card per open trip */}
+      {/* Proposed trips — exactly 4 cards in 2 sections (1 big + 1 small per section) */}
       <div className="border-b border-[var(--ink)]">
         <div className="px-6 md:px-10 py-10 border-b border-[var(--ink)] text-center">
           <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">Proposed Architecture Trips</h2>
@@ -176,44 +215,40 @@ export function CalendarGrid({ trips }: { trips: Trip[] }) {
             <a href="/contact" className="underline">Contact us</a> to express your interest or suggest a destination
           </p>
         </div>
-        <div>
-          {PROPOSED_GROUPS.map((group, gi) => {
-            if (group.length === 0) return null;
-            const [big, ...rest] = group;
-            const reversed = gi % 2 === 1;
-            return (
-              <div
-                key={gi}
-                className={
-                  "flex flex-col md:flex-row border-b border-[var(--ink)] " +
-                  (reversed ? "md:flex-row-reverse" : "")
-                }
-              >
+
+        {proposedTrips.length >= 2 && (
+          <div>
+            {/* Section 1: 1 Big Image (left) + 1 Small Image (right) */}
+            <div className="flex flex-col md:flex-row border-b border-[var(--ink)]">
+              <SpotlightCard
+                trip={proposedTrips[0]}
+                delay={0}
+                className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-2/3 border-b md:border-b-0 md:border-r border-[var(--ink)]"
+              />
+              <SpotlightCard
+                trip={proposedTrips[1]}
+                delay={120}
+                className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-1/3"
+              />
+            </div>
+
+            {/* Section 2: 1 Small Image (left) + 1 Big Image (right) */}
+            {proposedTrips.length >= 4 && (
+              <div className="flex flex-col md:flex-row border-b border-[var(--ink)]">
                 <SpotlightCard
-                  trip={big}
-                  delay={gi * 240}
-                  className={
-                    "aspect-[4/3] md:aspect-auto md:h-[520px] md:w-2/3 border-b md:border-b-0 border-[var(--ink)] " +
-                    (reversed ? "md:border-l" : "md:border-r")
-                  }
+                  trip={proposedTrips[2]}
+                  delay={240}
+                  className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-1/3 border-b md:border-b-0 md:border-r border-[var(--ink)]"
                 />
-                <div className="flex flex-col md:w-1/3">
-                  {rest.map((t, ri) => (
-                    <SpotlightCard
-                      key={t.slug}
-                      trip={t}
-                      delay={gi * 240 + (ri + 1) * 80}
-                      className={
-                        "aspect-[4/3] md:aspect-auto md:h-[260px] " +
-                        (ri === 0 ? "border-b border-[var(--ink)]" : "")
-                      }
-                    />
-                  ))}
-                </div>
+                <SpotlightCard
+                  trip={proposedTrips[3]}
+                  delay={360}
+                  className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-2/3"
+                />
               </div>
-            );
-          })}
-        </div>
+            )}
+          </div>
+        )}
         <Link
           to="/trips"
           className="group relative block overflow-hidden border-t border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] px-6 md:px-10 py-6 md:py-8 text-center transition-colors duration-500 hover:bg-[var(--coral)] hover:text-[var(--paper)]"
