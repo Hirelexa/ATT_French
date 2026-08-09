@@ -97,7 +97,7 @@ function ServicesPage() {
   return (
     <PageFrame>
       <HeroLayout
-        image={img}
+        image={heroCms?.imageUrl || img}
         eyebrow={heroCms?.subtitle || "Travel Services"}
         title={<>{(heroCms?.title || "Design your\nJourney").split("\n").map((line, i, arr) => (
           <span key={i}>{line}{i < arr.length - 1 && <br />}</span>
@@ -125,9 +125,6 @@ function ServicesPage() {
               {active.tag}
             </span>
           </div>
-          {activeCms?.imageUrl && (
-            <img src={activeCms.imageUrl} alt={activeTitle} className="w-full max-w-3xl aspect-video object-cover border border-[var(--ink)] mb-6" />
-          )}
           <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] max-w-3xl">{activeTitle}</h2>
           <p className="mt-4 text-sm md:text-base leading-relaxed max-w-2xl">{activeBody}</p>
           <ul className="mt-8 grid gap-3 sm:grid-cols-2 text-sm md:text-[15px] leading-relaxed max-w-4xl">
@@ -159,13 +156,6 @@ function ServicesPage() {
                     {s.tag}
                   </span>
                 </div>
-                {cms?.imageUrl && (
-                  <img
-                    src={cms.imageUrl}
-                    alt={cms?.title || s.t}
-                    className="w-full aspect-video object-cover border border-[var(--ink)]"
-                  />
-                )}
                 <h3 className="text-2xl md:text-3xl font-bold uppercase leading-[0.95] transition-transform duration-300 ease-out group-hover:-translate-y-1">
                   {cms?.title || s.t}
                 </h3>
