@@ -8,13 +8,70 @@ import newsletterCover from "@/assets/contact-newsletter.jpg";
 import { PageFrame } from "@/components/site/PageFrame";
 import { HeroLayout } from "@/components/site/HeroLayout";
 import { CTAButton } from "@/components/site/CTAButton";
-import { createInquiry, subscribeNewsletter } from "@/lib/api";
+import { createInquiry, subscribeNewsletter, fetchCmsPage, getCmsSection, fetchCmsForm, parseCmsOption, type CmsFormField } from "@/lib/api";
 
 const fieldLabelClass = "text-xs tracking-[0.22em] uppercase";
 const fieldClass =
   "border border-[var(--ink)] bg-[var(--paper)] px-4 py-3.5 text-[15px] uppercase tracking-[0.05em] focus:outline-none focus:bg-[var(--paleblue)]";
 
+const SOCIAL_ICONS: Record<string, typeof Facebook> = {
+  facebook: Facebook,
+  "google reviews": MapPin,
+  instagram: Instagram,
+  youtube: Youtube,
+  email: Mail,
+  tripadvisor: Star,
+};
+
+const DEFAULT_CONTACT_INFO = [
+  "Email · info@artchitectours.com",
+  "Skype · Artchitectourstravel",
+  "Spain · +34 935 196 690",
+  "U.S. · +1 646 741 2375",
+  "U.K. · +44 203 318 2153",
+  "France · +33 184 886 993",
+  "Mexico · +52 554 161 4970",
+  "Brazil · +55 113 958 8474",
+  "Headquarters · Barcelona · ES",
+  "Mon–Fri · 9:30am–6pm CET",
+  "Response within 24/48 hours, Mon–Fri.",
+];
+const DEFAULT_SOCIAL = [
+  { label: "Facebook", href: "https://www.facebook.com/artchitectourstravel" },
+  { label: "Google Reviews", href: "https://www.google.com/maps/search/?api=1&query=Artchitectours" },
+  { label: "Instagram", href: "https://www.instagram.com/artchitectours/" },
+  { label: "Youtube", href: "https://www.youtube.com/user/artchitectoursEsp" },
+  { label: "Email", href: "mailto:info@artchitectours.com" },
+  { label: "TripAdvisor", href: "https://www.tripadvisor.es/Attraction_Review-g187497-d3916526-Reviews-Artchitectours-Barcelona_Catalonia.html" },
+];
+const DEFAULT_WORLDWIDE_LINKS = [
+  { label: "Spain", href: "https://viajesarquitectura.com" },
+  { label: "France", href: "https://voyagesarchitecture.fr" },
+  { label: "Catalonia", href: "https://artchitectours.cat" },
+  { label: "Brazil", href: "https://artchitectours.com.br" },
+];
+const DEFAULT_PASSPORT_TRIPS: [string, string][] = [
+  ["From 2 trips", "5% off"],
+  ["From 3–4 trips", "10% off"],
+  ["From 5–6 trips", "15% off"],
+  ["From 7–8 trips", "20% off"],
+];
+const DEFAULT_PASSPORT_VISITS: [string, string][] = [
+  ["From 2 visits", "10% off"],
+  ["From 3–4 visits", "20% off"],
+  ["From 5–6 visits", "25% off"],
+  ["From 7–8 visits", "Free tour"],
+];
+
 export const Route = createFileRoute("/contact")({
+  loader: async () => {
+    const [cmsPage, contactForm, newsletterForm] = await Promise.all([
+      fetchCmsPage("contact"),
+      fetchCmsForm("contact"),
+      fetchCmsForm("newsletter"),
+    ]);
+    return { cmsPage, contactForm, newsletterForm };
+  },
   head: () => ({
     meta: [
       { title: "Contact — Artchitectours" },
@@ -27,6 +84,40 @@ export const Route = createFileRoute("/contact")({
 });
 
 function ContactPage() {
+  const { cmsPage, contactForm, newsletterForm } = Route.useLoaderData();
+
+  const heroCms = getCmsSection(cmsPage, "hero");
+  const heroTitleText = heroCms?.title || "Say hello.\nStart planning.";
+  const heroImage = heroCms?.imageUrl || img;
+
+  const infoCms = getCmsSection(cmsPage, "info");
+  const formHeading = infoCms?.title || "Tell us about your trip";
+  const formIntro = infoCms?.body || "Do you want to receive information about one of our services or destinations? Contact us!";
+  const contactInfoLines = infoCms?.subtitle ? infoCms.subtitle.split("\n") : DEFAULT_CONTACT_INFO;
+
+  const socialCms = getCmsSection(cmsPage, "social");
+  const socialLinks = socialCms?.items?.length ? socialCms.items.map((i) => ({ label: i.title || "", href: i.linkUrl || "#" })) : DEFAULT_SOCIAL;
+
+  const worldwideCms = getCmsSection(cmsPage, "worldwide");
+  const worldwideCaption = worldwideCms?.subtitle || "Also on the ground in Brazil";
+  const worldwideHeading = worldwideCms?.title || "Local sites, everywhere we go";
+  const worldwideImage = worldwideCms?.imageUrl || brasilia;
+  const worldwideLinks = worldwideCms?.items?.length ? worldwideCms.items.map((i) => ({ label: i.title || "", href: i.linkUrl || "#" })) : DEFAULT_WORLDWIDE_LINKS;
+
+  const passportCms = getCmsSection(cmsPage, "passport");
+  const passportIntro =
+    passportCms?.body ||
+    "Artchitectours wants to reward your loyalty — thank you for trusting us. Every trip or guided tour booked earns you a visa in your digital passport (delivered as a PDF); collect them to unlock better discounts on what comes next.";
+  const passportImage = passportCms?.imageUrl || passportCover;
+  const passportTripsCms = getCmsSection(cmsPage, "passport_trips");
+  const passportTrips = passportTripsCms?.items?.length ? passportTripsCms.items.map((i) => [i.title || "", i.body || ""] as [string, string]) : DEFAULT_PASSPORT_TRIPS;
+  const passportVisitsCms = getCmsSection(cmsPage, "passport_visits");
+  const passportVisits = passportVisitsCms?.items?.length ? passportVisitsCms.items.map((i) => [i.title || "", i.body || ""] as [string, string]) : DEFAULT_PASSPORT_VISITS;
+
+  const newsletterCms = getCmsSection(cmsPage, "newsletter");
+  const newsletterHeading = newsletterCms?.title || "Newsletter Subscription";
+  const newsletterIntro = newsletterCms?.subtitle || "Subscribe to our Newsletter to receive our last news and updates";
+
   const [inquirySubmitting, setInquirySubmitting] = useState(false);
   const [inquirySent, setInquirySent] = useState(false);
   const [inquiryError, setInquiryError] = useState<string | null>(null);
@@ -35,12 +126,31 @@ function ContactPage() {
   const [newsletterSent, setNewsletterSent] = useState(false);
   const [newsletterError, setNewsletterError] = useState<string | null>(null);
 
+  const KNOWN_INQUIRY_FIELDS = ["firstName", "lastName", "email", "phone", "destination", "groupSize", "inquiryType", "message", "language", "subscribeNewsletter"];
+
+  // Admin-added fields outside the fixed set above have nowhere else to go in
+  // the backend's inquiry schema, so they're appended to the message as a
+  // labeled note rather than silently dropped.
+  function collectExtraFieldNotes(form: FormData, fields: CmsFormField[] | undefined, known: string[]): string[] {
+    if (!fields) return [];
+    const notes: string[] = [];
+    for (const f of fields) {
+      if (known.includes(f.name)) continue;
+      const v = form.get(f.name);
+      if (v) notes.push(`${f.label}: ${v}`);
+    }
+    return notes;
+  }
+
   async function handleInquirySubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const formEl = e.currentTarget;
     setInquiryError(null);
     setInquirySubmitting(true);
     const form = new FormData(formEl);
+    const extraNotes = collectExtraFieldNotes(form, contactForm?.fields, KNOWN_INQUIRY_FIELDS);
+    let message = String(form.get("message") ?? "");
+    if (extraNotes.length) message = message ? `${message}\n\n${extraNotes.join("\n")}` : extraNotes.join("\n");
     try {
       await createInquiry({
         firstName: String(form.get("firstName") ?? ""),
@@ -50,9 +160,9 @@ function ContactPage() {
         destination: String(form.get("destination") ?? "") || undefined,
         groupSize: form.get("groupSize") ? Number(form.get("groupSize")) : undefined,
         inquiryType: String(form.get("inquiryType") ?? ""),
-        message: String(form.get("message") ?? ""),
+        message,
         language: String(form.get("language") ?? "English"),
-        subscribeNewsletter: form.get("subscribeNewsletter") === "on",
+        subscribeNewsletter: form.get("subscribeNewsletter") === "on" || form.get("subscribeNewsletter") === "true",
       });
       setInquirySent(true);
       formEl.reset();
@@ -69,6 +179,9 @@ function ContactPage() {
     setNewsletterError(null);
     setNewsletterSubmitting(true);
     const form = new FormData(formEl);
+    const extraNotes = collectExtraFieldNotes(form, newsletterForm?.fields, KNOWN_INQUIRY_FIELDS);
+    let message = String(form.get("message") ?? "");
+    if (extraNotes.length) message = message ? `${message}\n\n${extraNotes.join("\n")}` : extraNotes.join("\n");
     try {
       await subscribeNewsletter({
         email: String(form.get("email") ?? ""),
@@ -78,7 +191,7 @@ function ContactPage() {
         destination: String(form.get("destination") ?? ""),
         groupSize: Number(form.get("groupSize") ?? "1"),
         inquiryType: String(form.get("inquiryType") ?? "Newsletter Subscription"),
-        message: String(form.get("message") ?? ""),
+        message,
         subscribeNewsletter: form.get("subscribeNewsletter") === "true",
         language: String(form.get("language") ?? "English"),
       });
@@ -91,9 +204,48 @@ function ContactPage() {
     }
   }
 
+  function renderDynamicField(f: CmsFormField, disabled: boolean, full = false) {
+    if (f.fieldType === "checkbox") {
+      return (
+        <label key={f.name} className="flex items-center gap-2 text-xs tracking-[0.22em] uppercase pb-3">
+          <input type="checkbox" name={f.name} disabled={disabled} className="h-5 w-5 accent-[var(--coral)]" />
+          {f.label}
+        </label>
+      );
+    }
+    if (f.fieldType === "textarea") {
+      return (
+        <label key={f.name} className="grid gap-2">
+          <span className={fieldLabelClass}>{f.label}{f.required ? " *" : ""}</span>
+          <textarea name={f.name} required={f.required} disabled={disabled} rows={5} className={fieldClass} />
+        </label>
+      );
+    }
+    if (f.fieldType === "select") {
+      const opts = (f.options || []).map(parseCmsOption);
+      return (
+        <label key={f.name} className="grid gap-2">
+          <span className={fieldLabelClass}>{f.label}{f.required ? " *" : ""}</span>
+          <select name={f.name} required={f.required} disabled={disabled} defaultValue="" className={fieldClass}>
+            <option value="" disabled>Select an option</option>
+            {opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </label>
+      );
+    }
+    return (
+      <label key={f.name} className="grid gap-2">
+        <span className={fieldLabelClass}>{f.label}{f.required ? " *" : ""}</span>
+        <input type={f.fieldType} name={f.name} required={f.required} disabled={disabled} className={fieldClass} />
+      </label>
+    );
+  }
+
   return (
     <PageFrame>
-      <HeroLayout image={img} eyebrow="Contact" title={<>Say hello.<br/>Start planning.</>}>
+      <HeroLayout image={heroImage} eyebrow="Contact" title={<>{heroTitleText.split("\n").map((line, i, arr) => (
+        <span key={i}>{line}{i < arr.length - 1 && <br />}</span>
+      ))}</>}>
         <CTAButton href="#form">Get in Touch</CTAButton>
         <CTAButton href="#social">Social Media</CTAButton>
         <CTAButton href="#passport">Artchitectours Passport</CTAButton>
@@ -103,71 +255,80 @@ function ContactPage() {
       <section id="form" className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] border-b border-[var(--ink)]">
         <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)]">
           <div className="text-[11px] tracking-[0.22em] uppercase mb-3">Get in touch</div>
-          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">Tell us about your trip</h2>
+          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{formHeading}</h2>
           <p className="mt-4 text-sm leading-relaxed max-w-sm">
-            Do you want to receive information about one of our services or destinations? Contact us!
+            {formIntro}
           </p>
           <div className="mt-8 grid gap-3 text-sm md:text-[15px] tracking-[0.15em] uppercase">
-            <div>Email · info@artchitectours.com</div>
-            <div>Skype · Artchitectourstravel</div>
-            <div>Spain · +34 935 196 690</div>
-            <div>U.S. · +1 646 741 2375</div>
-            <div>U.K. · +44 203 318 2153</div>
-            <div>France · +33 184 886 993</div>
-            <div>Mexico · +52 554 161 4970</div>
-            <div>Brazil · +55 113 958 8474</div>
-            <div>Headquarters · Barcelona · ES</div>
-            <div>Mon–Fri · 9:30am–6pm CET</div>
-            <div className="normal-case tracking-normal text-[var(--muted-foreground)]">Response within 24/48 hours, Mon–Fri.</div>
+            {contactInfoLines.map((line, i) => (
+              <div key={i} className={i === contactInfoLines.length - 1 ? "normal-case tracking-normal text-[var(--muted-foreground)]" : undefined}>{line}</div>
+            ))}
           </div>
         </div>
 
         <form className="p-6 md:p-10 grid gap-4" onSubmit={handleInquirySubmit}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {[
-              { label: "First name", type: "text", name: "firstName" },
-              { label: "Last name", type: "text", name: "lastName" },
-              { label: "Email", type: "email", name: "email" },
-              { label: "Phone", type: "tel", name: "phone" },
-              { label: "Destination", type: "text", name: "destination" },
-              { label: "Group size", type: "number", name: "groupSize" },
-            ].map((f) => (
-              <label key={f.name} className="grid gap-2">
-                <span className={fieldLabelClass}>{f.label}</span>
-                <input type={f.type} name={f.name} className={fieldClass}/>
-              </label>
-            ))}
-          </div>
-
-          <label className="grid gap-2">
-            <span className={fieldLabelClass}>Inquiry type</span>
-            <select name="inquiryType" defaultValue="" className={fieldClass}>
-              <option value="" disabled>Select an option</option>
-              {["Tours", "Conferences", "Trips", "Events", "Presentations / Workshops", "Collaboration", "Other"].map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-          </label>
-
-          <label className="grid gap-2">
-            <span className={fieldLabelClass}>Message</span>
-            <textarea rows={5} name="message" className={fieldClass}/>
-          </label>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-            <label className="grid gap-2">
-              <span className={fieldLabelClass}>Language</span>
-              <select name="language" defaultValue="English" className={fieldClass}>
-                {["English", "French", "Spanish", "Portuguese"].map((o) => (
-                  <option key={o} value={o}>{o}</option>
+          {contactForm?.fields?.length ? (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {contactForm.fields.filter((f) => !["textarea", "select", "checkbox"].includes(f.fieldType)).map((f) => renderDynamicField(f, inquirySubmitting))}
+              </div>
+              {contactForm.fields.filter((f) => f.fieldType === "select").map((f) => renderDynamicField(f, inquirySubmitting))}
+              {contactForm.fields.filter((f) => f.fieldType === "textarea").map((f) => renderDynamicField(f, inquirySubmitting))}
+              {contactForm.fields.some((f) => f.fieldType === "checkbox") && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                  {contactForm.fields.filter((f) => f.fieldType === "checkbox").map((f) => renderDynamicField(f, inquirySubmitting))}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {[
+                  { label: "First name", type: "text", name: "firstName" },
+                  { label: "Last name", type: "text", name: "lastName" },
+                  { label: "Email", type: "email", name: "email" },
+                  { label: "Phone", type: "tel", name: "phone" },
+                  { label: "Destination", type: "text", name: "destination" },
+                  { label: "Group size", type: "number", name: "groupSize" },
+                ].map((f) => (
+                  <label key={f.name} className="grid gap-2">
+                    <span className={fieldLabelClass}>{f.label}</span>
+                    <input type={f.type} name={f.name} className={fieldClass}/>
+                  </label>
                 ))}
-              </select>
-            </label>
-            <label className="flex items-center gap-2 text-xs tracking-[0.22em] uppercase pb-3">
-              <input type="checkbox" name="subscribeNewsletter" className="h-5 w-5 accent-[var(--coral)]" />
-              Subscribe to newsletter
-            </label>
-          </div>
+              </div>
+
+              <label className="grid gap-2">
+                <span className={fieldLabelClass}>Inquiry type</span>
+                <select name="inquiryType" defaultValue="" className={fieldClass}>
+                  <option value="" disabled>Select an option</option>
+                  {["Tours", "Conferences", "Trips", "Events", "Presentations / Workshops", "Collaboration", "Other"].map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="grid gap-2">
+                <span className={fieldLabelClass}>Message</span>
+                <textarea rows={5} name="message" className={fieldClass}/>
+              </label>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                <label className="grid gap-2">
+                  <span className={fieldLabelClass}>Language</span>
+                  <select name="language" defaultValue="English" className={fieldClass}>
+                    {["English", "French", "Spanish", "Portuguese"].map((o) => (
+                      <option key={o} value={o}>{o}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex items-center gap-2 text-xs tracking-[0.22em] uppercase pb-3">
+                  <input type="checkbox" name="subscribeNewsletter" className="h-5 w-5 accent-[var(--coral)]" />
+                  Subscribe to newsletter
+                </label>
+              </div>
+            </>
+          )}
 
           {inquiryError && (
             <div className="text-sm text-red-600 border border-red-600 px-3 py-2">{inquiryError}</div>
@@ -190,34 +351,30 @@ function ContactPage() {
           <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95]">Find us everywhere</h2>
         </div>
         <div className="grid grid-cols-3 sm:grid-cols-6 border-t border-[var(--ink)] mt-6">
-          {[
-            { label: "Facebook", Icon: Facebook, href: "https://www.facebook.com/artchitectourstravel" },
-            { label: "Google Reviews", Icon: MapPin, href: "https://www.google.com/maps/search/?api=1&query=Artchitectours" },
-            { label: "Instagram", Icon: Instagram, href: "https://www.instagram.com/artchitectours/" },
-            { label: "Youtube", Icon: Youtube, href: "https://www.youtube.com/user/artchitectoursEsp" },
-            { label: "Email", Icon: Mail, href: "mailto:info@artchitectours.com" },
-            { label: "TripAdvisor", Icon: Star, href: "https://www.tripadvisor.es/Attraction_Review-g187497-d3916526-Reviews-Artchitectours-Barcelona_Catalonia.html" },
-          ].map((s) => (
-            <a
-              key={s.label}
-              href={s.href}
-              target="_blank"
-              rel="noreferrer"
-              className="group flex flex-col items-center justify-center gap-3 p-6 md:p-8 border-[var(--ink)] border-r border-b sm:border-b-0 [&:nth-child(3n)]:border-r-0 sm:[&:nth-child(3n)]:border-r sm:last:border-r-0 hover:bg-[var(--ink)] transition-colors"
-            >
-              <s.Icon className="w-6 h-6 md:w-7 md:h-7 text-[var(--ink)] group-hover:text-[var(--paper)] transition-colors" strokeWidth={1.75} />
-              <span className="text-[10px] tracking-[0.18em] uppercase font-bold text-[var(--ink)] group-hover:text-[var(--paper)] transition-colors">
-                {s.label}
-              </span>
-            </a>
-          ))}
+          {socialLinks.map((s) => {
+            const Icon = SOCIAL_ICONS[s.label.toLowerCase()] || Mail;
+            return (
+              <a
+                key={s.label}
+                href={s.href}
+                target="_blank"
+                rel="noreferrer"
+                className="group flex flex-col items-center justify-center gap-3 p-6 md:p-8 border-[var(--ink)] border-r border-b sm:border-b-0 [&:nth-child(3n)]:border-r-0 sm:[&:nth-child(3n)]:border-r sm:last:border-r-0 hover:bg-[var(--ink)] transition-colors"
+              >
+                <Icon className="w-6 h-6 md:w-7 md:h-7 text-[var(--ink)] group-hover:text-[var(--paper)] transition-colors" strokeWidth={1.75} />
+                <span className="text-[10px] tracking-[0.18em] uppercase font-bold text-[var(--ink)] group-hover:text-[var(--paper)] transition-colors">
+                  {s.label}
+                </span>
+              </a>
+            );
+          })}
         </div>
       </section>
 
       <section id="worldwide" className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] border-b border-[var(--ink)]">
         <div className="relative aspect-[4/3] lg:aspect-auto overflow-hidden border-b lg:border-b-0 lg:border-r border-[var(--ink)] group">
           <img
-            src={brasilia}
+            src={worldwideImage}
             alt="Artchitectours Brazil"
             loading="lazy"
             width={800}
@@ -226,19 +383,14 @@ function ContactPage() {
           />
           <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 via-black/5 to-transparent" />
           <span className="absolute bottom-4 left-4 text-[var(--paper)] text-[11px] tracking-[0.22em] uppercase font-bold">
-            Also on the ground in Brazil
+            {worldwideCaption}
           </span>
         </div>
         <div className="p-6 md:p-10">
           <div className="text-[11px] tracking-[0.22em] uppercase mb-3">Worldwide</div>
-          <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-6">Local sites, everywhere we go</h2>
+          <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-6">{worldwideHeading}</h2>
           <div className="grid gap-0 divide-y divide-[var(--ink)] border-t border-[var(--ink)]">
-            {[
-              { label: "Spain", href: "https://viajesarquitectura.com" },
-              { label: "France", href: "https://voyagesarchitecture.fr" },
-              { label: "Catalonia", href: "https://artchitectours.cat" },
-              { label: "Brazil", href: "https://artchitectours.com.br" },
-            ].map((r) => (
+            {worldwideLinks.map((r) => (
               <a
                 key={r.label}
                 href={r.href}
@@ -258,7 +410,7 @@ function ContactPage() {
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr]">
           <div className="relative aspect-video lg:aspect-auto overflow-hidden border-b lg:border-b-0 lg:border-r border-[var(--ink)] group">
             <img
-              src={passportCover}
+              src={passportImage}
               alt="Passport Artchitectours — for architecture trips and tours"
               loading="lazy"
               className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
@@ -267,20 +419,13 @@ function ContactPage() {
           <div className="p-6 md:p-10">
             <div className="text-[11px] tracking-[0.22em] uppercase mb-3">Loyalty Program</div>
             <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-4">Artchitectours Passport</h2>
-            <p className="text-sm leading-relaxed max-w-xl">
-              Artchitectours wants to reward your loyalty — thank you for trusting us. Every trip or guided tour booked earns you a <strong>visa</strong> in your digital passport (delivered as a PDF); collect them to unlock better discounts on what comes next.
-            </p>
+            <p className="text-sm leading-relaxed max-w-xl">{passportIntro}</p>
 
             <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-6">
               <div>
                 <div className="text-[11px] tracking-[0.22em] uppercase font-bold border-b border-[var(--ink)] pb-2 mb-2">Full trips &amp; tours</div>
                 <ul>
-                  {[
-                    ["From 2 trips", "5% off"],
-                    ["From 3–4 trips", "10% off"],
-                    ["From 5–6 trips", "15% off"],
-                    ["From 7–8 trips", "20% off"],
-                  ].map(([tier, discount]) => (
+                  {passportTrips.map(([tier, discount]) => (
                     <li key={tier} className="flex items-center justify-between py-2 border-b border-dashed border-[var(--ink)]/30 hover:bg-[var(--paleblue)] transition-colors px-1">
                       <span className="text-sm">{tier}</span>
                       <span className="text-sm font-bold text-[var(--coral)]">{discount}</span>
@@ -291,12 +436,7 @@ function ContactPage() {
               <div>
                 <div className="text-[11px] tracking-[0.22em] uppercase font-bold border-b border-[var(--ink)] pb-2 mb-2">Guided visits (4h / 8h)</div>
                 <ul>
-                  {[
-                    ["From 2 visits", "10% off"],
-                    ["From 3–4 visits", "20% off"],
-                    ["From 5–6 visits", "25% off"],
-                    ["From 7–8 visits", "Free tour"],
-                  ].map(([tier, discount]) => (
+                  {passportVisits.map(([tier, discount]) => (
                     <li key={tier} className="flex items-center justify-between py-2 border-b border-dashed border-[var(--ink)]/30 hover:bg-[var(--paleblue)] transition-colors px-1">
                       <span className="text-sm">{tier}</span>
                       <span className="text-sm font-bold text-[var(--coral)]">{discount}</span>
@@ -319,14 +459,14 @@ function ContactPage() {
             Keep Updated
           </span>
           <span className="uppercase font-bold text-lg md:text-xl tracking-[0.05em] block">
-            • Newsletter Subscription
+            • {newsletterHeading}
           </span>
         </div>
 
         <div className="border-t border-[var(--ink)] p-6 md:p-10 bg-[var(--ink)]/5">
           <div className="max-w-xl mx-auto">
             <p className="text-xs md:text-sm text-center mb-8 tracking-[0.05em] uppercase text-[var(--muted-foreground)]">
-              Subscribe to our Newsletter to receive our last news and updates
+              {newsletterIntro}
             </p>
 
             {newsletterSent ? (
@@ -343,72 +483,89 @@ function ContactPage() {
                   <div className="text-sm text-red-600 border border-red-600 px-3 py-2">{newsletterError}</div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <label className="grid gap-2">
-                    <span className={fieldLabelClass}>First name *</span>
-                    <input required type="text" name="firstName" className={fieldClass} disabled={newsletterSubmitting} />
-                  </label>
-                  <label className="grid gap-2">
-                    <span className={fieldLabelClass}>Last name *</span>
-                    <input required type="text" name="lastName" className={fieldClass} disabled={newsletterSubmitting} />
-                  </label>
-                </div>
+                {newsletterForm?.fields?.length ? (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {newsletterForm.fields.filter((f) => !["textarea", "select", "checkbox"].includes(f.fieldType)).map((f) => renderDynamicField(f, newsletterSubmitting))}
+                    </div>
+                    {newsletterForm.fields.filter((f) => f.fieldType === "select").map((f) => renderDynamicField(f, newsletterSubmitting))}
+                    {newsletterForm.fields.filter((f) => f.fieldType === "textarea").map((f) => renderDynamicField(f, newsletterSubmitting))}
+                    {newsletterForm.fields.some((f) => f.fieldType === "checkbox") && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                        {newsletterForm.fields.filter((f) => f.fieldType === "checkbox").map((f) => renderDynamicField(f, newsletterSubmitting))}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <label className="grid gap-2">
+                        <span className={fieldLabelClass}>First name *</span>
+                        <input required type="text" name="firstName" className={fieldClass} disabled={newsletterSubmitting} />
+                      </label>
+                      <label className="grid gap-2">
+                        <span className={fieldLabelClass}>Last name *</span>
+                        <input required type="text" name="lastName" className={fieldClass} disabled={newsletterSubmitting} />
+                      </label>
+                    </div>
 
-                <label className="grid gap-2">
-                  <span className={fieldLabelClass}>Email *</span>
-                  <input required type="email" name="email" className={fieldClass} disabled={newsletterSubmitting} />
-                </label>
+                    <label className="grid gap-2">
+                      <span className={fieldLabelClass}>Email *</span>
+                      <input required type="email" name="email" className={fieldClass} disabled={newsletterSubmitting} />
+                    </label>
 
-                <label className="grid gap-2">
-                  <span className={fieldLabelClass}>Phone</span>
-                  <input type="tel" name="phone" className={fieldClass} disabled={newsletterSubmitting} />
-                </label>
+                    <label className="grid gap-2">
+                      <span className={fieldLabelClass}>Phone</span>
+                      <input type="tel" name="phone" className={fieldClass} disabled={newsletterSubmitting} />
+                    </label>
 
-                <label className="grid gap-2">
-                  <span className={fieldLabelClass}>Destination *</span>
-                  <input required type="text" name="destination" placeholder="e.g. Barcelona, Copenhagen, Tokyo" className={fieldClass} disabled={newsletterSubmitting} />
-                </label>
+                    <label className="grid gap-2">
+                      <span className={fieldLabelClass}>Destination *</span>
+                      <input required type="text" name="destination" placeholder="e.g. Barcelona, Copenhagen, Tokyo" className={fieldClass} disabled={newsletterSubmitting} />
+                    </label>
 
-                <label className="grid gap-2">
-                  <span className={fieldLabelClass}>Group size *</span>
-                  <input required type="number" name="groupSize" min={1} defaultValue={1} className={fieldClass} disabled={newsletterSubmitting} />
-                </label>
+                    <label className="grid gap-2">
+                      <span className={fieldLabelClass}>Group size *</span>
+                      <input required type="number" name="groupSize" min={1} defaultValue={1} className={fieldClass} disabled={newsletterSubmitting} />
+                    </label>
 
-                <label className="grid gap-2">
-                  <span className={fieldLabelClass}>Inquiry type *</span>
-                  <select required name="inquiryType" defaultValue="Newsletter Subscription" className={fieldClass} disabled={newsletterSubmitting}>
-                    <option value="Newsletter Subscription">Newsletter Subscription</option>
-                    <option value="Tour Package">Tour Package</option>
-                    <option value="Tailor Made Tour">Tailor Made Tour</option>
-                    <option value="Architecture Workshop">Architecture Workshop</option>
-                    <option value="Architecture Talk">Architecture Talk</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </label>
+                    <label className="grid gap-2">
+                      <span className={fieldLabelClass}>Inquiry type *</span>
+                      <select required name="inquiryType" defaultValue="Newsletter Subscription" className={fieldClass} disabled={newsletterSubmitting}>
+                        <option value="Newsletter Subscription">Newsletter Subscription</option>
+                        <option value="Tour Package">Tour Package</option>
+                        <option value="Tailor Made Tour">Tailor Made Tour</option>
+                        <option value="Architecture Workshop">Architecture Workshop</option>
+                        <option value="Architecture Talk">Architecture Talk</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </label>
 
-                <label className="grid gap-2">
-                  <span className={fieldLabelClass}>Message</span>
-                  <textarea rows={4} name="message" className={fieldClass} disabled={newsletterSubmitting} />
-                </label>
+                    <label className="grid gap-2">
+                      <span className={fieldLabelClass}>Message</span>
+                      <textarea rows={4} name="message" className={fieldClass} disabled={newsletterSubmitting} />
+                    </label>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-                  <label className="grid gap-2">
-                    <span className={fieldLabelClass}>Subscribe to newsletter *</span>
-                    <select required name="subscribeNewsletter" defaultValue="true" className={fieldClass} disabled={newsletterSubmitting}>
-                      <option value="true">Yes, subscribe me</option>
-                      <option value="false">No</option>
-                    </select>
-                  </label>
-                  <label className="grid gap-2">
-                    <span className={fieldLabelClass}>Preferred language *</span>
-                    <select required name="language" defaultValue="English" className={fieldClass} disabled={newsletterSubmitting}>
-                      <option value="English">English</option>
-                      <option value="Spanish">Spanish</option>
-                      <option value="French">French</option>
-                      <option value="Portuguese">Portuguese</option>
-                    </select>
-                  </label>
-                </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                      <label className="grid gap-2">
+                        <span className={fieldLabelClass}>Subscribe to newsletter *</span>
+                        <select required name="subscribeNewsletter" defaultValue="true" className={fieldClass} disabled={newsletterSubmitting}>
+                          <option value="true">Yes, subscribe me</option>
+                          <option value="false">No</option>
+                        </select>
+                      </label>
+                      <label className="grid gap-2">
+                        <span className={fieldLabelClass}>Preferred language *</span>
+                        <select required name="language" defaultValue="English" className={fieldClass} disabled={newsletterSubmitting}>
+                          <option value="English">English</option>
+                          <option value="Spanish">Spanish</option>
+                          <option value="French">French</option>
+                          <option value="Portuguese">Portuguese</option>
+                        </select>
+                      </label>
+                    </div>
+                  </>
+                )}
 
                 <button
                   type="submit"

@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TripsRouteImport } from './routes/trips'
 import { Route as ServicesRouteImport } from './routes/services'
+import { Route as RegisterRouteImport } from './routes/register'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as DestinationsRouteImport } from './routes/destinations'
 import { Route as CreateTripRouteImport } from './routes/create-trip'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -29,6 +31,16 @@ const TripsRoute = TripsRouteImport.update({
 const ServicesRoute = ServicesRouteImport.update({
   id: '/services',
   path: '/services',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DestinationsRoute = DestinationsRouteImport.update({
@@ -83,6 +95,8 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/create-trip': typeof CreateTripRoute
   '/destinations': typeof DestinationsRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
   '/services': typeof ServicesRoute
   '/trips': typeof TripsRouteWithChildren
   '/book/$slug': typeof BookSlugRoute
@@ -96,6 +110,8 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/create-trip': typeof CreateTripRoute
   '/destinations': typeof DestinationsRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
   '/services': typeof ServicesRoute
   '/book/$slug': typeof BookSlugRoute
   '/trips/$slug': typeof TripsSlugRoute
@@ -109,6 +125,8 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/create-trip': typeof CreateTripRoute
   '/destinations': typeof DestinationsRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
   '/services': typeof ServicesRoute
   '/trips': typeof TripsRouteWithChildren
   '/book/$slug': typeof BookSlugRoute
@@ -124,6 +142,8 @@ export interface FileRouteTypes {
     | '/contact'
     | '/create-trip'
     | '/destinations'
+    | '/login'
+    | '/register'
     | '/services'
     | '/trips'
     | '/book/$slug'
@@ -137,6 +157,8 @@ export interface FileRouteTypes {
     | '/contact'
     | '/create-trip'
     | '/destinations'
+    | '/login'
+    | '/register'
     | '/services'
     | '/book/$slug'
     | '/trips/$slug'
@@ -149,6 +171,8 @@ export interface FileRouteTypes {
     | '/contact'
     | '/create-trip'
     | '/destinations'
+    | '/login'
+    | '/register'
     | '/services'
     | '/trips'
     | '/book/$slug'
@@ -163,6 +187,8 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   CreateTripRoute: typeof CreateTripRoute
   DestinationsRoute: typeof DestinationsRoute
+  LoginRoute: typeof LoginRoute
+  RegisterRoute: typeof RegisterRoute
   ServicesRoute: typeof ServicesRoute
   TripsRoute: typeof TripsRouteWithChildren
   BookSlugRoute: typeof BookSlugRoute
@@ -182,6 +208,20 @@ declare module '@tanstack/react-router' {
       path: '/services'
       fullPath: '/services'
       preLoaderRoute: typeof ServicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/destinations': {
@@ -270,6 +310,8 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   CreateTripRoute: CreateTripRoute,
   DestinationsRoute: DestinationsRoute,
+  LoginRoute: LoginRoute,
+  RegisterRoute: RegisterRoute,
   ServicesRoute: ServicesRoute,
   TripsRoute: TripsRouteWithChildren,
   BookSlugRoute: BookSlugRoute,
