@@ -26,10 +26,12 @@ function SpotlightCard({
   trip,
   delay,
   className = "",
+  overrideImage,
 }: {
   trip: Trip;
   delay: number;
   className?: string;
+  overrideImage?: string;
 }) {
   return (
     <Link
@@ -41,7 +43,7 @@ function SpotlightCard({
       }
     >
       <img
-        src={trip.image}
+        src={overrideImage || trip.image}
         alt={trip.destination}
         loading="lazy"
         width={800}
@@ -63,8 +65,26 @@ function SpotlightCard({
 
 type CalendarTile = { key: string; month: number; year: number; trip?: Trip };
 
-export function CalendarGrid({ trips }: { trips: Trip[] }) {
+export type CalendarGridCopy = {
+  scheduledMarquee?: string;
+  scheduledHeading?: string;
+  scheduledSubtitle?: string;
+  proposedHeading?: string;
+  proposedSubtitle?: string;
+  proposedFooter?: string;
+  proposedImages?: (string | undefined)[];
+};
+
+export function CalendarGrid({ trips, copy = {} }: { trips: Trip[]; copy?: CalendarGridCopy }) {
   const { hovered, setHovered } = useMapHighlight();
+  const marqueeText = copy.scheduledMarquee || TOP;
+  const scheduledHeading = copy.scheduledHeading || "Scheduled Open Travel Packages";
+  const scheduledSubtitle = copy.scheduledSubtitle || "The best architectural destinations worldwide";
+  const proposedHeading = copy.proposedHeading || "Proposed Architecture Trips";
+  const proposedSubtitle = copy.proposedSubtitle || "Curated itineraries we're planning next";
+  const proposedFooter =
+    copy.proposedFooter ||
+    "Your perspective is unique. Our tours are too · Travel with those who share your passion for lines, shapes, and spaces · Exclusive itineraries and technical access to the world's architectural masterpieces.";
 
   // Only "Open" (upcoming/active) trips are eligible for the scheduled calendar
   const openTrips = trips.filter((t) => t.status === "Open");
@@ -143,8 +163,8 @@ export function CalendarGrid({ trips }: { trips: Trip[] }) {
   return (
     <section className="border-t border-[var(--ink)]">
       <div className="px-6 md:px-10 py-10 border-b border-[var(--ink)] text-center">
-        <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">Scheduled Open Travel Packages</h2>
-        <p className="mt-3 text-sm md:text-base uppercase tracking-[0.12em]">The best architectural destinations worldwide</p>
+        <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{scheduledHeading}</h2>
+        <p className="mt-3 text-sm md:text-base uppercase tracking-[0.12em]">{scheduledSubtitle}</p>
         <p className="mt-2 text-[11px] tracking-[0.22em] uppercase">
           <a href="/contact" className="underline">Contact us</a> for information on current open trips
         </p>
@@ -152,8 +172,8 @@ export function CalendarGrid({ trips }: { trips: Trip[] }) {
 
       <div className="border-b border-[var(--ink)] overflow-hidden bg-[var(--paper)]">
         <div className="marquee-fast py-3 text-[12px] tracking-[0.22em] uppercase font-bold">
-          <span>{TOP} </span>
-          <span aria-hidden>{TOP} </span>
+          <span>{marqueeText} </span>
+          <span aria-hidden>{marqueeText} </span>
         </div>
       </div>
 
@@ -209,8 +229,8 @@ export function CalendarGrid({ trips }: { trips: Trip[] }) {
       {/* Proposed trips — exactly 4 cards in 2 sections (1 big + 1 small per section) */}
       <div className="border-b border-[var(--ink)]">
         <div className="px-6 md:px-10 py-10 border-b border-[var(--ink)] text-center">
-          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">Proposed Architecture Trips</h2>
-          <p className="mt-3 text-sm md:text-base uppercase tracking-[0.12em]">Curated itineraries we're planning next</p>
+          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{proposedHeading}</h2>
+          <p className="mt-3 text-sm md:text-base uppercase tracking-[0.12em]">{proposedSubtitle}</p>
           <p className="mt-2 text-[11px] tracking-[0.22em] uppercase">
             <a href="/contact" className="underline">Contact us</a> to express your interest or suggest a destination
           </p>
@@ -223,11 +243,13 @@ export function CalendarGrid({ trips }: { trips: Trip[] }) {
               <SpotlightCard
                 trip={proposedTrips[0]}
                 delay={0}
+                overrideImage={copy.proposedImages?.[0]}
                 className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-2/3 border-b md:border-b-0 md:border-r border-[var(--ink)]"
               />
               <SpotlightCard
                 trip={proposedTrips[1]}
                 delay={120}
+                overrideImage={copy.proposedImages?.[1]}
                 className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-1/3"
               />
             </div>
@@ -238,11 +260,13 @@ export function CalendarGrid({ trips }: { trips: Trip[] }) {
                 <SpotlightCard
                   trip={proposedTrips[2]}
                   delay={240}
+                  overrideImage={copy.proposedImages?.[2]}
                   className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-1/3 border-b md:border-b-0 md:border-r border-[var(--ink)]"
                 />
                 <SpotlightCard
                   trip={proposedTrips[3]}
                   delay={360}
+                  overrideImage={copy.proposedImages?.[3]}
                   className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-2/3"
                 />
               </div>
@@ -264,7 +288,7 @@ export function CalendarGrid({ trips }: { trips: Trip[] }) {
       </div>
 
       <p className="px-6 md:px-10 py-10 border-t border-[var(--ink)] text-sm md:text-base uppercase tracking-[0.12em] leading-relaxed max-w-5xl">
-        Your perspective is unique. Our tours are too · Travel with those who share your passion for lines, shapes, and spaces · Exclusive itineraries and technical access to the world's architectural masterpieces.
+        {proposedFooter}
       </p>
     </section>
   );

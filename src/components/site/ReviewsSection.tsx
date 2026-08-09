@@ -9,9 +9,13 @@ const PAGE_SIZE = 4;
 const ROTATE_MS = 6000;
 
 function toReview(r: SiteReview): Review {
-  // Some entries already include a "Trip to " prefix in the trip title itself —
-  // strip it so it isn't duplicated in the rendered attribution.
-  const title = r.tripTitle.replace(/^trip to\s+/i, "");
+  // Google-sourced reviews (see we_travel_service/utils/google_reviews.py)
+  // have an author name instead of a trip/month/year — manually entered
+  // SiteReview fallback rows keep the original "Trip to X — Month Year" format.
+  if (r.authorName) {
+    return { q: r.content, a: `${r.authorName} · Google review` };
+  }
+  const title = (r.tripTitle || "").replace(/^trip to\s+/i, "");
   return { q: r.content, a: `Trip to ${title} — ${r.month} ${r.year}` };
 }
 

@@ -22,10 +22,13 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { HeroLayout } from "@/components/site/HeroLayout";
 import { CTAButton } from "@/components/site/CTAButton";
 import { ReviewsSection } from "@/components/site/ReviewsSection";
-import { fetchSiteStats } from "@/lib/api";
+import { fetchSiteStats, fetchCmsPage, getCmsSection } from "@/lib/api";
 
 export const Route = createFileRoute("/about")({
-  loader: () => fetchSiteStats(),
+  loader: async () => {
+    const [siteStats, cmsPage] = await Promise.all([fetchSiteStats(), fetchCmsPage("about")]);
+    return { siteStats, cmsPage };
+  },
   head: () => ({
     meta: [
       { title: "About Us — Artchitectours" },
@@ -37,17 +40,106 @@ export const Route = createFileRoute("/about")({
   component: AboutPage,
 });
 
+const DEFAULT_MISSION_PARAGRAPHS = [
+  "Artchitectours is the world's reference travel, tours and events agency related to architecture and urban planning worldwide. We began in 2005 doing guided visits with architects in Barcelona, and since then our vocation has been to expand ourselves, covering new countries and cities all over the world.",
+  "Our team, formed by local collaborator architects around the world, works to spread architecture, urbanism and design through their passion and knowledge. Our headquarters are in Barcelona, where our architects' team designs and prepares your tailor-made journey or event.",
+  "We work with architecture firms, colleges and universities, and tourism and event agencies worldwide — building thematic trips around architecture, art and design.",
+  "Every itinerary is designed and vetted by a practicing architect, not a generic tour operator — from the first site visit to the final published program, the goal is always the same: get closer to the buildings, the people who made them, and the cities that grew around them.",
+  "Today that means a standing network of local collaborators on the ground across Europe, the Americas and beyond, so every trip we run — however far from Barcelona — still opens the doors a purely commercial tour never could.",
+];
+const DEFAULT_LOGO_MARQUEE = [
+  "COAC · Catalonia", "CTAV · Valencia", "ETSAB Barcelona", "UPC", "UIC Barcelona",
+  "Mackenzie University", "American Institute of Architects", "Mies van der Rohe Foundation",
+  "Boscolo Travel Inside", "American Express",
+];
+const DEFAULT_NETWORK_LINKS = [
+  { l: "English", href: "https://www.artchitectours.com/" },
+  { l: "Spain", href: "https://artchitectours.es" },
+  { l: "France", href: "https://artchitectours.fr" },
+  { l: "Catalonia", href: "https://artchitectours.cat" },
+  { l: "Brazil", href: "https://artchitectours.com.br" },
+];
+const DEFAULT_CSR_PRINCIPLES = [
+  { t: "Sustainable travel", body: "We prioritize eco-friendly travel options and support local businesses to minimize our carbon footprint." },
+  { t: "Community connection", body: "Our tours are designed to respect local cultures and foster genuine engagement with the communities we visit." },
+  { t: "Education & awareness", body: "We raise awareness about architectural conservation and sustainable design through our travel programs." },
+  { t: "Local partnerships", body: "A portion of our profits is allocated to local organizations focused on conservation, education and community development." },
+  { t: "Employee development", body: "We invest in training our own team, so socially responsible practice runs through every trip we design." },
+];
+
 function AboutPage() {
-  const siteStats = Route.useLoaderData();
+  const { siteStats, cmsPage } = Route.useLoaderData();
   const [activeCsr, setActiveCsr] = useState<"unicef" | "co2" | null>("unicef");
+
+  const heroCms = getCmsSection(cmsPage, "hero");
+  const heroEyebrow = heroCms?.subtitle || "About us / Since 2005";
+  const heroTitleText = heroCms?.title || "Curated by\nArchitects";
+  const heroIntro = heroCms?.body || "Trips, experiences, and places. All in one service.";
+  const heroImage = heroCms?.imageUrl || img;
+
+  const missionCms = getCmsSection(cmsPage, "mission");
+  const missionHeading = missionCms?.title || "Your travel & event partner around the world";
+  const missionParagraphs = missionCms?.body ? missionCms.body.split("\n\n") : DEFAULT_MISSION_PARAGRAPHS;
+
+  const logoMarqueeCms = getCmsSection(cmsPage, "logo_marquee");
+  const logoMarqueeCaption = logoMarqueeCms?.subtitle || "Trusted by architecture schools, firms and institutions worldwide";
+  const logoMarqueeItems = logoMarqueeCms?.title ? logoMarqueeCms.title.split(" · ") : DEFAULT_LOGO_MARQUEE;
+
+  const networkCms = getCmsSection(cmsPage, "network");
+  const networkHeading = networkCms?.title || "Local architects, everywhere you land";
+  const networkTiles = networkCms?.items?.length
+    ? networkCms.items.map((i) => ({ img: i.imageUrl || "", c: i.title || "" }))
+    : [
+        { img: brasilia, c: "Brazil" },
+        { img: marrakech, c: "Morocco" },
+        { img: tokyo, c: "Japan" },
+        { img: porto, c: "Portugal" },
+      ];
+
+  const networkLinksCms = getCmsSection(cmsPage, "network_links");
+  const networkLinksCaption =
+    networkLinksCms?.subtitle || "We also run dedicated local-language sites — each link below opens a separate Artchitectours website";
+  const networkLinks = networkLinksCms?.items?.length
+    ? networkLinksCms.items.map((i) => ({ l: i.title || "", href: i.linkUrl || "#" }))
+    : DEFAULT_NETWORK_LINKS;
+
+  const csrIntroCms = getCmsSection(cmsPage, "csr_intro");
+  const csrHeading = csrIntroCms?.title || "Corporate Social Responsibility";
+  const csrIntro =
+    csrIntroCms?.body ||
+    "At Artchitectours, we recognize the profound impact of travel and architecture on local communities and the environment. Our commitment to CSR reflects our dedication to ethical and sustainable practices.";
+
+  const csrUnicefCms = getCmsSection(cmsPage, "csr_unicef");
+  const csrUnicefHeading = csrUnicefCms?.title || "UNICEF · Pymes Amigas";
+  const csrUnicefTag = csrUnicefCms?.subtitle || "Partner since 2021";
+  const csrUnicefParagraphs = csrUnicefCms?.body
+    ? csrUnicefCms.body.split("\n\n")
+    : [
+        "Since 2021, Artchitectours has been part of UNICEF's Pymes Amigas program — an initiative designed for small and medium-sized enterprises, professional associations and other private-sector groups committed to childhood and sustainable development. We contribute an annual donation to UNICEF Spain's \"Multiplica por la Infancia\" scheme, which pools many small collaborations to multiply their impact.",
+        "Multiplica entities donate to Escuelas para África (Schools for Africa), an initiative founded in 2004 with the Nelson Mandela Foundation and the Peter Krämer Foundation to build child-friendly schools — safe spaces that pair education with access to water, healthcare, food and sanitation.",
+      ];
+
+  const csrCo2Cms = getCmsSection(cmsPage, "csr_co2");
+  const csrCo2Heading = csrCo2Cms?.title || "CO₂ Footprint";
+  const csrCo2Tag = csrCo2Cms?.subtitle || "Carbon offsetting";
+  const csrCo2Paragraph =
+    csrCo2Cms?.body ||
+    "Our commitment to the environment is a priority that guides all our actions. Through our partnership with Sustainable Travel International (STI) — an organization that has connected travelers and businesses with verified carbon-offset projects since 2002 — we offset 100% of the CO₂ emissions generated by our trips, investing in audited international projects that protect vulnerable ecosystems and promote renewable energy.";
+
+  const csrPrinciplesCms = getCmsSection(cmsPage, "csr_principles");
+  const csrPrinciples = csrPrinciplesCms?.items?.length
+    ? csrPrinciplesCms.items.map((i) => ({ t: i.title || "", body: i.body || "" }))
+    : DEFAULT_CSR_PRINCIPLES;
 
   return (
     <PageFrame>
       <HeroLayout
-        image={img}
-        eyebrow="About us / Since 2005"
-        title={<>Curated by<br/>Architects</>}
-        intro="Trips, experiences, and places. All in one service."
+        image={heroImage}
+        eyebrow={heroEyebrow}
+        title={<>{heroTitleText.split("\n").map((line, i, arr) => (
+          <span key={i}>{line}{i < arr.length - 1 && <br />}</span>
+        ))}</>}
+        intro={heroIntro}
       >
         <CTAButton href="#mission">Our Mission</CTAButton>
         <CTAButton href="#network">Global Network</CTAButton>
@@ -59,7 +151,7 @@ function AboutPage() {
         <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)] flex flex-col justify-between gap-10">
           <div>
             <div className="text-[11px] tracking-[0.22em] uppercase mb-3">01 / Mission</div>
-            <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">Your travel & event partner around the world</h2>
+            <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{missionHeading}</h2>
           </div>
           <div className="border-t border-[var(--ink)] pt-4">
             <div className="text-4xl md:text-5xl font-bold leading-none">2005</div>
@@ -67,28 +159,17 @@ function AboutPage() {
           </div>
         </div>
         <div className="p-6 md:p-10 text-sm uppercase tracking-[0.05em] leading-relaxed flex flex-col gap-4">
-          <p>Artchitectours is the world's reference travel, tours and events agency related to architecture and urban planning worldwide. We began in 2005 doing guided visits with architects in Barcelona, and since then our vocation has been to expand ourselves, covering new countries and cities all over the world.</p>
-          <p>Our team, formed by local collaborator architects around the world, works to spread architecture, urbanism and design through their passion and knowledge. Our headquarters are in Barcelona, where our architects' team designs and prepares your tailor-made journey or event.</p>
-          <p>We work with architecture firms, colleges and universities, and tourism and event agencies worldwide — building thematic trips around architecture, art and design.</p>
-          <p>Every itinerary is designed and vetted by a practicing architect, not a generic tour operator — from the first site visit to the final published program, the goal is always the same: get closer to the buildings, the people who made them, and the cities that grew around them.</p>
-          <p>Today that means a standing network of local collaborators on the ground across Europe, the Americas and beyond, so every trip we run — however far from Barcelona — still opens the doors a purely commercial tour never could.</p>
+          {missionParagraphs.map((p, i) => <p key={i}>{p}</p>)}
         </div>
       </section>
 
       <section className="border-b border-[var(--ink)] py-6">
         <div className="px-6 md:px-10 text-[10px] tracking-[0.22em] uppercase text-[var(--muted-foreground)] mb-4">
-          Trusted by architecture schools, firms and institutions worldwide
+          {logoMarqueeCaption}
         </div>
         <div className="marquee-viewport relative overflow-hidden">
           <div className="marquee-track items-center pl-4">
-            {[
-              "COAC · Catalonia", "CTAV · Valencia", "ETSAB Barcelona", "UPC", "UIC Barcelona",
-              "Mackenzie University", "American Institute of Architects", "Mies van der Rohe Foundation",
-              "Boscolo Travel Inside", "American Express",
-              "COAC · Catalonia", "CTAV · Valencia", "ETSAB Barcelona", "UPC", "UIC Barcelona",
-              "Mackenzie University", "American Institute of Architects", "Mies van der Rohe Foundation",
-              "Boscolo Travel Inside", "American Express",
-            ].map((c, i) => (
+            {[...logoMarqueeItems, ...logoMarqueeItems].map((c, i) => (
               <span key={i} className="inline-flex items-center gap-6 text-lg md:text-2xl font-bold uppercase tracking-[0.02em] text-[var(--ink)]">
                 {c}
                 <span aria-hidden className="text-[var(--coral)]">·</span>
@@ -115,16 +196,11 @@ function AboutPage() {
         <div className="p-6 md:p-10 pb-0 md:pb-0">
           <div className="text-[11px] tracking-[0.22em] uppercase mb-3">02 / Global Network</div>
           <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] max-w-3xl">
-            Local architects, everywhere you land
+            {networkHeading}
           </h2>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 mt-8">
-          {[
-            { img: brasilia, c: "Brazil" },
-            { img: marrakech, c: "Morocco" },
-            { img: tokyo, c: "Japan" },
-            { img: porto, c: "Portugal" },
-          ].map((g) => (
+          {networkTiles.map((g) => (
             <div key={g.c} className="group relative aspect-square overflow-hidden border-t border-[var(--ink)] border-r even:border-r-0 md:border-r md:last:border-r-0">
               <img
                 src={g.img}
@@ -143,28 +219,18 @@ function AboutPage() {
         </div>
         <div className="px-6 md:px-10 py-6 border-t border-[var(--ink)]">
           <div className="text-[11px] tracking-[0.22em] uppercase text-[var(--muted-foreground)] mb-3">
-            We also run dedicated local-language sites — each link below opens a separate Artchitectours website
+            {networkLinksCaption}
           </div>
           <div className="flex flex-wrap gap-3">
-            {[
-              { l: "English", domain: "artchitectours.com", href: "https://www.artchitectours.com/" },
-              { l: "Spain", domain: "artchitectours.es", href: "https://artchitectours.es" },
-              { l: "France", domain: "artchitectours.fr", href: "https://artchitectours.fr" },
-              { l: "Catalonia", domain: "artchitectours.cat", href: "https://artchitectours.cat" },
-              { l: "Brazil", domain: "artchitectours.com.br", href: "https://artchitectours.com.br" },
-            ].map((r) => (
+            {networkLinks.map((r) => (
               <a
                 key={r.l}
                 href={r.href}
                 target="_blank"
                 rel="noreferrer"
-                title={`Opens ${r.domain} in a new tab`}
                 className="group inline-flex items-center gap-2 border border-[var(--ink)] px-3 py-2 text-[11px] tracking-[0.12em] uppercase font-bold hover:bg-[var(--ink)] hover:text-[var(--paper)] transition-colors"
               >
                 <span>{r.l}</span>
-                <span className="normal-case tracking-normal font-normal text-[var(--muted-foreground)] group-hover:text-[var(--paper)]">
-                  {r.domain}
-                </span>
                 <span aria-hidden className="transition-transform duration-300 ease-out group-hover:translate-x-0.5">↗</span>
               </a>
             ))}
@@ -177,11 +243,17 @@ function AboutPage() {
       <section id="csr" className="p-6 md:p-10 flex flex-col gap-6">
         <div className="text-[11px] tracking-[0.22em] uppercase">04 / CSR</div>
         <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] max-w-4xl">
-          Corporate Social Responsibility
+          {csrHeading}
         </h2>
+        {csrIntroCms?.subtitle && (
+          <div className="text-[11px] tracking-[0.22em] uppercase text-[var(--muted-foreground)]">{csrIntroCms.subtitle}</div>
+        )}
         <p className="text-sm uppercase tracking-[0.05em] leading-relaxed max-w-3xl">
-          At Artchitectours, we recognize the profound impact of travel and architecture on local communities and the environment. Our commitment to CSR reflects our dedication to ethical and sustainable practices.
+          {csrIntro}
         </p>
+        {csrIntroCms?.imageUrl && (
+          <img src={csrIntroCms.imageUrl} alt={csrHeading} className="w-full max-w-3xl aspect-video object-cover border border-[var(--ink)]" />
+        )}
 
         <div className="flex flex-col">
           {/* Tabs Row */}
@@ -193,8 +265,8 @@ function AboutPage() {
               }`}
             >
               <span>
-                <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.05em]">UNICEF · PYMES AMIGAS</span>
-                <span className="block mt-1.5 text-xs md:text-sm tracking-[0.22em] uppercase text-[var(--muted-foreground)]">PARTNER SINCE 2021</span>
+                <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.05em]">{csrUnicefHeading}</span>
+                <span className="block mt-1.5 text-xs md:text-sm tracking-[0.22em] uppercase text-[var(--muted-foreground)]">{csrUnicefTag}</span>
               </span>
               <span
                 className={`text-4xl font-light leading-none shrink-0 transition-transform duration-300 ease-out ${
@@ -211,8 +283,8 @@ function AboutPage() {
               }`}
             >
               <span>
-                <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.05em]">CO₂ FOOTPRINT</span>
-                <span className="block mt-1.5 text-xs md:text-sm tracking-[0.22em] uppercase text-[var(--muted-foreground)]">CARBON OFFSETTING</span>
+                <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.05em]">{csrCo2Heading}</span>
+                <span className="block mt-1.5 text-xs md:text-sm tracking-[0.22em] uppercase text-[var(--muted-foreground)]">{csrCo2Tag}</span>
               </span>
               <span
                 className={`text-4xl font-light leading-none shrink-0 transition-transform duration-300 ease-out ${
@@ -254,12 +326,7 @@ function AboutPage() {
                       {/* Right: Content */}
                       <div className="lg:col-span-2 xl:col-span-3 flex flex-col gap-8">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm normal-case tracking-normal leading-relaxed">
-                          <p>
-                            Since 2021, Artchitectours has been part of UNICEF's <strong>Pymes Amigas</strong> program — an initiative designed for small and medium-sized enterprises, professional associations and other private-sector groups committed to childhood and sustainable development. We contribute an annual donation to UNICEF Spain's <strong>"Multiplica por la Infancia"</strong> scheme, which pools many small collaborations to multiply their impact.
-                          </p>
-                          <p>
-                            Multiplica entities donate to <strong>Escuelas para África</strong> (Schools for Africa), an initiative founded in 2004 with the Nelson Mandela Foundation and the Peter Krämer Foundation to build child-friendly schools — safe spaces that pair education with access to water, healthcare, food and sanitation.
-                          </p>
+                          {csrUnicefParagraphs.map((p, i) => <p key={i}>{p}</p>)}
                         </div>
 
                         <div className="grid grid-cols-2 divide-x divide-[var(--ink)] border border-[var(--ink)]">
@@ -323,9 +390,7 @@ function AboutPage() {
                       {/* Right: Content */}
                       <div className="lg:col-span-2 xl:col-span-3 flex flex-col gap-6">
                         <div className="text-sm normal-case tracking-normal leading-relaxed flex flex-col gap-4">
-                          <p>
-                            Our commitment to the environment is a priority that guides all our actions. Through our <strong>partnership with Sustainable Travel International</strong> (STI) — an organization that has connected travelers and businesses with verified carbon-offset projects since 2002 — we offset <strong>100% of the CO₂ emissions</strong> generated by our trips, investing in audited international projects that protect vulnerable ecosystems and promote renewable energy.
-                          </p>
+                          <p>{csrCo2Paragraph}</p>
                           <div className="border border-[var(--ink)] overflow-x-auto">
                             <table className="w-full text-xs sm:text-sm min-w-[420px]">
                               <thead>
@@ -399,13 +464,7 @@ function AboutPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-x-8 gap-y-6 w-full pt-4">
-          {[
-            { t: "Sustainable travel", body: "We prioritize eco-friendly travel options and support local businesses to minimize our carbon footprint." },
-            { t: "Community connection", body: "Our tours are designed to respect local cultures and foster genuine engagement with the communities we visit." },
-            { t: "Education & awareness", body: "We raise awareness about architectural conservation and sustainable design through our travel programs." },
-            { t: "Local partnerships", body: "A portion of our profits is allocated to local organizations focused on conservation, education and community development." },
-            { t: "Employee development", body: "We invest in training our own team, so socially responsible practice runs through every trip we design." },
-          ].map((c) => (
+          {csrPrinciples.map((c) => (
             <div key={c.t} className="border-t border-[var(--ink)] pt-4">
               <div className="text-sm font-bold uppercase tracking-[0.05em]">{c.t}</div>
               <p className="mt-2 text-sm normal-case tracking-normal leading-relaxed text-[var(--muted-foreground)]">{c.body}</p>

@@ -10,8 +10,18 @@ const MSG =
 const FOOT =
   "· TRIPS DESIGNED BY ARCHITECTS FOR ARCHITECTS · THE WORLD IS NOT JUST TO BE VISITED; IT IS TO BE UNDERSTOOD, LIVED, AND ENVISIONED ·";
 
-export function MapSection({ trips }: { trips: Trip[] }) {
+export function MapSection({
+  trips,
+  topMarquee,
+  bottomMarquee,
+}: {
+  trips: Trip[];
+  topMarquee?: string;
+  bottomMarquee?: string;
+}) {
   const { hovered, setHovered } = useMapHighlight();
+  const top = topMarquee || MSG;
+  const bottom = bottomMarquee || FOOT;
 
   // trip.map is computed by the API layer (fetchTrips → toTrip) from the trip's
   // live country/city/continent via countryToMapPosition — never hardcoded here,
@@ -23,8 +33,8 @@ export function MapSection({ trips }: { trips: Trip[] }) {
     <section className="border-t border-[var(--ink)]">
       <div className="bg-[var(--paper)] text-[var(--ink)] border-b border-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
         <div className="marquee-track pl-3 md:pl-4 uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none">
-          <span>{MSG} · </span>
-          <span aria-hidden>{MSG} · </span>
+          <span>{top} · </span>
+          <span aria-hidden>{top} · </span>
         </div>
       </div>
 
@@ -89,8 +99,8 @@ export function MapSection({ trips }: { trips: Trip[] }) {
 
       <div className="bg-[var(--paper)] text-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
         <div className="marquee-track pl-3 md:pl-4 uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none">
-          <span>{FOOT} </span>
-          <span aria-hidden>{FOOT} </span>
+          <span>{bottom} </span>
+          <span aria-hidden>{bottom} </span>
         </div>
       </div>
     </section>
