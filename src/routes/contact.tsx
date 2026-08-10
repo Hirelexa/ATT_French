@@ -126,6 +126,10 @@ function ContactPage() {
   const [newsletterSent, setNewsletterSent] = useState(false);
   const [newsletterError, setNewsletterError] = useState<string | null>(null);
 
+  const [passportSubmitting, setPassportSubmitting] = useState(false);
+  const [passportSent, setPassportSent] = useState(false);
+  const [passportError, setPassportError] = useState<string | null>(null);
+
   const KNOWN_INQUIRY_FIELDS = ["firstName", "lastName", "email", "phone", "destination", "groupSize", "inquiryType", "message", "language", "subscribeNewsletter"];
 
   // Admin-added fields outside the fixed set above have nowhere else to go in
@@ -204,6 +208,32 @@ function ContactPage() {
     }
   }
 
+  async function handlePassportSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formEl = e.currentTarget;
+    setPassportError(null);
+    setPassportSubmitting(true);
+    const form = new FormData(formEl);
+    try {
+      await createInquiry({
+        firstName: String(form.get("firstName") ?? ""),
+        lastName: String(form.get("lastName") ?? ""),
+        email: String(form.get("email") ?? ""),
+        phone: String(form.get("phone") ?? "") || undefined,
+        destination: String(form.get("country") ?? ""),
+        inquiryType: "Passport Registration",
+        message: `Artchitectours Passport Program Registration\nCountry: ${form.get("country")}\nInterested in: ${form.get("interestedIn")}`,
+        language: "English",
+      });
+      setPassportSent(true);
+      formEl.reset();
+    } catch (err) {
+      setPassportError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setPassportSubmitting(false);
+    }
+  }
+
   function renderDynamicField(f: CmsFormField, disabled: boolean, full = false) {
     if (f.fieldType === "checkbox") {
       return (
@@ -245,12 +275,7 @@ function ContactPage() {
     <PageFrame>
       <HeroLayout image={heroImage} eyebrow="Contact" title={<>{heroTitleText.split("\n").map((line, i, arr) => (
         <span key={i}>{line}{i < arr.length - 1 && <br />}</span>
-      ))}</>}>
-        <CTAButton href="#form">Get in Touch</CTAButton>
-        <CTAButton href="#social">Social Media</CTAButton>
-        <CTAButton href="#passport">Artchitectours Passport</CTAButton>
-        <CTAButton href="#newsletter">Subscribe Newsletter</CTAButton>
-      </HeroLayout>
+      ))}</>} />
 
       <section id="form" className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] border-b border-[var(--ink)]">
         <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)]">
@@ -451,10 +476,76 @@ function ContactPage() {
             </p>
           </div>
         </div>
+
+        {/* Passport Registration Form */}
+        <div className="border-t border-[var(--ink)] p-6 md:p-10 bg-[var(--paper)]">
+          <h3 className="text-xl md:text-2xl font-bold uppercase leading-tight mb-6">
+            Register for the Artchitectours Passport program now!
+          </h3>
+
+          {passportSent ? (
+            <div className="p-6 border border-[var(--ink)] bg-[var(--paleblue)]/40 text-center max-w-2xl">
+              <span className="text-3xl mb-2 block">🎉</span>
+              <h4 className="text-lg font-bold uppercase tracking-wide">Registration Successful!</h4>
+              <p className="mt-2 text-sm text-[var(--ink)]/80">
+                Thank you for joining the Artchitectours Passport program. We have received your registration and will issue your digital passport shortly.
+              </p>
+            </div>
+          ) : (
+            <form className="grid gap-6" onSubmit={handlePassportSubmit}>
+              {passportError && (
+                <div className="text-sm text-red-600 border border-red-600 px-3 py-2">{passportError}</div>
+              )}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+                <label className="grid gap-2">
+                  <span className={fieldLabelClass}>First name *</span>
+                  <input required type="text" name="firstName" className={fieldClass} disabled={passportSubmitting} />
+                </label>
+                <label className="grid gap-2">
+                  <span className={fieldLabelClass}>Last name *</span>
+                  <input required type="text" name="lastName" className={fieldClass} disabled={passportSubmitting} />
+                </label>
+                <label className="grid gap-2">
+                  <span className={fieldLabelClass}>Email *</span>
+                  <input required type="email" name="email" className={fieldClass} disabled={passportSubmitting} />
+                </label>
+                <label className="grid gap-2">
+                  <span className={fieldLabelClass}>Country *</span>
+                  <input required type="text" name="country" className={fieldClass} disabled={passportSubmitting} />
+                </label>
+                <label className="grid gap-2">
+                  <span className={fieldLabelClass}>Phone number</span>
+                  <input type="tel" name="phone" className={fieldClass} disabled={passportSubmitting} />
+                </label>
+                <label className="grid gap-2">
+                  <span className={fieldLabelClass}>I'm interested in: *</span>
+                  <select required name="interestedIn" defaultValue="" className={fieldClass} disabled={passportSubmitting}>
+                    <option value="" disabled>Select an option</option>
+                    <option value="Tours">Tours</option>
+                    <option value="Trips">Trips</option>
+                    <option value="Student Trips">Student Trips</option>
+                    <option value="Custom Itineraries">Custom Itineraries</option>
+                    <option value="Corporate Journeys">Corporate Journeys</option>
+                    <option value="All Architecture Programs">All Architecture Programs</option>
+                  </select>
+                </label>
+              </div>
+              <div>
+                <button
+                  type="submit"
+                  disabled={passportSubmitting}
+                  className="border border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--coral)] hover:text-[var(--paper)] px-8 py-3 text-xs md:text-sm font-bold uppercase tracking-[0.2em] transition-colors duration-300 cursor-pointer disabled:opacity-50"
+                >
+                  {passportSubmitting ? "Sending..." : "Send"}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
       </section>
 
       <section id="newsletter" className="border-b border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)]">
-        <div className="px-6 md:px-10 py-6">
+        <div className="px-6 md:px-10 py-6 border-b border-[var(--ink)]">
           <span className="uppercase text-[10px] tracking-[0.22em] text-[var(--muted-foreground)] mb-1 block">
             Keep Updated
           </span>
@@ -463,14 +554,68 @@ function ContactPage() {
           </span>
         </div>
 
-        <div className="border-t border-[var(--ink)] p-6 md:p-10 bg-[var(--ink)]/5">
-          <div className="max-w-xl mx-auto">
-            <p className="text-xs md:text-sm text-center mb-8 tracking-[0.05em] uppercase text-[var(--muted-foreground)]">
-              {newsletterIntro}
-            </p>
+        <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_1.2fr]">
+          {/* Left Column: Promotion & How to Participate */}
+          <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)] flex flex-col justify-between">
+            <div className="space-y-6">
+              <div>
+                <span className="text-[10px] tracking-[0.22em] uppercase font-bold text-[var(--coral)] block mb-2">
+                  Special Promotion
+                </span>
+                <h2 className="text-2xl md:text-3xl font-bold uppercase leading-tight">
+                  Stay up to date with upcoming architecture trip departures and special promotions!
+                </h2>
+              </div>
+
+              <div className="p-5 border border-[var(--ink)] bg-[var(--paleblue)]/40">
+                <span className="text-[10px] tracking-[0.22em] uppercase text-[var(--coral)] font-bold block mb-1">
+                  Exclusive Reward
+                </span>
+                <h3 className="text-xl md:text-2xl font-bold uppercase leading-tight">
+                  Get a $/€100 discount on your next architectural trip!
+                </h3>
+              </div>
+
+              <div>
+                <h4 className="text-xs md:text-sm font-bold uppercase tracking-[0.2em] mb-3">
+                  How to participate:
+                </h4>
+                <ul className="grid gap-2.5 text-sm">
+                  {[
+                    "Follow us on Instagram and/or Facebook",
+                    "Comment on any of our posts",
+                    "Tag your friends on Instagram and/or Facebook",
+                    "Share our post or story with your friends",
+                    "Subscribe via our registration form",
+                    "Travel with us, enjoy your discount, and don’t forget your smile 😊",
+                  ].map((step, idx) => (
+                    <li key={idx} className="grid grid-cols-[auto_1fr] gap-3 items-start p-3 bg-[var(--paper)] border border-[var(--ink)]">
+                      <span className="mt-1 h-2 w-2 bg-[var(--coral)] inline-block shrink-0" />
+                      <span className="leading-relaxed">{step}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="mt-8 pt-6 border-t border-[var(--ink)] text-xs text-[var(--muted-foreground)] space-y-1.5">
+              <div className="font-bold uppercase tracking-[0.15em] text-[10px] text-[var(--ink)] mb-2">
+                Terms &amp; Conditions
+              </div>
+              <p>*This promotion cannot be combined with any other offers from Artchitectours or its affiliates.</p>
+              <p>**Your subscription must remain valid until the end of your trip.</p>
+            </div>
+          </div>
+
+          {/* Right Column: Newsletter Registration Form */}
+          <div className="p-6 md:p-10 bg-[var(--paper)]">
+            <div className="text-[11px] tracking-[0.22em] uppercase mb-2 text-[var(--muted-foreground)]">Registration Form</div>
+            <h3 className="text-xl md:text-2xl font-bold uppercase leading-tight mb-6">
+              Subscribe to our Newsletter
+            </h3>
 
             {newsletterSent ? (
-              <div className="text-center p-6 border border-[var(--ink)] bg-[var(--paper)]">
+              <div className="text-center p-8 border border-[var(--ink)] bg-[var(--paleblue)]/40">
                 <span className="text-4xl mb-3 block">✉️</span>
                 <h3 className="text-lg font-bold uppercase tracking-[0.1em]">Welcome Aboard</h3>
                 <p className="mt-2 text-sm text-[var(--muted-foreground)]">
@@ -570,16 +715,12 @@ function ContactPage() {
                 <button
                   type="submit"
                   disabled={newsletterSubmitting}
-                  className="mt-4 w-full btn-coral btn-coral-hover py-3.5 text-xs font-bold uppercase tracking-[0.22em] disabled:opacity-60 text-white bg-[var(--coral)] transition-colors hover:opacity-90"
+                  className="mt-4 w-full btn-coral btn-coral-hover py-3.5 text-xs font-bold uppercase tracking-[0.22em] disabled:opacity-60 text-white bg-[var(--coral)] transition-colors hover:opacity-90 cursor-pointer"
                 >
                   {newsletterSubmitting ? "Sending..." : "Subscribe"}
                 </button>
               </form>
             )}
-
-            <p className="mt-6 text-[10px] tracking-[0.1em] uppercase text-[var(--muted-foreground)] text-center">
-              Not combinable with other offers. Subscription must remain valid until the end of your trip.
-            </p>
           </div>
         </div>
       </section>

@@ -1,7 +1,10 @@
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMapHighlight } from "./MapHighlightContext";
 import { CTAButton } from "./CTAButton";
 import type { Trip } from "./TripCard";
+import type { CmsSectionItem } from "@/lib/api";
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
@@ -27,17 +30,24 @@ function SpotlightCard({
   delay,
   className = "",
   overrideLink,
+  overrideImage,
+  overrideTitle,
 }: {
   trip: Trip;
   delay: number;
   className?: string;
   overrideLink?: string;
+  overrideImage?: string | null;
+  overrideTitle?: string | null;
 }) {
+  const displayImage = overrideImage || trip.image;
+  const displayTitle = overrideTitle || trip.destination;
+
   const content = (
     <>
       <img
-        src={trip.image}
-        alt={trip.destination}
+        src={displayImage}
+        alt={displayTitle}
         loading="lazy"
         width={800}
         height={1000}
@@ -49,7 +59,7 @@ function SpotlightCard({
           {trip.country}
         </span>
         <h3 className="text-base md:text-xl font-extrabold uppercase leading-tight tracking-tight text-white drop-shadow-sm transition-transform duration-500 ease-out group-hover:-translate-y-0.5">
-          {trip.destination}
+          {displayTitle}
         </h3>
       </div>
     </>
@@ -57,25 +67,226 @@ function SpotlightCard({
   const className2 = "group relative block overflow-hidden border-[var(--ink)] animate-fade-in " + className;
   const style = { animationDelay: `${delay}ms` };
 
-  // Admin-configured link (Content > Home Page > Proposed Architecture Trips)
-  // overrides the card's default destination — may be an external URL, so a
-  // plain anchor is used rather than the typed router Link.
-  if (overrideLink) {
+  if (overrideLink && (overrideLink.startsWith("http") || overrideLink.startsWith("//"))) {
     return (
-      <a href={overrideLink} style={style} className={className2}>
+      <a href={overrideLink} target="_blank" rel="noreferrer" style={style} className={className2}>
         {content}
       </a>
     );
   }
 
+  const destinationSlug = trip.slug || (overrideLink ? extractSlug(overrideLink) : "");
+
   return (
-    <Link to="/trips/$slug" params={{ slug: trip.slug }} style={style} className={className2}>
+    <Link to="/trips/$slug" params={{ slug: destinationSlug }} style={style} className={className2}>
       {content}
     </Link>
   );
 }
 
-type CalendarTile = { key: string; month: number; year: number; trip?: Trip };
+function extractSlug(urlOrSlug: string): string {
+  if (!urlOrSlug) return "";
+  const cleaned = urlOrSlug.trim();
+  try {
+    if (cleaned.startsWith("http://") || cleaned.startsWith("https://")) {
+      const url = new URL(cleaned);
+      const segments = url.pathname.split("/").filter(Boolean);
+      return segments[segments.length - 1] || cleaned;
+    }
+  } catch {
+    // Fall back to regex/path parsing
+  }
+  const parts = cleaned.replace(/^\/+|\/+$/g, "").split("/");
+  return parts[parts.length - 1] || cleaned;
+}
+
+type MonthEntry = { trip: Trip; date: Date; year: number };
+
+function MonthCard({
+  monthName,
+  year,
+  entries,
+  hovered,
+  setHovered,
+}: {
+  monthName: string;
+  year: number;
+  entries: MonthEntry[];
+  hovered: string | null;
+  setHovered: (slug: string | null) => void;
+}) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  // When there are 2 or more trips in the month, smoothly cycle every 3.5 seconds
+  useEffect(() => {
+    if (entries.length <= 1) return;
+    const interval = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % entries.length);
+    }, 3500);
+    return () => clearInterval(interval);
+  }, [entries.length]);
+
+  if (entries.length === 0) {
+    return (
+      <div className="aspect-[3/4.5] md:aspect-[3/4.6] min-h-[340px] md:min-h-[400px] 2xl:min-h-[440px] flex flex-col bg-[var(--ink)]">
+        <div className="flex items-center justify-center gap-3 px-3 py-3.5 text-xs md:text-base tracking-[0.28em] uppercase text-[var(--paper)] font-bold">
+          <span>{monthName}</span>
+          <span className="opacity-70">{year}</span>
+        </div>
+        <div className="flex-1 bg-[var(--paper)]/5 flex items-center justify-center text-[11px] md:text-xs tracking-[0.22em] uppercase text-[var(--paper)]/50">
+          Coming soon
+        </div>
+        <div className="py-3.5" />
+      </div>
+    );
+  }
+
+  const activeEntry = entries[currentIndex % entries.length];
+  const activeTrip = activeEntry.trip;
+  const isHighlighted = !!activeTrip && hovered === activeTrip.slug;
+  const hasMultiple = entries.length > 1;
+
+  return (
+    <div
+      className={
+        "group aspect-[3/4.5] md:aspect-[3/4.6] min-h-[340px] md:min-h-[400px] 2xl:min-h-[440px] relative flex flex-col bg-[var(--ink)] outline-none transition-shadow duration-300 overflow-hidden " +
+        (isHighlighted ? "ring-2 ring-inset ring-[var(--coral)]" : "")
+      }
+    >
+      {/* Month & Year Header + Trip count badge */}
+      <div className="flex items-center justify-between px-3.5 py-3 text-[13px] md:text-[15px] tracking-[0.28em] uppercase text-[var(--paper)] font-bold z-10 bg-[var(--ink)]">
+        <div className="flex items-center gap-2">
+          <span>{monthName}</span>
+          <span className="opacity-60 text-xs md:text-sm">{activeEntry.year || year}</span>
+        </div>
+        {hasMultiple && (
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] md:text-[11px] opacity-70 tracking-normal font-medium">
+              {(currentIndex % entries.length) + 1}/{entries.length}
+            </span>
+            <span className="bg-[var(--coral)] text-[var(--paper)] text-[9px] md:text-[10px] tracking-[0.18em] px-2 py-0.5 font-bold uppercase rounded-full shadow-sm">
+              {entries.length} trips
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Main Image with Left / Right arrow navigation buttons */}
+      <div className="flex-1 overflow-hidden relative block">
+        <Link
+          to="/trips/$slug"
+          params={{ slug: activeTrip.slug }}
+          onMouseEnter={() => setHovered(activeTrip.slug)}
+          onMouseLeave={() => setHovered(null)}
+          onFocus={() => setHovered(activeTrip.slug)}
+          onBlur={() => setHovered(null)}
+          className="absolute inset-0 block"
+        >
+          {entries.map((entry, idx) => {
+            const isCurrent = idx === (currentIndex % entries.length);
+            return (
+              <div
+                key={entry.trip.slug}
+                className={
+                  "absolute inset-0 transition-opacity duration-500 ease-in-out " +
+                  (isCurrent ? "opacity-100 z-10" : "opacity-0 pointer-events-none z-0")
+                }
+              >
+                <img
+                  src={entry.trip.image}
+                  alt={entry.trip.destination}
+                  loading="lazy"
+                  width={500}
+                  height={600}
+                  className={
+                    "w-full h-full object-cover transition-transform duration-700 ease-out " +
+                    (isHighlighted && isCurrent ? "scale-110" : "group-hover:scale-105")
+                  }
+                />
+                <div
+                  className={
+                    "absolute inset-0 bg-[var(--coral)]/0 transition-colors duration-500 mix-blend-multiply pointer-events-none " +
+                    (isHighlighted && isCurrent ? "bg-[var(--coral)]/25" : "group-hover:bg-[var(--coral)]/20")
+                  }
+                />
+              </div>
+            );
+          })}
+        </Link>
+
+        {/* Left Arrow Button (<) for previous trip */}
+        {hasMultiple && (
+          <button
+            type="button"
+            aria-label="Previous trip"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setCurrentIndex((prev) => (prev - 1 + entries.length) % entries.length);
+            }}
+            className="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 md:w-9 md:h-9 flex items-center justify-center rounded-full bg-[var(--ink)]/85 text-[var(--paper)] hover:bg-[var(--coral)] hover:text-[var(--ink)] transition-all duration-200 border border-[var(--paper)]/40 shadow-lg active:scale-90 cursor-pointer"
+          >
+            <ChevronLeft className="w-4.5 h-4.5 stroke-[2.5]" />
+          </button>
+        )}
+
+        {/* Right Arrow Button (>) for next trip */}
+        {hasMultiple && (
+          <button
+            type="button"
+            aria-label="Next trip"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setCurrentIndex((prev) => (prev + 1) % entries.length);
+            }}
+            className="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 md:w-9 md:h-9 flex items-center justify-center rounded-full bg-[var(--ink)]/85 text-[var(--paper)] hover:bg-[var(--coral)] hover:text-[var(--ink)] transition-all duration-200 border border-[var(--paper)]/40 shadow-lg active:scale-90 cursor-pointer"
+          >
+            <ChevronRight className="w-4.5 h-4.5 stroke-[2.5]" />
+          </button>
+        )}
+      </div>
+
+      {/* Bottom destination bar + Pagination dots */}
+      <Link
+        to="/trips/$slug"
+        params={{ slug: activeTrip.slug }}
+        className={
+          "px-3.5 py-3 flex flex-col items-center justify-center gap-1.5 text-[12px] md:text-[13px] tracking-[0.24em] uppercase text-[var(--paper)] font-bold transition-colors duration-300 z-10 " +
+          (isHighlighted
+            ? "bg-[var(--coral)] text-[var(--ink)]"
+            : "bg-[var(--ink)] group-hover:bg-[var(--coral)] group-hover:text-[var(--ink)]")
+        }
+      >
+        <span className="truncate max-w-full text-center">{activeTrip.destination}</span>
+
+        {/* Interactive dots for cycling through multiple trips in this month */}
+        {hasMultiple && (
+          <div className="flex items-center gap-1.5 pt-0.5">
+            {entries.map((_, dotIdx) => (
+              <button
+                key={dotIdx}
+                type="button"
+                aria-label={`View trip ${dotIdx + 1}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setCurrentIndex(dotIdx);
+                }}
+                className={
+                  "h-1.5 rounded-full transition-all duration-300 cursor-pointer " +
+                  (dotIdx === (currentIndex % entries.length)
+                    ? "w-4 bg-[var(--paper)]"
+                    : "w-1.5 bg-[var(--paper)]/40 hover:bg-[var(--paper)]/80")
+                }
+              />
+            ))}
+          </div>
+        )}
+      </Link>
+    </div>
+  );
+}
 
 export type CalendarGridCopy = {
   scheduledMarquee?: string;
@@ -85,6 +296,7 @@ export type CalendarGridCopy = {
   proposedSubtitle?: string;
   proposedFooter?: string;
   proposedLinks?: (string | undefined)[];
+  proposedItems?: CmsSectionItem[];
 };
 
 export function CalendarGrid({ trips, copy = {} }: { trips: Trip[]; copy?: CalendarGridCopy }) {
@@ -98,14 +310,18 @@ export function CalendarGrid({ trips, copy = {} }: { trips: Trip[]; copy?: Calen
     copy.proposedFooter ||
     "Your perspective is unique. Our tours are too · Travel with those who share your passion for lines, shapes, and spaces · Exclusive itineraries and technical access to the world's architectural masterpieces.";
 
-  // Only "Open" (upcoming/active) trips are eligible for the scheduled calendar
+  // Only "Open" trips are eligible for the scheduled calendar
   const openTrips = trips.filter((t) => t.status === "Open");
 
-  const entriesByMonth = new Map<number, { trip: Trip; date: Date; year: number }[]>();
+  // Group departures by month (0 = Jan, 11 = Dec)
+  const entriesByMonth = new Map<number, MonthEntry[]>();
   for (const trip of openTrips) {
     for (const { month, date, year } of departureMonths(trip)) {
       const list = entriesByMonth.get(month) ?? [];
-      list.push({ trip, date, year });
+      // Prevent duplicate trip records in the same month
+      if (!list.some((e) => e.trip.slug === trip.slug)) {
+        list.push({ trip, date, year });
+      }
       entriesByMonth.set(month, list);
     }
   }
@@ -114,66 +330,83 @@ export function CalendarGrid({ trips, copy = {} }: { trips: Trip[]; copy?: Calen
   }
 
   const now = new Date();
-  const tiles: CalendarTile[] = [];
-  for (let month = 0; month < 12; month++) {
-    const entries = entriesByMonth.get(month);
-    if (entries && entries.length > 0) {
-      for (const entry of entries) {
-        tiles.push({ key: `${month}-${entry.trip.slug}`, month, year: entry.year, trip: entry.trip });
-      }
-    } else {
-      tiles.push({ key: `${month}-empty`, month, year: now.getFullYear() });
-    }
-  }
+  const currentYear = now.getFullYear();
 
-  // Curated by the client on the WordPress site (artchitectourstravel.com's
-  // "PROPOSED ARCHITECTURE TRIPS" section) rather than auto-picked — all 4
-  // real cards from that section, in the same order. The Chicago card's WP
-  // link (/chicago-architecture-richard-rogers-frank-lloyd-wright/) is itself
-  // a dead URL, but the real page exists in WordPress under a different slug
-  // (chicago-architecture-frank-lloyd-wright-mies-van-der-rohe) with matching
-  // title/content — that's the trip already in our system as
-  // "architecture-of-chicago-wright-mies".
-  const PROPOSED_CANDIDATES = [
-    ["brazilian-architecture-niemeyer", "brazil-nye", "brazil"],
-    ["architecture-of-france", "south-france", "france"],
-    ["architecture-of-chicago-wright-mies", "chicago", "usa"],
-    ["spanish-architecture-catalan-modernism", "andalusia", "barcelona-uia", "spain"],
+  // -------------------------------------------------------------
+  // Dynamic Proposed Architecture Trips Resolution (Task 3)
+  // -------------------------------------------------------------
+  const PROPOSED_FALLBACK_GROUPS = [
+    ["brazilian-architecture-niemeyer", "brazil", "niemeyer"],
+    ["architecture-of-france", "south-france", "france", "paris"],
+    ["architecture-of-chicago-wright-mies", "chicago", "usa", "new-york"],
+    ["spanish-architecture-catalan-modernism", "andalusia", "barcelona", "spain"],
   ];
 
   const matchedSlugs = new Set<string>();
-  const proposedTrips: Trip[] = [];
+  const proposedResolved: {
+    trip: Trip;
+    overrideLink?: string;
+    overrideImage?: string | null;
+    overrideTitle?: string | null;
+  }[] = [];
 
-  for (const group of PROPOSED_CANDIDATES) {
-    const found = trips.find(
-      (t) =>
-        !matchedSlugs.has(t.slug) &&
-        group.some(
-          (cand) =>
-            t.slug === cand ||
-            t.slug.includes(cand) ||
-            cand.includes(t.slug) ||
-            t.slug.split("-")[0] === cand.split("-")[0] ||
-            t.destination.toLowerCase().includes(cand.toLowerCase())
-        )
-    );
-    if (found) {
-      proposedTrips.push(found);
-      matchedSlugs.add(found.slug);
+  const cmsItems = copy.proposedItems || [];
+
+  for (let i = 0; i < 4; i++) {
+    const item = cmsItems[i];
+    const linkUrl = item?.linkUrl || copy.proposedLinks?.[i] || "";
+    let matchedTrip: Trip | undefined;
+
+    if (linkUrl) {
+      const targetSlug = extractSlug(linkUrl).toLowerCase();
+      matchedTrip = trips.find((t) => {
+        const s = t.slug.toLowerCase();
+        const d = t.destination.toLowerCase();
+        return (
+          s === targetSlug ||
+          s.includes(targetSlug) ||
+          targetSlug.includes(s) ||
+          s.split("-")[0] === targetSlug.split("-")[0] ||
+          d.includes(targetSlug)
+        );
+      });
     }
-  }
 
-  // Fallback: If any slot is missing, fill from trips to always provide exactly 4 trips
-  for (const t of trips) {
-    if (proposedTrips.length >= 4) break;
-    if (!matchedSlugs.has(t.slug)) {
-      proposedTrips.push(t);
-      matchedSlugs.add(t.slug);
+    if (!matchedTrip) {
+      const fallbackCandidates = PROPOSED_FALLBACK_GROUPS[i] || [];
+      matchedTrip = trips.find(
+        (t) =>
+          !matchedSlugs.has(t.slug) &&
+          fallbackCandidates.some(
+            (c) =>
+              t.slug === c ||
+              t.slug.includes(c) ||
+              c.includes(t.slug) ||
+              t.slug.split("-")[0] === c.split("-")[0] ||
+              t.destination.toLowerCase().includes(c.toLowerCase())
+          )
+      );
+    }
+
+    if (!matchedTrip) {
+      matchedTrip = trips.find((t) => !matchedSlugs.has(t.slug)) || trips[0];
+    }
+
+    if (matchedTrip) {
+      matchedSlugs.add(matchedTrip.slug);
+      const isPlaceholderTitle = !item?.title || item.title.toLowerCase().startsWith("image ");
+      proposedResolved.push({
+        trip: matchedTrip,
+        overrideLink: linkUrl || undefined,
+        overrideImage: item?.imageUrl || null,
+        overrideTitle: isPlaceholderTitle ? null : item?.title,
+      });
     }
   }
 
   return (
     <section className="border-t border-[var(--ink)]">
+      {/* Heading */}
       <div className="px-6 md:px-10 py-10 border-b border-[var(--ink)] text-center">
         <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{scheduledHeading}</h2>
         <p className="mt-3 text-sm md:text-base uppercase tracking-[0.12em]">{scheduledSubtitle}</p>
@@ -182,6 +415,7 @@ export function CalendarGrid({ trips, copy = {} }: { trips: Trip[]; copy?: Calen
         </p>
       </div>
 
+      {/* Marquee ticker */}
       <div className="border-b border-[var(--ink)] overflow-hidden bg-[var(--paper)]">
         <div className="marquee-fast py-3 text-[12px] tracking-[0.22em] uppercase font-bold">
           <span>{marqueeText} </span>
@@ -189,56 +423,27 @@ export function CalendarGrid({ trips, copy = {} }: { trips: Trip[]; copy?: Calen
         </div>
       </div>
 
-      {/* Calendar grid — full width, fixed Jan→Dec order */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-px bg-[var(--paper)] border-b border-[var(--ink)]">
-        {tiles.map(({ key, year, month, trip }) => {
-          const m = MONTHS[month];
-          const isActive = !!trip && hovered === trip.slug;
-          return trip ? (
-            <Link
-              key={key}
-              to="/trips/$slug"
-              params={{ slug: trip.slug }}
-              onMouseEnter={() => setHovered(trip.slug)}
-              onMouseLeave={() => setHovered(null)}
-              onFocus={() => setHovered(trip.slug)}
-              onBlur={() => setHovered(null)}
-              className={
-                "group aspect-[4/5] flex flex-col bg-[var(--ink)] outline-none transition-shadow duration-200 " +
-                (isActive ? "ring-2 ring-inset ring-[var(--coral)]" : "")
-              }
-            >
-              <div className="flex items-center justify-center gap-3 px-3 py-3 text-[12px] md:text-sm tracking-[0.28em] uppercase text-[var(--paper)] font-bold">
-                <span>{m}</span>
-                <span className="opacity-70">{year}</span>
-              </div>
-              <div className="flex-1 overflow-hidden relative">
-                <img src={trip.image} alt={trip.destination} loading="lazy" width={500} height={600} className={"w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 " + (isActive ? "scale-105" : "")} />
-                <div className={"absolute inset-0 bg-[var(--coral)]/0 group-hover:bg-[var(--coral)]/25 transition-colors duration-500 mix-blend-multiply pointer-events-none " + (isActive ? "bg-[var(--coral)]/25" : "")} />
-              </div>
-              <div className={"px-3 py-3 flex items-center justify-center gap-3 text-[12px] md:text-sm tracking-[0.28em] uppercase text-[var(--paper)] font-bold transition-colors duration-300 group-hover:bg-[var(--coral)] group-hover:text-[var(--ink)] " + (isActive ? "bg-[var(--coral)] text-[var(--ink)]" : "")}>
-                <span>{trip.destination}</span>
-              </div>
-            </Link>
-          ) : (
-            <div key={key} className="aspect-[4/5] flex flex-col bg-[var(--ink)]">
-              <div className="flex items-center justify-center gap-3 px-3 py-3 text-[12px] md:text-sm tracking-[0.28em] uppercase text-[var(--paper)] font-bold">
-                <span>{m}</span>
-                <span className="opacity-70">{year}</span>
-              </div>
-              <div className="flex-1 bg-[var(--paper)]/5 flex items-center justify-center text-[11px] tracking-[0.22em] uppercase text-[var(--paper)]/50">
-                Coming soon
-              </div>
-              <div className="py-3" />
-            </div>
+      {/* Exactly 12 month boxes (JAN to DEC) */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-px bg-[var(--paper)] border-b border-[var(--ink)]">
+        {MONTHS.map((monthName, monthIndex) => {
+          const entries = entriesByMonth.get(monthIndex) || [];
+          return (
+            <MonthCard
+              key={monthName}
+              monthName={monthName}
+              year={currentYear}
+              entries={entries}
+              hovered={hovered}
+              setHovered={setHovered}
+            />
           );
         })}
       </div>
 
-      {/* Spacer band to separate scheduled from proposed */}
+      {/* Spacer band */}
       <div className="h-6 md:h-10 bg-[var(--paper)] border-b border-[var(--ink)]" />
 
-      {/* Proposed trips — exactly 4 cards in 2 sections (1 big + 1 small per section) */}
+      {/* Proposed Architecture Trips (2 big + 2 small layout) */}
       <div className="border-b border-[var(--ink)]">
         <div className="px-6 md:px-10 py-10 border-b border-[var(--ink)] text-center">
           <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{proposedHeading}</h2>
@@ -248,43 +453,52 @@ export function CalendarGrid({ trips, copy = {} }: { trips: Trip[]; copy?: Calen
           </p>
         </div>
 
-        {proposedTrips.length >= 2 && (
+        {proposedResolved.length >= 2 && (
           <div>
             {/* Section 1: 1 Big Image (left) + 1 Small Image (right) */}
             <div className="flex flex-col md:flex-row border-b border-[var(--ink)]">
               <SpotlightCard
-                trip={proposedTrips[0]}
+                trip={proposedResolved[0].trip}
                 delay={0}
-                overrideLink={copy.proposedLinks?.[0]}
+                overrideLink={proposedResolved[0].overrideLink}
+                overrideImage={proposedResolved[0].overrideImage}
+                overrideTitle={proposedResolved[0].overrideTitle}
                 className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-2/3 border-b md:border-b-0 md:border-r border-[var(--ink)]"
               />
               <SpotlightCard
-                trip={proposedTrips[1]}
+                trip={proposedResolved[1].trip}
                 delay={120}
-                overrideLink={copy.proposedLinks?.[1]}
+                overrideLink={proposedResolved[1].overrideLink}
+                overrideImage={proposedResolved[1].overrideImage}
+                overrideTitle={proposedResolved[1].overrideTitle}
                 className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-1/3"
               />
             </div>
 
             {/* Section 2: 1 Small Image (left) + 1 Big Image (right) */}
-            {proposedTrips.length >= 4 && (
+            {proposedResolved.length >= 4 && (
               <div className="flex flex-col md:flex-row border-b border-[var(--ink)]">
                 <SpotlightCard
-                  trip={proposedTrips[2]}
+                  trip={proposedResolved[2].trip}
                   delay={240}
-                  overrideLink={copy.proposedLinks?.[2]}
+                  overrideLink={proposedResolved[2].overrideLink}
+                  overrideImage={proposedResolved[2].overrideImage}
+                  overrideTitle={proposedResolved[2].overrideTitle}
                   className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-1/3 border-b md:border-b-0 md:border-r border-[var(--ink)]"
                 />
                 <SpotlightCard
-                  trip={proposedTrips[3]}
+                  trip={proposedResolved[3].trip}
                   delay={360}
-                  overrideLink={copy.proposedLinks?.[3]}
+                  overrideLink={proposedResolved[3].overrideLink}
+                  overrideImage={proposedResolved[3].overrideImage}
+                  overrideTitle={proposedResolved[3].overrideTitle}
                   className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-2/3"
                 />
               </div>
             )}
           </div>
         )}
+
         <Link
           to="/trips"
           className="group relative block overflow-hidden border-t border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] px-6 md:px-10 py-6 md:py-8 text-center transition-colors duration-500 hover:bg-[var(--coral)] hover:text-[var(--paper)]"

@@ -72,6 +72,7 @@ function Index() {
             proposedSubtitle: proposed?.subtitle ?? undefined,
             proposedFooter: proposed?.body ?? undefined,
             proposedLinks: proposed?.items?.map((i) => i.linkUrl ?? undefined),
+            proposedItems: proposed?.items,
           }}
         />
       </MapHighlightProvider>

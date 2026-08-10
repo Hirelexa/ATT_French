@@ -23,24 +23,64 @@ const CATEGORY_IMAGES: Record<string, string> = {
   "Africa and Middle East": "https://artchitectourstravel.com/wp-content/uploads/2017/08/african-architecture-001.jpg",
 };
 
-// Trips only carry a city name (via Trip.country, which is where the public API's `city`
-// field is mapped — see toTrip() in api.ts). Destinations carry that same city name plus
-// its real continent, so we join trip -> destination -> continent by city name.
-export function groupTripsByRegion(trips: Trip[], destinations: Destination[]): Region[] {
+export function normalizeContinent(rawContinent?: string | null): string {
+  if (!rawContinent) return "Other";
+  const trimmed = rawContinent.trim();
+  const lower = trimmed.toLowerCase();
+  if (lower === "europe") return "European Architecture";
+  if (
+    lower === "north & central america" ||
+    lower === "north america" ||
+    lower === "south america" ||
+    lower === "central america"
+  ) {
+    return "America";
+  }
+  if (lower === "asia" || lower === "oceania") {
+    return "Asia and Oceania";
+  }
+  if (lower === "africa" || lower === "middle east") {
+    return "Africa and Middle East";
+  }
+  return trimmed;
+}
+
+// Trips carry their region directly via trip.continent from the backend.
+// Destinations provide supplementary fallback continent and image mappings.
+export function groupTripsByRegion(trips: Trip[], destinations: Destination[] = []): Region[] {
   const continentByCity = new Map<string, string>();
-  // Fallback for any continent without a dedicated category image above: first destination
-  // image seen per continent (in backend list order), sourced from its own cover image.
   const imageByContinent = new Map<string, string>();
+
   for (const d of destinations) {
-    continentByCity.set(d.name.toLowerCase(), d.continent);
-    if (d.image && !imageByContinent.has(d.continent)) {
-      imageByContinent.set(d.continent, d.image);
+    const norm = normalizeContinent(d.continent);
+    if (d.name) {
+      continentByCity.set(d.name.toLowerCase().trim(), norm);
+    }
+    if (d.country) {
+      continentByCity.set(d.country.toLowerCase().trim(), norm);
+    }
+    if (d.image && !imageByContinent.has(norm)) {
+      imageByContinent.set(norm, d.image);
     }
   }
 
   const regions = new Map<string, Region>();
+
   for (const trip of trips) {
-    const continent = continentByCity.get(trip.country.toLowerCase()) ?? "Other";
+    let continent = "Other";
+
+    // 1. If trip has a continent directly from the backend, normalize and use it
+    if (trip.continent && trip.continent.trim()) {
+      continent = normalizeContinent(trip.continent);
+    }
+
+    // 2. Fall back to destination / city / country mapping if unresolved
+    if (continent === "Other" || !continent) {
+      const cityKey = (trip.country || "").toLowerCase().trim();
+      const destKey = (trip.destination || "").toLowerCase().trim();
+      continent = continentByCity.get(cityKey) ?? continentByCity.get(destKey) ?? "Other";
+    }
+
     const slug = slugify(continent);
     if (!regions.has(slug)) {
       regions.set(slug, {
@@ -52,5 +92,6 @@ export function groupTripsByRegion(trips: Trip[], destinations: Destination[]): 
     }
     regions.get(slug)!.trips.push(trip);
   }
+
   return Array.from(regions.values()).sort((a, b) => a.name.localeCompare(b.name));
 }
