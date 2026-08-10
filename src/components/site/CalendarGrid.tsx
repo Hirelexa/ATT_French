@@ -26,24 +26,17 @@ function SpotlightCard({
   trip,
   delay,
   className = "",
-  overrideImage,
+  overrideLink,
 }: {
   trip: Trip;
   delay: number;
   className?: string;
-  overrideImage?: string;
+  overrideLink?: string;
 }) {
-  return (
-    <Link
-      to="/trips/$slug"
-      params={{ slug: trip.slug }}
-      style={{ animationDelay: `${delay}ms` }}
-      className={
-        "group relative block overflow-hidden border-[var(--ink)] animate-fade-in " + className
-      }
-    >
+  const content = (
+    <>
       <img
-        src={overrideImage || trip.image}
+        src={trip.image}
         alt={trip.destination}
         loading="lazy"
         width={800}
@@ -59,6 +52,25 @@ function SpotlightCard({
           {trip.destination}
         </h3>
       </div>
+    </>
+  );
+  const className2 = "group relative block overflow-hidden border-[var(--ink)] animate-fade-in " + className;
+  const style = { animationDelay: `${delay}ms` };
+
+  // Admin-configured link (Content > Home Page > Proposed Architecture Trips)
+  // overrides the card's default destination — may be an external URL, so a
+  // plain anchor is used rather than the typed router Link.
+  if (overrideLink) {
+    return (
+      <a href={overrideLink} style={style} className={className2}>
+        {content}
+      </a>
+    );
+  }
+
+  return (
+    <Link to="/trips/$slug" params={{ slug: trip.slug }} style={style} className={className2}>
+      {content}
     </Link>
   );
 }
@@ -72,7 +84,7 @@ export type CalendarGridCopy = {
   proposedHeading?: string;
   proposedSubtitle?: string;
   proposedFooter?: string;
-  proposedImages?: (string | undefined)[];
+  proposedLinks?: (string | undefined)[];
 };
 
 export function CalendarGrid({ trips, copy = {} }: { trips: Trip[]; copy?: CalendarGridCopy }) {
@@ -243,13 +255,13 @@ export function CalendarGrid({ trips, copy = {} }: { trips: Trip[]; copy?: Calen
               <SpotlightCard
                 trip={proposedTrips[0]}
                 delay={0}
-                overrideImage={copy.proposedImages?.[0]}
+                overrideLink={copy.proposedLinks?.[0]}
                 className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-2/3 border-b md:border-b-0 md:border-r border-[var(--ink)]"
               />
               <SpotlightCard
                 trip={proposedTrips[1]}
                 delay={120}
-                overrideImage={copy.proposedImages?.[1]}
+                overrideLink={copy.proposedLinks?.[1]}
                 className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-1/3"
               />
             </div>
@@ -260,13 +272,13 @@ export function CalendarGrid({ trips, copy = {} }: { trips: Trip[]; copy?: Calen
                 <SpotlightCard
                   trip={proposedTrips[2]}
                   delay={240}
-                  overrideImage={copy.proposedImages?.[2]}
+                  overrideLink={copy.proposedLinks?.[2]}
                   className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-1/3 border-b md:border-b-0 md:border-r border-[var(--ink)]"
                 />
                 <SpotlightCard
                   trip={proposedTrips[3]}
                   delay={360}
-                  overrideImage={copy.proposedImages?.[3]}
+                  overrideLink={copy.proposedLinks?.[3]}
                   className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-2/3"
                 />
               </div>
