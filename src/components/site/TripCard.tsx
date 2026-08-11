@@ -20,6 +20,7 @@ export type Trip = {
   slug: string;
   destination: string;
   country: string;
+  continent?: string;
   image: string;
   month: string;
   dates: string;

@@ -16,11 +16,11 @@ export function Footer() {
   }, []);
 
   return (
-    <footer className="fixed bottom-0 left-0 right-0 z-50 bg-[var(--ink)] text-[var(--paper)] border-t border-[var(--ink)] h-[96px] md:h-[112px] px-4 md:px-6 flex items-center justify-between">
+    <footer className="fixed bottom-0 left-0 right-0 z-50 bg-[var(--ink)] text-[var(--paper)] border-t border-[var(--ink)] h-[80px] md:h-[92px] px-4 md:px-8 flex items-center justify-between">
       <Link to="/" className="flex items-center">
-        <Logo className="h-10 md:h-14 w-auto" />
+        <Logo className="h-10 md:h-12 w-auto" />
       </Link>
-      <div className="text-[13px] md:text-[18px] font-medium tracking-[-0.01em] uppercase text-right">
+      <div className="text-sm md:text-lg font-medium tracking-[-0.01em] uppercase text-right">
         {copyright || DEFAULT_COPYRIGHT}
       </div>
     </footer>

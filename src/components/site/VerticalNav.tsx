@@ -20,14 +20,20 @@ export const DEFAULT_NAV: NavItem[] = [
   {
     label: "TRAVEL SERVICES ·",
     to: "/services",
+    sub: [
+      { label: "Group Trips", to: "/services", search: { service: "group-trips" } },
+      { label: "Custom Itineraries", to: "/services", search: { service: "custom-itineraries" } },
+      { label: "Corporate Journeys", to: "/services", search: { service: "corporate" } },
+    ],
   },
   {
     label: "ABOUT US ·",
     to: "/about",
     sub: [
       { label: "Our Mission", to: "/about", hash: "mission" },
+      { label: "Global Network", to: "/about", hash: "network" },
       { label: "Reviews", to: "/about", hash: "reviews" },
-      { label: "CRS", to: "/about", hash: "csr" },
+      { label: "CSR", to: "/about", hash: "csr" },
     ],
   },
   {

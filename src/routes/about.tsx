@@ -167,12 +167,7 @@ function AboutPage() {
           <span key={i}>{line}{i < arr.length - 1 && <br />}</span>
         ))}</>}
         intro={heroIntro}
-      >
-        <CTAButton href="#mission">Our Mission</CTAButton>
-        <CTAButton href="#network">Global Network</CTAButton>
-        <CTAButton href="#reviews">Reviews</CTAButton>
-        <CTAButton href="#csr">CSR</CTAButton>
-      </HeroLayout>
+      />
 
       <section id="mission" className="grid grid-cols-1 lg:grid-cols-2 border-b border-[var(--ink)]">
         <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)] flex flex-col justify-between gap-10">
