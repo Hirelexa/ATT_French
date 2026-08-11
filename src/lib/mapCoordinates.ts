@@ -1,8 +1,8 @@
-// Country and city centroids (lat/lng), used to place a trip's pin on the
-// dotted world map asset (src/assets/dotted-world-map.png).
-type LatLng = { lat: number; lng: number };
+import DottedMap from "dotted-map";
 
-const COUNTRY_COORDS: Record<string, LatLng> = {
+export type LatLng = { lat: number; lng: number };
+
+export const COUNTRY_COORDS: Record<string, LatLng> = {
   spain: { lat: 40.4, lng: -3.7 },
   france: { lat: 46.6, lng: 2.2 },
   italy: { lat: 42.5, lng: 12.5 },
@@ -83,7 +83,7 @@ const COUNTRY_COORDS: Record<string, LatLng> = {
   "middle east": { lat: 25.2, lng: 55.27 },
 };
 
-const CONTINENT_COORDS: Record<string, LatLng> = {
+export const CONTINENT_COORDS: Record<string, LatLng> = {
   africa: { lat: 1.0, lng: 21.0 },
   asia: { lat: 34.0, lng: 100.0 },
   europe: { lat: 54.0, lng: 15.0 },
@@ -92,55 +92,103 @@ const CONTINENT_COORDS: Record<string, LatLng> = {
   oceania: { lat: -25.0, lng: 140.0 },
 };
 
-// The dotted-world-map.png asset isn't a precise equirectangular projection, so a few
-// small/thin countries land in open ocean when run through toXY() below. Pin those to
-// their nearest actual landmass pixel (measured directly against the image).
-const MANUAL_XY_OVERRIDES: Record<string, { x: number; y: number }> = {
-  iceland: { x: 41.44, y: 27.28 },
-  japan: { x: 84.0, y: 40.0 },
-  "south africa": { x: 52.44, y: 76.79 },
-  australia: { x: 86.38, y: 78.47 },
-  "new zealand": { x: 91.31, y: 83.33 },
-  ireland: { x: 44.75, y: 35.22 },
-  vietnam: { x: 75.19, y: 55.95 },
-  malaysia: { x: 76.44, y: 62.0 },
-};
+// Reusable dotted map instance for calculating percentage positions on the SVG map
+let _sharedDottedMap: DottedMap | null = null;
+function getSharedDottedMap(): DottedMap {
+  if (!_sharedDottedMap) {
+    _sharedDottedMap = new DottedMap({ height: 100, grid: "diagonal" });
+  }
+  return _sharedDottedMap;
+}
 
-// Maps lat/lng onto the dotted-world-map.png background image (1600x1008 aspect ratio).
-// Image coverage parameters:
-// - Longitude: 0 deg lng is at 47.145%, 0.269879% per deg lng.
-// - Latitude: 0 deg lat (Equator) is at 63.371%, -0.504064% per deg lat.
-function toXY(coords: LatLng): { x: number; y: number } {
-  const x = 0.269879 * coords.lng + 47.145259;
-  const y = -0.504064 * coords.lat + 63.370879;
+/**
+ * Projects lat/lng to percentage coordinates (0-100%) matching DottedMap SVG.
+ */
+export function latLngToMapPercent(lat: number, lng: number): { x: number; y: number } {
+  try {
+    const map = getSharedDottedMap();
+    const pin = map.getPin({ lat, lng });
+    if (pin) {
+      return {
+        x: Math.min(98, Math.max(2, (pin.x / 198) * 100)),
+        y: Math.min(96, Math.max(4, (pin.y / 100) * 100)),
+      };
+    }
+  } catch {
+    // ignore
+  }
+
+  // Fallback linear mapping
+  const x = ((lng + 180) / 360) * 100;
+  const y = ((90 - lat) / 180) * 100;
   return {
-    x: Math.min(99, Math.max(1, Math.round(x * 100) / 100)),
-    y: Math.min(99, Math.max(1, Math.round(y * 100) / 100)),
+    x: Math.min(98, Math.max(2, Math.round(x * 100) / 100)),
+    y: Math.min(96, Math.max(4, Math.round(y * 100) / 100)),
   };
+}
+
+/**
+ * Extracts accurate lat/lng coordinates for any trip object.
+ */
+export function getTripLatLng(trip: {
+  country?: string | null;
+  city?: string | null;
+  continent?: string | null;
+  destination?: string | null;
+  slug?: string | null;
+  title?: string | null;
+}): LatLng | undefined {
+  // Check slug
+  if (trip.slug) {
+    const slugKey = trip.slug.toLowerCase();
+    for (const [key, coords] of Object.entries(COUNTRY_COORDS)) {
+      if (slugKey.includes(key)) return coords;
+    }
+  }
+
+  // Check destination / title
+  const dest = trip.destination || trip.title;
+  if (dest) {
+    const destKey = dest.toLowerCase();
+    for (const [key, coords] of Object.entries(COUNTRY_COORDS)) {
+      if (destKey.includes(key)) return coords;
+    }
+  }
+
+  // Check city
+  if (trip.city) {
+    const cityKey = trip.city.trim().toLowerCase();
+    if (COUNTRY_COORDS[cityKey]) return COUNTRY_COORDS[cityKey];
+    for (const [key, coords] of Object.entries(COUNTRY_COORDS)) {
+      if (cityKey.includes(key) || key.includes(cityKey)) return coords;
+    }
+  }
+
+  // Check country
+  if (trip.country) {
+    const cKey = trip.country.trim().toLowerCase();
+    if (COUNTRY_COORDS[cKey]) return COUNTRY_COORDS[cKey];
+    for (const [key, coords] of Object.entries(COUNTRY_COORDS)) {
+      if (cKey.includes(key) || key.includes(cKey)) return coords;
+    }
+  }
+
+  // Check continent
+  if (trip.continent) {
+    const contKey = trip.continent.trim().toLowerCase();
+    if (CONTINENT_COORDS[contKey]) return CONTINENT_COORDS[contKey];
+  }
+
+  return undefined;
 }
 
 export function countryToMapPosition(
   country?: string | null,
   continent?: string | null,
 ): { x: number; y: number } | undefined {
-  if (country) {
-    const key = country.trim().toLowerCase();
-    const override = MANUAL_XY_OVERRIDES[key];
-    if (override) return override;
-
-    const exact = COUNTRY_COORDS[key];
-    if (exact) return toXY(exact);
-
-    for (const [k, coords] of Object.entries(COUNTRY_COORDS)) {
-      if (key.includes(k) || k.includes(key)) {
-        return MANUAL_XY_OVERRIDES[k] ?? toXY(coords);
-      }
-    }
+  const coords = getTripLatLng({ country, continent });
+  if (coords) {
+    return latLngToMapPercent(coords.lat, coords.lng);
   }
-
-  const continentCoords = continent ? CONTINENT_COORDS[continent.trim().toLowerCase()] : undefined;
-  if (continentCoords) return toXY(continentCoords);
-
   return undefined;
 }
-

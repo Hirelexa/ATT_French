@@ -486,13 +486,13 @@ export type InquiryPayload = {
   firstName: string;
   lastName: string;
   email: string;
-  phone: string;
+  phone?: string;
   destination?: string;
   groupSize?: number;
   inquiryType: string;
   message: string;
   language: string;
-  subscribeNewsletter: boolean;
+  subscribeNewsletter?: boolean;
 };
 
 async function syncBrevoSubscriber(email: string, firstName?: string, lastName?: string) {
