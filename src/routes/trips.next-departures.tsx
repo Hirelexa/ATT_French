@@ -3,7 +3,12 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { fetchTrips } from "@/lib/api";
 
 export const Route = createFileRoute("/trips/next-departures")({
-  loader: () => fetchTrips({ status: "Open" }),
+  loader: async () => {
+    const allOpen = await fetchTrips({ status: "Open" });
+    return allOpen.filter(
+      (t) => t.price && t.price.trim() !== "" && !t.price.toLowerCase().includes("on request")
+    );
+  },
   head: () => ({
     meta: [
       { title: "Next Departures — Artchitectours" },
@@ -59,7 +64,7 @@ function NextDepartures() {
                   }
                   style={{ top }}
                 >
-                  {t.price === "On request" ? "price on request" : `price ${t.price}`}
+                  {`price ${t.price}`}
                 </span>
               </div>
               <div className="bg-[var(--ink)] text-[var(--paper)] px-3 py-3 text-sm md:text-base font-bold uppercase tracking-wide text-center">

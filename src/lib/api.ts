@@ -169,7 +169,8 @@ function toTrip(item: PublicTourListItem): Trip {
   return {
     slug: item.slug,
     destination: item.title,
-    country: item.city,
+    country: item.country || item.city,
+    continent: item.continent ?? undefined,
     image: item.heroImage,
     month: item.month ?? "-",
     dates: item.dates ?? "Dates on request",
@@ -214,6 +215,7 @@ function toTripDetail(item: PublicTourDetail): Trip {
   );
   return {
     ...base,
+    continent: item.continent ?? base.continent,
     dates: item.dates ?? base.dates,
     price: (item.price && item.price !== "On request") ? item.price : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? base.price),
     status: (item.status as Trip["status"]) ?? base.status,
@@ -267,11 +269,7 @@ async function fetchTripInternal(slug: string): Promise<Trip | undefined> {
 }
 
 async function fetchDestinationsInternal(): Promise<Destination[]> {
-  // Without this filter the backend also returns the tours site's legacy
-  // destinations (continent = "Europe", "Asia", etc.), some of which share
-  // a name with a trips destination (e.g. two "Milan" records) and silently
-  // clobber the correct region in groupTripsByRegion()'s name-keyed map.
-  const res = await apiFetch<DestinationListResponse>("/destinations?destination_type=trips");
+  const res = await apiFetch<DestinationListResponse>("/destinations");
   return res.data;
 }
 
