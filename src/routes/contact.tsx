@@ -219,11 +219,12 @@ function ContactPage() {
         firstName: String(form.get("firstName") ?? ""),
         lastName: String(form.get("lastName") ?? ""),
         email: String(form.get("email") ?? ""),
-        phone: String(form.get("phone") ?? "") || undefined,
+        phone: String(form.get("phone") ?? ""),
         destination: String(form.get("country") ?? ""),
         inquiryType: "Passport Registration",
         message: `Artchitectours Passport Program Registration\nCountry: ${form.get("country")}\nInterested in: ${form.get("interestedIn")}`,
         language: "English",
+        subscribeNewsletter: false,
       });
       setPassportSent(true);
       formEl.reset();

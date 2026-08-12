@@ -149,11 +149,11 @@ function ServicesPage() {
   return (
     <PageFrame>
       {active && (
-        <div className="relative w-full h-[70vh] md:h-[85vh] overflow-hidden border-b border-[var(--ink)] bg-[var(--ink)]">
+        <div className="relative w-full overflow-hidden border-b border-[var(--ink)] bg-[var(--paper)]">
           <img
             src={active.image}
             alt={active.t}
-            className="w-full h-full object-cover object-center"
+            className="w-full h-auto max-h-[85vh] block"
           />
         </div>
       )}
