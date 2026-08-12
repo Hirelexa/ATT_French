@@ -55,11 +55,20 @@ async function authFetch<T>(path: string, body: unknown): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export async function sendOtp(email: string) {
+  return authFetch<{ detail: string }>("/api/v1/auth/send-otp", { email });
+}
+
+export async function verifyOtp(email: string, otp: string) {
+  return authFetch<{ valid: boolean; detail: string }>("/api/v1/auth/verify-otp", { email, otp });
+}
+
 export async function register(data: {
   email: string;
   password: string;
   first_name: string;
   last_name: string;
+  otp?: string;
 }) {
   await authFetch("/api/v1/auth/register", data);
   // Registration doesn't return tokens — log in immediately after so the
