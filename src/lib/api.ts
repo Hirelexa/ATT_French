@@ -1,5 +1,5 @@
 import type { Trip } from "@/components/site/TripCard";
-import { countryToMapPosition } from "@/lib/mapCoordinates";
+import { getTripLatLng, latLngToMapPercent } from "@/lib/mapCoordinates";
 import { TRIPS } from "@/data/trips";
 import { createServerFn } from "@tanstack/react-start";
 
@@ -158,6 +158,44 @@ function metaValue(meta: PublicTourMeta[] | undefined, label: string): string | 
   return meta.find((m) => m.label.toLowerCase() === label.toLowerCase())?.value;
 }
 
+export function normalizeTripStatus(
+  rawStatus?: string | null,
+  returnOrDepartureDate?: string | null
+): "Open" | "Completed" | "Sold out" {
+  const s = (rawStatus || "").trim().toLowerCase();
+  if (
+    s === "past" ||
+    s === "deactive" ||
+    s === "deactivated" ||
+    s === "inactive" ||
+    s === "completed" ||
+    s === "archived"
+  ) {
+    return "Completed";
+  }
+  if (s === "sold out" || s === "cancelled" || s === "closed") {
+    return "Sold out";
+  }
+
+  // If return or departure date is in the past, treat as Completed
+  if (returnOrDepartureDate) {
+    try {
+      const nowStr = new Date().toISOString().slice(0, 10);
+      const targetStr = returnOrDepartureDate.slice(0, 10);
+      if (targetStr && nowStr > targetStr) {
+        return "Completed";
+      }
+    } catch {
+      // ignore date parse errors
+    }
+  }
+
+  if (s === "upcoming" || s === "active" || s === "draft" || s === "daft" || s === "open") {
+    return "Open";
+  }
+  return "Open";
+}
+
 // The map pin is derived from the trip's destination country (approximate centroid).
 // month/dates come straight from the backend (crud._trip_calendar_info), which
 // derives them from the trip's real Tour departures — never hardcoded here.
@@ -180,7 +218,7 @@ function toTrip(item: PublicTourListItem): Trip {
       (item.price && item.price !== "On request")
         ? item.price
         : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? "On request"),
-    status: (item.status as Trip["status"]) ?? "Open",
+    status: normalizeTripStatus(item.status ?? staticMatch?.status, item.returnDate ?? item.departureDate),
     duration: metaValue(item.meta, "Duration") ?? staticMatch?.duration,
     participants: metaValue(item.meta, "Group size") ?? staticMatch?.participants,
     highlightsTag: metaValue(item.meta, "Category") ?? staticMatch?.highlightsTag,
@@ -193,10 +231,17 @@ function toTrip(item: PublicTourListItem): Trip {
     notIncluded: staticMatch?.notIncluded ?? [],
     addons: staticMatch?.addons ?? [],
     gallery: item.gallery,
-    map:
-      countryToMapPosition(item.country, item.continent) ??
-      countryToMapPosition(item.city, item.continent) ??
-      countryToMapPosition(item.title, item.continent),
+    map: (() => {
+      const coords = getTripLatLng({
+        country: item.country,
+        city: item.city,
+        continent: item.continent,
+        destination: item.title,
+        slug: item.slug,
+        title: item.title,
+      });
+      return latLngToMapPercent(coords.lat, coords.lng);
+    })(),
     departures: item.departures.map((d) => ({
       tourId: d.tourId,
       date: d.date,
@@ -218,7 +263,7 @@ function toTripDetail(item: PublicTourDetail): Trip {
     continent: item.continent ?? base.continent,
     dates: item.dates ?? base.dates,
     price: (item.price && item.price !== "On request") ? item.price : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? base.price),
-    status: (item.status as Trip["status"]) ?? base.status,
+    status: normalizeTripStatus(item.status ?? base.status, item.returnDate ?? item.departureDate),
     duration: item.duration ?? metaValue(item.meta, "Duration") ?? staticMatch?.duration,
     intro: item.description?.map(cleanRawMarkup).filter(Boolean).join("\n\n") || staticMatch?.intro,
     program: item.program?.length
@@ -245,7 +290,7 @@ function toTripDetail(item: PublicTourDetail): Trip {
 
 async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> {
   const search = new URLSearchParams();
-  if (params.limit) search.set("limit", String(params.limit));
+  search.set("limit", params.limit ? String(params.limit) : "2000");
   search.set("site", "trip");
   const qs = search.toString();
   try {

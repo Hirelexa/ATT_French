@@ -148,7 +148,17 @@ export function TripCard({ trip }: { trip: Trip }) {
       <div className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3 py-2 text-[11px] md:text-xs tracking-[0.22em] uppercase">
         <span>{trip.country}</span>
         <div className="flex items-center gap-2">
-          <span>{trip.status ?? trip.month}</span>
+          <span
+            className={`px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+              trip.status === "Open"
+                ? "bg-[var(--coral)] text-white"
+                : trip.status === "Completed"
+                ? "bg-neutral-600 text-neutral-200"
+                : "bg-neutral-800 text-neutral-300"
+            }`}
+          >
+            {trip.status ?? "Open"}
+          </span>
           <DatePickerButton trip={trip} />
         </div>
       </div>

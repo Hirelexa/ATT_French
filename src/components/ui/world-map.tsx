@@ -17,31 +17,33 @@ export interface WorldMapProps {
   dots?: MapDotPair[];
   lineColor?: string;
   className?: string;
-  theme?: "light" | "dark";
+  dotColor?: string;
+  dotRadius?: number;
   children?: React.ReactNode;
 }
 
 export function WorldMap({
   dots = [],
   lineColor = "#f05d3b",
+  dotColor = "#222225",
+  dotRadius = 0.32,
   className = "",
-  theme = "light",
   children,
 }: WorldMapProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const gradientId = useId();
 
-  // Create dotted map instance
+  // Create dotted map instance with crisp resolution
   const map = useMemo(() => new DottedMap({ height: 100, grid: "diagonal" }), []);
 
   const svgMap = useMemo(() => {
     return map.getSVG({
-      radius: 0.22,
-      color: theme === "dark" ? "#FFFFFF40" : "#24242430",
+      radius: dotRadius,
+      color: dotColor,
       shape: "circle",
       backgroundColor: "transparent",
     });
-  }, [map, theme]);
+  }, [map, dotColor, dotRadius]);
 
   // Project lat/lng accurately to 800x400 SVG viewBox using DottedMap's own grid calculation
   const projectPoint = (lat: number, lng: number) => {
@@ -69,9 +71,10 @@ export function WorldMap({
 
   return (
     <div className={`w-full aspect-[2/1] bg-[var(--paper,#faf8f5)] relative font-sans select-none overflow-hidden ${className}`}>
+      {/* High-contrast crisp dotted map */}
       <img
         src={`data:image/svg+xml;utf8,${encodeURIComponent(svgMap)}`}
-        className="h-full w-full object-cover [mask-image:linear-gradient(to_bottom,transparent,white_5%,white_95%,transparent)] pointer-events-none select-none"
+        className="h-full w-full object-cover pointer-events-none select-none opacity-90 transition-opacity duration-300"
         alt="world map"
         height="400"
         width="800"
@@ -119,75 +122,6 @@ export function WorldMap({
             </g>
           );
         })}
-
-        {dots.map((dot, i) => (
-          <g key={`points-group-${i}`}>
-            <g key={`start-${i}`}>
-              <circle
-                cx={projectPoint(dot.start.lat, dot.start.lng).x}
-                cy={projectPoint(dot.start.lat, dot.start.lng).y}
-                r="3"
-                fill={lineColor}
-              />
-              <circle
-                cx={projectPoint(dot.start.lat, dot.start.lng).x}
-                cy={projectPoint(dot.start.lat, dot.start.lng).y}
-                r="3"
-                fill={lineColor}
-                opacity="0.6"
-              >
-                <animate
-                  attributeName="r"
-                  from="3"
-                  to="10"
-                  dur="2s"
-                  begin="0s"
-                  repeatCount="indefinite"
-                />
-                <animate
-                  attributeName="opacity"
-                  from="0.6"
-                  to="0"
-                  dur="2s"
-                  begin="0s"
-                  repeatCount="indefinite"
-                />
-              </circle>
-            </g>
-            <g key={`end-${i}`}>
-              <circle
-                cx={projectPoint(dot.end.lat, dot.end.lng).x}
-                cy={projectPoint(dot.end.lat, dot.end.lng).y}
-                r="3"
-                fill={lineColor}
-              />
-              <circle
-                cx={projectPoint(dot.end.lat, dot.end.lng).x}
-                cy={projectPoint(dot.end.lat, dot.end.lng).y}
-                r="3"
-                fill={lineColor}
-                opacity="0.6"
-              >
-                <animate
-                  attributeName="r"
-                  from="3"
-                  to="10"
-                  dur="2s"
-                  begin="0s"
-                  repeatCount="indefinite"
-                />
-                <animate
-                  attributeName="opacity"
-                  from="0.6"
-                  to="0"
-                  dur="2s"
-                  begin="0s"
-                  repeatCount="indefinite"
-                />
-              </circle>
-            </g>
-          </g>
-        ))}
       </svg>
       {children}
     </div>
