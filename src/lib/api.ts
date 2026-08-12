@@ -398,8 +398,9 @@ export type CmsPage = {
   sections: CmsSection[];
 };
 
-async function fetchCmsPageInternal(slug: string): Promise<CmsPage | undefined> {
+async function fetchCmsPageInternal(slug: string, lang?: string): Promise<CmsPage | undefined> {
   try {
+    const query = lang ? `?lang=${encodeURIComponent(lang)}` : "";
     const res = await apiFetch<{
       slug: string;
       title?: string | null;
@@ -411,7 +412,7 @@ async function fetchCmsPageInternal(slug: string): Promise<CmsPage | undefined> 
         image_url?: string | null;
         items?: { id: string; title?: string | null; subtitle?: string | null; body?: string | null; image_url?: string | null; link_url?: string | null }[];
       }[];
-    }>(`/cms/pages/${slug}`, undefined, WE_TRAVEL_API_ROOT_URL);
+    }>(`/cms/pages/${slug}${query}`, undefined, WE_TRAVEL_API_ROOT_URL);
     return {
       slug: res.slug,
       title: res.title,
@@ -455,13 +456,14 @@ export type CmsForm = {
   fields: CmsFormField[];
 };
 
-async function fetchCmsFormInternal(formKey: string): Promise<CmsForm | undefined> {
+async function fetchCmsFormInternal(formKey: string, lang?: string): Promise<CmsForm | undefined> {
   try {
+    const query = lang ? `?lang=${encodeURIComponent(lang)}` : "";
     const res = await apiFetch<{
       form_key: string;
       title?: string | null;
       fields: { name: string; label: string; field_type: string; required: boolean; options?: string[] | null }[];
-    }>(`/cms/forms/${formKey}`, undefined, WE_TRAVEL_API_ROOT_URL);
+    }>(`/cms/forms/${formKey}${query}`, undefined, WE_TRAVEL_API_ROOT_URL);
     return {
       formKey: res.form_key,
       title: res.title,
@@ -667,15 +669,27 @@ const getReviewsServer = createServerFn({ method: "GET" }).handler(async () => {
 });
 
 const getCmsPageServer = createServerFn({ method: "GET" })
-  .validator((slug: string) => slug)
-  .handler(async ({ data }) => {
-    return fetchCmsPageInternal(data);
+  .validator((params: { slug: string; lang?: string }) => params)
+  .handler(async ({ data, context }) => {
+    let lang = data.lang;
+    if (!lang) {
+      const cookie = (context as any)?.request?.headers?.get("cookie") || "";
+      const match = cookie.match(/trips_lang=([^;]+)/);
+      lang = match ? match[1] : "ENG";
+    }
+    return fetchCmsPageInternal(data.slug, lang);
   });
 
 const getCmsFormServer = createServerFn({ method: "GET" })
-  .validator((formKey: string) => formKey)
-  .handler(async ({ data }) => {
-    return fetchCmsFormInternal(data);
+  .validator((params: { formKey: string; lang?: string }) => params)
+  .handler(async ({ data, context }) => {
+    let lang = data.lang;
+    if (!lang) {
+      const cookie = (context as any)?.request?.headers?.get("cookie") || "";
+      const match = cookie.match(/trips_lang=([^;]+)/);
+      lang = match ? match[1] : "ENG";
+    }
+    return fetchCmsFormInternal(data.formKey, lang);
   });
 
 const createBookingServer = createServerFn({ method: "POST" })
@@ -722,12 +736,22 @@ export async function fetchReviews(): Promise<SiteReview[]> {
   return getReviewsServer();
 }
 
-export async function fetchCmsPage(slug: string): Promise<CmsPage | undefined> {
-  return getCmsPageServer({ data: slug });
+export function getLanguageFromCookie(): string {
+  if (typeof document !== "undefined") {
+    const match = document.cookie.match(/trips_lang=([^;]+)/);
+    return match ? match[1] : "ENG";
+  }
+  return "ENG";
 }
 
-export async function fetchCmsForm(formKey: string): Promise<CmsForm | undefined> {
-  return getCmsFormServer({ data: formKey });
+export async function fetchCmsPage(slug: string, lang?: string): Promise<CmsPage | undefined> {
+  const resolvedLang = lang || getLanguageFromCookie();
+  return getCmsPageServer({ data: { slug, lang: resolvedLang } });
+}
+
+export async function fetchCmsForm(formKey: string, lang?: string): Promise<CmsForm | undefined> {
+  const resolvedLang = lang || getLanguageFromCookie();
+  return getCmsFormServer({ data: { formKey, lang: resolvedLang } });
 }
 
 export async function createBooking(payload: BookingPayload) {

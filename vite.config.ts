@@ -12,4 +12,9 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  vite: {
+    ssr: {
+      noExternal: ["dotted-map", "@turf/boolean-point-in-polygon", "proj4", "motion", "motion/react"]
+    }
+  }
 });
