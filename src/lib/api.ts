@@ -169,7 +169,9 @@ export function normalizeTripStatus(
     s === "deactivated" ||
     s === "inactive" ||
     s === "completed" ||
-    s === "archived"
+    s === "archived" ||
+    s === "draft" ||
+    s === "daft"
   ) {
     return "Completed";
   }
@@ -190,7 +192,7 @@ export function normalizeTripStatus(
     }
   }
 
-  if (s === "upcoming" || s === "active" || s === "draft" || s === "daft" || s === "open") {
+  if (s === "upcoming" || s === "active" || s === "open") {
     return "Open";
   }
   return "Open";
@@ -486,6 +488,23 @@ export function parseCmsOption(raw: string): { value: string; label: string } {
   return sep === -1 ? { value: raw, label: raw } : { value: raw.slice(0, sep), label: raw.slice(sep + 2) };
 }
 
+export type PublicParticipant = {
+  firstName: string;
+  lastName: string;
+  email?: string;
+  passportNumber?: string;
+  address?: string;
+  phone?: string;
+  dob?: string;
+  notes?: string;
+};
+
+export type PublicAddon = {
+  name: string;
+  quantity: number;
+  price?: number;
+};
+
 export type BookingPayload = {
   tripSlug: string;
   name: string;
@@ -496,6 +515,9 @@ export type BookingPayload = {
   paymentToken?: string;
   tourId?: string;
   departureDate?: string;
+  participants?: PublicParticipant[];
+  addons?: PublicAddon[];
+  paymentAmountType?: "full" | "deposit";
   // Customer's access token (see src/lib/auth.ts) — Trip Registration requires
   // being logged in; the backend rejects this call without it. Stripped out
   // before the rest of the payload is sent as the JSON body, sent instead as
@@ -512,6 +534,9 @@ export type BookingResult = {
 };
 
 async function createBookingInternal(payload: BookingPayload): Promise<BookingResult> {
+  // This function runs server-side via createServerFn, so authToken must be
+  // forwarded explicitly. We keep this for SSR compatibility but the exported
+  // createBooking() calls directly from the browser to avoid header stripping.
   const { authToken, ...body } = payload;
   return apiFetch<BookingResult>("/bookings", {
     method: "POST",
@@ -730,12 +755,44 @@ export async function fetchCmsForm(formKey: string): Promise<CmsForm | undefined
   return getCmsFormServer({ data: formKey });
 }
 
-export async function createBooking(payload: BookingPayload) {
-  return createBookingServer({ data: payload });
+// Called directly from the browser (bypasses createServerFn) so that the
+// Authorization: Bearer <token> header is sent straight to the backend.
+// createServerFn proxies through Node which caused the token to not reach
+// the we_travel_service's require_customer_login guard reliably.
+export async function createBooking(payload: BookingPayload): Promise<BookingResult> {
+  const { authToken, ...body } = payload;
+  const BOOKING_API_URL = (import.meta.env.VITE_API_BASE_URL
+    ? `${import.meta.env.VITE_API_BASE_URL}/public`
+    : "http://localhost:8000/we-travel/api/v1/public");
+  const res = await fetch(`${BOOKING_API_URL}/bookings`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail ?? err.error ?? `Booking failed with status ${res.status}`);
+  }
+  return res.json() as Promise<BookingResult>;
 }
 
 export async function confirmBookingPayment(paymentIntentId: string) {
-  return confirmBookingPaymentServer({ data: paymentIntentId });
+  const BOOKING_API_URL = (import.meta.env.VITE_API_BASE_URL
+    ? `${import.meta.env.VITE_API_BASE_URL}/public`
+    : "http://localhost:8000/we-travel/api/v1/public");
+  const res = await fetch(`${BOOKING_API_URL}/bookings/confirm-payment`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ paymentIntentId }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail ?? err.error ?? `Payment confirmation failed with status ${res.status}`);
+  }
+  return res.json();
 }
 
 export async function createInquiry(payload: InquiryPayload) {
