@@ -198,6 +198,19 @@ export function normalizeTripStatus(
   return "Open";
 }
 
+export function fixImageUrl(url?: string | null): string {
+  if (!url || typeof url !== "string") return url ?? "";
+  if (url.startsWith("http://localhost:8000") || url.startsWith("http://127.0.0.1:8000")) {
+    const origin = WE_TRAVEL_API_ROOT_URL.replace(/\/we-travel\/api\/v1$/, "");
+    return url.replace(/^http:\/\/(localhost|127\.0\.0\.1):8000/, origin);
+  }
+  if (url.startsWith("/uploads/")) {
+    const origin = WE_TRAVEL_API_ROOT_URL.replace(/\/we-travel\/api\/v1$/, "");
+    return `${origin}${url}`;
+  }
+  return url;
+}
+
 // The map pin is derived from the trip's destination country (approximate centroid).
 // month/dates come straight from the backend (crud._trip_calendar_info), which
 // derives them from the trip's real Tour departures — never hardcoded here.
@@ -211,7 +224,7 @@ function toTrip(item: PublicTourListItem): Trip {
     destination: item.title,
     country: item.country || item.city,
     continent: item.continent ?? undefined,
-    image: item.heroImage,
+    image: fixImageUrl(item.heroImage),
     month: item.month ?? "-",
     dates: item.dates ?? "Dates on request",
     departureDate: item.departureDate ?? undefined,
@@ -232,7 +245,7 @@ function toTrip(item: PublicTourListItem): Trip {
     included: staticMatch?.included ?? [],
     notIncluded: staticMatch?.notIncluded ?? [],
     addons: staticMatch?.addons ?? [],
-    gallery: item.gallery,
+    gallery: item.gallery?.map((g) => fixImageUrl(g)),
     map: (() => {
       const coords = getTripLatLng({
         country: item.country,
@@ -274,10 +287,13 @@ function toTripDetail(item: PublicTourDetail): Trip {
           title: cleanRawMarkup(p.title),
           body: cleanRawMarkup(p.body),
           date: cleanRawMarkup(p.date),
+          images: p.images?.map((img) => fixImageUrl(img)),
         }))
       : (staticMatch?.program ?? []),
     highlights: item.highlights?.length ? item.highlights.map(cleanRawMarkup) : (staticMatch?.highlights ?? []),
-    hotels: item.hotels?.length ? item.hotels : (staticMatch?.hotels ?? []),
+    hotels: item.hotels?.length
+      ? item.hotels.map((h) => (typeof h === "object" && h ? { ...h, image: h.image ? fixImageUrl(h.image) : h.image } : h))
+      : (staticMatch?.hotels ?? []),
     // Transport is purely dynamic — no static/mock fallback, unlike the other fields above.
     transport: item.transport ?? [],
     bookingConditions: item.bookingConditions?.length ? item.bookingConditions.map(cleanRawMarkup) : (staticMatch?.bookingConditions ?? []),
@@ -317,7 +333,10 @@ async function fetchTripInternal(slug: string): Promise<Trip | undefined> {
 
 async function fetchDestinationsInternal(): Promise<Destination[]> {
   const res = await apiFetch<DestinationListResponse>("/destinations");
-  return res.data;
+  return res.data.map((d) => ({
+    ...d,
+    image: fixImageUrl(d.image),
+  }));
 }
 
 export type SiteStats = {

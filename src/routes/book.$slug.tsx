@@ -652,7 +652,7 @@ function BookingForm() {
                 {addons.map((a, i) => (
                   <div key={i} className="flex justify-between items-start">
                     <div className="text-xs text-[var(--muted-foreground)] max-w-[70%] leading-relaxed">{a.name} (x{a.quantity})</div>
-                    <div className="text-xs font-bold">€{(a.price * a.quantity).toLocaleString()}</div>
+                    <div className="text-xs font-bold">€{((a.price ?? 0) * a.quantity).toLocaleString()}</div>
                   </div>
                 ))}
               </div>
