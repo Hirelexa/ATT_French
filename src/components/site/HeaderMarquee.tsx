@@ -7,9 +7,11 @@ const DEFAULT_MSG =
 export function HeaderMarquee({
   variant = "paper",
   message,
+  lang,
 }: {
   variant?: "paper" | "coral";
   message?: string;
+  lang?: string;
 }) {
   const isCoral = variant === "coral";
   // Shared across every page via PageFrame — fetched once from the CMS
@@ -18,10 +20,10 @@ export function HeaderMarquee({
   const [cmsMessage, setCmsMessage] = useState<string | null>(null);
   useEffect(() => {
     if (message) return;
-    fetchCmsPage("global-header")
+    fetchCmsPage("global-header", lang)
       .then((page) => setCmsMessage(getCmsSection(page, "marquee")?.title || null))
       .catch(() => {});
-  }, [message]);
+  }, [message, lang]);
   const resolvedMessage = message || cmsMessage || DEFAULT_MSG;
   return (
     <div

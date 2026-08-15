@@ -1,5 +1,5 @@
 import type { Trip } from "@/components/site/TripCard";
-import { countryToMapPosition } from "@/lib/mapCoordinates";
+import { latLngToMapPercent } from "@/lib/mapCoordinates";
 import { TRIPS } from "@/data/trips";
 import { createServerFn } from "@tanstack/react-start";
 
@@ -60,6 +60,8 @@ type PublicTourListItem = {
   city: string;
   country?: string | null;
   continent?: string | null;
+  lat?: number | null;
+  lng?: number | null;
   heroImage: string;
   gallery: string[];
   meta: PublicTourMeta[];
@@ -158,6 +160,73 @@ function metaValue(meta: PublicTourMeta[] | undefined, label: string): string | 
   return meta.find((m) => m.label.toLowerCase() === label.toLowerCase())?.value;
 }
 
+export function normalizeTripStatus(
+  rawStatus?: string | null,
+  returnOrDepartureDate?: string | null
+): "Open" | "Completed" | "Sold out" {
+  const s = (rawStatus || "").trim().toLowerCase();
+  if (
+    s === "past" ||
+    s === "deactive" ||
+    s === "deactivated" ||
+    s === "inactive" ||
+    s === "completed" ||
+    s === "archived" ||
+    s === "draft" ||
+    s === "daft"
+  ) {
+    return "Completed";
+  }
+  if (s === "sold out" || s === "cancelled" || s === "closed") {
+    return "Sold out";
+  }
+
+  // If return or departure date is in the past, treat as Completed
+  if (returnOrDepartureDate) {
+    try {
+      const nowStr = new Date().toISOString().slice(0, 10);
+      const targetStr = returnOrDepartureDate.slice(0, 10);
+      if (targetStr && nowStr > targetStr) {
+        return "Completed";
+      }
+    } catch {
+      // ignore date parse errors
+    }
+  }
+
+  if (s === "upcoming" || s === "active" || s === "open") {
+    return "Open";
+  }
+  return "Open";
+}
+
+export function fixImageUrl(url?: string | null): string {
+  if (!url || typeof url !== "string") return url ?? "";
+  const origin = WE_TRAVEL_API_ROOT_URL.replace(/\/we-travel\/api\/v1$/, "");
+  if (url.startsWith("http://localhost:8000") || url.startsWith("http://127.0.0.1:8000")) {
+    return url.replace(/^http:\/\/(localhost|127\.0\.0\.1):8000/, origin);
+  }
+  if (url.startsWith("/uploads/")) {
+    return `${origin}${url}`;
+  }
+  // Backend-stored uploads can end up saved as plain http:// (e.g. if the reverse proxy
+  // in front of production didn't forward X-Forwarded-Proto at upload time). Rewrite any
+  // insecure URL pointing at our own API host to the site's actual https origin, so it
+  // never triggers mixed-content blocking regardless of what got persisted in the DB.
+  try {
+    const parsed = new URL(url);
+    const originUrl = new URL(origin);
+    if (parsed.protocol === "http:" && parsed.hostname === originUrl.hostname) {
+      parsed.protocol = originUrl.protocol;
+      parsed.port = originUrl.port;
+      return parsed.toString();
+    }
+  } catch {
+    // Not a valid absolute URL — leave as-is.
+  }
+  return url;
+}
+
 // The map pin is derived from the trip's destination country (approximate centroid).
 // month/dates come straight from the backend (crud._trip_calendar_info), which
 // derives them from the trip's real Tour departures — never hardcoded here.
@@ -171,7 +240,7 @@ function toTrip(item: PublicTourListItem): Trip {
     destination: item.title,
     country: item.country || item.city,
     continent: item.continent ?? undefined,
-    image: item.heroImage,
+    image: fixImageUrl(item.heroImage),
     month: item.month ?? "-",
     dates: item.dates ?? "Dates on request",
     departureDate: item.departureDate ?? undefined,
@@ -180,7 +249,7 @@ function toTrip(item: PublicTourListItem): Trip {
       (item.price && item.price !== "On request")
         ? item.price
         : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? "On request"),
-    status: (item.status as Trip["status"]) ?? "Open",
+    status: normalizeTripStatus(item.status ?? staticMatch?.status, item.returnDate ?? item.departureDate),
     duration: metaValue(item.meta, "Duration") ?? staticMatch?.duration,
     participants: metaValue(item.meta, "Group size") ?? staticMatch?.participants,
     highlightsTag: metaValue(item.meta, "Category") ?? staticMatch?.highlightsTag,
@@ -192,11 +261,10 @@ function toTrip(item: PublicTourListItem): Trip {
     included: staticMatch?.included ?? [],
     notIncluded: staticMatch?.notIncluded ?? [],
     addons: staticMatch?.addons ?? [],
-    gallery: item.gallery,
-    map:
-      countryToMapPosition(item.country, item.continent) ??
-      countryToMapPosition(item.city, item.continent) ??
-      countryToMapPosition(item.title, item.continent),
+    gallery: item.gallery?.map((g) => fixImageUrl(g)),
+    lat: item.lat ?? null,
+    lng: item.lng ?? null,
+    map: item.lat != null && item.lng != null ? latLngToMapPercent(item.lat, item.lng) : undefined,
     departures: item.departures.map((d) => ({
       tourId: d.tourId,
       date: d.date,
@@ -218,7 +286,7 @@ function toTripDetail(item: PublicTourDetail): Trip {
     continent: item.continent ?? base.continent,
     dates: item.dates ?? base.dates,
     price: (item.price && item.price !== "On request") ? item.price : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? base.price),
-    status: (item.status as Trip["status"]) ?? base.status,
+    status: normalizeTripStatus(item.status ?? base.status, item.returnDate ?? item.departureDate),
     duration: item.duration ?? metaValue(item.meta, "Duration") ?? staticMatch?.duration,
     intro: item.description?.map(cleanRawMarkup).filter(Boolean).join("\n\n") || staticMatch?.intro,
     program: item.program?.length
@@ -227,10 +295,13 @@ function toTripDetail(item: PublicTourDetail): Trip {
           title: cleanRawMarkup(p.title),
           body: cleanRawMarkup(p.body),
           date: cleanRawMarkup(p.date),
+          images: p.images?.map((img) => fixImageUrl(img)),
         }))
       : (staticMatch?.program ?? []),
     highlights: item.highlights?.length ? item.highlights.map(cleanRawMarkup) : (staticMatch?.highlights ?? []),
-    hotels: item.hotels?.length ? item.hotels : (staticMatch?.hotels ?? []),
+    hotels: item.hotels?.length
+      ? item.hotels.map((h) => (typeof h === "object" && h ? { ...h, image: h.image ? fixImageUrl(h.image) : h.image } : h))
+      : (staticMatch?.hotels ?? []),
     // Transport is purely dynamic — no static/mock fallback, unlike the other fields above.
     transport: item.transport ?? [],
     bookingConditions: item.bookingConditions?.length ? item.bookingConditions.map(cleanRawMarkup) : (staticMatch?.bookingConditions ?? []),
@@ -245,32 +316,25 @@ function toTripDetail(item: PublicTourDetail): Trip {
 
 async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> {
   const search = new URLSearchParams();
-  if (params.limit) search.set("limit", String(params.limit));
+  search.set("limit", params.limit ? String(params.limit) : "2000");
   search.set("site", "trip");
   const qs = search.toString();
-  try {
-    const res = await apiFetch<PublicTourListResponse>(`/tours${qs ? `?${qs}` : ""}`);
-    const trips = res.data.map((item) => toTrip(item));
-    return params.exclude ? trips.filter((t) => t.slug !== params.exclude) : trips;
-  } catch {
-    return params.exclude ? TRIPS.filter((t) => t.slug !== params.exclude) : TRIPS;
-  }
+  const res = await apiFetch<PublicTourListResponse>(`/tours${qs ? `?${qs}` : ""}`);
+  const trips = res.data.map((item) => toTrip(item));
+  return params.exclude ? trips.filter((t) => t.slug !== params.exclude) : trips;
 }
 
 async function fetchTripInternal(slug: string): Promise<Trip | undefined> {
-  try {
-    const item = await apiFetch<PublicTourDetail>(`/tours/${encodeURIComponent(slug)}?site=trip`);
-    return toTripDetail(item);
-  } catch {
-    return TRIPS.find(
-      (t) => t.slug === slug || slug.startsWith(t.slug) || t.slug.startsWith(slug) || t.slug.split("-")[0] === slug.split("-")[0]
-    );
-  }
+  const item = await apiFetch<PublicTourDetail>(`/tours/${encodeURIComponent(slug)}?site=trip`);
+  return toTripDetail(item);
 }
 
 async function fetchDestinationsInternal(): Promise<Destination[]> {
   const res = await apiFetch<DestinationListResponse>("/destinations");
-  return res.data;
+  return res.data.map((d) => ({
+    ...d,
+    image: fixImageUrl(d.image),
+  }));
 }
 
 export type SiteStats = {
@@ -353,8 +417,9 @@ export type CmsPage = {
   sections: CmsSection[];
 };
 
-async function fetchCmsPageInternal(slug: string): Promise<CmsPage | undefined> {
+async function fetchCmsPageInternal(slug: string, lang?: string): Promise<CmsPage | undefined> {
   try {
+    const query = lang ? `?lang=${encodeURIComponent(lang)}` : "";
     const res = await apiFetch<{
       slug: string;
       title?: string | null;
@@ -366,7 +431,7 @@ async function fetchCmsPageInternal(slug: string): Promise<CmsPage | undefined> 
         image_url?: string | null;
         items?: { id: string; title?: string | null; subtitle?: string | null; body?: string | null; image_url?: string | null; link_url?: string | null }[];
       }[];
-    }>(`/cms/pages/${slug}`, undefined, WE_TRAVEL_API_ROOT_URL);
+    }>(`/cms/pages/${slug}${query}`, undefined, WE_TRAVEL_API_ROOT_URL);
     return {
       slug: res.slug,
       title: res.title,
@@ -375,13 +440,13 @@ async function fetchCmsPageInternal(slug: string): Promise<CmsPage | undefined> 
         title: sec.title,
         subtitle: sec.subtitle,
         body: sec.body,
-        imageUrl: sec.image_url,
+        imageUrl: fixImageUrl(sec.image_url),
         items: (sec.items || []).map((item) => ({
           id: item.id,
           title: item.title,
           subtitle: item.subtitle,
           body: item.body,
-          imageUrl: item.image_url,
+          imageUrl: fixImageUrl(item.image_url),
           linkUrl: item.link_url,
         })),
       })),
@@ -410,13 +475,14 @@ export type CmsForm = {
   fields: CmsFormField[];
 };
 
-async function fetchCmsFormInternal(formKey: string): Promise<CmsForm | undefined> {
+async function fetchCmsFormInternal(formKey: string, lang?: string): Promise<CmsForm | undefined> {
   try {
+    const query = lang ? `?lang=${encodeURIComponent(lang)}` : "";
     const res = await apiFetch<{
       form_key: string;
       title?: string | null;
       fields: { name: string; label: string; field_type: string; required: boolean; options?: string[] | null }[];
-    }>(`/cms/forms/${formKey}`, undefined, WE_TRAVEL_API_ROOT_URL);
+    }>(`/cms/forms/${formKey}${query}`, undefined, WE_TRAVEL_API_ROOT_URL);
     return {
       formKey: res.form_key,
       title: res.title,
@@ -441,6 +507,23 @@ export function parseCmsOption(raw: string): { value: string; label: string } {
   return sep === -1 ? { value: raw, label: raw } : { value: raw.slice(0, sep), label: raw.slice(sep + 2) };
 }
 
+export type PublicParticipant = {
+  firstName: string;
+  lastName: string;
+  email?: string;
+  passportNumber?: string;
+  address?: string;
+  phone?: string;
+  dob?: string;
+  notes?: string;
+};
+
+export type PublicAddon = {
+  name: string;
+  quantity: number;
+  price?: number;
+};
+
 export type BookingPayload = {
   tripSlug: string;
   name: string;
@@ -451,6 +534,9 @@ export type BookingPayload = {
   paymentToken?: string;
   tourId?: string;
   departureDate?: string;
+  participants?: PublicParticipant[];
+  addons?: PublicAddon[];
+  paymentAmountType?: "full" | "deposit";
   // Customer's access token (see src/lib/auth.ts) — Trip Registration requires
   // being logged in; the backend rejects this call without it. Stripped out
   // before the rest of the payload is sent as the JSON body, sent instead as
@@ -467,6 +553,9 @@ export type BookingResult = {
 };
 
 async function createBookingInternal(payload: BookingPayload): Promise<BookingResult> {
+  // This function runs server-side via createServerFn, so authToken must be
+  // forwarded explicitly. We keep this for SSR compatibility but the exported
+  // createBooking() calls directly from the browser to avoid header stripping.
   const { authToken, ...body } = payload;
   return apiFetch<BookingResult>("/bookings", {
     method: "POST",
@@ -486,13 +575,13 @@ export type InquiryPayload = {
   firstName: string;
   lastName: string;
   email: string;
-  phone: string;
+  phone?: string;
   destination?: string;
   groupSize?: number;
   inquiryType: string;
   message: string;
   language: string;
-  subscribeNewsletter: boolean;
+  subscribeNewsletter?: boolean;
 };
 
 async function syncBrevoSubscriber(email: string, firstName?: string, lastName?: string) {
@@ -622,15 +711,27 @@ const getReviewsServer = createServerFn({ method: "GET" }).handler(async () => {
 });
 
 const getCmsPageServer = createServerFn({ method: "GET" })
-  .validator((slug: string) => slug)
-  .handler(async ({ data }) => {
-    return fetchCmsPageInternal(data);
+  .validator((params: { slug: string; lang?: string }) => params)
+  .handler(async ({ data, context }) => {
+    let lang = data.lang;
+    if (!lang) {
+      const cookie = (context as any)?.request?.headers?.get("cookie") || "";
+      const match = cookie.match(/trips_lang=([^;]+)/);
+      lang = match ? match[1] : "ENG";
+    }
+    return fetchCmsPageInternal(data.slug, lang);
   });
 
 const getCmsFormServer = createServerFn({ method: "GET" })
-  .validator((formKey: string) => formKey)
-  .handler(async ({ data }) => {
-    return fetchCmsFormInternal(data);
+  .validator((params: { formKey: string; lang?: string }) => params)
+  .handler(async ({ data, context }) => {
+    let lang = data.lang;
+    if (!lang) {
+      const cookie = (context as any)?.request?.headers?.get("cookie") || "";
+      const match = cookie.match(/trips_lang=([^;]+)/);
+      lang = match ? match[1] : "ENG";
+    }
+    return fetchCmsFormInternal(data.formKey, lang);
   });
 
 const createBookingServer = createServerFn({ method: "POST" })
@@ -677,20 +778,62 @@ export async function fetchReviews(): Promise<SiteReview[]> {
   return getReviewsServer();
 }
 
-export async function fetchCmsPage(slug: string): Promise<CmsPage | undefined> {
-  return getCmsPageServer({ data: slug });
+export function getLanguageFromCookie(): string {
+  if (typeof document !== "undefined") {
+    const match = document.cookie.match(/trips_lang=([^;]+)/);
+    return match ? match[1] : "ENG";
+  }
+  return "ENG";
 }
 
-export async function fetchCmsForm(formKey: string): Promise<CmsForm | undefined> {
-  return getCmsFormServer({ data: formKey });
+export async function fetchCmsPage(slug: string, lang?: string): Promise<CmsPage | undefined> {
+  const resolvedLang = lang || getLanguageFromCookie();
+  return getCmsPageServer({ data: { slug, lang: resolvedLang } });
 }
 
-export async function createBooking(payload: BookingPayload) {
-  return createBookingServer({ data: payload });
+export async function fetchCmsForm(formKey: string, lang?: string): Promise<CmsForm | undefined> {
+  const resolvedLang = lang || getLanguageFromCookie();
+  return getCmsFormServer({ data: { formKey, lang: resolvedLang } });
+}
+
+// Called directly from the browser (bypasses createServerFn) so that the
+// Authorization: Bearer <token> header is sent straight to the backend.
+// createServerFn proxies through Node which caused the token to not reach
+// the we_travel_service's require_customer_login guard reliably.
+export async function createBooking(payload: BookingPayload): Promise<BookingResult> {
+  const { authToken, ...body } = payload;
+  const BOOKING_API_URL = (import.meta.env.VITE_API_BASE_URL
+    ? `${import.meta.env.VITE_API_BASE_URL}/public`
+    : "http://localhost:8000/we-travel/api/v1/public");
+  const res = await fetch(`${BOOKING_API_URL}/bookings`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail ?? err.error ?? `Booking failed with status ${res.status}`);
+  }
+  return res.json() as Promise<BookingResult>;
 }
 
 export async function confirmBookingPayment(paymentIntentId: string) {
-  return confirmBookingPaymentServer({ data: paymentIntentId });
+  const BOOKING_API_URL = (import.meta.env.VITE_API_BASE_URL
+    ? `${import.meta.env.VITE_API_BASE_URL}/public`
+    : "http://localhost:8000/we-travel/api/v1/public");
+  const res = await fetch(`${BOOKING_API_URL}/bookings/confirm-payment`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ paymentIntentId }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail ?? err.error ?? `Payment confirmation failed with status ${res.status}`);
+  }
+  return res.json();
 }
 
 export async function createInquiry(payload: InquiryPayload) {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Facebook, Instagram, Youtube, Mail, Star, MapPin } from "lucide-react";
 import img from "@/assets/trip-copenhagen.jpg";
@@ -65,12 +65,13 @@ const DEFAULT_PASSPORT_VISITS: [string, string][] = [
 
 export const Route = createFileRoute("/contact")({
   loader: async () => {
-    const [cmsPage, contactForm, newsletterForm] = await Promise.all([
+    const [cmsPage, contactForm, newsletterForm, passportForm] = await Promise.all([
       fetchCmsPage("contact"),
       fetchCmsForm("contact"),
       fetchCmsForm("newsletter"),
+      fetchCmsForm("passport"),
     ]);
-    return { cmsPage, contactForm, newsletterForm };
+    return { cmsPage, contactForm, newsletterForm, passportForm };
   },
   head: () => ({
     meta: [
@@ -84,7 +85,43 @@ export const Route = createFileRoute("/contact")({
 });
 
 function ContactPage() {
-  const { cmsPage, contactForm, newsletterForm } = Route.useLoaderData();
+  const { cmsPage, contactForm: initialContactForm, newsletterForm: initialNewsletterForm, passportForm: initialPassportForm } = Route.useLoaderData();
+  const [contactForm, setContactForm] = useState(initialContactForm);
+  const [newsletterForm, setNewsletterForm] = useState(initialNewsletterForm);
+  const [passportForm, setPassportForm] = useState(initialPassportForm);
+  const [contactFormLang, setContactFormLang] = useState("ENG");
+  const [newsletterFormLang, setNewsletterFormLang] = useState("ENG");
+  const [passportFormLang, setPassportFormLang] = useState("ENG");
+
+  useEffect(() => {
+    if (contactFormLang === "ENG") {
+      setContactForm(initialContactForm);
+      return;
+    }
+    fetchCmsForm("contact", contactFormLang).then((res) => {
+      if (res) setContactForm(res);
+    });
+  }, [contactFormLang, initialContactForm]);
+
+  useEffect(() => {
+    if (newsletterFormLang === "ENG") {
+      setNewsletterForm(initialNewsletterForm);
+      return;
+    }
+    fetchCmsForm("newsletter", newsletterFormLang).then((res) => {
+      if (res) setNewsletterForm(res);
+    });
+  }, [newsletterFormLang, initialNewsletterForm]);
+
+  useEffect(() => {
+    if (passportFormLang === "ENG") {
+      setPassportForm(initialPassportForm);
+      return;
+    }
+    fetchCmsForm("passport", passportFormLang).then((res) => {
+      if (res) setPassportForm(res);
+    });
+  }, [passportFormLang, initialPassportForm]);
 
   const heroCms = getCmsSection(cmsPage, "hero");
   const heroTitleText = heroCms?.title || "Say hello.\nStart planning.";
@@ -214,16 +251,20 @@ function ContactPage() {
     setPassportError(null);
     setPassportSubmitting(true);
     const form = new FormData(formEl);
+    const extraNotes = collectExtraFieldNotes(form, passportForm?.fields, KNOWN_INQUIRY_FIELDS);
+    let message = `Artchitectours Passport Program Registration\nCountry: ${form.get("country") || form.get("destination") || ""}\nInterested in: ${form.get("interestedIn") || ""}`;
+    if (extraNotes.length) message = `${message}\n\n${extraNotes.join("\n")}`;
     try {
       await createInquiry({
         firstName: String(form.get("firstName") ?? ""),
         lastName: String(form.get("lastName") ?? ""),
         email: String(form.get("email") ?? ""),
-        phone: String(form.get("phone") ?? "") || undefined,
-        destination: String(form.get("country") ?? ""),
+        phone: String(form.get("phone") ?? ""),
+        destination: String(form.get("country") ?? form.get("destination") ?? ""),
         inquiryType: "Passport Registration",
-        message: `Artchitectours Passport Program Registration\nCountry: ${form.get("country")}\nInterested in: ${form.get("interestedIn")}`,
-        language: "English",
+        message,
+        language: String(form.get("language") ?? "English"),
+        subscribeNewsletter: form.get("subscribeNewsletter") === "true",
       });
       setPassportSent(true);
       formEl.reset();
@@ -234,7 +275,12 @@ function ContactPage() {
     }
   }
 
-  function renderDynamicField(f: CmsFormField, disabled: boolean, full = false) {
+  function renderDynamicField(
+    f: CmsFormField,
+    disabled: boolean,
+    onLanguageChange?: (code: string) => void,
+    currentLang?: string
+  ) {
     if (f.fieldType === "checkbox") {
       return (
         <label key={f.name} className="flex items-center gap-2 text-xs tracking-[0.22em] uppercase pb-3">
@@ -253,10 +299,46 @@ function ContactPage() {
     }
     if (f.fieldType === "select") {
       const opts = (f.options || []).map(parseCmsOption);
+      let selectValue = undefined;
+      if (f.name === "language" && currentLang) {
+        const matchOpt = opts.find((o) => {
+          const oValLower = o.value.toLowerCase();
+          if (currentLang === "ESP") return oValLower.includes("spa") || oValLower.includes("esp");
+          if (currentLang === "FRA") return oValLower.includes("fre") || oValLower.includes("fra");
+          if (currentLang === "PORT") return oValLower.includes("por");
+          if (currentLang === "CAT") return oValLower.includes("cat");
+          return oValLower.includes("eng") || oValLower.includes("english");
+        });
+        selectValue = matchOpt ? matchOpt.value : undefined;
+      }
       return (
         <label key={f.name} className="grid gap-2">
           <span className={fieldLabelClass}>{f.label}{f.required ? " *" : ""}</span>
-          <select name={f.name} required={f.required} disabled={disabled} defaultValue="" className={fieldClass}>
+          <select
+            name={f.name}
+            required={f.required}
+            disabled={disabled}
+            value={selectValue}
+            defaultValue={selectValue === undefined ? "" : undefined}
+            onChange={(e) => {
+              if (f.name === "language") {
+                const val = e.target.value;
+                const valLower = val.toLowerCase();
+                let code = "ENG";
+                if (valLower.includes("spa") || valLower.includes("esp")) {
+                  code = "ESP";
+                } else if (valLower.includes("fre") || valLower.includes("fra")) {
+                  code = "FRA";
+                } else if (valLower.includes("por")) {
+                  code = "PORT";
+                } else if (valLower.includes("cat")) {
+                  code = "CAT";
+                }
+                onLanguageChange?.(code);
+              }
+            }}
+            className={fieldClass}
+          >
             <option value="" disabled>Select an option</option>
             {opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
@@ -295,13 +377,13 @@ function ContactPage() {
           {contactForm?.fields?.length ? (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {contactForm.fields.filter((f) => !["textarea", "select", "checkbox"].includes(f.fieldType)).map((f) => renderDynamicField(f, inquirySubmitting))}
+                {contactForm.fields.filter((f) => !["textarea", "select", "checkbox"].includes(f.fieldType)).map((f) => renderDynamicField(f, inquirySubmitting, setContactFormLang, contactFormLang))}
               </div>
-              {contactForm.fields.filter((f) => f.fieldType === "select").map((f) => renderDynamicField(f, inquirySubmitting))}
-              {contactForm.fields.filter((f) => f.fieldType === "textarea").map((f) => renderDynamicField(f, inquirySubmitting))}
+              {contactForm.fields.filter((f) => f.fieldType === "select").map((f) => renderDynamicField(f, inquirySubmitting, setContactFormLang, contactFormLang))}
+              {contactForm.fields.filter((f) => f.fieldType === "textarea").map((f) => renderDynamicField(f, inquirySubmitting, setContactFormLang, contactFormLang))}
               {contactForm.fields.some((f) => f.fieldType === "checkbox") && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-                  {contactForm.fields.filter((f) => f.fieldType === "checkbox").map((f) => renderDynamicField(f, inquirySubmitting))}
+                  {contactForm.fields.filter((f) => f.fieldType === "checkbox").map((f) => renderDynamicField(f, inquirySubmitting, setContactFormLang, contactFormLang))}
                 </div>
               )}
             </>
@@ -496,40 +578,55 @@ function ContactPage() {
               {passportError && (
                 <div className="text-sm text-red-600 border border-red-600 px-3 py-2">{passportError}</div>
               )}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-                <label className="grid gap-2">
-                  <span className={fieldLabelClass}>First name *</span>
-                  <input required type="text" name="firstName" className={fieldClass} disabled={passportSubmitting} />
-                </label>
-                <label className="grid gap-2">
-                  <span className={fieldLabelClass}>Last name *</span>
-                  <input required type="text" name="lastName" className={fieldClass} disabled={passportSubmitting} />
-                </label>
-                <label className="grid gap-2">
-                  <span className={fieldLabelClass}>Email *</span>
-                  <input required type="email" name="email" className={fieldClass} disabled={passportSubmitting} />
-                </label>
-                <label className="grid gap-2">
-                  <span className={fieldLabelClass}>Country *</span>
-                  <input required type="text" name="country" className={fieldClass} disabled={passportSubmitting} />
-                </label>
-                <label className="grid gap-2">
-                  <span className={fieldLabelClass}>Phone number</span>
-                  <input type="tel" name="phone" className={fieldClass} disabled={passportSubmitting} />
-                </label>
-                <label className="grid gap-2">
-                  <span className={fieldLabelClass}>I'm interested in: *</span>
-                  <select required name="interestedIn" defaultValue="" className={fieldClass} disabled={passportSubmitting}>
-                    <option value="" disabled>Select an option</option>
-                    <option value="Tours">Tours</option>
-                    <option value="Trips">Trips</option>
-                    <option value="Student Trips">Student Trips</option>
-                    <option value="Custom Itineraries">Custom Itineraries</option>
-                    <option value="Corporate Journeys">Corporate Journeys</option>
-                    <option value="All Architecture Programs">All Architecture Programs</option>
-                  </select>
-                </label>
-              </div>
+              {passportForm?.fields?.length ? (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
+                    {passportForm.fields.filter((f) => !["textarea", "select", "checkbox"].includes(f.fieldType)).map((f) => renderDynamicField(f, passportSubmitting, setPassportFormLang, passportFormLang))}
+                  </div>
+                  {passportForm.fields.filter((f) => f.fieldType === "select").map((f) => renderDynamicField(f, passportSubmitting, setPassportFormLang, passportFormLang))}
+                  {passportForm.fields.filter((f) => f.fieldType === "textarea").map((f) => renderDynamicField(f, passportSubmitting, setPassportFormLang, passportFormLang))}
+                  {passportForm.fields.some((f) => f.fieldType === "checkbox") && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                      {passportForm.fields.filter((f) => f.fieldType === "checkbox").map((f) => renderDynamicField(f, passportSubmitting, setPassportFormLang, passportFormLang))}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+                  <label className="grid gap-2">
+                    <span className={fieldLabelClass}>First name *</span>
+                    <input required type="text" name="firstName" className={fieldClass} disabled={passportSubmitting} />
+                  </label>
+                  <label className="grid gap-2">
+                    <span className={fieldLabelClass}>Last name *</span>
+                    <input required type="text" name="lastName" className={fieldClass} disabled={passportSubmitting} />
+                  </label>
+                  <label className="grid gap-2">
+                    <span className={fieldLabelClass}>Email *</span>
+                    <input required type="email" name="email" className={fieldClass} disabled={passportSubmitting} />
+                  </label>
+                  <label className="grid gap-2">
+                    <span className={fieldLabelClass}>Country *</span>
+                    <input required type="text" name="country" className={fieldClass} disabled={passportSubmitting} />
+                  </label>
+                  <label className="grid gap-2">
+                    <span className={fieldLabelClass}>Phone number</span>
+                    <input type="tel" name="phone" className={fieldClass} disabled={passportSubmitting} />
+                  </label>
+                  <label className="grid gap-2">
+                    <span className={fieldLabelClass}>I'm interested in: *</span>
+                    <select required name="interestedIn" defaultValue="" className={fieldClass} disabled={passportSubmitting}>
+                      <option value="" disabled>Select an option</option>
+                      <option value="Tours">Tours</option>
+                      <option value="Trips">Trips</option>
+                      <option value="Student Trips">Student Trips</option>
+                      <option value="Custom Itineraries">Custom Itineraries</option>
+                      <option value="Corporate Journeys">Corporate Journeys</option>
+                      <option value="All Architecture Programs">All Architecture Programs</option>
+                    </select>
+                  </label>
+                </div>
+              )}
               <div>
                 <button
                   type="submit"
@@ -631,13 +728,13 @@ function ContactPage() {
                 {newsletterForm?.fields?.length ? (
                   <>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {newsletterForm.fields.filter((f) => !["textarea", "select", "checkbox"].includes(f.fieldType)).map((f) => renderDynamicField(f, newsletterSubmitting))}
+                      {newsletterForm.fields.filter((f) => !["textarea", "select", "checkbox"].includes(f.fieldType)).map((f) => renderDynamicField(f, newsletterSubmitting, setNewsletterFormLang, newsletterFormLang))}
                     </div>
-                    {newsletterForm.fields.filter((f) => f.fieldType === "select").map((f) => renderDynamicField(f, newsletterSubmitting))}
-                    {newsletterForm.fields.filter((f) => f.fieldType === "textarea").map((f) => renderDynamicField(f, newsletterSubmitting))}
+                    {newsletterForm.fields.filter((f) => f.fieldType === "select").map((f) => renderDynamicField(f, newsletterSubmitting, setNewsletterFormLang, newsletterFormLang))}
+                    {newsletterForm.fields.filter((f) => f.fieldType === "textarea").map((f) => renderDynamicField(f, newsletterSubmitting, setNewsletterFormLang, newsletterFormLang))}
                     {newsletterForm.fields.some((f) => f.fieldType === "checkbox") && (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-                        {newsletterForm.fields.filter((f) => f.fieldType === "checkbox").map((f) => renderDynamicField(f, newsletterSubmitting))}
+                        {newsletterForm.fields.filter((f) => f.fieldType === "checkbox").map((f) => renderDynamicField(f, newsletterSubmitting, setNewsletterFormLang, newsletterFormLang))}
                       </div>
                     )}
                   </>

@@ -149,11 +149,11 @@ function ServicesPage() {
   return (
     <PageFrame>
       {active && (
-        <div className="relative w-full h-[70vh] md:h-[85vh] overflow-hidden border-b border-[var(--ink)] bg-[var(--ink)]">
+        <div className="relative w-full overflow-hidden border-b border-[var(--ink)] bg-[var(--paper)]">
           <img
-            src={active.image}
-            alt={active.t}
-            className="w-full h-full object-cover object-center"
+            src={activeCms?.imageUrl || active.image}
+            alt={activeTitle || active.t}
+            className="w-full h-auto max-h-[85vh] block"
           />
         </div>
       )}
@@ -254,7 +254,7 @@ function ServicesPage() {
                   <div className="border border-[var(--ink)] overflow-hidden bg-[var(--ink)] text-[var(--paper)]">
                     <div className="aspect-[16/9] overflow-hidden border-b border-[var(--ink)]">
                       <img
-                        src={studentTripsImg}
+                        src={activeCms?.imageUrl || studentTripsImg}
                         alt="Student Trips for Groups"
                         loading="lazy"
                         width={600}
@@ -351,7 +351,7 @@ function ServicesPage() {
                   <div className="border border-[var(--ink)] overflow-hidden bg-[var(--ink)] text-[var(--paper)]">
                     <div className="aspect-[16/9] overflow-hidden border-b border-[var(--ink)]">
                       <img
-                        src={architectureTripImg}
+                        src={activeCms?.imageUrl || architectureTripImg}
                         alt="Custom Itineraries & Architecture Trips"
                         loading="lazy"
                         width={600}
@@ -486,7 +486,7 @@ function ServicesPage() {
                   <div className="border border-[var(--ink)] overflow-hidden bg-[var(--ink)] text-[var(--paper)]">
                     <div className="aspect-[16/9] overflow-hidden border-b border-[var(--ink)]">
                       <img
-                        src={tailorMadeImg}
+                        src={activeCms?.imageUrl || tailorMadeImg}
                         alt="Corporate Journeys & Events"
                         loading="lazy"
                         width={600}
