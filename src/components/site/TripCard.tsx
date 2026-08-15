@@ -42,6 +42,8 @@ export type Trip = {
   notIncluded?: string[];
   addons?: string[];
   gallery?: string[];
+  lat?: number | null;
+  lng?: number | null;
   map?: { x: number; y: number };
   departures?: { tourId: string; date: string; returnDate?: string; availableSlots: number }[];
   checkoutQuestions?: any[];

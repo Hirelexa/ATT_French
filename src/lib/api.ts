@@ -1,5 +1,5 @@
 import type { Trip } from "@/components/site/TripCard";
-import { getTripLatLng, latLngToMapPercent } from "@/lib/mapCoordinates";
+import { latLngToMapPercent } from "@/lib/mapCoordinates";
 import { TRIPS } from "@/data/trips";
 import { createServerFn } from "@tanstack/react-start";
 
@@ -60,6 +60,8 @@ type PublicTourListItem = {
   city: string;
   country?: string | null;
   continent?: string | null;
+  lat?: number | null;
+  lng?: number | null;
   heroImage: string;
   gallery: string[];
   meta: PublicTourMeta[];
@@ -200,13 +202,27 @@ export function normalizeTripStatus(
 
 export function fixImageUrl(url?: string | null): string {
   if (!url || typeof url !== "string") return url ?? "";
+  const origin = WE_TRAVEL_API_ROOT_URL.replace(/\/we-travel\/api\/v1$/, "");
   if (url.startsWith("http://localhost:8000") || url.startsWith("http://127.0.0.1:8000")) {
-    const origin = WE_TRAVEL_API_ROOT_URL.replace(/\/we-travel\/api\/v1$/, "");
     return url.replace(/^http:\/\/(localhost|127\.0\.0\.1):8000/, origin);
   }
   if (url.startsWith("/uploads/")) {
-    const origin = WE_TRAVEL_API_ROOT_URL.replace(/\/we-travel\/api\/v1$/, "");
     return `${origin}${url}`;
+  }
+  // Backend-stored uploads can end up saved as plain http:// (e.g. if the reverse proxy
+  // in front of production didn't forward X-Forwarded-Proto at upload time). Rewrite any
+  // insecure URL pointing at our own API host to the site's actual https origin, so it
+  // never triggers mixed-content blocking regardless of what got persisted in the DB.
+  try {
+    const parsed = new URL(url);
+    const originUrl = new URL(origin);
+    if (parsed.protocol === "http:" && parsed.hostname === originUrl.hostname) {
+      parsed.protocol = originUrl.protocol;
+      parsed.port = originUrl.port;
+      return parsed.toString();
+    }
+  } catch {
+    // Not a valid absolute URL — leave as-is.
   }
   return url;
 }
@@ -246,17 +262,9 @@ function toTrip(item: PublicTourListItem): Trip {
     notIncluded: staticMatch?.notIncluded ?? [],
     addons: staticMatch?.addons ?? [],
     gallery: item.gallery?.map((g) => fixImageUrl(g)),
-    map: (() => {
-      const coords = getTripLatLng({
-        country: item.country,
-        city: item.city,
-        continent: item.continent,
-        destination: item.title,
-        slug: item.slug,
-        title: item.title,
-      });
-      return latLngToMapPercent(coords.lat, coords.lng);
-    })(),
+    lat: item.lat ?? null,
+    lng: item.lng ?? null,
+    map: item.lat != null && item.lng != null ? latLngToMapPercent(item.lat, item.lng) : undefined,
     departures: item.departures.map((d) => ({
       tourId: d.tourId,
       date: d.date,
@@ -311,24 +319,14 @@ async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> 
   search.set("limit", params.limit ? String(params.limit) : "2000");
   search.set("site", "trip");
   const qs = search.toString();
-  try {
-    const res = await apiFetch<PublicTourListResponse>(`/tours${qs ? `?${qs}` : ""}`);
-    const trips = res.data.map((item) => toTrip(item));
-    return params.exclude ? trips.filter((t) => t.slug !== params.exclude) : trips;
-  } catch {
-    return params.exclude ? TRIPS.filter((t) => t.slug !== params.exclude) : TRIPS;
-  }
+  const res = await apiFetch<PublicTourListResponse>(`/tours${qs ? `?${qs}` : ""}`);
+  const trips = res.data.map((item) => toTrip(item));
+  return params.exclude ? trips.filter((t) => t.slug !== params.exclude) : trips;
 }
 
 async function fetchTripInternal(slug: string): Promise<Trip | undefined> {
-  try {
-    const item = await apiFetch<PublicTourDetail>(`/tours/${encodeURIComponent(slug)}?site=trip`);
-    return toTripDetail(item);
-  } catch {
-    return TRIPS.find(
-      (t) => t.slug === slug || slug.startsWith(t.slug) || t.slug.startsWith(slug) || t.slug.split("-")[0] === slug.split("-")[0]
-    );
-  }
+  const item = await apiFetch<PublicTourDetail>(`/tours/${encodeURIComponent(slug)}?site=trip`);
+  return toTripDetail(item);
 }
 
 async function fetchDestinationsInternal(): Promise<Destination[]> {
@@ -442,13 +440,13 @@ async function fetchCmsPageInternal(slug: string, lang?: string): Promise<CmsPag
         title: sec.title,
         subtitle: sec.subtitle,
         body: sec.body,
-        imageUrl: sec.image_url,
+        imageUrl: fixImageUrl(sec.image_url),
         items: (sec.items || []).map((item) => ({
           id: item.id,
           title: item.title,
           subtitle: item.subtitle,
           body: item.body,
-          imageUrl: item.image_url,
+          imageUrl: fixImageUrl(item.image_url),
           linkUrl: item.link_url,
         })),
       })),

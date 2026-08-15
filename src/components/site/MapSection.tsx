@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { WorldMap } from "@/components/ui/world-map";
 import { useMapHighlight } from "./MapHighlightContext";
-import { getTripLatLng, latLngToMapPercent, type LatLng } from "@/lib/mapCoordinates";
+import { latLngToMapPercent, type LatLng } from "@/lib/mapCoordinates";
 import type { Trip } from "./TripCard";
 
 const MSG =
@@ -26,101 +26,16 @@ type TripWithCoords = Trip & {
   regionGroup: "europe" | "americas" | "asia-me" | "other";
 };
 
+// Region bucket is derived from the trip's real destination continent (backend-sourced,
+// see Destination.region / crud._trip_continent) — never guessed from trip text.
 function categorizeRegion(trip: Trip): "europe" | "americas" | "asia-me" | "other" {
-  const text = `${trip.country} ${trip.continent ?? ""} ${trip.destination} ${trip.slug} ${trip.destination}`.toLowerCase();
-  if (
-    text.includes("spain") ||
-    text.includes("madrid") ||
-    text.includes("barcelona") ||
-    text.includes("girona") ||
-    text.includes("seville") ||
-    text.includes("andalusia") ||
-    text.includes("bilbao") ||
-    text.includes("italy") ||
-    text.includes("milan") ||
-    text.includes("venice") ||
-    text.includes("florence") ||
-    text.includes("rome") ||
-    text.includes("france") ||
-    text.includes("paris") ||
-    text.includes("marseille") ||
-    text.includes("germany") ||
-    text.includes("berlin") ||
-    text.includes("bauhaus") ||
-    text.includes("uk") ||
-    text.includes("london") ||
-    text.includes("glasgow") ||
-    text.includes("edinburgh") ||
-    text.includes("netherlands") ||
-    text.includes("amsterdam") ||
-    text.includes("dutch") ||
-    text.includes("denmark") ||
-    text.includes("copenhagen") ||
-    text.includes("copenhague") ||
-    text.includes("sweden") ||
-    text.includes("stockholm") ||
-    text.includes("norway") ||
-    text.includes("oslo") ||
-    text.includes("finland") ||
-    text.includes("helsinki") ||
-    text.includes("switzerland") ||
-    text.includes("basel") ||
-    text.includes("austria") ||
-    text.includes("greece") ||
-    text.includes("athens") ||
-    text.includes("portugal") ||
-    text.includes("hungary") ||
-    text.includes("budapest") ||
-    text.includes("europe")
-  ) {
-    return "europe";
-  }
-  if (
-    text.includes("usa") ||
-    text.includes("united states") ||
-    text.includes("new york") ||
-    text.includes("chicago") ||
-    text.includes("seattle") ||
-    text.includes("vancouver") ||
-    text.includes("canada") ||
-    text.includes("mexico") ||
-    text.includes("brazil") ||
-    text.includes("brasil") ||
-    text.includes("argentina") ||
-    text.includes("buenos aires") ||
-    text.includes("uruguay") ||
-    text.includes("chile") ||
-    text.includes("peru") ||
-    text.includes("colombia") ||
-    text.includes("america")
-  ) {
-    return "americas";
-  }
-  if (
-    text.includes("china") ||
-    text.includes("beijing") ||
-    text.includes("shanghai") ||
-    text.includes("hong kong") ||
-    text.includes("japan") ||
-    text.includes("tokyo") ||
-    text.includes("korea") ||
-    text.includes("india") ||
-    text.includes("kazakhstan") ||
-    text.includes("qatar") ||
-    text.includes("doha") ||
-    text.includes("dubai") ||
-    text.includes("emirates") ||
-    text.includes("uae") ||
-    text.includes("morocco") ||
-    text.includes("marrocco") ||
-    text.includes("cape town") ||
-    text.includes("south africa") ||
-    text.includes("middle east") ||
-    text.includes("asia")
-  ) {
+  const continent = (trip.continent ?? "").toLowerCase();
+  if (continent.includes("europe")) return "europe";
+  if (continent.includes("america")) return "americas";
+  if (continent.includes("asia") || continent.includes("middle east") || continent.includes("africa") || continent.includes("oceania")) {
     return "asia-me";
   }
-  return "europe";
+  return "other";
 }
 
 export function MapSection({
@@ -146,19 +61,13 @@ export function MapSection({
   const top = topMarquee || MSG;
   const bottom = bottomMarquee || FOOT;
 
-  // Dynamically resolve coordinates and regions for all trips from API
+  // Coordinates come straight from the trip's destination (backend-geocoded, real
+  // database columns) — trips without a resolved lat/lng are skipped, never guessed.
   const plottedTrips = useMemo<TripWithCoords[]>(() => {
-    return trips
+    const withPercent = trips
+      .filter((t) => t.lat != null && t.lng != null)
       .map((t) => {
-        // Use full trip text matching: country, city, continent, destination, slug, title
-        const coords = getTripLatLng({
-          country: t.country,
-          city: (t as any).city ?? undefined,
-          continent: t.continent,
-          destination: t.destination,
-          slug: t.slug,
-          title: t.destination,
-        });
+        const coords: LatLng = { lat: t.lat as number, lng: t.lng as number };
         const percent = latLngToMapPercent(coords.lat, coords.lng);
         const regionGroup = categorizeRegion(t);
         return {
@@ -168,6 +77,30 @@ export function MapSection({
           regionGroup,
         };
       });
+
+    // Multiple trips at the same destination resolve to the identical lat/lng, which
+    // would otherwise stack their pins exactly on top of each other (making them
+    // impossible to hover individually). Fan same-coordinate trips out into a tight
+    // ring around their shared point so every pin stays distinct and hoverable.
+    const groups = new Map<string, TripWithCoords[]>();
+    for (const t of withPercent) {
+      const key = `${t.percent.x.toFixed(2)},${t.percent.y.toFixed(2)}`;
+      const group = groups.get(key);
+      if (group) group.push(t);
+      else groups.set(key, [t]);
+    }
+    for (const group of groups.values()) {
+      if (group.length < 2) continue;
+      const radius = 1.6;
+      group.forEach((t, i) => {
+        const angle = (2 * Math.PI * i) / group.length;
+        t.percent = {
+          x: Math.min(98, Math.max(2, t.percent.x + radius * Math.cos(angle))),
+          y: Math.min(96, Math.max(4, t.percent.y + radius * Math.sin(angle) * 0.6)),
+        };
+      });
+    }
+    return withPercent;
   }, [trips]);
 
   // Counts for filter tabs
