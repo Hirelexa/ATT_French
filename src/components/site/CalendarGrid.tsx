@@ -310,8 +310,14 @@ export function CalendarGrid({ trips, copy = {} }: { trips: Trip[]; copy?: Calen
     copy.proposedFooter ||
     "Your perspective is unique. Our tours are too · Travel with those who share your passion for lines, shapes, and spaces · Exclusive itineraries and technical access to the world's architectural masterpieces.";
 
-  // Only "Open" trips are eligible for the scheduled calendar
-  const openTrips = trips.filter((t) => t.status === "Open");
+  // Every trip with at least one real scheduled departure gets a slot on this
+  // calendar — not just trips whose overall status is "Open". `status` is a
+  // whole-trip label that flips to "Completed" once ALL of a trip's departures
+  // have passed (see normalizeTripStatus), which used to make an entire trip
+  // (and its month) vanish from this grid the moment its only departure date
+  // was in the past, even though that month's data is still real and worth
+  // showing here.
+  const openTrips = trips.filter((t) => (t.departures?.length ?? 0) > 0);
 
   // Group departures by month (0 = Jan, 11 = Dec)
   const entriesByMonth = new Map<number, MonthEntry[]>();
