@@ -3,6 +3,7 @@ import hero from "@/assets/hero-architecture.jpg";
 import { PageFrame } from "@/components/site/PageFrame";
 import { MapSection } from "@/components/site/MapSection";
 import { CalendarGrid } from "@/components/site/CalendarGrid";
+import { FaqSection } from "@/components/site/FaqSection";
 import { MapHighlightProvider } from "@/components/site/MapHighlightContext";
 import { fetchTrips, fetchCmsPage, getCmsSection } from "@/lib/api";
 import { usePageZoom } from "@/lib/usePageZoom";
@@ -17,16 +18,17 @@ export const Route = createFileRoute("/")({
   },
   head: () => ({
     meta: [
-      { title: "Artchitectours — Travel : Live the Architecture" },
+      { title: "Artchitectours — Travel: Live the Architecture Worldwide" },
       {
         name: "description",
         content:
-          "Travel agency expert in architectural trips. Curated by architects.",
+          "Artchitectours is a travel agency specialized in architectural trips, curated by architects. Explore scheduled and proposed tours worldwide.",
       },
-      { property: "og:title", content: "Artchitectours" },
+      { property: "og:title", content: "Artchitectours — Travel: Live the Architecture Worldwide" },
       {
         property: "og:description",
-        content: "Travel : Live the Architecture",
+        content:
+          "Artchitectours is a travel agency specialized in architectural trips, curated by architects. Explore scheduled and proposed tours worldwide.",
       },
     ],
   }),
@@ -53,11 +55,11 @@ function Index() {
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black/50" />
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-center text-white uppercase leading-[1.1] tracking-[-0.02em] font-extrabold px-6 max-w-4xl drop-shadow-[0_2px_18px_rgba(0,0,0,0.65)]">
-            <div className="text-[24px] sm:text-[32px] md:text-[42px] lg:text-[50px] font-extrabold tracking-tight">
+          <h1 className="text-center text-white uppercase leading-[1.1] tracking-[-0.02em] font-extrabold px-6 max-w-4xl drop-shadow-[0_2px_18px_rgba(0,0,0,0.65)]">
+            <span className="text-[24px] sm:text-[32px] md:text-[42px] lg:text-[50px] font-extrabold tracking-tight">
               {heroTitle}
-            </div>
-          </div>
+            </span>
+          </h1>
         </div>
       </section>
       <MapHighlightProvider>
@@ -76,6 +78,7 @@ function Index() {
           }}
         />
       </MapHighlightProvider>
+      <FaqSection />
     </PageFrame>
   );
 }
