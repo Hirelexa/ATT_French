@@ -125,6 +125,48 @@ const CUSTOM_ITINERARIES_ITEMS = [
   "Tailor-made itineraries configured for your group according to your interests.",
 ];
 
+const STUDENT_NARRATIVE = [
+  "Travel and end-of-course activities, inter-university collaboration, end-of-course for Technical Architecture Schools, Universities, and Postgraduate Courses.",
+  "Student trips in collaboration with the most prestigious universities of architecture.",
+  "Travel where to learn and have fun, thanks to the routes and the organization of a young and dynamic staff that is able to make the trip more pleasant in all aspects. The proposed itineraries are like the professionals, but with a lower expenditure on hotels, travel and diets.",
+  "Proposals to achieve the highest level of student achievement; The choice of youth hostels or pensions for accommodation, flying at Low Cost or avoiding the plane if not necessary, using the coach whenever possible.",
+  "You are free to follow our advice or establish your own route, under our advice, to achieve the formative objectives your group needs.",
+];
+const STUDENT_CALLOUTS = [
+  { title: "Academic Credits", body: "We have agreements with universities for these student trips valid as university credits." },
+  { title: "Teacher Collaboration", body: "We work side by side with the teacher in charge of the group for a perfect planning of the trip." },
+];
+const STUDENT_EXTRA = [
+  "The tour, trip or activity, can be part of an educational itinerary. The study trips of technical schools of architecture and universities fall within the curriculum of the course valued with credits valid for the achievement of the career of architecture or engineering.",
+  "We organized events and seminars for architectural universities where participation in the different parts of the program provided study credits.",
+  "If a university wants to organize an intensive excursion for students or an educational trip, we can offer cheap options with overnight stays in hostels or changing the plane by bus when possible.",
+];
+
+const CUSTOM_NARRATIVE = [
+  "Travel and guided tours designed and directed to professionals, in collaboration with architect’s associations and private companies.",
+  "The routes and trips are configured as seminars-workshops for the training of professionals.",
+  "The high adaptation level of the proposals made by local architects, with the utmost care for all logistical issues, makes successful our study trips for professionals.",
+];
+const CUSTOM_CALLOUTS = [
+  { title: "Marketing & Relations", body: "A well planned architecture trip can be part of the marketing strategy of a company both public and private. It is an opportunity to solidify relations with the client, introducing the values that the company considers important. Shared experiences encourage a future commitment to cooperation. Customer orientation is an important part of the tour or trip." },
+  { title: "Professional Seminars", body: "Architects and town planners update their work systems through seminars, and in this case the tour or travel program would focus on a particular topic that would include meetings with other experts." },
+];
+const CUSTOM_EXTRA = [
+  "People who travel together learn to know each other. This provides direct benefits when a group of professionals from different fields begin to work together on a large project. A group of this type wants to meet experts and see projects of great quality. Meetings are an integral part of the program. We can also promote participation in dialogue between parties with various methods of interaction.",
+  "Be a part of one of the experiences that Artchitectours offers. We prepare your architecture trip for your group according their interests; our itineraries are tailor made for each client.",
+];
+
+const CORPORATE_NARRATIVE = [
+  "In Artchitectours we have a wide experience in organizing tailor made trips and activities for groups and individuals; always focused on architecture and art.",
+  "We provide a wide variety of services. Always taking care of the quality at a reasonable cost.",
+  "Among our clients we can find schools, universities, associations and individuals.",
+];
+const CORPORATE_COLLECTIVES = [
+  { title: "Groups of students", body: "Trips, activities, seminars and events for Technical Architecture Schools, Universities, and Postgraduate Courses.", target: "group-trips" },
+  { title: "Professional Groups", body: "Travel, activities, seminars and events aimed at professionals, schools and companies in the construction sector or related to art and design.", target: "custom-itineraries" },
+  { title: "Individuals", body: "Travel, activities, seminars and monothematic events for professionals or lovers of architecture, art and design.", target: "custom-itineraries" },
+];
+
 function ServicesPage() {
   const { service: serviceSlug } = Route.useSearch();
   const cmsPage = Route.useLoaderData();
@@ -136,6 +178,32 @@ function ServicesPage() {
   const activeDetails = activeCms?.items?.length ? activeCms.items.map((i) => i.title || "") : active?.details;
   const handleCms = getCmsSection(cmsPage, "what_we_handle");
   const handleItems = handleCms?.items?.length ? handleCms.items.map((i) => i.title || "") : WHAT_WE_HANDLE;
+
+  // Per-service CMS overrides (narrative paragraphs, callout boxes, "we take
+  // care of" bullets, CTA card text, and — for Corporate — collective cards).
+  // Falls back to the hardcoded copy below when a section hasn't been
+  // filled in yet in the admin CMS.
+  const activeId = active?.id;
+  const narrativeCms = activeId ? getCmsSection(cmsPage, `${activeId}_narrative`) : undefined;
+  const calloutsCms = activeId ? getCmsSection(cmsPage, `${activeId}_callouts`) : undefined;
+  const extraCms = activeId ? getCmsSection(cmsPage, `${activeId}_extra`) : undefined;
+  const careCms = activeId ? getCmsSection(cmsPage, `${activeId}_care`) : undefined;
+  const ctaCms = activeId ? getCmsSection(cmsPage, `${activeId}_cta`) : undefined;
+  const collectivesCms = activeId ? getCmsSection(cmsPage, `${activeId}_collectives`) : undefined;
+
+  const narrativeParagraphs = narrativeCms?.body?.trim()
+    ? narrativeCms.body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+    : undefined;
+  const extraParagraphs = extraCms?.body?.trim()
+    ? extraCms.body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+    : undefined;
+  const callouts = calloutsCms?.items?.length ? calloutsCms.items : undefined;
+  const careItems = careCms?.items?.length ? careCms.items.map((i) => i.title || "") : undefined;
+  const ctaEyebrow = ctaCms?.subtitle;
+  const ctaHeading = ctaCms?.title;
+  const ctaBody = ctaCms?.body;
+  const collectiveItems = collectivesCms?.items?.length ? collectivesCms.items : undefined;
+  const collectivesHeading = collectivesCms?.title;
 
   // Active Hero Configuration
   const isStudentTrips = active?.id === "group-trips";
@@ -175,59 +243,29 @@ function ServicesPage() {
               <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
                 {/* Left Column: Narrative, Academic Credits & Curriculum (7 cols) */}
                 <div className="lg:col-span-7 space-y-6 text-sm md:text-base leading-relaxed">
-                  <p>
-                    Travel and end-of-course activities, inter-university collaboration, end-of-course for Technical Architecture Schools, Universities, and Postgraduate Courses.
-                  </p>
-
-                  <p>
-                    Student trips in collaboration with the most prestigious universities of architecture.
-                  </p>
-
-                  <p>
-                    Travel where to learn and have fun, thanks to the routes and the organization of a young and dynamic staff that is able to make the trip more pleasant in all aspects. The proposed itineraries are like the professionals, but with a lower expenditure on hotels, travel and diets.
-                  </p>
-
-                  <p>
-                    Proposals to achieve the highest level of student achievement; The choice of youth hostels or pensions for accommodation, flying at Low Cost or avoiding the plane if not necessary, using the coach whenever possible.
-                  </p>
-
-                  <p>
-                    You are free to follow our advice or establish your own route, under our advice, to achieve the formative objectives your group needs.
-                  </p>
+                  {(narrativeParagraphs || STUDENT_NARRATIVE).map((p, i) => (
+                    <p key={i}>{p}</p>
+                  ))}
 
                   {/* 2 Feature Callout Blocks */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-b border-[var(--ink)] py-6">
-                    <div className="p-5 bg-[var(--paleblue)]/40 border border-[var(--ink)]">
-                      <span className="text-[10px] tracking-[0.22em] uppercase font-bold text-[var(--coral)] block mb-2">
-                        Academic Credits
-                      </span>
-                      <p className="font-medium text-sm md:text-[15px]">
-                        We have agreements with universities for these student trips valid as university credits.
-                      </p>
-                    </div>
-                    <div className="p-5 bg-[var(--paper)] border border-[var(--ink)]">
-                      <span className="text-[10px] tracking-[0.22em] uppercase font-bold text-[var(--ink)]/70 block mb-2">
-                        Teacher Collaboration
-                      </span>
-                      <p className="font-medium text-sm md:text-[15px]">
-                        We work side by side with the teacher in charge of the group for a perfect planning of the trip.
-                      </p>
-                    </div>
+                    {(callouts || STUDENT_CALLOUTS).map((c, i) => (
+                      <div key={i} className={i === 0 ? "p-5 bg-[var(--paleblue)]/40 border border-[var(--ink)]" : "p-5 bg-[var(--paper)] border border-[var(--ink)]"}>
+                        <span className={i === 0 ? "text-[10px] tracking-[0.22em] uppercase font-bold text-[var(--coral)] block mb-2" : "text-[10px] tracking-[0.22em] uppercase font-bold text-[var(--ink)]/70 block mb-2"}>
+                          {c.title}
+                        </span>
+                        <p className="font-medium text-sm md:text-[15px]">
+                          {c.body}
+                        </p>
+                      </div>
+                    ))}
                   </div>
 
                   {/* Additional Curriculum & Educational Program Notes */}
                   <div className="space-y-4 pt-2">
-                    <p>
-                      The tour, trip or activity, can be part of an educational itinerary. The study trips of technical schools of architecture and universities fall within the curriculum of the course valued with credits valid for the achievement of the career of architecture or engineering.
-                    </p>
-
-                    <p>
-                      We organized events and seminars for architectural universities where participation in the different parts of the program provided study credits.
-                    </p>
-
-                    <p>
-                      If a university wants to organize an intensive excursion for students or an educational trip, we can offer cheap options with overnight stays in hostels or changing the plane by bus when possible.
-                    </p>
+                    {(extraParagraphs || STUDENT_EXTRA).map((p, i) => (
+                      <p key={i}>{p}</p>
+                    ))}
                   </div>
                 </div>
 
@@ -241,7 +279,7 @@ function ServicesPage() {
                       <h3 className="text-xl md:text-2xl font-bold uppercase">We take care of:</h3>
                     </div>
                     <ul className="grid gap-3 text-sm leading-relaxed">
-                      {WE_TAKE_CARE_OF_ITEMS.map((item, i) => (
+                      {(careItems || WE_TAKE_CARE_OF_ITEMS).map((item, i) => (
                         <li key={i} className="grid grid-cols-[auto_1fr] gap-3 items-start p-3 bg-[var(--paleblue)]/30 border border-[var(--ink)]/30">
                           <span className="mt-1.5 h-2 w-2 bg-[var(--coral)] inline-block shrink-0" />
                           <span>{item}</span>
@@ -252,25 +290,15 @@ function ServicesPage() {
 
                   {/* Student Trips Photo & Consultation Card */}
                   <div className="border border-[var(--ink)] overflow-hidden bg-[var(--ink)] text-[var(--paper)]">
-                    <div className="aspect-[16/9] overflow-hidden border-b border-[var(--ink)]">
-                      <img
-                        src={activeCms?.imageUrl || studentTripsImg}
-                        alt="Student Trips for Groups"
-                        loading="lazy"
-                        width={600}
-                        height={338}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
                     <div className="p-6 flex flex-col gap-3">
                       <span className="text-[10px] tracking-[0.22em] uppercase font-bold text-[var(--coral)]">
-                        Bespoke Architecture Itineraries
+                        {ctaEyebrow || "Bespoke Architecture Itineraries"}
                       </span>
                       <h4 className="text-lg font-bold uppercase leading-tight">
-                        Plan Your Student Tour
+                        {ctaHeading || "Plan Your Student Tour"}
                       </h4>
                       <p className="text-xs leading-relaxed text-[var(--paper)]/80">
-                        Contact our team to establish your customized route, accommodation options, and academic study credits.
+                        {ctaBody || "Contact our team to establish your customized route, accommodation options, and academic study credits."}
                       </p>
                       <div className="pt-2">
                         <CTAButton to="/contact" hash="form">Request a Quote</CTAButton>
@@ -284,47 +312,29 @@ function ServicesPage() {
               <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
                 {/* Left Column: Narrative & Professional Development (7 cols) */}
                 <div className="lg:col-span-7 space-y-6 text-sm md:text-base leading-relaxed">
-                  <p>
-                    Travel and guided tours designed and directed to professionals, in collaboration with architect’s associations and private companies.
-                  </p>
-
-                  <p>
-                    The routes and trips are configured as seminars-workshops for the training of professionals.
-                  </p>
-
-                  <p>
-                    The high adaptation level of the proposals made by local architects, with the utmost care for all logistical issues, makes successful our study trips for professionals.
-                  </p>
+                  {(narrativeParagraphs || CUSTOM_NARRATIVE).map((p, i) => (
+                    <p key={i}>{p}</p>
+                  ))}
 
                   {/* 2 Feature Callout Blocks */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-b border-[var(--ink)] py-6">
-                    <div className="p-5 bg-[var(--paleblue)]/40 border border-[var(--ink)]">
-                      <span className="text-[10px] tracking-[0.22em] uppercase font-bold text-[var(--coral)] block mb-2">
-                        Marketing &amp; Relations
-                      </span>
-                      <p className="text-xs md:text-sm leading-relaxed">
-                        A well planned architecture trip can be part of the marketing strategy of a company both public and private. It is an opportunity to solidify relations with the client, introducing the values that the company considers important. Shared experiences encourage a future commitment to cooperation. Customer orientation is an important part of the tour or trip.
-                      </p>
-                    </div>
-                    <div className="p-5 bg-[var(--paper)] border border-[var(--ink)]">
-                      <span className="text-[10px] tracking-[0.22em] uppercase font-bold text-[var(--ink)]/70 block mb-2">
-                        Professional Seminars
-                      </span>
-                      <p className="text-xs md:text-sm leading-relaxed">
-                        Architects and town planners update their work systems through seminars, and in this case the tour or travel program would focus on a particular topic that would include meetings with other experts.
-                      </p>
-                    </div>
+                    {(callouts || CUSTOM_CALLOUTS).map((c, i) => (
+                      <div key={i} className={i === 0 ? "p-5 bg-[var(--paleblue)]/40 border border-[var(--ink)]" : "p-5 bg-[var(--paper)] border border-[var(--ink)]"}>
+                        <span className={i === 0 ? "text-[10px] tracking-[0.22em] uppercase font-bold text-[var(--coral)] block mb-2" : "text-[10px] tracking-[0.22em] uppercase font-bold text-[var(--ink)]/70 block mb-2"}>
+                          {c.title}
+                        </span>
+                        <p className="text-xs md:text-sm leading-relaxed">
+                          {c.body}
+                        </p>
+                      </div>
+                    ))}
                   </div>
 
                   {/* Collaboration & Tailor Made Design */}
                   <div className="space-y-4 pt-2">
-                    <p>
-                      People who travel together learn to know each other. This provides direct benefits when a group of professionals from different fields begin to work together on a large project. A group of this type wants to meet experts and see projects of great quality. Meetings are an integral part of the program. We can also promote participation in dialogue between parties with various methods of interaction.
-                    </p>
-
-                    <p>
-                      Be a part of one of the experiences that Artchitectours offers. We prepare your architecture trip for your group according their interests; our itineraries are tailor made for each client.
-                    </p>
+                    {(extraParagraphs || CUSTOM_EXTRA).map((p, i) => (
+                      <p key={i}>{p}</p>
+                    ))}
                   </div>
                 </div>
 
@@ -338,7 +348,7 @@ function ServicesPage() {
                       <h3 className="text-xl md:text-2xl font-bold uppercase">Tailor-Made Services</h3>
                     </div>
                     <ul className="grid gap-3 text-sm leading-relaxed">
-                      {CUSTOM_ITINERARIES_ITEMS.map((item, i) => (
+                      {(careItems || CUSTOM_ITINERARIES_ITEMS).map((item, i) => (
                         <li key={i} className="grid grid-cols-[auto_1fr] gap-3 items-start p-3 bg-[var(--paleblue)]/30 border border-[var(--ink)]/30">
                           <span className="mt-1.5 h-2 w-2 bg-[var(--coral)] inline-block shrink-0" />
                           <span>{item}</span>
@@ -349,25 +359,15 @@ function ServicesPage() {
 
                   {/* Photo & Quotation Card */}
                   <div className="border border-[var(--ink)] overflow-hidden bg-[var(--ink)] text-[var(--paper)]">
-                    <div className="aspect-[16/9] overflow-hidden border-b border-[var(--ink)]">
-                      <img
-                        src={activeCms?.imageUrl || architectureTripImg}
-                        alt="Custom Itineraries & Architecture Trips"
-                        loading="lazy"
-                        width={600}
-                        height={338}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
                     <div className="p-6 flex flex-col gap-3">
                       <span className="text-[10px] tracking-[0.22em] uppercase font-bold text-[var(--coral)]">
-                        Tailor Made Journeys
+                        {ctaEyebrow || "Tailor Made Journeys"}
                       </span>
                       <h4 className="text-lg font-bold uppercase leading-tight">
-                        Plan Your Custom Itinerary
+                        {ctaHeading || "Plan Your Custom Itinerary"}
                       </h4>
                       <p className="text-xs leading-relaxed text-[var(--paper)]/80">
-                        We prepare your architecture trip for your group according to their interests; our itineraries are tailor made for each client.
+                        {ctaBody || "We prepare your architecture trip for your group according to their interests; our itineraries are tailor made for each client."}
                       </p>
                       <div className="pt-2">
                         <CTAButton to="/contact" hash="form">Get a Quotation Now</CTAButton>
@@ -381,84 +381,42 @@ function ServicesPage() {
               <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
                 {/* Left Column: Narrative & 3 Collectives (7 cols) */}
                 <div className="lg:col-span-7 space-y-6 text-sm md:text-base leading-relaxed">
-                  <p>
-                    In Artchitectours we have a wide experience in organizing tailor made trips and activities for groups and individuals; always focused on architecture and art.
-                  </p>
-
-                  <p>
-                    We provide a wide variety of services. Always taking care of the quality at a reasonable cost.
-                  </p>
-
-                  <p>
-                    Among our clients we can find schools, universities, associations and individuals.
-                  </p>
+                  {(narrativeParagraphs || CORPORATE_NARRATIVE).map((p, i) => (
+                    <p key={i}>{p}</p>
+                  ))}
 
                   {/* Three Collectives Section */}
                   <div className="space-y-4 pt-4 border-t border-[var(--ink)]">
                     <h3 className="text-lg md:text-xl font-bold uppercase leading-tight">
-                      We organize tailor made trips and travels for three different types of collectives:
+                      {collectivesHeading || "We organize tailor made trips and travels for three different types of collectives:"}
                     </h3>
 
                     <div className="grid gap-4">
-                      {/* Collective 1: Groups of students */}
-                      <div className="p-5 border border-[var(--ink)] bg-[var(--paleblue)]/40 flex flex-col justify-between gap-3">
-                        <div>
-                          <span className="text-[10px] tracking-[0.22em] uppercase font-bold text-[var(--coral)] block mb-1">
-                            Collectives · 01
-                          </span>
-                          <h4 className="text-base md:text-lg font-bold uppercase">Groups of students</h4>
-                          <p className="mt-1 text-xs md:text-sm leading-relaxed text-[var(--ink)]/90">
-                            Trips, activities, seminars and events for Technical Architecture Schools, Universities, and Postgraduate Courses.
-                          </p>
-                        </div>
-                        <Link
-                          to="/services"
-                          search={{ service: "group-trips" }}
-                          className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.18em] text-[var(--coral)] hover:underline pt-1"
-                        >
-                          Read more +
-                        </Link>
-                      </div>
-
-                      {/* Collective 2: Professional Groups */}
-                      <div className="p-5 border border-[var(--ink)] bg-[var(--paper)] flex flex-col justify-between gap-3">
-                        <div>
-                          <span className="text-[10px] tracking-[0.22em] uppercase font-bold text-[var(--ink)]/70 block mb-1">
-                            Collectives · 02
-                          </span>
-                          <h4 className="text-base md:text-lg font-bold uppercase">Professional Groups</h4>
-                          <p className="mt-1 text-xs md:text-sm leading-relaxed text-[var(--ink)]/90">
-                            Travel, activities, seminars and events aimed at professionals, schools and companies in the construction sector or related to art and design.
-                          </p>
-                        </div>
-                        <Link
-                          to="/services"
-                          search={{ service: "custom-itineraries" }}
-                          className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.18em] text-[var(--coral)] hover:underline pt-1"
-                        >
-                          Read more +
-                        </Link>
-                      </div>
-
-                      {/* Collective 3: Individuals */}
-                      <div className="p-5 border border-[var(--ink)] bg-[var(--paleblue)]/20 flex flex-col justify-between gap-3">
-                        <div>
-                          <span className="text-[10px] tracking-[0.22em] uppercase font-bold text-[var(--coral)] block mb-1">
-                            Collectives · 03
-                          </span>
-                          <h4 className="text-base md:text-lg font-bold uppercase">Individuals</h4>
-                          <p className="mt-1 text-xs md:text-sm leading-relaxed text-[var(--ink)]/90">
-                            Travel, activities, seminars and monothematic events for professionals or lovers of architecture, art and design.
-                          </p>
-                        </div>
-                        <Link
-                          to="/services"
-                          search={{ service: "custom-itineraries" }}
-                          className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.18em] text-[var(--coral)] hover:underline pt-1"
-                        >
-                          Read more +
-                        </Link>
-                      </div>
+                      {(collectiveItems || CORPORATE_COLLECTIVES).map((c, i) => {
+                        const bgClass = i === 0 ? "bg-[var(--paleblue)]/40" : i === 1 ? "bg-[var(--paper)]" : "bg-[var(--paleblue)]/20";
+                        const badgeClass = i === 1 ? "text-[var(--ink)]/70" : "text-[var(--coral)]";
+                        const target = (c as { target?: string }).target || CORPORATE_COLLECTIVES[i]?.target || "custom-itineraries";
+                        return (
+                          <div key={i} className={`p-5 border border-[var(--ink)] ${bgClass} flex flex-col justify-between gap-3`}>
+                            <div>
+                              <span className={`text-[10px] tracking-[0.22em] uppercase font-bold ${badgeClass} block mb-1`}>
+                                Collectives · 0{i + 1}
+                              </span>
+                              <h4 className="text-base md:text-lg font-bold uppercase">{c.title}</h4>
+                              <p className="mt-1 text-xs md:text-sm leading-relaxed text-[var(--ink)]/90">
+                                {c.body}
+                              </p>
+                            </div>
+                            <Link
+                              to="/services"
+                              search={{ service: target }}
+                              className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.18em] text-[var(--coral)] hover:underline pt-1"
+                            >
+                              Read more +
+                            </Link>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -473,7 +431,7 @@ function ServicesPage() {
                       <h3 className="text-xl md:text-2xl font-bold uppercase">We take care of:</h3>
                     </div>
                     <ul className="grid gap-3 text-sm leading-relaxed">
-                      {WE_TAKE_CARE_OF_ITEMS.map((item, i) => (
+                      {(careItems || WE_TAKE_CARE_OF_ITEMS).map((item, i) => (
                         <li key={i} className="grid grid-cols-[auto_1fr] gap-3 items-start p-3 bg-[var(--paleblue)]/30 border border-[var(--ink)]/30">
                           <span className="mt-1.5 h-2 w-2 bg-[var(--coral)] inline-block shrink-0" />
                           <span>{item}</span>
@@ -484,25 +442,15 @@ function ServicesPage() {
 
                   {/* Photo & Consultation Card */}
                   <div className="border border-[var(--ink)] overflow-hidden bg-[var(--ink)] text-[var(--paper)]">
-                    <div className="aspect-[16/9] overflow-hidden border-b border-[var(--ink)]">
-                      <img
-                        src={activeCms?.imageUrl || tailorMadeImg}
-                        alt="Corporate Journeys & Events"
-                        loading="lazy"
-                        width={600}
-                        height={338}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
                     <div className="p-6 flex flex-col gap-3">
                       <span className="text-[10px] tracking-[0.22em] uppercase font-bold text-[var(--coral)]">
-                        Corporate &amp; Organizations
+                        {ctaEyebrow || "Corporate & Organizations"}
                       </span>
                       <h4 className="text-lg font-bold uppercase leading-tight">
-                        Corporate Journeys &amp; Seminars
+                        {ctaHeading || "Corporate Journeys & Seminars"}
                       </h4>
                       <p className="text-xs leading-relaxed text-[var(--paper)]/80">
-                        Tailor-made itineraries, training workshops, and client-relations travel planned with architectural experts.
+                        {ctaBody || "Tailor-made itineraries, training workshops, and client-relations travel planned with architectural experts."}
                       </p>
                       <div className="pt-2">
                         <CTAButton to="/contact" hash="form">Enquire For Your Company</CTAButton>
