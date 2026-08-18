@@ -20,6 +20,12 @@ export function Footer({ lang }: { lang?: string }) {
       <Link to="/" className="flex items-center">
         <Logo className="h-10 md:h-12 w-auto" />
       </Link>
+      {/* NAP (name/address/phone) kept small and hidden below md so it doesn't
+          crowd the fixed-height mobile footer, but stays real, crawlable text —
+          not display:none — for Local SEO and AI-crawler contact attribution. */}
+      <address className="hidden md:block not-italic text-[11px] tracking-[0.05em] uppercase text-[var(--paper)]/70 text-right leading-snug">
+        Artchitectours · Barcelona, Spain · +34 935 196 690
+      </address>
       <div className="text-sm md:text-lg font-medium tracking-[-0.01em] uppercase text-right">
         {copyright || DEFAULT_COPYRIGHT}
       </div>

@@ -12,6 +12,11 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { subscribeRealtime } from "../lib/realtime";
+import { ORGANIZATION_SCHEMA, WEBSITE_SCHEMA, canonicalUrl } from "../lib/seo";
+
+// Unset until a real GA4 property exists — see VITE_GA_MEASUREMENT_ID in .env.
+// The loader below is a no-op whenever this is empty, so it's safe to ship ahead of time.
+const GA_MEASUREMENT_ID = import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefined;
 
 const TRIP_RELATED_EVENTS = new Set([
   "trip.created", "trip.updated", "trip.deleted",
@@ -83,36 +88,31 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Artchitectours — Travel : Live the Architecture" },
+      { title: "Artchitectours — Travel: Live the Architecture Worldwide" },
       {
         name: "description",
         content:
-          "Travel agency expert in architectural trips. Curated by architects, with a focus on architecture, urbanism and design.",
+          "Artchitectours is a travel agency specialized in architectural trips, curated by architects. Explore scheduled and proposed tours worldwide.",
       },
       { name: "author", content: "Artchitectours" },
-      { property: "og:title", content: "Artchitectours — Travel : Live the Architecture" },
+      { property: "og:title", content: "Artchitectours — Travel: Live the Architecture Worldwide" },
       {
         property: "og:description",
-        content: "Curated architectural trips. Live the architecture.",
+        content:
+          "Artchitectours is a travel agency specialized in architectural trips, curated by architects. Explore scheduled and proposed tours worldwide.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "Artchitectours" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Artchitectours — Travel : Live the Architecture" },
-      {
-        name: "description",
-        content: "Travel agency expert in architectural trips. Curated by architects.",
-      },
-      {
-        property: "og:description",
-        content: "Travel agency expert in architectural trips. Curated by architects.",
-      },
+      { name: "twitter:title", content: "Artchitectours — Travel: Live the Architecture Worldwide" },
       {
         name: "twitter:description",
-        content: "Travel agency expert in architectural trips. Curated by architects.",
+        content:
+          "Artchitectours is a travel agency specialized in architectural trips, curated by architects. Explore scheduled and proposed tours worldwide.",
       },
       {
         property: "og:image",
@@ -130,6 +130,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "canonical", href: canonicalUrl(matches[matches.length - 1]?.pathname ?? "/") },
       { rel: "icon", href: "/favicon.ico", sizes: "any" },
       { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32x32.png" },
       { rel: "icon", type: "image/png", sizes: "16x16", href: "/favicon-16x16.png" },
@@ -179,8 +180,37 @@ function RootComponent() {
     });
   }, [router]);
 
+  // GA4 is initialized with send_page_view:false, so client-side route changes
+  // (which don't trigger a full page load) need an explicit page_view per navigation.
+  useEffect(() => {
+    if (!GA_MEASUREMENT_ID) return;
+    return router.subscribe("onResolved", () => {
+      (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag?.("event", "page_view", {
+        page_path: window.location.pathname + window.location.search,
+        page_location: window.location.href,
+        page_title: document.title,
+      });
+    });
+  }, [router]);
+
   return (
     <QueryClientProvider client={queryClient}>
+      {/* Structured data describing the business entity, present on every page so
+          Search Engines and LLMs can attribute and cite Artchitectours reliably. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify([ORGANIZATION_SCHEMA, WEBSITE_SCHEMA]) }}
+      />
+      {GA_MEASUREMENT_ID && (
+        <>
+          <script async src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`} />
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('js',new Date());gtag('config','${GA_MEASUREMENT_ID}',{send_page_view:false});`,
+            }}
+          />
+        </>
+      )}
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
     </QueryClientProvider>
