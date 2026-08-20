@@ -299,7 +299,17 @@ export type CalendarGridCopy = {
   proposedItems?: CmsSectionItem[];
 };
 
-export function CalendarGrid({ trips, copy = {} }: { trips: Trip[]; copy?: CalendarGridCopy }) {
+export function CalendarGrid({
+  trips,
+  scheduledTrips,
+  copy = {},
+}: {
+  trips: Trip[];
+  // Scopes "Scheduled Open Travel Packages" to real WordPress-migrated trips only.
+  // "Proposed Architecture Trips" below still draws from the full `trips` catalog.
+  scheduledTrips?: Trip[];
+  copy?: CalendarGridCopy;
+}) {
   const { hovered, setHovered } = useMapHighlight();
   const marqueeText = copy.scheduledMarquee || TOP;
   const scheduledHeading = copy.scheduledHeading || "Scheduled Open Travel Packages";
@@ -317,7 +327,7 @@ export function CalendarGrid({ trips, copy = {} }: { trips: Trip[]; copy?: Calen
   // (and its month) vanish from this grid the moment its only departure date
   // was in the past, even though that month's data is still real and worth
   // showing here.
-  const openTrips = trips.filter((t) => (t.departures?.length ?? 0) > 0);
+  const openTrips = (scheduledTrips ?? trips).filter((t) => (t.departures?.length ?? 0) > 0);
 
   // Group departures by month (0 = Jan, 11 = Dec)
   const entriesByMonth = new Map<number, MonthEntry[]>();

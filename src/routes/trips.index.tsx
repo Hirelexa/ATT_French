@@ -70,7 +70,7 @@ function TripsIndex() {
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
                 {trips.map((t) => (
-                  <div key={t.slug} className="border-b border-r border-[var(--ink)]">
+                  <div key={t.slug} className="border-b border-r border-[var(--ink)] flex flex-col h-full">
                     <TripCard trip={t} />
                   </div>
                 ))}

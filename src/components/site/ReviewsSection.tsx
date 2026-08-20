@@ -82,7 +82,8 @@ export function ReviewsSection() {
       <div className="px-6 md:px-10 pt-6 md:pt-10 pb-6">
         <div className="text-[11px] tracking-[0.22em] uppercase mb-6">03 / Reviews</div>
         <div className="border border-[var(--ink)] bg-[var(--paleblue)] p-6 md:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-3 md:gap-4">
+            <img src="/images/google-maps-pin.png" alt="Google Maps" className="w-10 h-10 md:w-12 md:h-12 object-contain shrink-0" />
             <span className="text-6xl md:text-7xl font-bold leading-none">5.0</span>
             <div>
               <div className="flex gap-0.5 text-[var(--coral)]">
@@ -90,16 +91,19 @@ export function ReviewsSection() {
                   <Star key={i} className="w-5 h-5 md:w-6 md:h-6 fill-current" />
                 ))}
               </div>
-              <div className="mt-1 text-[11px] tracking-[0.22em] uppercase font-bold">17 reviews on TripAdvisor</div>
+              <div className="mt-1 text-[11px] tracking-[0.22em] uppercase font-bold">
+                {reviews.length > 0 ? `${reviews.length} reviews on Google` : "Reviews on Google"}
+              </div>
             </div>
           </div>
           <a
-            href="https://www.tripadvisor.es/Attraction_Review-g187497-d3916526-Reviews-Artchitectours-Barcelona_Catalonia.html"
+            href="https://www.google.com/maps/search/?api=1&query=Artchitectours"
             target="_blank"
             rel="noreferrer"
-            className="btn-coral btn-coral-hover shrink-0"
+            className="btn-coral btn-coral-hover shrink-0 flex items-center gap-2"
           >
-            Read reviews on TripAdvisor <span aria-hidden>→</span>
+            <img src="/images/google-maps-pin.png" alt="Google" className="w-4 h-4 object-contain shrink-0 bg-white rounded-full p-0.5" />
+            <span>Read reviews on Google</span> <span aria-hidden>→</span>
           </a>
         </div>
       </div>
@@ -111,7 +115,12 @@ export function ReviewsSection() {
               className="p-6 md:p-10 border-b md:border-b-0 border-[var(--ink)] [&:nth-child(-n+2)]:md:border-b [&:nth-child(odd)]:md:border-r flex flex-col justify-between gap-6"
             >
               <p className="text-lg uppercase leading-tight tracking-[0.02em]">"{r.q}"</p>
-              <footer className="text-[11px] tracking-[0.22em] uppercase">{r.a}</footer>
+              <footer className="text-[11px] tracking-[0.22em] uppercase flex items-center gap-1.5">
+                {r.a.includes("Google") && (
+                  <img src="/images/google-maps-pin.png" alt="Google" className="w-3.5 h-3.5 object-contain shrink-0" />
+                )}
+                <span>{r.a}</span>
+              </footer>
             </blockquote>
           ))}
         </div>

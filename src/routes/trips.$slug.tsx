@@ -49,9 +49,23 @@ export const Route = createFileRoute("/trips/$slug")({
 function TripDetail() {
   const { trip, otherTrips } = Route.useLoaderData();
 
+  const now = Date.now();
+  const validDepartures = (trip.departures ?? []).filter((d) => {
+    const t = new Date(d.date).getTime();
+    return !Number.isNaN(t) && t >= now;
+  });
+  const totalSlots = validDepartures.reduce((sum, d) => sum + (d.availableSlots || 0), 0);
+
+  const slotsOrParticipants =
+    totalSlots > 0
+      ? `${totalSlots} ${totalSlots === 1 ? "SPOT" : "SPOTS"} AVAILABLE`
+      : trip.participants
+      ? `${trip.participants.toUpperCase()} PARTICIPANTS`
+      : "LIMITED GROUP";
+
   const marqueeLine =
     `${trip.destination.toUpperCase()} · ${trip.dates.toUpperCase()} · ` +
-    `${trip.participants ? trip.participants.toUpperCase() + " PARTICIPANTS" : "LIMITED GROUP"} · ` +
+    `${slotsOrParticipants} · ` +
     `${(trip.highlightsTag ?? "ARCHITECT-LED HIGHLIGHTS").toUpperCase()}`;
 
   return (

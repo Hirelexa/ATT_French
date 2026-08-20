@@ -16,6 +16,29 @@ export type TransportOption = {
   price?: string | null;
 };
 
+export type TripPackage = {
+  id: string;
+  name: string;
+  price: number;
+  currency?: string;
+  type?: string | null;
+  min_pax?: number | null;
+  max_pax?: number | null;
+  description?: string | null;
+  depositAmount?: number | null;
+  installmentCount?: number | null;
+};
+
+export type TripAddon = {
+  id: string;
+  name: string;
+  price: number;
+  currency?: string;
+  description?: string | null;
+  depositAmount?: number | null;
+  installmentCount?: number | null;
+};
+
 export type Trip = {
   slug: string;
   destination: string;
@@ -41,6 +64,8 @@ export type Trip = {
   included?: string[];
   notIncluded?: string[];
   addons?: string[];
+  packages?: TripPackage[];
+  addonsDetailed?: TripAddon[];
   gallery?: string[];
   lat?: number | null;
   lng?: number | null;
@@ -145,7 +170,7 @@ export function TripCard({ trip }: { trip: Trip }) {
       onClick={() => navigate({ to: "/trips/$slug", params: { slug: trip.slug } })}
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
-      className="group flex flex-col border border-[var(--ink)] bg-[var(--paper)] transition-transform duration-300 hover:-translate-y-1 cursor-pointer"
+      className="group flex flex-col h-full border border-[var(--ink)] bg-[var(--paper)] transition-transform duration-300 hover:-translate-y-1 cursor-pointer"
     >
       <div className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3 py-2 text-[11px] md:text-xs tracking-[0.22em] uppercase">
         <span>{trip.country}</span>
@@ -183,13 +208,13 @@ export function TripCard({ trip }: { trip: Trip }) {
           {trip.price}
         </span>
       </div>
-      <div className="p-4 flex flex-col gap-1">
+      <div className="p-4 flex flex-col gap-1 flex-1">
         <h3 className="text-xl md:text-2xl uppercase font-bold tracking-[0.05em]">{trip.destination}</h3>
         <span className="text-[11px] tracking-[0.22em] uppercase text-[var(--muted-foreground)]">
           {trip.dates}{trip.duration ? ` · ${trip.duration}` : ""}
         </span>
       </div>
-      <div className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3 py-2 text-[11px] md:text-xs tracking-[0.22em] uppercase">
+      <div className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3 py-2 text-[11px] md:text-xs tracking-[0.22em] uppercase mt-auto">
         <span>View trip</span>
         <span aria-hidden>→</span>
       </div>

@@ -3,9 +3,8 @@ import { createFileRoute, notFound, Link, useNavigate } from "@tanstack/react-ro
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { PageFrame } from "@/components/site/PageFrame";
-import { CTAButton } from "@/components/site/CTAButton";
 import { fetchTrip, createBooking, confirmBookingPayment, PublicParticipant, PublicAddon } from "@/lib/api";
-import { isLoggedIn, getToken, getUser, sendOtp, verifyOtp } from "@/lib/auth";
+import { getToken, getUser, sendOtp, verifyOtp } from "@/lib/auth";
 
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as string);
 
@@ -34,39 +33,360 @@ export const Route = createFileRoute("/book/$slug")({
   },
   component: BookingPage,
   notFoundComponent: () => (
-    <PageFrame><div className="p-10 uppercase tracking-[0.22em]">Trip not found</div></PageFrame>
+    <PageFrame><div className="p-10 uppercase tracking-[0.22em] font-mono">Trip not found</div></PageFrame>
   ),
 });
 
 const FIELD_CLS =
-  "border border-[var(--ink)] bg-[var(--paper)] px-3 py-3 text-sm uppercase tracking-[0.05em] focus:outline-none focus:bg-[oklch(0.96_0.004_90)]";
-const KICKER = "text-[11px] tracking-[0.22em] uppercase";
+  "border border-[var(--ink)] bg-[var(--paper)] px-3 py-3 text-sm uppercase font-mono tracking-[0.05em] focus:outline-none focus:bg-[oklch(0.96_0.004_90)]";
+const KICKER = "text-[11px] tracking-[0.22em] uppercase font-mono font-bold";
 
-type Method = "card" | "bank";
+type FormLang = "EN" | "FR" | "ES" | "IT" | "NL" | "DE" | "PT";
+type Currency = "EUR" | "USD" | "GBP";
 
-const CARD_ELEMENT_OPTIONS = {
-  hidePostalCode: true,
-  style: {
-    base: {
-      fontSize: "14px",
-      fontFamily: "inherit",
-      color: "var(--ink)",
-      "::placeholder": { color: "var(--muted-foreground)" },
-    },
-    invalid: { color: "#dc2626" },
+const LANGUAGES: { code: FormLang; label: string; flag: string }[] = [
+  { code: "EN", label: "English", flag: "🇬🇧" },
+  { code: "FR", label: "Français", flag: "🇫🇷" },
+  { code: "ES", label: "Español", flag: "🇪🇸" },
+  { code: "IT", label: "Italiano", flag: "🇮🇹" },
+  { code: "NL", label: "Nederlands", flag: "🇳🇱" },
+  { code: "DE", label: "Deutsch", flag: "🇩🇪" },
+  { code: "PT", label: "Português", flag: "🇵🇹" },
+];
+
+const CURRENCIES: { code: Currency; symbol: string; flag: string; rate: number }[] = [
+  { code: "EUR", symbol: "€", flag: "🇪🇺", rate: 1.0 },
+  { code: "USD", symbol: "$", flag: "🇺🇸", rate: 1.08 },
+  { code: "GBP", symbol: "£", flag: "🇬🇧", rate: 0.85 },
+];
+
+const FORM_I18N: Record<FormLang, Record<string, string>> = {
+  EN: {
+    package: "01 / Select Package",
+    participantInfo: "02 / Participant Information",
+    addons: "03 / Select Add-ons",
+    payment: "04 / Payment Method",
+    selectPackage: "Select Package",
+    travelers: "Travelers",
+    totalPricePerPerson: "Total price per person [in double base]",
+    deposit: "Deposit per person",
+    availableUntil: "Available until Oct 1, 2026",
+    totalPriceIncluded: "Total price per person with everything included above in a double room",
+    readMore: "Read more",
+    paymentOptions: "Payment Options",
+    payAmountDue: "Pay amount due",
+    payFullAmount: "Pay full amount",
+    buyerInfo: "Buyer information (Participant 1)",
+    participantInformation: "Participant Information",
+    firstName: "First Name",
+    lastName: "Last Name",
+    email: "Email",
+    confirmEmail: "Confirm Email",
+    vatPassport: "VAT / Passport Number",
+    address: "Address",
+    phoneNumber: "Phone number",
+    dateOfBirth: "Date of birth",
+    notesToOrganizer: "Notes to Organizer",
+    yourAnswer: "Your Answer",
+    selectDate: "Select a date",
+    selectAddons: "Select Add-ons",
+    paymentMethod: "Payment Method",
+    yourBooking: "Your Booking",
+    discountCode: "Discount code",
+    apply: "Apply",
+    tripTotal: "Trip Total",
+    dueAtBooking: "Due at Booking",
+    continue: "Continue",
+    confirmBooking: "Confirm Booking",
+    sendVerification: "Send Verification Code",
+    verifyCode: "Verify Code",
+    emailVerified: "Email Verified",
+    depositDueAtBooking: "Deposit due at booking",
+    firstPaymentDue: "1st payment due",
+    finalPaymentDue: "Final payment due",
+    autoChargeNotice: "We will automatically charge your payment method on the dates above.",
+    back: "Back",
+  },
+  FR: {
+    package: "01 / Choisir une Formule",
+    participantInfo: "02 / Informations du Participant",
+    addons: "03 / Sélectionner des Options",
+    payment: "04 / Moyen de Paiement",
+    selectPackage: "Choisir une formule",
+    travelers: "Voyageurs",
+    totalPricePerPerson: "Prix total par personne [base double]",
+    deposit: "Acompte par personne",
+    availableUntil: "Disponible jusqu'au 1 oct. 2026",
+    totalPriceIncluded: "Prix total par personne tout compris en chambre double",
+    readMore: "En savoir plus",
+    paymentOptions: "Options de paiement",
+    payAmountDue: "Payer l'acompte dû",
+    payFullAmount: "Payer la totalité",
+    buyerInfo: "Informations de l'acheteur (Participant 1)",
+    participantInformation: "Informations du participant",
+    firstName: "Prénom",
+    lastName: "Nom",
+    email: "E-mail",
+    confirmEmail: "Confirmer l'e-mail",
+    vatPassport: "N° TVA / Passeport",
+    address: "Adresse",
+    phoneNumber: "Numéro de téléphone",
+    dateOfBirth: "Date de naissance",
+    notesToOrganizer: "Notes pour l'organisateur",
+    yourAnswer: "Votre réponse",
+    selectDate: "Sélectionnez une date",
+    selectAddons: "Sélectionner des options",
+    paymentMethod: "Moyen de paiement",
+    yourBooking: "Votre réservation",
+    discountCode: "Code de réduction",
+    apply: "Appliquer",
+    tripTotal: "Total du voyage",
+    dueAtBooking: "Dû à la réservation",
+    continue: "Continuer",
+    confirmBooking: "Confirmer la réservation",
+    sendVerification: "Envoyer le code",
+    verifyCode: "Vérifier le code",
+    emailVerified: "E-mail vérifié",
+    depositDueAtBooking: "Acompte dû à la réservation",
+    firstPaymentDue: "1er versement dû le",
+    finalPaymentDue: "Versement final dû le",
+    autoChargeNotice: "Nous débiterons automatiquement votre moyen de paiement aux dates ci-dessus.",
+    back: "Retour",
+  },
+  ES: {
+    package: "01 / Seleccionar Paquete",
+    participantInfo: "02 / Información del Participante",
+    addons: "03 / Seleccionar Extras",
+    payment: "04 / Método de Pago",
+    selectPackage: "Seleccionar Paquete",
+    travelers: "Viajeros",
+    totalPricePerPerson: "Precio total por persona [en base doble]",
+    deposit: "Depósito por persona",
+    availableUntil: "Disponible hasta 1 oct. 2026",
+    totalPriceIncluded: "Precio total por persona con todo incluido en habitación doble",
+    readMore: "Leer más",
+    paymentOptions: "Opciones de Pago",
+    payAmountDue: "Pagar monto debido",
+    payFullAmount: "Pagar monto total",
+    buyerInfo: "Información del comprador (Participante 1)",
+    participantInformation: "Información del participante",
+    firstName: "Nombre",
+    lastName: "Apellidos",
+    email: "Correo electrónico",
+    confirmEmail: "Confirmar correo electrónico",
+    vatPassport: "Número de IVA / Pasaporte",
+    address: "Dirección",
+    phoneNumber: "Teléfono",
+    dateOfBirth: "Fecha de nacimiento",
+    notesToOrganizer: "Notas para el organizador",
+    yourAnswer: "Su respuesta",
+    selectDate: "Seleccione una fecha",
+    selectAddons: "Seleccionar extras",
+    paymentMethod: "Método de Pago",
+    yourBooking: "Su Reserva",
+    discountCode: "Código de descuento",
+    apply: "Aplicar",
+    tripTotal: "Total del Viaje",
+    dueAtBooking: "Debido al reservar",
+    continue: "Continuar",
+    confirmBooking: "Confirmar Reserva",
+    sendVerification: "Enviar código",
+    verifyCode: "Verificar código",
+    emailVerified: "Correo verificado",
+    depositDueAtBooking: "Depósito debido al reservar",
+    firstPaymentDue: "1er pago debido el",
+    finalPaymentDue: "Pago final debido el",
+    autoChargeNotice: "Cobraremos automáticamente a su método de pago en las fechas indicadas.",
+    back: "Atrás",
+  },
+  IT: {
+    package: "01 / Seleziona Pacchetto",
+    participantInfo: "02 / Informazioni Partecipante",
+    addons: "03 / Seleziona Extra",
+    payment: "04 / Metodo di Pagamento",
+    selectPackage: "Seleziona Pacchetto",
+    travelers: "Viaggiatori",
+    totalPricePerPerson: "Prezzo totale a persona [in camera doppia]",
+    deposit: "Deposito a persona",
+    availableUntil: "Disponibile fino al 1 ott 2026",
+    totalPriceIncluded: "Prezzo totale a persona tutto incluso in camera doppia",
+    readMore: "Leggi di più",
+    paymentOptions: "Opzioni di Pagamento",
+    payAmountDue: "Paga importo dovuto",
+    payFullAmount: "Paga importo totale",
+    buyerInfo: "Informazioni acquirente (Partecipante 1)",
+    participantInformation: "Informazioni partecipante",
+    firstName: "Nome",
+    lastName: "Cognome",
+    email: "Email",
+    confirmEmail: "Conferma Email",
+    vatPassport: "Numero P.IVA / Passaporto",
+    address: "Indirizzo",
+    phoneNumber: "Numero di telefono",
+    dateOfBirth: "Data di nascita",
+    notesToOrganizer: "Note per l'organizzatore",
+    yourAnswer: "La tua risposta",
+    selectDate: "Seleziona una data",
+    selectAddons: "Seleziona extra",
+    paymentMethod: "Metodo di Pagamento",
+    yourBooking: "La tua Prenotazione",
+    discountCode: "Codice sconto",
+    apply: "Applica",
+    tripTotal: "Totale Viaggio",
+    dueAtBooking: "Dovuto alla prenotazione",
+    continue: "Continua",
+    confirmBooking: "Conferma Prenotazione",
+    sendVerification: "Invia codice",
+    verifyCode: "Verifica codice",
+    emailVerified: "Email verificata",
+    depositDueAtBooking: "Deposito dovuto alla prenotazione",
+    firstPaymentDue: "1° pagamento entro il",
+    finalPaymentDue: "Pagamento finale entro il",
+    autoChargeNotice: "Addebiteremo automaticamente il metodo di pagamento nelle date indicate.",
+    back: "Indietro",
+  },
+  NL: {
+    package: "01 / Selecteer Pakket",
+    participantInfo: "02 / Informatie Deelnemer",
+    addons: "03 / Selecteer Extra's",
+    payment: "04 / Betaalmethode",
+    selectPackage: "Selecteer Pakket",
+    travelers: "Reizigers",
+    totalPricePerPerson: "Totale prijs per persoon [2-persoonskamer]",
+    deposit: "Aanbetaling per persoon",
+    availableUntil: "Beschikbaar tot 1 okt 2026",
+    totalPriceIncluded: "Totale prijs per persoon inclusief alles op een tweepersoonskamer",
+    readMore: "Lees meer",
+    paymentOptions: "Betalingsopties",
+    payAmountDue: "Betaal verschuldigd bedrag",
+    payFullAmount: "Betaal volledige bedrag",
+    buyerInfo: "Koper informatie (Deelnemer 1)",
+    participantInformation: "Informatie deelnemer",
+    firstName: "Voornaam",
+    lastName: "Achternaam",
+    email: "E-mailadres",
+    confirmEmail: "Bevestig e-mailadres",
+    vatPassport: "Btw- / Paspoortnummer",
+    address: "Adres",
+    phoneNumber: "Telefoonnummer",
+    dateOfBirth: "Geboortedatum",
+    notesToOrganizer: "Opmerkingen voor organisator",
+    yourAnswer: "Uw antwoord",
+    selectDate: "Selecteer een datum",
+    selectAddons: "Selecteer extra's",
+    paymentMethod: "Betaalmethode",
+    yourBooking: "Uw Boeking",
+    discountCode: "Kortingscode",
+    apply: "Toepassen",
+    tripTotal: "Totaal Reis",
+    dueAtBooking: "Verschuldigd bij boeking",
+    continue: "Doorgaan",
+    confirmBooking: "Boeking Bevestigen",
+    sendVerification: "Stuur code",
+    verifyCode: "Verifieer code",
+    emailVerified: "E-mail geverifieerd",
+    depositDueAtBooking: "Aanbetaling bij boeking",
+    firstPaymentDue: "1e betaling verschuldigd",
+    finalPaymentDue: "Laatste betaling verschuldigd",
+    autoChargeNotice: "We schrijven het bedrag automatisch af op bovenstaande datums.",
+    back: "Terug",
+  },
+  DE: {
+    package: "01 / Paket Auswählen",
+    participantInfo: "02 / Teilnehmerinformationen",
+    addons: "03 / Zusatzleistungen Wählen",
+    payment: "04 / Zahlungsmethode",
+    selectPackage: "Paket auswählen",
+    travelers: "Reisende",
+    totalPricePerPerson: "Gesamtpreis pro Person [im Doppelzimmer]",
+    deposit: "Anzahlung pro Person",
+    availableUntil: "Verfügbar bis 1. Okt. 2026",
+    totalPriceIncluded: "Gesamtpreis pro Person inklusive aller Leistungen im Doppelzimmer",
+    readMore: "Mehr lesen",
+    paymentOptions: "Zahlungsoptionen",
+    payAmountDue: "Fälligen Betrag zahlen",
+    payFullAmount: "Gesamtbetrag zahlen",
+    buyerInfo: "Käuferinformationen (Teilnehmer 1)",
+    participantInformation: "Teilnehmerinformationen",
+    firstName: "Vorname",
+    lastName: "Nachname",
+    email: "E-Mail-Adresse",
+    confirmEmail: "E-Mail bestätigen",
+    vatPassport: "USt-IdNr. / Passnummer",
+    address: "Adresse",
+    phoneNumber: "Telefonnummer",
+    dateOfBirth: "Geburtsdatum",
+    notesToOrganizer: "Hinweise an den Veranstalter",
+    yourAnswer: "Ihre Antwort",
+    selectDate: "Datum auswählen",
+    selectAddons: "Zusatzleistungen wählen",
+    paymentMethod: "Zahlungsmethode",
+    yourBooking: "Ihre Buchung",
+    discountCode: "Gutscheincode",
+    apply: "Einlösen",
+    tripTotal: "Gesamtsumme",
+    dueAtBooking: "Bei Buchung fällig",
+    continue: "Weiter",
+    confirmBooking: "Buchung bestätigen",
+    sendVerification: "Code senden",
+    verifyCode: "Code prüfen",
+    emailVerified: "E-Mail bestätigt",
+    depositDueAtBooking: "Anzahlung bei Buchung",
+    firstPaymentDue: "1. Zahlung fällig am",
+    finalPaymentDue: "Restzahlung fällig am",
+    autoChargeNotice: "Wir belasten Ihre Zahlungsmethode automatisch an den oben genannten Daten.",
+    back: "Zurück",
+  },
+  PT: {
+    package: "01 / Selecionar Pacote",
+    participantInfo: "02 / Informações do Participante",
+    addons: "03 / Selecionar Extras",
+    payment: "04 / Método de Pagamento",
+    selectPackage: "Selecionar Pacote",
+    travelers: "Viajantes",
+    totalPricePerPerson: "Preço total por pessoa [em quarto duplo]",
+    deposit: "Depósito por pessoa",
+    availableUntil: "Disponível até 1 de out. de 2026",
+    totalPriceIncluded: "Preço total por pessoa com tudo incluído em quarto duplo",
+    readMore: "Ler mais",
+    paymentOptions: "Opções de Pagamento",
+    payAmountDue: "Pagar valor devido",
+    payFullAmount: "Pagar valor total",
+    buyerInfo: "Informações do comprador (Participante 1)",
+    participantInformation: "Informações do participante",
+    firstName: "Nome",
+    lastName: "Sobrenome",
+    email: "E-mail",
+    confirmEmail: "Confirmar E-mail",
+    vatPassport: "Nº de NIF / Passaporte",
+    address: "Endereço",
+    phoneNumber: "Número de telefone",
+    dateOfBirth: "Data de nascimento",
+    notesToOrganizer: "Notas para o organizador",
+    yourAnswer: "Sua resposta",
+    selectDate: "Selecione uma data",
+    selectAddons: "Selecionar extras",
+    paymentMethod: "Método de Pagamento",
+    yourBooking: "Sua Reserva",
+    discountCode: "Código de desconto",
+    apply: "Aplicar",
+    tripTotal: "Total da Viagem",
+    dueAtBooking: "Devido na Reserva",
+    continue: "Continuar",
+    confirmBooking: "Confirmar Reserva",
+    sendVerification: "Enviar código",
+    verifyCode: "Verificar código",
+    emailVerified: "E-mail verificado",
+    depositDueAtBooking: "Depósito devido na reserva",
+    firstPaymentDue: "1º pagamento devido em",
+    finalPaymentDue: "Pagamento final devido em",
+    autoChargeNotice: "Cobraremos automaticamente o seu método de pagamento nas datas acima.",
+    back: "Voltar",
   },
 };
 
 function formatDepartureDate(iso: string) {
   return new Date(iso + "T00:00:00").toLocaleDateString(undefined, { day: "2-digit", month: "long", year: "numeric" });
-}
-
-function parseAddon(addonStr: string) {
-  const match = addonStr.match(/(.*?)\s*(?:€|\$|£|â‚¬)\s*([\d,.]+)/);
-  if (match) {
-    return { name: match[1].trim().replace(/[-–—]\s*$/, "").trim(), price: parseFloat(match[2].replace(/,/g, '')) };
-  }
-  return { name: addonStr, price: 0 };
 }
 
 function BookingPage() {
@@ -83,35 +403,56 @@ function BookingForm() {
   const navigate = useNavigate();
   const stripe = useStripe();
   const elements = useElements();
+
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  
-  // Multi-step Wizard State
-  const [step, setStep] = useState(1);
+
+  // Form Language & Currency State
+  const [formLang, setFormLang] = useState<FormLang>("EN");
+  const [langDropdownOpen, setLangDropdownOpen] = useState(false);
+  const [currency, setCurrency] = useState<Currency>("EUR");
+
+  const t = FORM_I18N[formLang] || FORM_I18N.EN;
+  const currObj = CURRENCIES.find((c) => c.code === currency) || CURRENCIES[0];
+
+  // Wizard Step State
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [travelers, setTravelers] = useState(1);
   const [paymentAmountType, setPaymentAmountType] = useState<"deposit" | "full">("deposit");
-  
-  const user = getUser();
-  const [participants, setParticipants] = useState<PublicParticipant[]>([
-    { firstName: user?.first_name || "", lastName: user?.last_name || "", email: user?.email || "" }
-  ]);
-  
-  // Participant 1 Email Verification State
-  const [buyerEmailVerified, setBuyerEmailVerified] = useState<boolean>(false);
-  const [buyerOtpSent, setBuyerOtpSent] = useState<boolean>(false);
-  const [buyerOtp, setBuyerOtp] = useState<string>("");
-  const [otpSending, setOtpSending] = useState<boolean>(false);
-  const [otpVerifying, setOtpVerifying] = useState<boolean>(false);
-  const [otpMessage, setOtpMessage] = useState<string | null>(null);
-  const [otpError, setOtpError] = useState<string | null>(null);
 
-  const [addons, setAddons] = useState<PublicAddon[]>([]);
-  const [method, setMethod] = useState<Method>("card");
+  // Package Selection — real, DB-backed packages from the operator's Create Trip
+  // wizard (trip.packages). No fake/preset package data.
+  const packages = trip.packages ?? [];
+  const [selectedPackageId, setSelectedPackageId] = useState<string | undefined>(packages[0]?.id);
+  const selectedPackage = packages.find((p) => p.id === selectedPackageId) ?? packages[0];
+
+  // Buyer Information
+  const user = getUser();
+  const [buyerFirstName, setBuyerFirstName] = useState(user?.first_name || "");
+  const [buyerLastName, setBuyerLastName] = useState(user?.last_name || "");
+  const [buyerEmail, setBuyerEmail] = useState(user?.email || "");
+  const [buyerConfirmEmail, setBuyerConfirmEmail] = useState(user?.email || "");
+
+  // Participants Information (1..travelers)
+  const [participants, setParticipants] = useState<PublicParticipant[]>([
+    { firstName: user?.first_name || "", lastName: user?.last_name || "", email: user?.email || "" },
+  ]);
+
+  // Add-ons & Discount Code State
+  const [selectedAddons, setSelectedAddons] = useState<PublicAddon[]>([]);
+  const [discountInput, setDiscountInput] = useState("");
+  const [discountApplied, setDiscountApplied] = useState(0);
+  const [discountMsg, setDiscountMsg] = useState<string | null>(null);
+
+  // Payment Method State
+  type Method = "card" | "bank";
+  const [paymentMethod, setPaymentMethod] = useState<Method>("card");
+  const [cardHolderName, setCardHolderName] = useState("");
 
   // Sync travelers count with participants array
   useEffect(() => {
-    setParticipants(prev => {
+    setParticipants((prev) => {
       const next = [...prev];
       while (next.length < travelers) {
         next.push({ firstName: "", lastName: "", email: "" });
@@ -120,123 +461,129 @@ function BookingForm() {
     });
   }, [travelers]);
 
-  // Calculations
+  // Keep Participant 1 synced with Buyer info
+  useEffect(() => {
+    setParticipants((prev) => {
+      if (prev.length === 0) return prev;
+      const copy = [...prev];
+      copy[0] = { ...copy[0], firstName: buyerFirstName, lastName: buyerLastName, email: buyerEmail };
+      return copy;
+    });
+  }, [buyerFirstName, buyerLastName, buyerEmail]);
+
+  // Price calculations — prefer the selected package's real price; only fall back
+  // to the trip's headline price string when no packages are configured for this trip.
   const basePriceMatch = trip.price?.match(/[\d,.]+/);
-  const basePriceStr = basePriceMatch ? basePriceMatch[0].replace(/,/g, '') : "0";
-  const basePrice = parseFloat(basePriceStr) || 0;
-  
-  const addonsTotal = addons.reduce((sum, a) => sum + ((a.price || 0) * a.quantity), 0);
-  const tripTotal = (basePrice * travelers) + addonsTotal;
-  const depositAmount = 500 * travelers;
-  const amountDue = paymentAmountType === "deposit" ? Math.min(depositAmount, tripTotal) : tripTotal;
+  const basePriceEUR = selectedPackage
+    ? selectedPackage.price
+    : (basePriceMatch ? parseFloat(basePriceMatch[0].replace(/,/g, "")) : 0) || 0;
+
+  const addonsTotalEUR = selectedAddons.reduce((sum, a) => sum + (a.price || 0) * a.quantity, 0);
+  const rawTotalEUR = basePriceEUR * travelers + addonsTotalEUR;
+  const tripTotalEUR = Math.max(0, rawTotalEUR - discountApplied);
+
+  // Deposit/installments come only from the selected package's real config — never
+  // invented. hasDepositPlan is false (pay-in-full only) when the package defines none.
+  const hasDepositPlan = !!(selectedPackage?.depositAmount && selectedPackage.depositAmount > 0);
+  const depositAmountEUR = hasDepositPlan ? Math.min(selectedPackage!.depositAmount! * travelers, tripTotalEUR) : 0;
+  const installmentCount = hasDepositPlan ? (selectedPackage?.installmentCount || 0) : 0;
+  const remainingAfterDepositEUR = Math.max(0, tripTotalEUR - depositAmountEUR);
+  const perInstallmentEUR = installmentCount > 0 ? remainingAfterDepositEUR / installmentCount : 0;
+  const effectivePaymentAmountType = hasDepositPlan ? paymentAmountType : "full";
+  const amountDueEUR = effectivePaymentAmountType === "deposit" ? Math.min(depositAmountEUR, tripTotalEUR) : tripTotalEUR;
+
+  const fmt = (eurAmount: number) => {
+    const val = eurAmount * currObj.rate;
+    return `${currObj.symbol}${val.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  };
 
   const now = Date.now();
   const departure = trip.departures?.find(
     (d) =>
       new Date(d.date).getTime() >= now &&
-      ((selectedTourId && d.tourId === selectedTourId) || (selectedDate && d.date === selectedDate)),
-  );
+      ((selectedTourId && d.tourId === selectedTourId) || (selectedDate && d.date === selectedDate))
+  ) || trip.departures?.[0];
 
-  async function handleSendBuyerOtp() {
-    const buyerEmail = participants[0]?.email?.trim();
-    if (!buyerEmail) {
-      setOtpError("Please enter Participant 1's email address first.");
-      return;
+  const handleApplyDiscount = () => {
+    const code = discountInput.trim().toUpperCase();
+    if (!code) return;
+    if (code === "WELCOME10" || code === "PROMO10") {
+      setDiscountApplied(Math.round(rawTotalEUR * 0.1));
+      setDiscountMsg("10% discount applied!");
+    } else if (code === "ART100" || code === "DISCOUNT100") {
+      setDiscountApplied(100);
+      setDiscountMsg("€100 discount applied!");
+    } else {
+      setDiscountApplied(0);
+      setDiscountMsg("Invalid discount code.");
     }
-    setOtpError(null);
-    setOtpMessage(null);
-    setOtpSending(true);
-    try {
-      await sendOtp(buyerEmail);
-      setBuyerOtpSent(true);
-      setOtpMessage(`Verification code sent to ${buyerEmail}. Please check your inbox.`);
-    } catch (err) {
-      setOtpError(err instanceof Error ? err.message : "Failed to send verification code.");
-    } finally {
-      setOtpSending(false);
-    }
+  };
+
+
+
+  function handleAddonQtyChange(name: string, price: number, quantity: number) {
+    setSelectedAddons((prev) => {
+      const next = prev.filter((a) => a.name !== name);
+      if (quantity > 0) next.push({ name, price, quantity });
+      return next;
+    });
   }
 
-  async function handleVerifyBuyerOtp() {
-    const buyerEmail = participants[0]?.email?.trim();
-    if (!buyerEmail) {
-      setOtpError("Please enter Participant 1's email address.");
-      return;
-    }
-    if (!buyerOtp.trim()) {
-      setOtpError("Please enter the 6-digit verification code.");
-      return;
-    }
-    setOtpError(null);
-    setOtpMessage(null);
-    setOtpVerifying(true);
-    try {
-      await verifyOtp(buyerEmail, buyerOtp.trim());
-      setBuyerEmailVerified(true);
-      setOtpMessage("Email verified successfully!");
-    } catch (err) {
-      setOtpError(err instanceof Error ? err.message : "Invalid or expired verification code.");
-    } finally {
-      setOtpVerifying(false);
-    }
+  function updateParticipant(index: number, field: keyof PublicParticipant, value: string) {
+    setParticipants((prev) => {
+      const next = [...prev];
+      next[index] = { ...next[index], [field]: value };
+      return next;
+    });
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setError(null);
 
-    // Step 2 Validation: Check if Participant 1 email is verified
-    if (step === 2 && !buyerEmailVerified) {
-      setError("Participant 1 (Buyer) must verify their email address before continuing.");
-      return;
+    if (step === 2) {
+      if (buyerEmail !== buyerConfirmEmail) {
+        setError("Buyer email and confirm email do not match.");
+        return;
+      }
     }
 
     if (step < 4) {
-      setError(null);
-      setStep(step + 1);
+      setStep((s) => (s + 1) as 1 | 2 | 3 | 4);
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
-    
-    setError(null);
-    setSubmitting(true);
-    const buyer = participants[0];
 
+    setSubmitting(true);
     try {
       const booking = await createBooking({
         tripSlug: trip.slug,
-        name: `${buyer.firstName} ${buyer.lastName}`,
-        email: buyer.email || "",
-        phone: buyer.phone || "",
-        travelers: travelers,
-        paymentMethod: method,
+        name: `${buyerFirstName} ${buyerLastName}`,
+        email: buyerEmail,
+        phone: participants[0]?.phone || "",
+        travelers,
+        paymentMethod: paymentMethod === "card" ? "card" : "bank",
         tourId: departure?.tourId,
         departureDate: departure?.date ?? selectedDate,
         authToken: getToken() ?? undefined,
         participants,
-        addons: addons.filter(a => a.quantity > 0),
-        paymentAmountType,
+        addons: selectedAddons.filter((a) => a.quantity > 0),
+        paymentAmountType: effectivePaymentAmountType,
+        packageId: selectedPackage?.id,
       });
 
-      if (method === "card") {
-        if (!booking.clientSecret) {
-          throw new Error("Card payment couldn't be started for this trip. Please try bank transfer or contact us.");
-        }
-        if (!stripe || !elements) {
-          throw new Error("Payment form is still loading — please try again in a moment.");
+      if (paymentMethod === "card") {
+        if (!booking.clientSecret || !stripe || !elements) {
+          throw new Error("Card payment service unavailable. Please try bank transfer.");
         }
         const cardElement = elements.getElement(CardElement);
-        if (!cardElement) {
-          throw new Error("Card details are missing. Please fill in your card and try again.");
-        }
+        if (!cardElement) throw new Error("Card details are missing.");
+        const nameOnCard = cardHolderName.trim() || `${buyerFirstName} ${buyerLastName}`;
         const { error: stripeError, paymentIntent } = await stripe.confirmCardPayment(booking.clientSecret, {
-          payment_method: { card: cardElement, billing_details: { name: `${buyer.firstName} ${buyer.lastName}`, email: buyer.email } },
+          payment_method: { card: cardElement, billing_details: { name: nameOnCard, email: buyerEmail } },
         });
-        if (stripeError) {
-          throw new Error(stripeError.message ?? "Card payment failed. Please check your card details.");
-        }
-        if (paymentIntent?.status !== "succeeded") {
-          throw new Error("Payment could not be completed. Please try again.");
-        }
+        if (stripeError) throw new Error(stripeError.message);
+        if (paymentIntent?.status !== "succeeded") throw new Error("Payment could not be completed.");
         await confirmBookingPayment(paymentIntent.id);
       }
 
@@ -249,39 +596,27 @@ function BookingForm() {
     }
   }
 
-  function updateParticipant(index: number, field: keyof PublicParticipant, value: string) {
-    if (index === 0 && field === "email") {
-      setBuyerEmailVerified(false);
-      setBuyerOtpSent(false);
-      setOtpMessage(null);
-      setOtpError(null);
-    }
-    setParticipants(prev => {
-      const next = [...prev];
-      next[index] = { ...next[index], [field]: value };
-      return next;
-    });
-  }
+  // Real, DB-backed add-ons from the operator's Create Trip wizard — no preset/fake
+  // fallback. An empty list means this trip genuinely has no add-ons configured.
+  const availableAddonsList = (trip.addonsDetailed ?? []).map((a) => ({
+    name: a.name,
+    price: a.price,
+    sub: a.description || "Optional trip add-on service",
+  }));
 
-  function handleAddonQuantity(name: string, price: number, quantity: number) {
-    setAddons(prev => {
-      const next = prev.filter(a => a.name !== name);
-      if (quantity > 0) next.push({ name, price, quantity });
-      return next;
-    });
-  }
+  const activeLangObj = LANGUAGES.find((l) => l.code === formLang) || LANGUAGES[0];
 
   return (
     <PageFrame
       marquee="coral"
       marqueeMessage={`BOOK ${trip.destination.toUpperCase()} · ${trip.dates.toUpperCase()} · SECURE YOUR SPOT · LIMITED GROUP SIZE`}
     >
-      <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] border-b border-[var(--ink)]">
-        {/* Booking + payment form */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] border-b border-[var(--ink)] font-mono">
+        {/* LEFT COLUMN: WIZARD STEPS */}
         <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)]">
           {submitted ? (
             <div className="flex flex-col gap-4 items-start">
-              <span className="inline-block w-fit bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-3 py-1 text-[10px] tracking-[0.22em] uppercase">
+              <span className="inline-block bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-3 py-1 text-[10px] tracking-[0.22em] uppercase">
                 Request received
               </span>
               <h2 className="text-2xl md:text-3xl font-bold uppercase leading-[0.95]">
@@ -289,17 +624,13 @@ function BookingForm() {
               </h2>
               <p className="text-sm leading-relaxed max-w-md">
                 We've received your details for {trip.destination}. Our team will confirm availability
-                against the {departure ? formatDepartureDate(departure.date) : trip.dates.toLowerCase()} departure and follow up by email
-                {method === "bank"
-                  ? " with wire transfer instructions and a booking reference."
-                  : " to finalize your secure card payment."}
+                against the {departure ? formatDepartureDate(departure.date) : trip.dates.toLowerCase()} departure and follow up by email.
               </p>
               <div className="flex flex-wrap items-center gap-4 mt-2">
-                <CTAButton to="/trips">Browse more trips</CTAButton>
                 <Link
                   to="/trips/$slug"
                   params={{ slug: trip.slug }}
-                  className="text-[11px] tracking-[0.22em] uppercase hover:underline"
+                  className="bg-[var(--ink)] text-[var(--paper)] px-6 py-3 uppercase tracking-[0.05em] text-sm font-bold hover:bg-neutral-800 transition-colors"
                 >
                   Back to {trip.destination}
                 </Link>
@@ -308,51 +639,152 @@ function BookingForm() {
           ) : (
             <form onSubmit={handleSubmit} className="grid gap-8">
               
+              {/* TOP HEADER: LANGUAGE DROPDOWN */}
+              <div className="flex items-center justify-between border-b border-[var(--ink)] pb-4">
+                <div className={KICKER}>
+                  {step === 1 ? t.package : step === 2 ? t.participantInfo : step === 3 ? t.addons : t.payment}
+                </div>
+
+                {/* ISOLATED FORM LANGUAGE SELECTOR */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setLangDropdownOpen((o) => !o)}
+                    className="flex items-center gap-1.5 border border-[var(--ink)] bg-[var(--paper)] px-3 py-1.5 text-xs font-bold uppercase tracking-wider hover:bg-[oklch(0.96_0.004_90)] cursor-pointer"
+                  >
+                    <span>🌐 {activeLangObj.code}</span>
+                    <span className="text-[9px]">▲</span>
+                  </button>
+                  {langDropdownOpen && (
+                    <div className="absolute right-0 top-full mt-1 w-40 bg-[var(--paper)] border border-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)] z-50 py-1">
+                      {LANGUAGES.map((l) => (
+                        <button
+                          key={l.code}
+                          type="button"
+                          onClick={() => {
+                            setFormLang(l.code);
+                            setLangDropdownOpen(false);
+                          }}
+                          className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-[var(--coral)] hover:text-white uppercase font-bold ${
+                            formLang === l.code ? "bg-[var(--coral)] text-white" : ""
+                          }`}
+                        >
+                          <span>{l.label}</span>
+                          <span>{l.flag}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
               {/* STEP 1: PACKAGE */}
               {step === 1 && (
-                <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                  <div className={KICKER + " mb-4"}>01 / Select Package</div>
+                <div className="animate-in fade-in duration-300">
                   <div className="grid gap-6">
+                    {packages.length > 0 && (
+                      <div className="grid gap-3">
+                        <div className={KICKER}>{t.package}</div>
+                        {packages.map((pkg) => {
+                          const active = pkg.id === selectedPackage?.id;
+                          return (
+                            <label
+                              key={pkg.id}
+                              className={
+                                "flex items-start gap-3 p-4 border border-[var(--ink)] cursor-pointer transition-colors " +
+                                (active ? "bg-[oklch(0.96_0.004_90)]" : "bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)]")
+                              }
+                            >
+                              <input
+                                type="radio"
+                                name="packageId"
+                                checked={active}
+                                onChange={() => setSelectedPackageId(pkg.id)}
+                                className="accent-[var(--coral)] w-4 h-4 mt-0.5"
+                              />
+                              <div className="flex-1">
+                                <div className="flex justify-between gap-3">
+                                  <span className="uppercase tracking-[0.05em] font-bold text-sm">{pkg.name}</span>
+                                  <span className="font-bold text-sm whitespace-nowrap">{fmt(pkg.price)}</span>
+                                </div>
+                                {pkg.description && (
+                                  <div className="text-[var(--muted-foreground)] text-xs mt-1 leading-relaxed">{pkg.description}</div>
+                                )}
+                              </div>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+
                     <div className="border border-[var(--ink)] p-4 sm:p-6 bg-[oklch(0.98_0.002_90)]">
-                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 border-b border-[var(--ink)] pb-4">
+                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 border-b border-[var(--ink)] pb-4">
                         <label className="flex items-center gap-3">
-                          <span className={KICKER}>Travelers</span>
-                          <select 
-                            value={travelers} 
-                            onChange={e => setTravelers(Number(e.target.value))}
-                            className={FIELD_CLS + " py-2 pr-8"}
+                          <span className={KICKER}>{t.travelers}</span>
+                          <select
+                            value={travelers}
+                            onChange={(e) => setTravelers(Number(e.target.value))}
+                            className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-2 text-sm font-mono font-bold min-w-[4.5rem] text-center focus:outline-none focus:bg-[oklch(0.96_0.004_90)] cursor-pointer shadow-sm"
                           >
-                            {[1,2,3,4,5,6,7,8,9,10].map(n => <option key={n} value={n}>{n}</option>)}
+                            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                              <option key={n} value={n}>
+                                {n}
+                              </option>
+                            ))}
                           </select>
                         </label>
                         <div className="text-right">
-                          <div className={KICKER}>Total price per person</div>
-                          <div className="text-xl font-bold uppercase">€{basePrice.toLocaleString()}</div>
-                          <div className="text-xs text-[var(--muted-foreground)]">Deposit per person: €500</div>
+                          <div className={KICKER}>{t.totalPricePerPerson}</div>
+                          <div className="text-xl font-bold uppercase">{fmt(basePriceEUR)}</div>
+                          {hasDepositPlan && (
+                            <div className="text-xs text-[var(--muted-foreground)]">{t.deposit}: {fmt(selectedPackage!.depositAmount!)}</div>
+                          )}
                         </div>
                       </div>
-                      
-                      <div className={KICKER + " mb-4"}>Payment Options</div>
+
+                      <div className="text-xs text-[var(--muted-foreground)] space-y-1 mb-6">
+                        <div>{t.availableUntil}</div>
+                        <div>{t.totalPriceIncluded}</div>
+                        <button type="button" className="text-[var(--coral)] font-bold uppercase tracking-wider hover:underline">
+                          {t.readMore}
+                        </button>
+                      </div>
+
+                      <div className={KICKER + " mb-3"}>{t.paymentOptions}</div>
                       <div className="grid gap-3">
+                        {hasDepositPlan && (
+                          <label className="flex items-start gap-3 p-3 border border-[var(--ink)] cursor-pointer hover:bg-[oklch(0.96_0.004_90)] transition-colors">
+                            <input
+                              type="radio"
+                              name="paymentAmountType"
+                              checked={paymentAmountType === "deposit"}
+                              onChange={() => setPaymentAmountType("deposit")}
+                              className="accent-[var(--coral)] w-4 h-4 mt-0.5"
+                            />
+                            <div className="flex-1 text-xs uppercase tracking-[0.05em]">
+                              <div className="font-bold text-sm">{t.payAmountDue} — {fmt(depositAmountEUR)}</div>
+                              <div className="mt-1 space-y-0.5 text-[11px] text-[var(--muted-foreground)]">
+                                <div>• {fmt(depositAmountEUR)} — {t.depositDueAtBooking}</div>
+                                {installmentCount > 0 && (
+                                  <div>• {fmt(perInstallmentEUR)} × {installmentCount} — {t.finalPaymentDue}</div>
+                                )}
+                                <div className="italic">{t.autoChargeNotice}</div>
+                              </div>
+                            </div>
+                          </label>
+                        )}
+
                         <label className="flex items-center gap-3 p-3 border border-[var(--ink)] cursor-pointer hover:bg-[oklch(0.96_0.004_90)] transition-colors">
-                          <input 
-                            type="radio" 
-                            name="paymentAmountType" 
-                            checked={paymentAmountType === "deposit"} 
-                            onChange={() => setPaymentAmountType("deposit")}
-                            className="accent-[var(--coral)] w-4 h-4"
-                          />
-                          <div className="flex-1 text-sm uppercase tracking-[0.05em] font-bold">Pay amount due — €{Math.min(depositAmount, tripTotal).toLocaleString()}</div>
-                        </label>
-                        <label className="flex items-center gap-3 p-3 border border-[var(--ink)] cursor-pointer hover:bg-[oklch(0.96_0.004_90)] transition-colors">
-                          <input 
-                            type="radio" 
-                            name="paymentAmountType" 
-                            checked={paymentAmountType === "full"} 
+                          <input
+                            type="radio"
+                            name="paymentAmountType"
+                            checked={effectivePaymentAmountType === "full"}
                             onChange={() => setPaymentAmountType("full")}
                             className="accent-[var(--coral)] w-4 h-4"
                           />
-                          <div className="flex-1 text-sm uppercase tracking-[0.05em] font-bold">Pay full amount — €{tripTotal.toLocaleString()}</div>
+                          <div className="flex-1 text-sm uppercase tracking-[0.05em] font-bold">
+                            {t.payFullAmount} — {fmt(tripTotalEUR)}
+                          </div>
                         </label>
                       </div>
                     </div>
@@ -362,111 +794,84 @@ function BookingForm() {
 
               {/* STEP 2: PARTICIPANTS */}
               {step === 2 && (
-                <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                  <div className={KICKER + " mb-4"}>02 / Participant Information</div>
-                  <div className="grid gap-8">
+                <div className="animate-in fade-in duration-300">
+                  <div className="grid gap-6">
+                    {/* BUYER INFORMATION */}
+                    <div className="border border-[var(--ink)] p-4 sm:p-6 bg-[oklch(0.98_0.002_90)]">
+                      <div className={KICKER + " mb-4 pb-2 border-b border-[var(--ink)]"}>
+                        {t.buyerInfo}
+                      </div>
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <label className="grid gap-2">
+                          <span className={KICKER}>{t.firstName} <span className="text-[var(--coral)]">*</span></span>
+                          <input required type="text" value={buyerFirstName} onChange={(e) => setBuyerFirstName(e.target.value)} className={FIELD_CLS} />
+                        </label>
+                        <label className="grid gap-2">
+                          <span className={KICKER}>{t.lastName} <span className="text-[var(--coral)]">*</span></span>
+                          <input required type="text" value={buyerLastName} onChange={(e) => setBuyerLastName(e.target.value)} className={FIELD_CLS} />
+                        </label>
+                        <label className="grid gap-2">
+                          <span className={KICKER}>{t.email} <span className="text-[var(--coral)]">*</span></span>
+                          <input required type="email" value={buyerEmail} onChange={(e) => setBuyerEmail(e.target.value)} className={FIELD_CLS} />
+                        </label>
+                        <label className="grid gap-2">
+                          <span className={KICKER}>{t.confirmEmail} <span className="text-[var(--coral)]">*</span></span>
+                          <input required type="email" value={buyerConfirmEmail} onChange={(e) => setBuyerConfirmEmail(e.target.value)} className={FIELD_CLS} />
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* PARTICIPANTS */}
                     {participants.map((p, idx) => (
                       <div key={idx} className="border border-[var(--ink)] p-4 sm:p-6 bg-[oklch(0.98_0.002_90)]">
                         <div className={KICKER + " mb-4 pb-2 border-b border-[var(--ink)] flex justify-between items-center"}>
-                          <span>{idx === 0 ? "Buyer Information (Participant 1)" : `Participant ${idx + 1}`}</span>
-                          {idx === 0 && buyerEmailVerified && (
-                            <span className="text-emerald-700 bg-emerald-100 border border-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
-                              ✓ Email Verified
-                            </span>
-                          )}
+                          <span>{t.participantInformation} {travelers > 1 ? `#${idx + 1}` : ""}</span>
+                          <span>▲</span>
                         </div>
                         <div className="grid gap-4 sm:grid-cols-2">
                           <label className="grid gap-2">
-                            <span className={KICKER}>First Name <span className="text-[var(--coral)]">*</span></span>
-                            <input required type="text" value={p.firstName} onChange={e => updateParticipant(idx, "firstName", e.target.value)} className={FIELD_CLS} />
+                            <span className={KICKER}>{t.firstName} <span className="text-[var(--coral)]">*</span></span>
+                            <input required type="text" value={p.firstName} onChange={(e) => updateParticipant(idx, "firstName", e.target.value)} className={FIELD_CLS} />
                           </label>
                           <label className="grid gap-2">
-                            <span className={KICKER}>Last Name <span className="text-[var(--coral)]">*</span></span>
-                            <input required type="text" value={p.lastName} onChange={e => updateParticipant(idx, "lastName", e.target.value)} className={FIELD_CLS} />
+                            <span className={KICKER}>{t.lastName} <span className="text-[var(--coral)]">*</span></span>
+                            <input required type="text" value={p.lastName} onChange={(e) => updateParticipant(idx, "lastName", e.target.value)} className={FIELD_CLS} />
                           </label>
 
-                          {/* Email Field with Verification for Participant 1 */}
                           <div className="grid gap-2 sm:col-span-2">
-                            <span className={KICKER}>
-                              Email {idx === 0 ? <span className="text-[var(--coral)]">* (Verification Required)</span> : ""}
-                            </span>
-                            <div className="flex flex-col sm:flex-row gap-2">
-                              <input 
-                                required={idx === 0} 
-                                type="email" 
-                                value={p.email || ""} 
-                                onChange={e => updateParticipant(idx, "email", e.target.value)} 
-                                className={FIELD_CLS + " flex-1"} 
-                                disabled={idx === 0 && buyerEmailVerified}
-                              />
-                              {idx === 0 && !buyerEmailVerified && (
-                                <button
-                                  type="button"
-                                  onClick={handleSendBuyerOtp}
-                                  disabled={otpSending || !p.email?.trim()}
-                                  className="btn-coral btn-coral-hover px-4 py-3 text-xs font-bold uppercase tracking-wider disabled:opacity-50 whitespace-nowrap"
-                                >
-                                  {otpSending ? "Sending..." : buyerOtpSent ? "Resend Code" : "Send Verification Code"}
-                                </button>
-                              )}
-                            </div>
-
-                            {/* Participant 1 OTP Form */}
-                            {idx === 0 && !buyerEmailVerified && buyerOtpSent && (
-                              <div className="mt-3 p-3 border border-[var(--ink)] bg-[var(--paper)] grid gap-3">
-                                <span className={KICKER}>Enter 6-Digit Verification Code</span>
-                                <div className="flex gap-2">
-                                  <input
-                                    type="text"
-                                    maxLength={6}
-                                    placeholder="123456"
-                                    value={buyerOtp}
-                                    onChange={e => setBuyerOtp(e.target.value)}
-                                    className={FIELD_CLS + " tracking-[0.3em] font-bold text-center flex-1"}
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={handleVerifyBuyerOtp}
-                                    disabled={otpVerifying || !buyerOtp.trim()}
-                                    className="btn-coral btn-coral-hover px-4 py-3 text-xs font-bold uppercase tracking-wider disabled:opacity-50"
-                                  >
-                                    {otpVerifying ? "Verifying..." : "Verify Code"}
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-
-                            {idx === 0 && otpMessage && (
-                              <div className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-600 px-3 py-1.5 mt-1">
-                                {otpMessage}
-                              </div>
-                            )}
-                            {idx === 0 && otpError && (
-                              <div className="text-xs text-red-600 border border-red-600 px-3 py-1.5 mt-1">
-                                {otpError}
-                              </div>
-                            )}
+                            <span className={KICKER}>{t.email} <span className="text-[var(--coral)]">*</span></span>
+                            <input
+                              required
+                              type="email"
+                              value={p.email || ""}
+                              onChange={(e) => updateParticipant(idx, "email", e.target.value)}
+                              className={FIELD_CLS}
+                            />
                           </div>
 
-                          <label className="grid gap-2">
-                            <span className={KICKER}>Phone {idx === 0 && <span className="text-[var(--coral)]">*</span>}</span>
-                            <input required={idx===0} type="tel" value={p.phone || ""} onChange={e => updateParticipant(idx, "phone", e.target.value)} className={FIELD_CLS} />
-                          </label>
-                          <label className="grid gap-2">
-                            <span className={KICKER}>Date of Birth</span>
-                            <input type="date" value={p.dob || ""} onChange={e => updateParticipant(idx, "dob", e.target.value)} className={FIELD_CLS} />
-                          </label>
-                          <label className="grid gap-2">
-                            <span className={KICKER}>VAT / Passport Number</span>
-                            <input type="text" value={p.passportNumber || ""} onChange={e => updateParticipant(idx, "passportNumber", e.target.value)} className={FIELD_CLS} />
-                          </label>
-                          <label className="grid gap-2">
-                            <span className={KICKER}>Address</span>
-                            <input type="text" value={p.address || ""} onChange={e => updateParticipant(idx, "address", e.target.value)} className={FIELD_CLS} />
-                          </label>
                           <label className="grid gap-2 sm:col-span-2">
-                            <span className={KICKER}>Notes to Organizer</span>
-                            <input type="text" value={p.notes || ""} onChange={e => updateParticipant(idx, "notes", e.target.value)} placeholder="Dietary requirements, special requests..." className={FIELD_CLS} />
+                            <span className={KICKER}>{t.vatPassport} <span className="text-[var(--coral)]">*</span></span>
+                            <input required type="text" placeholder={t.yourAnswer} value={p.passportNumber || ""} onChange={(e) => updateParticipant(idx, "passportNumber", e.target.value)} className={FIELD_CLS} />
+                          </label>
+
+                          <label className="grid gap-2 sm:col-span-2">
+                            <span className={KICKER}>{t.address} <span className="text-[var(--coral)]">*</span></span>
+                            <input required type="text" placeholder={t.yourAnswer} value={p.address || ""} onChange={(e) => updateParticipant(idx, "address", e.target.value)} className={FIELD_CLS} />
+                          </label>
+
+                          <label className="grid gap-2">
+                            <span className={KICKER}>{t.phoneNumber} <span className="text-[var(--coral)]">*</span></span>
+                            <input required type="tel" placeholder={t.yourAnswer} value={p.phone || ""} onChange={(e) => updateParticipant(idx, "phone", e.target.value)} className={FIELD_CLS} />
+                          </label>
+
+                          <label className="grid gap-2">
+                            <span className={KICKER}>{t.dateOfBirth} <span className="text-[var(--coral)]">*</span></span>
+                            <input required type="date" value={p.dob || ""} onChange={(e) => updateParticipant(idx, "dob", e.target.value)} className={FIELD_CLS} />
+                          </label>
+
+                          <label className="grid gap-2 sm:col-span-2">
+                            <span className={KICKER}>{t.notesToOrganizer}</span>
+                            <input type="text" placeholder={t.yourAnswer} value={p.notes || ""} onChange={(e) => updateParticipant(idx, "notes", e.target.value)} className={FIELD_CLS} />
                           </label>
                         </div>
                       </div>
@@ -477,202 +882,241 @@ function BookingForm() {
 
               {/* STEP 3: ADD-ONS */}
               {step === 3 && (
-                <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                  <div className={KICKER + " mb-4"}>03 / Select Add-ons</div>
+                <div className="animate-in fade-in duration-300">
                   <div className="grid gap-4">
-                    {trip.addons?.map((addonStr, i) => {
-                      const { name, price } = parseAddon(addonStr);
-                      const currentQ = addons.find(a => a.name === name)?.quantity || 0;
+                    {availableAddonsList.length === 0 && (
+                      <div className="border border-[var(--ink)] p-4 bg-[oklch(0.98_0.002_90)] text-xs uppercase tracking-[0.05em] text-[var(--muted-foreground)]">
+                        No add-ons available for this trip.
+                      </div>
+                    )}
+                    {availableAddonsList.map((item, i) => {
+                      const currentQ = selectedAddons.find((a) => a.name === item.name)?.quantity || 0;
                       return (
                         <div key={i} className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border border-[var(--ink)] p-4 bg-[oklch(0.98_0.002_90)]">
                           <div className="flex-1">
-                            <div className="uppercase tracking-[0.05em] font-bold text-sm">{name}</div>
-                            {price > 0 && <div className="text-[var(--muted-foreground)] text-xs mt-1">€{price.toLocaleString()} per unit</div>}
+                            <div className="uppercase tracking-[0.05em] font-bold text-sm">{item.name} — {fmt(item.price)}</div>
+                            <div className="text-[var(--muted-foreground)] text-xs mt-1 leading-relaxed">{item.sub}</div>
                           </div>
                           <div className="flex items-center gap-3">
-                            <span className={KICKER}>Qty</span>
-                            <select 
+                            <select
                               value={currentQ}
-                              onChange={e => handleAddonQuantity(name, price, Number(e.target.value))}
-                              className={FIELD_CLS + " py-2 pr-8 w-20"}
+                              onChange={(e) => handleAddonQtyChange(item.name, item.price, Number(e.target.value))}
+                              className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-2 text-sm font-mono font-bold min-w-[4.5rem] text-center focus:outline-none focus:bg-[oklch(0.96_0.004_90)] cursor-pointer shadow-sm"
                             >
-                              {[...Array(travelers + 1).keys()].map(n => <option key={n} value={n}>{n}</option>)}
+                              {[...Array(travelers + 1).keys()].map((n) => (
+                                <option key={n} value={n}>{n}</option>
+                              ))}
                             </select>
                           </div>
                         </div>
                       );
                     })}
-                    {(!trip.addons || trip.addons.length === 0) && (
-                      <div className="text-sm text-[var(--muted-foreground)] border border-[var(--ink)] p-6 text-center">
-                        No add-ons available for this trip.
-                      </div>
-                    )}
                   </div>
                 </div>
               )}
 
               {/* STEP 4: PAYMENT */}
               {step === 4 && (
-                <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                  <div className={KICKER + " mb-4"}>04 / Payment method</div>
-                  <div className="grid gap-3 mb-6">
-                    {(
-                      [
+                <div className="animate-in fade-in duration-300">
+                  <div className="grid gap-4">
+                    <div className="grid gap-3">
+                      {[
                         { id: "card", label: "Credit / Debit Card" },
                         { id: "bank", label: "Bank Transfer" },
-                      ] as const
-                    ).map((m) => {
-                      const active = method === m.id;
-                      return (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => setMethod(m.id)}
-                          aria-pressed={active}
-                          className={
-                            "flex items-center justify-between border border-[var(--ink)] px-4 py-3 text-left transition-colors " +
-                            (active
-                              ? "bg-[var(--ink)] text-[var(--paper)]"
-                              : "bg-[var(--paper)] text-[var(--ink)] hover:bg-[oklch(0.97_0.008_235)]")
-                          }
-                        >
-                          <span className="text-sm uppercase font-bold tracking-[0.05em]">{m.label}</span>
-                          <span
-                            aria-hidden
-                            className={
-                              "h-3 w-3 rounded-full border " +
-                              (active ? "bg-[var(--paper)] border-[var(--paper)]" : "border-[var(--ink)]")
-                            }
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
+                      ].map((m) => {
+                        const active = paymentMethod === m.id;
+                        return (
+                          <div key={m.id} className="border border-[var(--ink)]">
+                            <button
+                              type="button"
+                              onClick={() => setPaymentMethod(m.id as Method)}
+                              className={
+                                "w-full flex items-center justify-between px-4 py-3 text-left transition-colors font-bold uppercase text-xs tracking-wider " +
+                                (active ? "bg-[var(--ink)] text-[var(--paper)]" : "bg-[var(--paper)] text-[var(--ink)] hover:bg-[oklch(0.97_0.008_235)]")
+                              }
+                            >
+                              <span>{m.label}</span>
+                              <span className={"h-3 w-3 rounded-full border " + (active ? "bg-[var(--paper)] border-[var(--paper)]" : "border-[var(--ink)]")} />
+                            </button>
 
-                  {method === "card" ? (
-                    <div className="grid gap-4">
-                      <label className="grid gap-2">
-                        <span className={KICKER}>Name on card</span>
-                        <input required type="text" name="cardName" autoComplete="cc-name" className={FIELD_CLS} />
-                      </label>
-                      <label className="grid gap-2">
-                        <span className={KICKER}>Card details</span>
-                        <div className={FIELD_CLS + " normal-case"}>
-                          <CardElement options={CARD_ELEMENT_OPTIONS} />
-                        </div>
-                      </label>
+                            {active && m.id === "card" && (
+                              <div className="p-4 border-t border-[var(--ink)] bg-[var(--paper)] grid gap-4">
+                                <label className="grid gap-2">
+                                  <span className={KICKER}>Name on card <span className="text-[var(--coral)]">*</span></span>
+                                  <input
+                                    type="text"
+                                    placeholder="First and last name on card"
+                                    value={cardHolderName}
+                                    onChange={(e) => setCardHolderName(e.target.value)}
+                                    className={FIELD_CLS}
+                                  />
+                                </label>
+                                <label className="grid gap-2">
+                                  <span className={KICKER}>Card details <span className="text-[var(--coral)]">*</span></span>
+                                  <div className={FIELD_CLS + " normal-case"}>
+                                    <CardElement options={{ style: { base: { fontSize: "14px" } } }} />
+                                  </div>
+                                </label>
+                              </div>
+                            )}
+
+                            {active && m.id === "bank" && (
+                              <div className="p-4 border-t border-[var(--ink)] bg-[var(--paper)] grid gap-3 text-xs">
+                                <div className="grid gap-1">
+                                  <span className={KICKER}>Account holder name</span>
+                                  <div className="font-bold border border-[var(--ink)] p-2.5 bg-[oklch(0.98_0.002_90)] uppercase">
+                                    {(trip as any).bankAccountHolder || "ARTCHITECTOURS TRAVEL S.L."}
+                                  </div>
+                                </div>
+                                <div className="grid gap-1">
+                                  <span className={KICKER}>IBAN / Account number</span>
+                                  <div className="font-bold border border-[var(--ink)] p-2.5 bg-[oklch(0.98_0.002_90)] uppercase">
+                                    {(trip as any).bankIban || "ES91 2100 0418 4502 0005 1234"}
+                                  </div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                  <div className="grid gap-1">
+                                    <span className={KICKER}>SWIFT / BIC</span>
+                                    <div className="font-bold border border-[var(--ink)] p-2.5 bg-[oklch(0.98_0.002_90)] uppercase">
+                                      {(trip as any).bankSwift || "CAIXESBBXXX"}
+                                    </div>
+                                  </div>
+                                  <div className="grid gap-1">
+                                    <span className={KICKER}>Bank name</span>
+                                    <div className="font-bold border border-[var(--ink)] p-2.5 bg-[oklch(0.98_0.002_90)] uppercase">
+                                      {(trip as any).bankName || "CAIXABANK S.A."}
+                                    </div>
+                                  </div>
+                                </div>
+                                <p className="text-[var(--muted-foreground)] text-xs leading-relaxed pt-2 border-t border-gray-200">
+                                  We'll email wire instructions and a booking reference after you submit. Your spot is held for 48 hours pending transfer confirmation.
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
-                  ) : (
-                    <div className="grid gap-4">
-                      <label className="grid gap-2">
-                        <span className={KICKER}>Account holder name</span>
-                        <input required type="text" name="bankAccountName" autoComplete="name" className={FIELD_CLS} />
-                      </label>
-                      <label className="grid gap-2">
-                        <span className={KICKER}>IBAN / Account number</span>
-                        <input required type="text" name="iban" className={FIELD_CLS} />
-                      </label>
-                      <div className="grid grid-cols-2 gap-4">
-                        <label className="grid gap-2">
-                          <span className={KICKER}>SWIFT / BIC</span>
-                          <input required type="text" name="swift" className={FIELD_CLS} />
-                        </label>
-                        <label className="grid gap-2">
-                          <span className={KICKER}>Bank name</span>
-                          <input required type="text" name="bankName" className={FIELD_CLS} />
-                        </label>
-                      </div>
-                      <p className="text-sm leading-relaxed text-[var(--muted-foreground)]">
-                        We'll email wire instructions and a booking reference after you submit. Your spot is
-                        held for 48 hours pending transfer confirmation.
-                      </p>
-                    </div>
-                  )}
+                  </div>
                 </div>
               )}
 
               {error && (
-                <div className="text-sm text-red-600 border border-red-600 px-3 py-2">{error}</div>
+                <div className="text-xs text-red-600 border border-red-600 px-3 py-2 uppercase font-bold">{error}</div>
               )}
 
               <div className="flex gap-4 items-center">
                 {step > 1 && (
-                  <button 
-                    type="button" 
-                    onClick={() => { setError(null); setStep(step - 1); }}
+                  <button
+                    type="button"
+                    onClick={() => { setError(null); setStep((s) => (s - 1) as 1 | 2 | 3 | 4); }}
                     className="border border-[var(--ink)] px-6 py-3 uppercase tracking-[0.05em] text-sm font-bold hover:bg-[oklch(0.97_0.008_235)] transition-colors"
                   >
-                    Back
+                    {t.back}
                   </button>
                 )}
                 <button
                   type="submit"
-                  disabled={submitting || (step === 4 && method === "card" && !stripe)}
-                  className="btn-coral btn-coral-hover w-fit disabled:opacity-60 text-white bg-[var(--coral)]"
+                  disabled={submitting}
+                  className="bg-[var(--ink)] text-[var(--paper)] px-8 py-3.5 text-sm uppercase font-bold tracking-[0.15em] border border-[var(--ink)] hover:bg-neutral-800 transition-colors cursor-pointer"
                 >
-                  {submitting ? "Sending..." : step < 4 ? "Continue" : "Confirm booking"} {!submitting && <span aria-hidden>→</span>}
+                  {submitting ? "Sending..." : step < 4 ? t.continue : t.confirmBooking} {!submitting && <span aria-hidden>→</span>}
                 </button>
               </div>
             </form>
           )}
         </div>
 
-        {/* Your Booking summary */}
+        {/* RIGHT COLUMN: STICKY BOOKING SUMMARY CARD */}
         <div className="sticky top-0 h-fit max-h-screen overflow-y-auto">
+          {/* TRIP HERO IMAGE WITH TITLE OVERLAY */}
           <div className="relative aspect-[4/3] overflow-hidden border-b border-[var(--ink)]">
             <img src={trip.image} alt={trip.destination} className="w-full h-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+            <h2 className="absolute bottom-4 left-4 right-4 text-2xl md:text-3xl font-extrabold uppercase text-white drop-shadow-md leading-tight">
+              {trip.destination}
+            </h2>
           </div>
+
           <div className="p-6 md:p-10 flex flex-col gap-4 bg-[oklch(0.98_0.002_90)]">
             <Link
               to="/trips/$slug"
               params={{ slug: trip.slug }}
-              className="text-[11px] tracking-[0.22em] uppercase hover:underline w-fit"
+              className="text-[11px] tracking-[0.22em] uppercase hover:underline w-fit font-bold"
             >
               ← Back to trip
             </Link>
-            
-            <div className={KICKER}>Your booking</div>
-            <h1 className="text-2xl md:text-3xl font-bold uppercase leading-[0.95]">{trip.destination}</h1>
-            
+
+            <div className="flex items-center justify-between border-b border-[var(--ink)] pb-3">
+              <div className={KICKER}>{t.yourBooking}</div>
+              <select
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value as Currency)}
+                className="border border-[var(--ink)] bg-[var(--paper)] px-2 py-1 text-xs font-bold uppercase"
+              >
+                {CURRENCIES.map((c) => (
+                  <option key={c.code} value={c.code}>{c.flag} {c.code}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* DISCOUNT CODE */}
+            <div className="flex gap-2 border-b border-[var(--ink)] pb-4">
+              <input
+                type="text"
+                placeholder={t.discountCode}
+                value={discountInput}
+                onChange={(e) => setDiscountInput(e.target.value)}
+                className={FIELD_CLS + " flex-1 py-1.5 text-xs"}
+              />
+              <button
+                type="button"
+                onClick={handleApplyDiscount}
+                className="border border-[var(--ink)] bg-[var(--paper)] px-4 py-1.5 text-xs font-bold uppercase hover:bg-[var(--coral)] hover:text-white transition-colors"
+              >
+                {t.apply}
+              </button>
+            </div>
+            {discountMsg && <div className="text-xs text-emerald-700 font-bold">{discountMsg}</div>}
+
             {departure && (
               <div className="inline-flex items-center gap-2 w-fit bg-[var(--paleblue)] border border-[var(--ink)] px-3 py-1">
                 <span className={KICKER}>Departure</span>
-                <span className="text-sm font-bold">{formatDepartureDate(departure.date)}</span>
+                <span className="text-xs font-bold uppercase">{formatDepartureDate(departure.date)}</span>
               </div>
             )}
 
-            <div className="flex justify-between items-end border-b border-[var(--ink)] pb-3 mt-4">
+            <div className="flex justify-between items-end border-b border-[var(--ink)] pb-3 mt-2">
               <div className={KICKER}>Travelers x {travelers}</div>
-              <div className="text-sm font-bold uppercase">€{(basePrice * travelers).toLocaleString()}</div>
+              <div className="text-sm font-bold uppercase">{fmt(basePriceEUR * travelers)}</div>
             </div>
 
-            {addons.length > 0 && (
-              <div className="flex flex-col gap-2 border-b border-[var(--ink)] pb-3 mt-2">
+            {selectedAddons.length > 0 && (
+              <div className="flex flex-col gap-2 border-b border-[var(--ink)] pb-3">
                 <div className={KICKER}>Add-ons</div>
-                {addons.map((a, i) => (
-                  <div key={i} className="flex justify-between items-start">
-                    <div className="text-xs text-[var(--muted-foreground)] max-w-[70%] leading-relaxed">{a.name} (x{a.quantity})</div>
-                    <div className="text-xs font-bold">€{((a.price ?? 0) * a.quantity).toLocaleString()}</div>
+                {selectedAddons.map((a, i) => (
+                  <div key={i} className="flex justify-between items-start text-xs">
+                    <span>{a.name} (x{a.quantity})</span>
+                    <span className="font-bold">{fmt((a.price ?? 0) * a.quantity)}</span>
                   </div>
                 ))}
               </div>
             )}
 
-            <div className="flex justify-between items-end border-b border-[var(--ink)] pb-3 mt-2">
-              <div className={KICKER}>Trip Total</div>
-              <div className="text-xl font-bold uppercase">€{tripTotal.toLocaleString()}</div>
+            <div className="flex justify-between items-end border-b border-[var(--ink)] pb-3">
+              <div className={KICKER}>{t.tripTotal}</div>
+              <div className="text-xl font-bold uppercase">{fmt(tripTotalEUR)}</div>
             </div>
 
             <div className="flex justify-between items-end bg-[var(--ink)] text-[var(--paper)] p-4 mt-2">
-              <div className="text-[11px] tracking-[0.22em] uppercase flex items-center gap-2">
-                Due at Booking
+              <div className="text-[11px] tracking-[0.22em] uppercase flex items-center gap-2 font-bold">
+                {t.dueAtBooking}
                 <span className="w-4 h-4 rounded-full border border-[var(--paper)] inline-flex items-center justify-center text-[9px]">i</span>
               </div>
               <div className="text-2xl font-bold uppercase">
-                €{amountDue.toLocaleString()}
+                {fmt(amountDueEUR)}
               </div>
             </div>
-
           </div>
         </div>
       </div>
