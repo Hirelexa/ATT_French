@@ -67,6 +67,7 @@ type PublicTourListItem = {
   meta: PublicTourMeta[];
   relatedSlugs: string[];
   departures: PublicTourDeparture[];
+  estimatedNextDate?: string | null;
   status?: string | null;
   price?: string | null;
   dates?: string | null;
@@ -124,6 +125,7 @@ type TripListParams = {
   exclude?: string;
   limit?: number;
   source?: string;
+  slugs?: string[];
 };
 
 export type Destination = {
@@ -274,6 +276,7 @@ function toTrip(item: PublicTourListItem): Trip {
       returnDate: d.returnDate ?? undefined,
       availableSlots: d.availableSlots,
     })),
+    estimatedNextDate: item.estimatedNextDate ?? null,
   };
 }
 
@@ -325,6 +328,7 @@ async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> 
   search.set("limit", params.limit ? String(params.limit) : "2000");
   search.set("site", "trip");
   if (params.source) search.set("source", params.source);
+  if (params.slugs?.length) search.set("slugs", params.slugs.join(","));
   const qs = search.toString();
   const res = await apiFetch<PublicTourListResponse>(`/tours${qs ? `?${qs}` : ""}`);
   const trips = res.data.map((item) => toTrip(item));
@@ -466,6 +470,24 @@ async function fetchCmsPageInternal(slug: string, lang?: string): Promise<CmsPag
 
 export function getCmsSection(page: CmsPage | undefined, sectionKey: string): CmsSection | undefined {
   return page?.sections.find((sec) => sec.sectionKey === sectionKey);
+}
+
+export type BankTransferSettings = {
+  bankAccountHolder?: string | null;
+  bankIban?: string | null;
+  bankSwift?: string | null;
+  bankName?: string | null;
+};
+
+// Company-wide bank transfer receiving account, shown at checkout -- database-driven
+// (we_travel.company_settings), not hardcoded. Returns undefined if unreachable so the
+// caller can show an empty/loading state rather than fabricated bank details.
+export async function fetchBankTransferSettings(): Promise<BankTransferSettings | undefined> {
+  try {
+    return await apiFetch<BankTransferSettings>("/settings/bank-transfer");
+  } catch {
+    return undefined;
+  }
 }
 
 export type CmsFormField = {

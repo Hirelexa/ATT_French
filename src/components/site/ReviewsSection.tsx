@@ -80,7 +80,7 @@ export function ReviewsSection() {
   return (
     <section id="reviews" className="border-b border-[var(--ink)]">
       <div className="px-6 md:px-10 pt-6 md:pt-10 pb-6">
-        <div className="text-[11px] tracking-[0.22em] uppercase mb-6">03 / Reviews</div>
+        <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-6">03 / Reviews</div>
         <div className="border border-[var(--ink)] bg-[var(--paleblue)] p-6 md:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3 md:gap-4">
             <img src="/images/google-maps-pin.png" alt="Google Maps" className="w-10 h-10 md:w-12 md:h-12 object-contain shrink-0" />
@@ -91,7 +91,7 @@ export function ReviewsSection() {
                   <Star key={i} className="w-5 h-5 md:w-6 md:h-6 fill-current" />
                 ))}
               </div>
-              <div className="mt-1 text-[11px] tracking-[0.22em] uppercase font-bold">
+              <div className="mt-1 text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]">
                 {reviews.length > 0 ? `${reviews.length} reviews on Google` : "Reviews on Google"}
               </div>
             </div>
@@ -115,7 +115,7 @@ export function ReviewsSection() {
               className="p-6 md:p-10 border-b md:border-b-0 border-[var(--ink)] [&:nth-child(-n+2)]:md:border-b [&:nth-child(odd)]:md:border-r flex flex-col justify-between gap-6"
             >
               <p className="text-lg uppercase leading-tight tracking-[0.02em]">"{r.q}"</p>
-              <footer className="text-[11px] tracking-[0.22em] uppercase flex items-center gap-1.5">
+              <footer className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 flex items-center gap-1.5">
                 {r.a.includes("Google") && (
                   <img src="/images/google-maps-pin.png" alt="Google" className="w-3.5 h-3.5 object-contain shrink-0" />
                 )}

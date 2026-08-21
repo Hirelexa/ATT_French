@@ -231,8 +231,8 @@ function ServicesPage() {
           {/* Main Detail Section */}
           <section className="border-b border-[var(--ink)] px-6 md:px-10 py-10 md:py-14">
             <div className="flex items-center justify-between gap-4 flex-wrap mb-6">
-              <span className="text-[11px] tracking-[0.22em] uppercase">{active.n} / Service</span>
-              <span className="text-[10px] tracking-[0.22em] uppercase border border-[var(--ink)] px-2 py-1">
+              <span className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]">{active.n} / Service</span>
+              <span className="text-xs font-bold tracking-[0.14em] uppercase border border-[var(--ink)] px-2.5 py-1">
                 {active.tag}
               </span>
             </div>

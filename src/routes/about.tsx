@@ -172,21 +172,21 @@ function AboutPage() {
       <section id="mission" className="grid grid-cols-1 lg:grid-cols-2 border-b border-[var(--ink)]">
         <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)] flex flex-col justify-between gap-10">
           <div>
-            <div className="text-[11px] tracking-[0.22em] uppercase mb-3">01 / Mission</div>
+            <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">01 / Mission</div>
             <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{missionHeading}</h2>
           </div>
           <div className="border-t border-[var(--ink)] pt-4">
             <div className="text-4xl md:text-5xl font-bold leading-none">2005</div>
-            <div className="mt-2 text-[11px] tracking-[0.22em] uppercase text-[var(--muted-foreground)]">Founded in Barcelona, still headquartered there today</div>
+            <div className="mt-2 text-xs md:text-sm font-semibold tracking-[0.14em] uppercase text-[var(--ink)]/80">Founded in Barcelona, still headquartered there today</div>
           </div>
         </div>
-        <div className="p-6 md:p-10 text-sm uppercase tracking-[0.05em] leading-relaxed flex flex-col gap-4">
+        <div className="p-6 md:p-10 text-sm md:text-base uppercase tracking-[0.05em] leading-relaxed flex flex-col gap-4 font-medium">
           {missionParagraphs.map((p, i) => <p key={i}>{p}</p>)}
         </div>
       </section>
 
       <section className="border-b border-[var(--ink)] py-6">
-        <div className="px-6 md:px-10 text-[10px] tracking-[0.22em] uppercase text-[var(--muted-foreground)] mb-4">
+        <div className="px-6 md:px-10 text-xs font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-4">
           {logoMarqueeCaption}
         </div>
         <div className="marquee-viewport relative overflow-hidden">
@@ -209,14 +209,14 @@ function AboutPage() {
         ].map((s, i) => (
           <div key={s.l} className={"p-6 md:p-10 " + (i < 2 ? "border-r border-[var(--ink)]" : "")}>
             <div className="text-4xl md:text-6xl font-bold tabular-nums leading-none">{s.n}</div>
-            <div className="mt-3 text-[11px] tracking-[0.22em] uppercase text-[var(--muted-foreground)]">{s.l}</div>
+            <div className="mt-3 text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80">{s.l}</div>
           </div>
         ))}
       </section>
 
       <section id="network" className="border-b border-[var(--ink)]">
         <div className="p-6 md:p-10 pb-0 md:pb-0">
-          <div className="text-[11px] tracking-[0.22em] uppercase mb-3">02 / Global Network</div>
+          <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">02 / Global Network</div>
           <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] max-w-3xl">
             {networkHeading}
           </h2>
@@ -233,14 +233,14 @@ function AboutPage() {
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
               />
               <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 via-black/5 to-transparent" />
-              <span className="absolute bottom-3 left-3 text-[var(--paper)] text-[11px] tracking-[0.22em] uppercase font-bold">
+              <span className="absolute bottom-3 left-3 text-[var(--paper)] text-xs md:text-sm tracking-[0.14em] uppercase font-bold">
                 {g.c}
               </span>
             </div>
           ))}
         </div>
         <div className="px-6 md:px-10 py-6 border-t border-[var(--ink)]">
-          <div className="text-[11px] tracking-[0.22em] uppercase text-[var(--muted-foreground)] mb-3">
+          <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">
             {networkLinksCaption}
           </div>
           <div className="flex flex-wrap gap-3">
@@ -250,7 +250,7 @@ function AboutPage() {
                 href={r.href}
                 target="_blank"
                 rel="noreferrer"
-                className="group inline-flex items-center gap-2 border border-[var(--ink)] px-3 py-2 text-[11px] tracking-[0.12em] uppercase font-bold hover:bg-[var(--ink)] hover:text-[var(--paper)] transition-colors"
+                className="group inline-flex items-center gap-2 border border-[var(--ink)] px-3 py-2 text-xs md:text-sm tracking-[0.14em] uppercase font-bold hover:bg-[var(--ink)] hover:text-[var(--paper)] transition-colors"
               >
                 <span>{r.l}</span>
                 <span aria-hidden className="transition-transform duration-300 ease-out group-hover:translate-x-0.5">↗</span>

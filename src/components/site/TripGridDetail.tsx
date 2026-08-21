@@ -31,7 +31,7 @@ function ProgramPanel({
 }) {
   if (programDays.length === 0) {
     return (
-      <div className="text-xs font-mono text-[var(--ink)]/60 uppercase tracking-wider">
+      <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
         No itinerary program days returned from API.
       </div>
     );
@@ -50,24 +50,24 @@ function ProgramPanel({
             key={index}
             onMouseEnter={() => hasImages && onDayHover(dayItem.images)}
             onMouseLeave={() => hasImages && onDayHover(undefined)}
-            className={`flex flex-col items-start space-y-2 -mx-2 px-2 py-2 rounded-lg transition-colors ${hasImages ? "cursor-pointer hover:bg-[var(--paleblue)]/40" : ""
+            className={`flex flex-col items-start space-y-2.5 -mx-2 px-2.5 py-2.5 rounded-lg transition-colors ${hasImages ? "cursor-pointer hover:bg-[var(--paleblue)]/40" : ""
               }`}
           >
-            <span className="bg-[var(--coral)] text-[var(--paper)] font-mono font-bold text-xs px-3 py-1 rounded-full uppercase tracking-wider">
+            <span className="bg-[var(--coral)] text-[var(--paper)] font-mono font-bold text-xs md:text-sm px-3.5 py-1.5 rounded-full uppercase tracking-wider">
               {cleanRawMarkup(dayItem.date) || `Day ${index + 1}`}
               {hasImages && <span className="ml-1.5 opacity-70">📷</span>}
             </span>
             <div className="pt-1 w-full">
               {cleanTitle && (
-                <div className="font-mono text-xs font-bold uppercase tracking-wide mb-1.5 text-[var(--ink)]">
+                <div className="font-mono text-sm md:text-base font-extrabold uppercase tracking-wide mb-2 text-[var(--ink)]">
                   {cleanTitle}
                 </div>
               )}
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {paragraphs.map((para, pIdx) => (
                   <p
                     key={pIdx}
-                    className="font-mono text-xs md:text-[13px] leading-relaxed text-[var(--ink)]/90 tracking-wide"
+                    className="font-mono text-sm md:text-base leading-relaxed text-[var(--ink)] tracking-wide font-normal"
                   >
                     {para}
                   </p>
@@ -84,16 +84,16 @@ function ProgramPanel({
 function HighlightsPanel({ highlights }: { highlights: string[] }) {
   if (highlights.length === 0) {
     return (
-      <div className="text-xs font-mono text-[var(--ink)]/60 uppercase tracking-wider">
+      <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
         No highlights returned from API.
       </div>
     );
   }
   return (
-    <ul className="space-y-3">
+    <ul className="space-y-3.5">
       {highlights.map((h, i) => (
-        <li key={i} className="flex items-start gap-2 text-xs md:text-[13px] leading-relaxed">
-          <span className="text-[var(--coral)] font-bold shrink-0">·</span>
+        <li key={i} className="flex items-start gap-2.5 text-sm md:text-base leading-relaxed font-medium text-[var(--ink)]">
+          <span className="text-[var(--coral)] font-bold shrink-0 text-base">·</span>
           <span>{cleanRawMarkup(h)}</span>
         </li>
       ))}
@@ -104,7 +104,7 @@ function HighlightsPanel({ highlights }: { highlights: string[] }) {
 function HotelsPanel({ hotels }: { hotels: NonNullable<Trip["hotels"]> }) {
   if (hotels.length === 0) {
     return (
-      <div className="text-xs font-mono text-[var(--ink)]/60 uppercase tracking-wider">
+      <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
         No hotel details returned from API.
       </div>
     );
@@ -115,22 +115,22 @@ function HotelsPanel({ hotels }: { hotels: NonNullable<Trip["hotels"]> }) {
         const item = typeof h === "string" ? null : h;
         const title = cleanRawMarkup(hotelTitle(h));
         return (
-          <div key={i} className="flex items-start gap-3 border-b border-[var(--ink)]/15 pb-3">
+          <div key={i} className="flex items-start gap-3.5 border-b border-[var(--ink)]/20 pb-3.5">
             {item?.image && (
               <img
                 src={item.image}
                 alt={title}
-                className="w-16 h-16 object-cover shrink-0 border border-[var(--ink)]/20"
+                className="w-18 h-18 object-cover shrink-0 border border-[var(--ink)]/30"
               />
             )}
-            <div className="flex-1 space-y-1">
-              <div className="font-bold text-xs uppercase tracking-wide">{title}</div>
+            <div className="flex-1 space-y-1.5">
+              <div className="font-extrabold text-sm md:text-base uppercase tracking-wide text-[var(--ink)]">{title}</div>
               {item?.location && (
-                <div className="text-[11px] text-[var(--ink)]/70">📍 {cleanRawMarkup(item.location)}</div>
+                <div className="text-xs md:text-sm text-[var(--ink)] font-medium">📍 {cleanRawMarkup(item.location)}</div>
               )}
-              {item?.rating && <div className="text-[11px] text-[var(--ink)]/70">{cleanRawMarkup(item.rating)}</div>}
+              {item?.rating && <div className="text-xs md:text-sm text-[var(--ink)] font-medium">{cleanRawMarkup(item.rating)}</div>}
               {item?.price && (
-                <div className="text-[11px] font-bold text-[var(--coral)]">{cleanRawMarkup(item.price)}</div>
+                <div className="text-xs md:text-sm font-bold text-[var(--coral)]">{cleanRawMarkup(item.price)}</div>
               )}
             </div>
           </div>
@@ -152,22 +152,22 @@ function PriceTermsPanel({
   return (
     <div className="space-y-6">
       <div>
-        <div className="text-[11px] uppercase tracking-widest text-[var(--ink)]/60 mb-1">Price</div>
-        <div className="text-2xl font-black text-[var(--coral)]">{cleanRawMarkup(trip.price || "On request")}</div>
+        <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-1.5">Price</div>
+        <div className="text-2xl md:text-3xl font-black text-[var(--coral)]">{cleanRawMarkup(trip.price || "On request")}</div>
       </div>
 
       {departures.length > 0 && (
         <div>
-          <div className="text-[11px] uppercase tracking-widest text-[var(--ink)]/60 mb-2">Available departures</div>
-          <div className="space-y-1.5">
+          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">Available departures</div>
+          <div className="space-y-2">
             {departures.map((d) => (
               <button
                 key={d.tourId}
                 onClick={() => onProceedToBudget(d.date)}
-                className="w-full flex items-center justify-between text-left px-3 py-2 text-xs font-bold uppercase border border-[var(--ink)]/20 hover:border-[var(--ink)] hover:bg-[var(--coral)] hover:text-[var(--paper)] transition-colors"
+                className="w-full flex items-center justify-between text-left px-3.5 py-2.5 text-sm font-bold uppercase border border-[var(--ink)]/30 hover:border-[var(--ink)] hover:bg-[var(--coral)] hover:text-[var(--paper)] transition-colors cursor-pointer"
               >
                 <span>{cleanRawMarkup(d.date)}</span>
-                <span className="text-[10px] font-normal">{d.availableSlots} spots</span>
+                <span className="text-xs font-semibold">{d.availableSlots} spots</span>
               </button>
             ))}
           </div>
@@ -176,10 +176,10 @@ function PriceTermsPanel({
 
       {(trip.included?.length ?? 0) > 0 && (
         <div>
-          <div className="text-[11px] uppercase tracking-widest text-[var(--ink)]/60 mb-2">Included</div>
-          <ul className="space-y-1">
+          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">Included</div>
+          <ul className="space-y-1.5">
             {trip.included!.map((item, i) => (
-              <li key={i} className="text-xs leading-relaxed">+ {cleanRawMarkup(item)}</li>
+              <li key={i} className="text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium">+ {cleanRawMarkup(item)}</li>
             ))}
           </ul>
         </div>
@@ -187,10 +187,10 @@ function PriceTermsPanel({
 
       {(trip.notIncluded?.length ?? 0) > 0 && (
         <div>
-          <div className="text-[11px] uppercase tracking-widest text-[var(--ink)]/60 mb-2">Not included</div>
-          <ul className="space-y-1">
+          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">Not included</div>
+          <ul className="space-y-1.5">
             {trip.notIncluded!.map((item, i) => (
-              <li key={i} className="text-xs leading-relaxed">− {cleanRawMarkup(item)}</li>
+              <li key={i} className="text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium">− {cleanRawMarkup(item)}</li>
             ))}
           </ul>
         </div>
@@ -198,10 +198,10 @@ function PriceTermsPanel({
 
       {(trip.bookingConditions?.length ?? 0) > 0 && (
         <div>
-          <div className="text-[11px] uppercase tracking-widest text-[var(--ink)]/60 mb-2">Booking conditions</div>
-          <ul className="space-y-1">
+          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">Booking conditions</div>
+          <ul className="space-y-1.5">
             {trip.bookingConditions!.map((item, i) => (
-              <li key={i} className="text-xs leading-relaxed">{cleanRawMarkup(item)}</li>
+              <li key={i} className="text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium">{cleanRawMarkup(item)}</li>
             ))}
           </ul>
         </div>
@@ -209,10 +209,10 @@ function PriceTermsPanel({
 
       {(trip.cancellation?.length ?? 0) > 0 && (
         <div>
-          <div className="text-[11px] uppercase tracking-widest text-[var(--ink)]/60 mb-2">Cancellation</div>
-          <ul className="space-y-1">
+          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">Cancellation</div>
+          <ul className="space-y-1.5">
             {trip.cancellation!.map((item, i) => (
-              <li key={i} className="text-xs leading-relaxed">{cleanRawMarkup(item)}</li>
+              <li key={i} className="text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium">{cleanRawMarkup(item)}</li>
             ))}
           </ul>
         </div>
@@ -220,7 +220,7 @@ function PriceTermsPanel({
 
       <button
         onClick={() => onProceedToBudget(departures[0]?.date)}
-        className="bg-[var(--coral)] hover:opacity-90 text-[var(--paper)] font-mono font-bold text-xs md:text-sm uppercase px-6 py-2.5 rounded-full border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] transition-transform active:translate-y-0.5 tracking-wide cursor-pointer"
+        className="bg-[var(--coral)] hover:opacity-90 text-[var(--paper)] font-mono font-extrabold text-sm md:text-base uppercase px-8 py-3 rounded-full border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] transition-transform active:translate-y-0.5 tracking-wide cursor-pointer"
       >
         • GET MY BUDGET •
       </button>
@@ -231,16 +231,16 @@ function PriceTermsPanel({
 function AddOnsPanel({ addons }: { addons: string[] }) {
   if (addons.length === 0) {
     return (
-      <div className="text-xs font-mono text-[var(--ink)]/60 uppercase tracking-wider">
+      <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
         No add-ons returned from API.
       </div>
     );
   }
   return (
-    <ul className="space-y-3">
+    <ul className="space-y-3.5">
       {addons.map((a, i) => (
-        <li key={i} className="flex items-start gap-2 text-xs md:text-[13px] leading-relaxed">
-          <span className="text-[var(--coral)] font-bold shrink-0">·</span>
+        <li key={i} className="flex items-start gap-2.5 text-sm md:text-base leading-relaxed font-medium text-[var(--ink)]">
+          <span className="text-[var(--coral)] font-bold shrink-0 text-base">·</span>
           <span>{cleanRawMarkup(a)}</span>
         </li>
       ))}
@@ -396,7 +396,7 @@ export function TripGridDetail({
                   style={{ width: `${COLLAPSED_PX}px` }}
                 >
                   <span
-                    className={`font-mono font-extrabold text-[11px] md:text-xs tracking-[0.12em] uppercase whitespace-nowrap rounded-2xl px-2 py-3 transition-colors ${expanded ? "" : "bg-[var(--paleblue)] group-hover:opacity-80"
+                    className={`font-mono font-extrabold text-xs md:text-sm tracking-[0.14em] uppercase whitespace-nowrap rounded-2xl px-2 py-3 transition-colors ${expanded ? "" : "bg-[var(--paleblue)] group-hover:opacity-80"
                       }`}
                     style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
                   >
@@ -417,7 +417,7 @@ export function TripGridDetail({
                 {/* Tab Header Button */}
                 <button
                   onClick={() => setActiveTab(expanded ? null : tab.key)}
-                  className={`w-full flex items-center justify-between px-5 py-4 text-left font-mono font-extrabold text-xs tracking-[0.15em] uppercase transition-colors duration-150 cursor-pointer ${
+                  className={`w-full flex items-center justify-between px-5 py-4 text-left font-mono font-extrabold text-sm md:text-base tracking-[0.15em] uppercase transition-colors duration-150 cursor-pointer ${
                     expanded ? "bg-[var(--paleblue)] text-[var(--ink)]" : "bg-[var(--paper)] text-[var(--ink)]/80 hover:bg-[var(--paleblue)]/40"
                   }`}
                 >

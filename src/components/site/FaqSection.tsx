@@ -43,7 +43,7 @@ export function FaqSection() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_SCHEMA) }}
       />
-      <div className="text-[11px] tracking-[0.22em] uppercase mb-3">FAQ</div>
+      <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">FAQ</div>
       <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-6">
         Frequently asked questions
       </h2>
@@ -59,7 +59,7 @@ export function FaqSection() {
                 +
               </span>
             </summary>
-            <p className="mt-3 text-sm leading-relaxed text-[var(--muted-foreground)]">
+            <p className="mt-3 text-sm md:text-base leading-relaxed text-[var(--ink)]/85 font-medium">
               {f.answer}
             </p>
           </details>
