@@ -59,10 +59,10 @@ function NextDepartures() {
                 </div>
                 <span
                   className={
-                    "absolute -translate-y-1/2 z-10 whitespace-nowrap rounded-full bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-4 py-2 text-sm md:text-base font-bold shadow-sm " +
+                    "absolute -translate-y-1/2 z-10 whitespace-nowrap rounded-full bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-4 py-2 text-sm md:text-base font-bold shadow-sm uppercase " +
                     (side === "right"
-                      ? "right-0 translate-x-3 md:translate-x-5"
-                      : "left-0 -translate-x-3 md:-translate-x-5")
+                      ? "right-3 md:right-4"
+                      : "left-3 md:left-4")
                   }
                   style={{ top }}
                 >

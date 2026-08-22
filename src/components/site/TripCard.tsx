@@ -74,9 +74,22 @@ export type Trip = {
   // Rough next-occurrence estimate for trips with no real scheduled departure yet --
   // see crud._estimated_next_date on the backend. Never a real bookable date.
   estimatedNextDate?: string | null;
+  // "Book Now" vs "Book This Tour" -- sourced from the WordPress import's real
+  // checkout-widget presence, see crud.trip_to_public_list_item. Falls back to
+  // the generic CTA copy below when unset (non-WordPress catalog trips).
+  bookingCtaLabel?: string | null;
   checkoutQuestions?: any[];
   tasks?: any[];
 };
+
+// Trips with no confirmed price yet are still "Open" internally, but the badge should
+// read "On Request" instead of "Open" so visitors know pricing/dates aren't fixed.
+export function getTripStatusLabel(trip: Pick<Trip, "status" | "price">): string {
+  if ((trip.status ?? "Open") === "Open" && (!trip.price || trip.price.trim().toLowerCase() === "on request")) {
+    return "On Request";
+  }
+  return trip.status ?? "Open";
+}
 
 function formatShortDate(iso: string) {
   return new Date(iso + "T00:00:00").toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
@@ -187,7 +200,7 @@ export function TripCard({ trip }: { trip: Trip }) {
                 : "bg-neutral-800 text-neutral-300"
             }`}
           >
-            {trip.status ?? "Open"}
+            {getTripStatusLabel(trip)}
           </span>
           <DatePickerButton trip={trip} />
         </div>
@@ -207,9 +220,11 @@ export function TripCard({ trip }: { trip: Trip }) {
             }
           />
         ))}
-        <span className="absolute top-3 right-3 bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-2.5 py-1 text-xs md:text-sm tracking-[0.14em] uppercase font-bold">
-          {trip.price}
-        </span>
+        {trip.price && trip.price.trim().toLowerCase() !== "on request" && (
+          <span className="absolute top-3 right-3 bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-2.5 py-1 text-xs md:text-sm tracking-[0.14em] uppercase font-bold">
+            {trip.price}
+          </span>
+        )}
       </div>
       <div className="p-4 flex flex-col gap-1 flex-1">
         <h3 className="text-xl md:text-2xl uppercase font-bold tracking-[0.05em]">{trip.destination}</h3>

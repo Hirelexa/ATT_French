@@ -14,6 +14,7 @@ import { WorldMap } from "@/components/ui/world-map";
 import { useMapHighlight } from "./MapHighlightContext";
 import { latLngToMapPercent, type LatLng } from "@/lib/mapCoordinates";
 import type { Trip } from "./TripCard";
+import { getTripStatusLabel } from "./TripCard";
 
 const MSG =
   "DARE TO LIVE A DIFFERENT EXPERIENCE · YOU SEE THE WORLD DIFFERENTLY · ARCHITECTURE IS TO BE EXPERIENCED · EXPLORE THE WORLD'S ARCHITECTURE";
@@ -411,7 +412,7 @@ export function MapSection({
                         onMouseLeave={() => setHovered(null)}
                         onFocus={() => setHovered(trip.slug)}
                         onBlur={() => setHovered(null)}
-                        aria-label={`View ${trip.destination} trip - ${trip.status ?? "Open"} ${trip.month}`}
+                        aria-label={`View ${trip.destination} trip - ${getTripStatusLabel(trip)} ${trip.month}`}
                         title={`Click to view ${trip.destination}`}
                         className="group relative flex items-center justify-center cursor-pointer outline-none p-3 select-none"
                       >
@@ -490,7 +491,7 @@ export function MapSection({
                             : "bg-neutral-900"
                         }`}
                       >
-                        <span>{active.status ?? active.month}</span>
+                        <span>{active.status ? getTripStatusLabel(active) : active.month}</span>
                         <div className="flex items-center gap-1">
                           <span>{active.month}</span>
                           <ArrowRight className="w-3 h-3 ml-1 group-hover:translate-x-0.5 transition-transform" />

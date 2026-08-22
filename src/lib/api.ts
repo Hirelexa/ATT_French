@@ -68,6 +68,7 @@ type PublicTourListItem = {
   relatedSlugs: string[];
   departures: PublicTourDeparture[];
   estimatedNextDate?: string | null;
+  bookingCtaLabel?: string | null;
   status?: string | null;
   price?: string | null;
   dates?: string | null;
@@ -277,6 +278,7 @@ function toTrip(item: PublicTourListItem): Trip {
       availableSlots: d.availableSlots,
     })),
     estimatedNextDate: item.estimatedNextDate ?? null,
+    bookingCtaLabel: item.bookingCtaLabel ?? null,
   };
 }
 

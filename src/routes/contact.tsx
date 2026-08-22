@@ -281,6 +281,21 @@ function ContactPage() {
     onLanguageChange?: (code: string) => void,
     currentLang?: string
   ) {
+    if (f.name === "interestedIn" || f.label.toLowerCase().includes("interested")) {
+      return (
+        <label key={f.name} className="grid gap-2">
+          <span className={fieldLabelClass}>{f.label}{f.required ? " *" : ""}</span>
+          <input
+            type="text"
+            name={f.name}
+            required={f.required}
+            disabled={disabled}
+            placeholder="e.g. Tours, Trips, Custom Itineraries"
+            className={fieldClass}
+          />
+        </label>
+      );
+    }
     if (f.fieldType === "checkbox") {
       return (
         <label key={f.name} className="flex items-center gap-2 text-xs tracking-[0.22em] uppercase pb-3">
@@ -615,15 +630,14 @@ function ContactPage() {
                   </label>
                   <label className="grid gap-2">
                     <span className={fieldLabelClass}>I'm interested in: *</span>
-                    <select required name="interestedIn" defaultValue="" className={fieldClass} disabled={passportSubmitting}>
-                      <option value="" disabled>Select an option</option>
-                      <option value="Tours">Tours</option>
-                      <option value="Trips">Trips</option>
-                      <option value="Student Trips">Student Trips</option>
-                      <option value="Custom Itineraries">Custom Itineraries</option>
-                      <option value="Corporate Journeys">Corporate Journeys</option>
-                      <option value="All Architecture Programs">All Architecture Programs</option>
-                    </select>
+                    <input
+                      required
+                      type="text"
+                      name="interestedIn"
+                      placeholder="e.g. Tours, Trips, Custom Itineraries"
+                      className={fieldClass}
+                      disabled={passportSubmitting}
+                    />
                   </label>
                 </div>
               )}

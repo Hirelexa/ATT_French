@@ -2,6 +2,7 @@ import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { fetchTrip, fetchTrips } from "@/lib/api";
 import { TripGridDetail } from "@/components/site/TripGridDetail";
+import { getTripStatusLabel } from "@/components/site/TripCard";
 
 import { cleanRawMarkup } from "@/lib/sanitizeProgramText";
 
@@ -124,7 +125,7 @@ function TripDetail() {
               </div>
               <div className="px-3.5 py-2.5 flex items-center justify-between text-xs md:text-sm tracking-[0.14em] uppercase font-mono font-bold">
                 <span className="font-bold">{t.destination}</span>
-                <span>{t.status ?? t.month}</span>
+                <span>{t.status ? getTripStatusLabel(t) : t.month}</span>
               </div>
             </Link>
           ))}

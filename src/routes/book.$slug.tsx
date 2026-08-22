@@ -5,6 +5,7 @@ import { Elements, CardElement, useStripe, useElements } from "@stripe/react-str
 import { PageFrame } from "@/components/site/PageFrame";
 import { fetchTrip, fetchBankTransferSettings, createBooking, confirmBookingPayment, PublicParticipant, PublicAddon } from "@/lib/api";
 import { getToken, getUser, sendOtp, verifyOtp } from "@/lib/auth";
+import { cleanRawMarkup } from "@/lib/sanitizeProgramText";
 
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as string);
 
@@ -75,6 +76,7 @@ const FORM_I18N: Record<FormLang, Record<string, string>> = {
     availableUntil: "Available until Oct 1, 2026",
     totalPriceIncluded: "Total price per person with everything included above in a double room",
     readMore: "Read more",
+    readLess: "Read less",
     paymentOptions: "Payment Options",
     payAmountDue: "Pay amount due",
     payFullAmount: "Pay full amount",
@@ -121,6 +123,7 @@ const FORM_I18N: Record<FormLang, Record<string, string>> = {
     availableUntil: "Disponible jusqu'au 1 oct. 2026",
     totalPriceIncluded: "Prix total par personne tout compris en chambre double",
     readMore: "En savoir plus",
+    readLess: "En savoir moins",
     paymentOptions: "Options de paiement",
     payAmountDue: "Payer l'acompte dû",
     payFullAmount: "Payer la totalité",
@@ -167,6 +170,7 @@ const FORM_I18N: Record<FormLang, Record<string, string>> = {
     availableUntil: "Disponible hasta 1 oct. 2026",
     totalPriceIncluded: "Precio total por persona con todo incluido en habitación doble",
     readMore: "Leer más",
+    readLess: "Leer menos",
     paymentOptions: "Opciones de Pago",
     payAmountDue: "Pagar monto debido",
     payFullAmount: "Pagar monto total",
@@ -213,6 +217,7 @@ const FORM_I18N: Record<FormLang, Record<string, string>> = {
     availableUntil: "Disponibile fino al 1 ott 2026",
     totalPriceIncluded: "Prezzo totale a persona tutto incluso in camera doppia",
     readMore: "Leggi di più",
+    readLess: "Leggi di meno",
     paymentOptions: "Opzioni di Pagamento",
     payAmountDue: "Paga importo dovuto",
     payFullAmount: "Paga importo totale",
@@ -259,6 +264,7 @@ const FORM_I18N: Record<FormLang, Record<string, string>> = {
     availableUntil: "Beschikbaar tot 1 okt 2026",
     totalPriceIncluded: "Totale prijs per persoon inclusief alles op een tweepersoonskamer",
     readMore: "Lees meer",
+    readLess: "Lees minder",
     paymentOptions: "Betalingsopties",
     payAmountDue: "Betaal verschuldigd bedrag",
     payFullAmount: "Betaal volledige bedrag",
@@ -305,6 +311,7 @@ const FORM_I18N: Record<FormLang, Record<string, string>> = {
     availableUntil: "Verfügbar bis 1. Okt. 2026",
     totalPriceIncluded: "Gesamtpreis pro Person inklusive aller Leistungen im Doppelzimmer",
     readMore: "Mehr lesen",
+    readLess: "Weniger lesen",
     paymentOptions: "Zahlungsoptionen",
     payAmountDue: "Fälligen Betrag zahlen",
     payFullAmount: "Gesamtbetrag zahlen",
@@ -351,6 +358,7 @@ const FORM_I18N: Record<FormLang, Record<string, string>> = {
     availableUntil: "Disponível até 1 de out. de 2026",
     totalPriceIncluded: "Preço total por pessoa com tudo incluído em quarto duplo",
     readMore: "Ler mais",
+    readLess: "Ler menos",
     paymentOptions: "Opções de Pagamento",
     payAmountDue: "Pagar valor devido",
     payFullAmount: "Pagar valor total",
@@ -413,6 +421,7 @@ function BookingForm() {
   // Form Language & Currency State
   const [formLang, setFormLang] = useState<FormLang>("EN");
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
+  const [showMoreInfo, setShowMoreInfo] = useState(false);
   const [currency, setCurrency] = useState<Currency>("EUR");
 
   const t = FORM_I18N[formLang] || FORM_I18N.EN;
@@ -747,9 +756,40 @@ function BookingForm() {
                       <div className="text-sm text-[var(--ink)]/85 space-y-1 mb-6 font-medium">
                         <div>{t.availableUntil}</div>
                         <div>{t.totalPriceIncluded}</div>
-                        <button type="button" className="text-[var(--coral)] font-bold uppercase tracking-wider hover:underline cursor-pointer">
-                          {t.readMore}
-                        </button>
+                        {((trip.bookingConditions?.length ?? 0) > 0 || (trip.cancellation?.length ?? 0) > 0) && (
+                          <button
+                            type="button"
+                            onClick={() => setShowMoreInfo((v) => !v)}
+                            aria-expanded={showMoreInfo}
+                            className="text-[var(--coral)] font-bold uppercase tracking-wider hover:underline cursor-pointer"
+                          >
+                            {showMoreInfo ? t.readLess ?? "Read less" : t.readMore}
+                          </button>
+                        )}
+                        {showMoreInfo && (
+                          <div className="pt-3 space-y-4 normal-case font-normal text-[var(--ink)]">
+                            {(trip.bookingConditions?.length ?? 0) > 0 && (
+                              <div>
+                                <div className="text-xs uppercase tracking-wider font-extrabold mb-1.5">Booking conditions</div>
+                                <ul className="space-y-1">
+                                  {trip.bookingConditions!.map((item, i) => (
+                                    <li key={i} className="text-sm leading-relaxed">{cleanRawMarkup(item)}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                            {(trip.cancellation?.length ?? 0) > 0 && (
+                              <div>
+                                <div className="text-xs uppercase tracking-wider font-extrabold mb-1.5">Cancellation</div>
+                                <ul className="space-y-1">
+                                  {trip.cancellation!.map((item, i) => (
+                                    <li key={i} className="text-sm leading-relaxed">{cleanRawMarkup(item)}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       <div className={KICKER + " mb-3"}>{t.paymentOptions}</div>
