@@ -13,9 +13,9 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
 
-const fieldLabelClass = "text-xs tracking-[0.22em] uppercase";
+const fieldLabelClass = "text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]";
 const fieldClass =
-  "border border-[var(--ink)] bg-[var(--paper)] px-4 py-3.5 text-[15px] uppercase tracking-[0.05em] focus:outline-none focus:bg-[var(--paleblue)]";
+  "border border-[var(--ink)] bg-[var(--paper)] px-4 py-3.5 text-[15px] uppercase tracking-[0.05em] text-[var(--ink)] focus:outline-none focus:bg-[var(--paleblue)]";
 
 function LoginPage() {
   const { redirect } = Route.useSearch();
@@ -44,7 +44,7 @@ function LoginPage() {
   return (
     <PageFrame>
       <div className="max-w-md mx-auto p-6 md:p-10">
-        <div className="text-[11px] tracking-[0.22em] uppercase mb-3">Welcome back</div>
+        <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">Welcome back</div>
         <h1 className="text-3xl md:text-4xl font-bold uppercase leading-[0.95] mb-8">Log in</h1>
 
         <form onSubmit={handleSubmit} className="grid gap-4">
@@ -70,19 +70,19 @@ function LoginPage() {
           </label>
 
           {error && (
-            <div className="text-sm text-red-600 border border-red-600 px-3 py-2">{error}</div>
+            <div className="text-sm text-red-600 border border-red-600 px-3 py-2 font-bold uppercase">{error}</div>
           )}
 
           <button
             type="submit"
             disabled={submitting}
-            className="mt-2 w-full btn-coral btn-coral-hover py-3.5 text-xs font-bold uppercase tracking-[0.22em] disabled:opacity-60 text-white bg-[var(--coral)] transition-colors hover:opacity-90"
+            className="mt-2 w-full btn-coral btn-coral-hover py-3.5 text-sm font-bold uppercase tracking-[0.18em] disabled:opacity-60 text-white bg-[var(--coral)] transition-colors hover:opacity-90 cursor-pointer"
           >
             {submitting ? "Logging in..." : "Log in"}
           </button>
         </form>
 
-        <p className="mt-6 text-xs tracking-[0.1em] uppercase text-[var(--muted-foreground)]">
+        <p className="mt-6 text-xs md:text-sm tracking-[0.1em] uppercase text-[var(--ink)]/80 font-medium">
           New here?{" "}
           <Link
             to="/register"

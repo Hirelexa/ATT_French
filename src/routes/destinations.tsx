@@ -40,7 +40,7 @@ const REGION_IMAGES: Record<string, string> = {
 const FALLBACK_REGION_IMAGE = barcelona;
 
 const M = "DESTINATIONS · DESTINATIONS · DESTINATIONS · DESTINATIONS · DESTINATIONS";
-const KICKER = "text-[11px] tracking-[0.22em] uppercase";
+const KICKER = "text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]";
 
 function DestinationsPage() {
   const { trips, destinations } = Route.useLoaderData();
@@ -53,7 +53,7 @@ function DestinationsPage() {
         <h1 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] mt-2">
           Explore by region
         </h1>
-        <p className="mt-3 text-sm md:text-[15px] leading-relaxed max-w-2xl">
+        <p className="mt-3 text-sm md:text-base leading-relaxed max-w-2xl text-[var(--ink)] font-medium">
           Architecture doesn't sit still. Pick a region below to jump straight into the departures,
           landmarks and studios curated there.
         </p>
@@ -85,7 +85,7 @@ function DestinationsPage() {
               <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
 
               <div className="relative flex flex-1 flex-col justify-between p-6 md:p-8">
-                <span className="inline-block w-fit bg-[var(--paper)] text-[var(--ink)] border border-[var(--ink)] px-3 py-1 text-[10px] tracking-[0.22em] uppercase">
+                <span className="inline-block w-fit bg-[var(--paper)] text-[var(--ink)] border border-[var(--ink)] px-3 py-1.5 text-xs md:text-sm tracking-[0.14em] uppercase font-bold">
                   {count} {count === 1 ? "trip" : "trips"}
                 </span>
                 <h2 className="text-white text-3xl md:text-5xl font-bold uppercase leading-[0.9] drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)] transition-transform duration-400 ease-out group-hover:-translate-y-14 md:group-hover:-translate-y-16">
@@ -94,7 +94,7 @@ function DestinationsPage() {
               </div>
 
               <div className="absolute bottom-0 left-0 right-0 h-14 md:h-16 bg-[var(--coral)] text-[var(--paper)] flex items-center justify-between px-6 md:px-8 translate-y-full transition-transform duration-400 ease-out group-hover:translate-y-0">
-                <span className="text-[11px] tracking-[0.22em] uppercase font-bold">View trips</span>
+                <span className="text-xs md:text-sm tracking-[0.14em] uppercase font-bold">View trips</span>
                 <span
                   aria-hidden
                   className="text-lg transition-transform duration-300 ease-out group-hover:translate-x-1"
@@ -114,7 +114,7 @@ function DestinationsPage() {
         <Link
           to="/trips"
           hash="destinations"
-          className="bg-[var(--ink)] text-white font-bold px-4 py-2 text-[11px] tracking-[0.22em] uppercase hover:bg-[oklch(0.25_0_0)] transition-colors"
+          className="bg-[var(--ink)] text-white font-bold px-5 py-2.5 text-xs md:text-sm tracking-[0.14em] uppercase hover:bg-[oklch(0.25_0_0)] transition-colors"
         >
           Browse full list →
         </Link>

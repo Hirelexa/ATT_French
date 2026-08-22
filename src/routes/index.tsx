@@ -13,8 +13,12 @@ const HERO_FALLBACK_TITLE =
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [trips, cmsPage] = await Promise.all([fetchTrips(), fetchCmsPage("home")]);
-    return { trips, cmsPage };
+    const [trips, mapTrips, cmsPage] = await Promise.all([
+      fetchTrips(),
+      fetchTrips({ source: "wordpress_import" }),
+      fetchCmsPage("home"),
+    ]);
+    return { trips, mapTrips, cmsPage };
   },
   head: () => ({
     meta: [
@@ -36,7 +40,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const { trips, cmsPage } = Route.useLoaderData();
+  const { trips, mapTrips, cmsPage } = Route.useLoaderData();
   usePageZoom();
   const heroSection = getCmsSection(cmsPage, "hero");
   const heroTitle = heroSection?.title || HERO_FALLBACK_TITLE;
@@ -63,9 +67,10 @@ function Index() {
         </div>
       </section>
       <MapHighlightProvider>
-        <MapSection trips={trips} topMarquee={mapMarqueeTop?.title ?? undefined} bottomMarquee={mapMarqueeBottom?.title ?? undefined} />
+        <MapSection trips={mapTrips} topMarquee={mapMarqueeTop?.title ?? undefined} bottomMarquee={mapMarqueeBottom?.title ?? undefined} />
         <CalendarGrid
           trips={trips}
+          scheduledTrips={mapTrips}
           copy={{
             scheduledMarquee: scheduled?.body ?? undefined,
             scheduledHeading: scheduled?.title ?? undefined,

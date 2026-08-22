@@ -2,8 +2,18 @@ import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { fetchTrip, fetchTrips } from "@/lib/api";
 import { TripGridDetail } from "@/components/site/TripGridDetail";
+import { getTripStatusLabel } from "@/components/site/TripCard";
 
 import { cleanRawMarkup } from "@/lib/sanitizeProgramText";
+
+// Fixed "More departures" set, shown identically on every trip page.
+const MORE_DEPARTURES_SLUGS = [
+  "architecture-trip-to-helsinki-alvar-aalto",
+  "trip-architecture-south-of-france",
+  "architecture-trip-to-argentinauruguay",
+  "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech",
+  "architectural-trip-to-brazil",
+];
 
 export const Route = createFileRoute("/trips/$slug")({
   // Trip content is edited live from the CRM, so cached loader data must not be
@@ -12,8 +22,11 @@ export const Route = createFileRoute("/trips/$slug")({
   loader: async ({ params }) => {
     const trip = await fetchTrip(params.slug);
     if (!trip) throw notFound();
-    const otherTrips = await fetchTrips({ exclude: params.slug, limit: 4 });
-    return { trip, otherTrips };
+    // "More departures" is a fixed, curated set of 5 trips shown the same way on
+    // every trip page (matching the reference site's behavior) rather than a
+    // per-page computed list.
+    const otherTrips = await fetchTrips({ slugs: MORE_DEPARTURES_SLUGS });
+    return { trip, otherTrips: otherTrips.filter((t) => t.slug !== params.slug) };
   },
   head: ({ loaderData }) => {
     if (!loaderData) {
@@ -49,9 +62,23 @@ export const Route = createFileRoute("/trips/$slug")({
 function TripDetail() {
   const { trip, otherTrips } = Route.useLoaderData();
 
+  const now = Date.now();
+  const validDepartures = (trip.departures ?? []).filter((d) => {
+    const t = new Date(d.date).getTime();
+    return !Number.isNaN(t) && t >= now;
+  });
+  const totalSlots = validDepartures.reduce((sum, d) => sum + (d.availableSlots || 0), 0);
+
+  const slotsOrParticipants =
+    totalSlots > 0
+      ? `${totalSlots} ${totalSlots === 1 ? "SPOT" : "SPOTS"} AVAILABLE`
+      : trip.participants
+      ? `${trip.participants.toUpperCase()} PARTICIPANTS`
+      : "LIMITED GROUP";
+
   const marqueeLine =
     `${trip.destination.toUpperCase()} · ${trip.dates.toUpperCase()} · ` +
-    `${trip.participants ? trip.participants.toUpperCase() + " PARTICIPANTS" : "LIMITED GROUP"} · ` +
+    `${slotsOrParticipants} · ` +
     `${(trip.highlightsTag ?? "ARCHITECT-LED HIGHLIGHTS").toUpperCase()}`;
 
   return (
@@ -96,9 +123,9 @@ function TripDetail() {
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
               </div>
-              <div className="px-3 py-2 flex items-center justify-between text-[11px] tracking-[0.22em] uppercase font-mono">
+              <div className="px-3.5 py-2.5 flex items-center justify-between text-xs md:text-sm tracking-[0.14em] uppercase font-mono font-bold">
                 <span className="font-bold">{t.destination}</span>
-                <span>{t.status ?? t.month}</span>
+                <span>{t.status ? getTripStatusLabel(t) : t.month}</span>
               </div>
             </Link>
           ))}

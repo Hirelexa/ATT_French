@@ -55,7 +55,7 @@ function SpotlightCard({
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent transition-colors duration-500" />
       <div className="absolute inset-x-0 bottom-0 p-4 md:p-6 text-[var(--paper)]">
-        <span className="text-[9px] md:text-[10px] tracking-[0.22em] uppercase font-bold text-white/70 block mb-1">
+        <span className="text-xs md:text-sm tracking-[0.14em] uppercase font-bold text-white/90 block mb-1">
           {trip.country}
         </span>
         <h3 className="text-base md:text-xl font-extrabold uppercase leading-tight tracking-tight text-white drop-shadow-sm transition-transform duration-500 ease-out group-hover:-translate-y-0.5">
@@ -133,7 +133,7 @@ function MonthCard({
           <span>{monthName}</span>
           <span className="opacity-70">{year}</span>
         </div>
-        <div className="flex-1 bg-[var(--paper)]/5 flex items-center justify-center text-[11px] md:text-xs tracking-[0.22em] uppercase text-[var(--paper)]/50">
+        <div className="flex-1 bg-[var(--paper)]/5 flex items-center justify-center text-xs md:text-sm tracking-[0.14em] uppercase text-[var(--paper)]/70 font-semibold">
           Coming soon
         </div>
         <div className="py-3.5" />
@@ -161,10 +161,10 @@ function MonthCard({
         </div>
         {hasMultiple && (
           <div className="flex items-center gap-1.5">
-            <span className="text-[10px] md:text-[11px] opacity-70 tracking-normal font-medium">
+            <span className="text-xs md:text-sm opacity-80 tracking-normal font-semibold">
               {(currentIndex % entries.length) + 1}/{entries.length}
             </span>
-            <span className="bg-[var(--coral)] text-[var(--paper)] text-[9px] md:text-[10px] tracking-[0.18em] px-2 py-0.5 font-bold uppercase rounded-full shadow-sm">
+            <span className="bg-[var(--coral)] text-[var(--paper)] text-xs tracking-[0.12em] px-2.5 py-1 font-bold uppercase rounded-full shadow-sm">
               {entries.length} trips
             </span>
           </div>
@@ -299,7 +299,17 @@ export type CalendarGridCopy = {
   proposedItems?: CmsSectionItem[];
 };
 
-export function CalendarGrid({ trips, copy = {} }: { trips: Trip[]; copy?: CalendarGridCopy }) {
+export function CalendarGrid({
+  trips,
+  scheduledTrips,
+  copy = {},
+}: {
+  trips: Trip[];
+  // Scopes "Scheduled Open Travel Packages" to real WordPress-migrated trips only.
+  // "Proposed Architecture Trips" below still draws from the full `trips` catalog.
+  scheduledTrips?: Trip[];
+  copy?: CalendarGridCopy;
+}) {
   const { hovered, setHovered } = useMapHighlight();
   const marqueeText = copy.scheduledMarquee || TOP;
   const scheduledHeading = copy.scheduledHeading || "Scheduled Open Travel Packages";
@@ -317,7 +327,7 @@ export function CalendarGrid({ trips, copy = {} }: { trips: Trip[]; copy?: Calen
   // (and its month) vanish from this grid the moment its only departure date
   // was in the past, even though that month's data is still real and worth
   // showing here.
-  const openTrips = trips.filter((t) => (t.departures?.length ?? 0) > 0);
+  const openTrips = (scheduledTrips ?? trips).filter((t) => (t.departures?.length ?? 0) > 0);
 
   // Group departures by month (0 = Jan, 11 = Dec)
   const entriesByMonth = new Map<number, MonthEntry[]>();
@@ -365,33 +375,25 @@ export function CalendarGrid({ trips, copy = {} }: { trips: Trip[]; copy?: Calen
 
     if (linkUrl) {
       const targetSlug = extractSlug(linkUrl).toLowerCase();
-      matchedTrip = trips.find((t) => {
-        const s = t.slug.toLowerCase();
-        const d = t.destination.toLowerCase();
-        return (
-          s === targetSlug ||
-          s.includes(targetSlug) ||
-          targetSlug.includes(s) ||
-          s.split("-")[0] === targetSlug.split("-")[0] ||
-          d.includes(targetSlug)
-        );
-      });
+      // Prioritized passes, most specific first. A single combined OR-predicate here
+      // previously let a loose "same first hyphen-segment" check (e.g. "architecture")
+      // win against whichever trip happened to come first in creation-date order --
+      // since nearly every trip's slug starts with "architecture-", this picked a
+      // different (wrong) trip depending on array order, which differs between
+      // environments. Exact slug match must always win when it exists.
+      matchedTrip =
+        trips.find((t) => t.slug.toLowerCase() === targetSlug) ??
+        trips.find((t) => t.slug.toLowerCase().includes(targetSlug) || targetSlug.includes(t.slug.toLowerCase())) ??
+        trips.find((t) => t.destination.toLowerCase().includes(targetSlug));
     }
 
     if (!matchedTrip) {
       const fallbackCandidates = PROPOSED_FALLBACK_GROUPS[i] || [];
-      matchedTrip = trips.find(
-        (t) =>
-          !matchedSlugs.has(t.slug) &&
-          fallbackCandidates.some(
-            (c) =>
-              t.slug === c ||
-              t.slug.includes(c) ||
-              c.includes(t.slug) ||
-              t.slug.split("-")[0] === c.split("-")[0] ||
-              t.destination.toLowerCase().includes(c.toLowerCase())
-          )
-      );
+      const available = (t: Trip) => !matchedSlugs.has(t.slug);
+      matchedTrip =
+        trips.find((t) => available(t) && fallbackCandidates.some((c) => t.slug === c)) ??
+        trips.find((t) => available(t) && fallbackCandidates.some((c) => t.slug.includes(c) || c.includes(t.slug))) ??
+        trips.find((t) => available(t) && fallbackCandidates.some((c) => t.destination.toLowerCase().includes(c.toLowerCase())));
     }
 
     if (!matchedTrip) {

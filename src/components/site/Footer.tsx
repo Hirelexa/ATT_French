@@ -23,7 +23,7 @@ export function Footer({ lang }: { lang?: string }) {
       {/* NAP (name/address/phone) kept small and hidden below md so it doesn't
           crowd the fixed-height mobile footer, but stays real, crawlable text —
           not display:none — for Local SEO and AI-crawler contact attribution. */}
-      <address className="hidden md:block not-italic text-[11px] tracking-[0.05em] uppercase text-[var(--paper)]/70 text-right leading-snug">
+      <address className="hidden md:block not-italic text-xs md:text-sm font-semibold tracking-[0.05em] uppercase text-[var(--paper)]/85 text-right leading-snug">
         Artchitectours · Barcelona, Spain · +34 935 196 690
       </address>
       <div className="text-sm md:text-lg font-medium tracking-[-0.01em] uppercase text-right">

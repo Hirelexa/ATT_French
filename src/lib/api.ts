@@ -1,4 +1,4 @@
-import type { Trip } from "@/components/site/TripCard";
+import type { Trip, TripPackage, TripAddon } from "@/components/site/TripCard";
 import { latLngToMapPercent } from "@/lib/mapCoordinates";
 import { TRIPS } from "@/data/trips";
 import { createServerFn } from "@tanstack/react-start";
@@ -67,6 +67,8 @@ type PublicTourListItem = {
   meta: PublicTourMeta[];
   relatedSlugs: string[];
   departures: PublicTourDeparture[];
+  estimatedNextDate?: string | null;
+  bookingCtaLabel?: string | null;
   status?: string | null;
   price?: string | null;
   dates?: string | null;
@@ -107,6 +109,8 @@ type PublicTourDetail = PublicTourListItem & {
   included: string[];
   notIncluded: string[];
   addons: string[];
+  packages?: TripPackage[];
+  addonsDetailed?: TripAddon[];
   checkoutQuestions?: any[];
   tasks?: any[];
 };
@@ -121,6 +125,8 @@ type TripListParams = {
   status?: string;
   exclude?: string;
   limit?: number;
+  source?: string;
+  slugs?: string[];
 };
 
 export type Destination = {
@@ -271,6 +277,8 @@ function toTrip(item: PublicTourListItem): Trip {
       returnDate: d.returnDate ?? undefined,
       availableSlots: d.availableSlots,
     })),
+    estimatedNextDate: item.estimatedNextDate ?? null,
+    bookingCtaLabel: item.bookingCtaLabel ?? null,
   };
 }
 
@@ -309,6 +317,9 @@ function toTripDetail(item: PublicTourDetail): Trip {
     included: item.included?.length ? item.included.map(cleanRawMarkup) : (staticMatch?.included ?? []),
     notIncluded: item.notIncluded?.length ? item.notIncluded.map(cleanRawMarkup) : (staticMatch?.notIncluded ?? []),
     addons: item.addons?.length ? item.addons.map(cleanRawMarkup) : (staticMatch?.addons ?? []),
+    // Structured — no static/mock fallback, only ever real trip_metadata data.
+    packages: item.packages ?? [],
+    addonsDetailed: item.addonsDetailed ?? [],
     checkoutQuestions: item.checkoutQuestions,
     tasks: item.tasks,
   };
@@ -318,6 +329,8 @@ async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> 
   const search = new URLSearchParams();
   search.set("limit", params.limit ? String(params.limit) : "2000");
   search.set("site", "trip");
+  if (params.source) search.set("source", params.source);
+  if (params.slugs?.length) search.set("slugs", params.slugs.join(","));
   const qs = search.toString();
   const res = await apiFetch<PublicTourListResponse>(`/tours${qs ? `?${qs}` : ""}`);
   const trips = res.data.map((item) => toTrip(item));
@@ -461,6 +474,24 @@ export function getCmsSection(page: CmsPage | undefined, sectionKey: string): Cm
   return page?.sections.find((sec) => sec.sectionKey === sectionKey);
 }
 
+export type BankTransferSettings = {
+  bankAccountHolder?: string | null;
+  bankIban?: string | null;
+  bankSwift?: string | null;
+  bankName?: string | null;
+};
+
+// Company-wide bank transfer receiving account, shown at checkout -- database-driven
+// (we_travel.company_settings), not hardcoded. Returns undefined if unreachable so the
+// caller can show an empty/loading state rather than fabricated bank details.
+export async function fetchBankTransferSettings(): Promise<BankTransferSettings | undefined> {
+  try {
+    return await apiFetch<BankTransferSettings>("/settings/bank-transfer");
+  } catch {
+    return undefined;
+  }
+}
+
 export type CmsFormField = {
   name: string;
   label: string;
@@ -537,6 +568,8 @@ export type BookingPayload = {
   participants?: PublicParticipant[];
   addons?: PublicAddon[];
   paymentAmountType?: "full" | "deposit";
+  // id of one of Trip.packages, selected on the "Select Package" step.
+  packageId?: string;
   // Customer's access token (see src/lib/auth.ts) — Trip Registration requires
   // being logged in; the backend rejects this call without it. Stripped out
   // before the rest of the payload is sent as the JSON body, sent instead as

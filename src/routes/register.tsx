@@ -13,9 +13,9 @@ export const Route = createFileRoute("/register")({
   component: RegisterPage,
 });
 
-const fieldLabelClass = "text-xs tracking-[0.22em] uppercase";
+const fieldLabelClass = "text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]";
 const fieldClass =
-  "border border-[var(--ink)] bg-[var(--paper)] px-4 py-3.5 text-[15px] uppercase tracking-[0.05em] focus:outline-none focus:bg-[var(--paleblue)]";
+  "border border-[var(--ink)] bg-[var(--paper)] px-4 py-3.5 text-[15px] uppercase tracking-[0.05em] text-[var(--ink)] focus:outline-none focus:bg-[var(--paleblue)]";
 
 // Mirrors auth-service's UserRegisterSchema password rule exactly (min 8
 // chars, at least one uppercase, one lowercase, one digit) so the form fails
@@ -103,11 +103,11 @@ function RegisterPage() {
   return (
     <PageFrame>
       <div className="max-w-md mx-auto p-6 md:p-10">
-        <div className="text-[11px] tracking-[0.22em] uppercase mb-3">Trip Registration</div>
+        <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">Trip Registration</div>
         <h1 className="text-3xl md:text-4xl font-bold uppercase leading-[0.95] mb-2">
           Create an account
         </h1>
-        <p className="text-sm leading-relaxed max-w-sm mb-8 text-[var(--muted-foreground)]">
+        <p className="text-sm md:text-base leading-relaxed max-w-sm mb-8 text-[var(--ink)]/85 font-medium">
           You'll need an account to register for a trip — it only takes a minute.
         </p>
 
@@ -163,7 +163,7 @@ function RegisterPage() {
                 className={fieldClass}
                 disabled={submitting}
               />
-              <span className="text-[10px] tracking-[0.05em] normal-case text-[var(--muted-foreground)]">
+              <span className="text-xs tracking-[0.05em] normal-case text-[var(--ink)]/80 font-medium">
                 At least 8 characters, with an uppercase letter, a lowercase letter, and a digit.
               </span>
             </label>
@@ -182,13 +182,13 @@ function RegisterPage() {
             </label>
 
             {error && (
-              <div className="text-sm text-red-600 border border-red-600 px-3 py-2">{error}</div>
+              <div className="text-sm text-red-600 border border-red-600 px-3 py-2 font-bold uppercase">{error}</div>
             )}
 
             <button
               type="submit"
               disabled={submitting}
-              className="mt-2 w-full btn-coral btn-coral-hover py-3.5 text-xs font-bold uppercase tracking-[0.22em] disabled:opacity-60 text-white bg-[var(--coral)] transition-colors hover:opacity-90"
+              className="mt-2 w-full btn-coral btn-coral-hover py-3.5 text-sm font-bold uppercase tracking-[0.18em] disabled:opacity-60 text-white bg-[var(--coral)] transition-colors hover:opacity-90 cursor-pointer"
             >
               {submitting ? "Sending Verification Code..." : "Send Verification Code"}
             </button>
@@ -196,7 +196,7 @@ function RegisterPage() {
         ) : (
           <form onSubmit={handleVerifyAndRegister} className="grid gap-4">
             {infoMessage && (
-              <div className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-600 px-3 py-2">
+              <div className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-600 px-3 py-2 font-medium">
                 {infoMessage}
               </div>
             )}
@@ -218,22 +218,22 @@ function RegisterPage() {
             </label>
 
             {error && (
-              <div className="text-sm text-red-600 border border-red-600 px-3 py-2">{error}</div>
+              <div className="text-sm text-red-600 border border-red-600 px-3 py-2 font-bold uppercase">{error}</div>
             )}
 
             <button
               type="submit"
               disabled={submitting}
-              className="mt-2 w-full btn-coral btn-coral-hover py-3.5 text-xs font-bold uppercase tracking-[0.22em] disabled:opacity-60 text-white bg-[var(--coral)] transition-colors hover:opacity-90"
+              className="mt-2 w-full btn-coral btn-coral-hover py-3.5 text-sm font-bold uppercase tracking-[0.18em] disabled:opacity-60 text-white bg-[var(--coral)] transition-colors hover:opacity-90 cursor-pointer"
             >
               {submitting ? "Verifying..." : "Verify & Create Account"}
             </button>
 
-            <div className="flex justify-between text-xs uppercase tracking-[0.1em] mt-2">
+            <div className="flex justify-between text-xs md:text-sm uppercase tracking-[0.1em] mt-2 font-medium">
               <button
                 type="button"
                 onClick={() => setStep("details")}
-                className="hover:underline text-[var(--muted-foreground)]"
+                className="hover:underline text-[var(--ink)]/80 cursor-pointer"
               >
                 ← Edit details
               </button>
@@ -241,7 +241,7 @@ function RegisterPage() {
                 type="button"
                 onClick={handleSendOtp}
                 disabled={submitting}
-                className="hover:underline text-[var(--coral)] font-bold"
+                className="hover:underline text-[var(--coral)] font-bold cursor-pointer"
               >
                 Resend Code
               </button>
@@ -249,7 +249,7 @@ function RegisterPage() {
           </form>
         )}
 
-        <p className="mt-6 text-xs tracking-[0.1em] uppercase text-[var(--muted-foreground)]">
+        <p className="mt-6 text-xs md:text-sm tracking-[0.1em] uppercase text-[var(--ink)]/80 font-medium">
           Already have an account?{" "}
           <Link
             to="/login"

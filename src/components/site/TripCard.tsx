@@ -16,6 +16,29 @@ export type TransportOption = {
   price?: string | null;
 };
 
+export type TripPackage = {
+  id: string;
+  name: string;
+  price: number;
+  currency?: string;
+  type?: string | null;
+  min_pax?: number | null;
+  max_pax?: number | null;
+  description?: string | null;
+  depositAmount?: number | null;
+  installmentCount?: number | null;
+};
+
+export type TripAddon = {
+  id: string;
+  name: string;
+  price: number;
+  currency?: string;
+  description?: string | null;
+  depositAmount?: number | null;
+  installmentCount?: number | null;
+};
+
 export type Trip = {
   slug: string;
   destination: string;
@@ -41,14 +64,32 @@ export type Trip = {
   included?: string[];
   notIncluded?: string[];
   addons?: string[];
+  packages?: TripPackage[];
+  addonsDetailed?: TripAddon[];
   gallery?: string[];
   lat?: number | null;
   lng?: number | null;
   map?: { x: number; y: number };
   departures?: { tourId: string; date: string; returnDate?: string; availableSlots: number }[];
+  // Rough next-occurrence estimate for trips with no real scheduled departure yet --
+  // see crud._estimated_next_date on the backend. Never a real bookable date.
+  estimatedNextDate?: string | null;
+  // "Book Now" vs "Book This Tour" -- sourced from the WordPress import's real
+  // checkout-widget presence, see crud.trip_to_public_list_item. Falls back to
+  // the generic CTA copy below when unset (non-WordPress catalog trips).
+  bookingCtaLabel?: string | null;
   checkoutQuestions?: any[];
   tasks?: any[];
 };
+
+// Trips with no confirmed price yet are still "Open" internally, but the badge should
+// read "On Request" instead of "Open" so visitors know pricing/dates aren't fixed.
+export function getTripStatusLabel(trip: Pick<Trip, "status" | "price">): string {
+  if ((trip.status ?? "Open") === "Open" && (!trip.price || trip.price.trim().toLowerCase() === "on request")) {
+    return "On Request";
+  }
+  return trip.status ?? "Open";
+}
 
 function formatShortDate(iso: string) {
   return new Date(iso + "T00:00:00").toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
@@ -97,9 +138,9 @@ function DatePickerButton({ trip }: { trip: Trip }) {
       {open && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-0 top-full mt-2 z-20 w-56 bg-[var(--paper)] text-[var(--ink)] border border-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)] normal-case tracking-normal"
+          className="absolute right-0 top-full mt-2 z-20 w-60 bg-[var(--paper)] text-[var(--ink)] border border-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)] normal-case tracking-normal"
         >
-          <div className="px-3 py-2 border-b border-[var(--ink)] text-[10px] tracking-[0.18em] uppercase font-bold">
+          <div className="px-3.5 py-2.5 border-b border-[var(--ink)] text-xs tracking-[0.14em] uppercase font-bold">
             Select a date
           </div>
           <div className="max-h-52 overflow-y-auto">
@@ -109,10 +150,10 @@ function DatePickerButton({ trip }: { trip: Trip }) {
                 to="/book/$slug"
                 params={{ slug: trip.slug }}
                 search={{ date: d.date, tourId: d.tourId }}
-                className="flex items-center justify-between px-3 py-2 text-[11px] border-b border-[var(--ink)]/20 last:border-b-0 hover:bg-[var(--paleblue)] transition-colors"
+                className="flex items-center justify-between px-3.5 py-2.5 text-xs md:text-sm border-b border-[var(--ink)]/20 last:border-b-0 hover:bg-[var(--paleblue)] transition-colors"
               >
                 <span className="font-bold">{formatShortDate(d.date)}</span>
-                <span className="text-[10px] uppercase tracking-[0.12em] text-[var(--muted-foreground)]">
+                <span className="text-xs uppercase tracking-[0.1em] text-[var(--ink)]/75 font-medium">
                   {d.availableSlots} left
                 </span>
               </Link>
@@ -145,13 +186,13 @@ export function TripCard({ trip }: { trip: Trip }) {
       onClick={() => navigate({ to: "/trips/$slug", params: { slug: trip.slug } })}
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
-      className="group flex flex-col border border-[var(--ink)] bg-[var(--paper)] transition-transform duration-300 hover:-translate-y-1 cursor-pointer"
+      className="group flex flex-col h-full border border-[var(--ink)] bg-[var(--paper)] transition-transform duration-300 hover:-translate-y-1 cursor-pointer"
     >
-      <div className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3 py-2 text-[11px] md:text-xs tracking-[0.22em] uppercase">
+      <div className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3.5 py-2.5 text-xs md:text-sm tracking-[0.14em] uppercase font-bold">
         <span>{trip.country}</span>
         <div className="flex items-center gap-2">
           <span
-            className={`px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+            className={`px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider ${
               trip.status === "Open"
                 ? "bg-[var(--coral)] text-white"
                 : trip.status === "Completed"
@@ -159,7 +200,7 @@ export function TripCard({ trip }: { trip: Trip }) {
                 : "bg-neutral-800 text-neutral-300"
             }`}
           >
-            {trip.status ?? "Open"}
+            {getTripStatusLabel(trip)}
           </span>
           <DatePickerButton trip={trip} />
         </div>
@@ -179,17 +220,19 @@ export function TripCard({ trip }: { trip: Trip }) {
             }
           />
         ))}
-        <span className="absolute top-3 right-3 bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-2 py-1 text-[11px] md:text-xs tracking-[0.2em] uppercase">
-          {trip.price}
-        </span>
+        {trip.price && trip.price.trim().toLowerCase() !== "on request" && (
+          <span className="absolute top-3 right-3 bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-2.5 py-1 text-xs md:text-sm tracking-[0.14em] uppercase font-bold">
+            {trip.price}
+          </span>
+        )}
       </div>
-      <div className="p-4 flex flex-col gap-1">
+      <div className="p-4 flex flex-col gap-1 flex-1">
         <h3 className="text-xl md:text-2xl uppercase font-bold tracking-[0.05em]">{trip.destination}</h3>
-        <span className="text-[11px] tracking-[0.22em] uppercase text-[var(--muted-foreground)]">
+        <span className="text-xs md:text-sm tracking-[0.12em] uppercase text-[var(--ink)]/80 font-semibold">
           {trip.dates}{trip.duration ? ` · ${trip.duration}` : ""}
         </span>
       </div>
-      <div className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3 py-2 text-[11px] md:text-xs tracking-[0.22em] uppercase">
+      <div className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3.5 py-2.5 text-xs md:text-sm tracking-[0.14em] uppercase mt-auto font-bold">
         <span>View trip</span>
         <span aria-hidden>→</span>
       </div>

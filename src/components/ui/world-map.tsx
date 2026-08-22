@@ -70,7 +70,7 @@ export function WorldMap({
   };
 
   return (
-    <div className={`w-full aspect-[2/1] bg-[var(--paper,#faf8f5)] relative font-sans select-none overflow-hidden ${className}`}>
+    <div className={`w-full aspect-[198/100] bg-[var(--paper,#faf8f5)] relative font-sans select-none overflow-hidden ${className}`}>
       {/* High-contrast crisp dotted map */}
       <img
         src={`data:image/svg+xml;utf8,${encodeURIComponent(svgMap)}`}

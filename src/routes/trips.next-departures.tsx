@@ -5,9 +5,11 @@ import { fetchTrips } from "@/lib/api";
 export const Route = createFileRoute("/trips/next-departures")({
   loader: async () => {
     const allOpen = await fetchTrips({ status: "Open" });
-    return allOpen.filter(
-      (t) => t.price && t.price.trim() !== "" && !t.price.toLowerCase().includes("on request")
-    );
+    return allOpen.filter((t) => {
+      const hasPrice = Boolean(t.price && t.price.trim() !== "" && !t.price.toLowerCase().includes("on request"));
+      const hasDates = Boolean(t.dates && t.dates.trim() !== "" && !t.dates.toLowerCase().includes("on request"));
+      return hasPrice && hasDates;
+    });
   },
   head: () => ({
     meta: [
@@ -39,12 +41,12 @@ function NextDepartures() {
               key={t.slug}
               to="/trips/$slug"
               params={{ slug: t.slug }}
-              className="group flex flex-col"
+              className="group flex flex-col h-full border border-[var(--ink)] bg-[var(--paper)] transition-transform duration-300 hover:-translate-y-1"
             >
-              <div className="bg-[var(--ink)] text-[var(--paper)] px-3 py-3 text-sm md:text-base font-bold uppercase tracking-wide text-center">
+              <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-3 text-sm md:text-base font-bold uppercase tracking-wide text-center min-h-[4.5rem] flex items-center justify-center border-b border-[var(--ink)]">
                 {t.destination}
               </div>
-              <div className="relative aspect-[3/5]">
+              <div className="relative aspect-[3/5] overflow-hidden border-b border-[var(--ink)] flex-1">
                 <div className="absolute inset-0 overflow-hidden">
                   <img
                     src={t.image}
@@ -57,17 +59,17 @@ function NextDepartures() {
                 </div>
                 <span
                   className={
-                    "absolute -translate-y-1/2 z-10 whitespace-nowrap rounded-full bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-4 py-2 text-sm md:text-base font-bold shadow-sm " +
+                    "absolute -translate-y-1/2 z-10 whitespace-nowrap rounded-full bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-4 py-2 text-sm md:text-base font-bold shadow-sm uppercase " +
                     (side === "right"
-                      ? "right-0 translate-x-3 md:translate-x-5"
-                      : "left-0 -translate-x-3 md:-translate-x-5")
+                      ? "right-3 md:right-4"
+                      : "left-3 md:left-4")
                   }
                   style={{ top }}
                 >
                   {`price ${t.price}`}
                 </span>
               </div>
-              <div className="bg-[var(--ink)] text-[var(--paper)] px-3 py-3 text-sm md:text-base font-bold uppercase tracking-wide text-center">
+              <div className="bg-[var(--ink)] text-[var(--paper)] px-3 py-3 text-sm md:text-base font-bold uppercase tracking-wide text-center mt-auto">
                 {t.dates}
               </div>
             </Link>

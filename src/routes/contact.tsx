@@ -10,9 +10,9 @@ import { HeroLayout } from "@/components/site/HeroLayout";
 import { CTAButton } from "@/components/site/CTAButton";
 import { createInquiry, subscribeNewsletter, fetchCmsPage, getCmsSection, fetchCmsForm, parseCmsOption, type CmsFormField } from "@/lib/api";
 
-const fieldLabelClass = "text-xs tracking-[0.22em] uppercase";
+const fieldLabelClass = "text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]";
 const fieldClass =
-  "border border-[var(--ink)] bg-[var(--paper)] px-4 py-3.5 text-[15px] uppercase tracking-[0.05em] focus:outline-none focus:bg-[var(--paleblue)]";
+  "border border-[var(--ink)] bg-[var(--paper)] px-4 py-3.5 text-[15px] uppercase tracking-[0.05em] text-[var(--ink)] focus:outline-none focus:bg-[var(--paleblue)]";
 
 const SOCIAL_ICONS: Record<string, typeof Facebook> = {
   facebook: Facebook,
@@ -281,6 +281,21 @@ function ContactPage() {
     onLanguageChange?: (code: string) => void,
     currentLang?: string
   ) {
+    if (f.name === "interestedIn" || f.label.toLowerCase().includes("interested")) {
+      return (
+        <label key={f.name} className="grid gap-2">
+          <span className={fieldLabelClass}>{f.label}{f.required ? " *" : ""}</span>
+          <input
+            type="text"
+            name={f.name}
+            required={f.required}
+            disabled={disabled}
+            placeholder="e.g. Tours, Trips, Custom Itineraries"
+            className={fieldClass}
+          />
+        </label>
+      );
+    }
     if (f.fieldType === "checkbox") {
       return (
         <label key={f.name} className="flex items-center gap-2 text-xs tracking-[0.22em] uppercase pb-3">
@@ -361,14 +376,14 @@ function ContactPage() {
 
       <section id="form" className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] border-b border-[var(--ink)]">
         <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)]">
-          <div className="text-[11px] tracking-[0.22em] uppercase mb-3">Get in touch</div>
+          <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">Get in touch</div>
           <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{formHeading}</h2>
-          <p className="mt-4 text-sm leading-relaxed max-w-sm">
+          <p className="mt-4 text-sm md:text-base leading-relaxed max-w-sm text-[var(--ink)]/85 font-medium">
             {formIntro}
           </p>
-          <div className="mt-8 grid gap-3 text-sm md:text-[15px] tracking-[0.15em] uppercase">
+          <div className="mt-8 grid gap-3 text-sm md:text-[15px] tracking-[0.15em] uppercase font-semibold">
             {contactInfoLines.map((line, i) => (
-              <div key={i} className={i === contactInfoLines.length - 1 ? "normal-case tracking-normal text-[var(--muted-foreground)]" : undefined}>{line}</div>
+              <div key={i} className={i === contactInfoLines.length - 1 ? "normal-case tracking-normal text-[var(--ink)]/80 font-medium" : undefined}>{line}</div>
             ))}
           </div>
         </div>
@@ -429,7 +444,7 @@ function ContactPage() {
                     ))}
                   </select>
                 </label>
-                <label className="flex items-center gap-2 text-xs tracking-[0.22em] uppercase pb-3">
+                <label className="flex items-center gap-2 text-xs md:text-sm font-bold tracking-[0.14em] uppercase pb-3">
                   <input type="checkbox" name="subscribeNewsletter" className="h-5 w-5 accent-[var(--coral)]" />
                   Subscribe to newsletter
                 </label>
@@ -438,10 +453,10 @@ function ContactPage() {
           )}
 
           {inquiryError && (
-            <div className="text-sm text-red-600 border border-red-600 px-3 py-2">{inquiryError}</div>
+            <div className="text-sm text-red-600 border border-red-600 px-3 py-2 font-bold uppercase">{inquiryError}</div>
           )}
           {inquirySent && (
-            <div className="text-sm text-[var(--coral)] border border-[var(--coral)] px-3 py-2 uppercase tracking-[0.1em]">
+            <div className="text-sm text-[var(--coral)] border border-[var(--coral)] px-3 py-2 uppercase tracking-[0.1em] font-bold">
               Thanks — we've received your enquiry.
             </div>
           )}
@@ -454,7 +469,7 @@ function ContactPage() {
 
       <section id="social" className="border-b border-[var(--ink)]">
         <div className="px-6 md:px-10 pt-8 pb-2">
-          <div className="text-[11px] tracking-[0.22em] uppercase mb-3">Follow along</div>
+          <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">Follow along</div>
           <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95]">Find us everywhere</h2>
         </div>
         <div className="grid grid-cols-3 sm:grid-cols-6 border-t border-[var(--ink)] mt-6">
@@ -469,7 +484,7 @@ function ContactPage() {
                 className="group flex flex-col items-center justify-center gap-3 p-6 md:p-8 border-[var(--ink)] border-r border-b sm:border-b-0 [&:nth-child(3n)]:border-r-0 sm:[&:nth-child(3n)]:border-r sm:last:border-r-0 hover:bg-[var(--ink)] transition-colors"
               >
                 <Icon className="w-6 h-6 md:w-7 md:h-7 text-[var(--ink)] group-hover:text-[var(--paper)] transition-colors" strokeWidth={1.75} />
-                <span className="text-[10px] tracking-[0.18em] uppercase font-bold text-[var(--ink)] group-hover:text-[var(--paper)] transition-colors">
+                <span className="text-xs tracking-[0.14em] uppercase font-bold text-[var(--ink)] group-hover:text-[var(--paper)] transition-colors">
                   {s.label}
                 </span>
               </a>
@@ -489,12 +504,12 @@ function ContactPage() {
             className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
           />
           <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 via-black/5 to-transparent" />
-          <span className="absolute bottom-4 left-4 text-[var(--paper)] text-[11px] tracking-[0.22em] uppercase font-bold">
+          <span className="absolute bottom-4 left-4 text-[var(--paper)] text-xs md:text-sm tracking-[0.14em] uppercase font-bold">
             {worldwideCaption}
           </span>
         </div>
         <div className="p-6 md:p-10">
-          <div className="text-[11px] tracking-[0.22em] uppercase mb-3">Worldwide</div>
+          <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">Worldwide</div>
           <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-6">{worldwideHeading}</h2>
           <div className="grid gap-0 divide-y divide-[var(--ink)] border-t border-[var(--ink)]">
             {worldwideLinks.map((r) => (
@@ -503,7 +518,7 @@ function ContactPage() {
                 href={r.href}
                 target="_blank"
                 rel="noreferrer"
-                className="group flex items-center justify-between py-3 text-sm uppercase tracking-[0.12em] font-bold hover:text-[var(--coral)] transition-colors"
+                className="group flex items-center justify-between py-3.5 text-sm md:text-base uppercase tracking-[0.12em] font-bold hover:text-[var(--coral)] transition-colors"
               >
                 <span>{r.label}</span>
                 <span aria-hidden className="transition-transform duration-300 ease-out group-hover:translate-x-1">→</span>
@@ -524,36 +539,36 @@ function ContactPage() {
             />
           </div>
           <div className="p-6 md:p-10">
-            <div className="text-[11px] tracking-[0.22em] uppercase mb-3">Loyalty Program</div>
+            <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">Loyalty Program</div>
             <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-4">Artchitectours Passport</h2>
-            <p className="text-sm leading-relaxed max-w-xl">{passportIntro}</p>
+            <p className="text-sm md:text-base leading-relaxed max-w-xl text-[var(--ink)] font-medium">{passportIntro}</p>
 
             <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-6">
               <div>
-                <div className="text-[11px] tracking-[0.22em] uppercase font-bold border-b border-[var(--ink)] pb-2 mb-2">Full trips &amp; tours</div>
+                <div className="text-xs md:text-sm tracking-[0.14em] uppercase font-bold border-b border-[var(--ink)] pb-2 mb-2">Full trips &amp; tours</div>
                 <ul>
                   {passportTrips.map(([tier, discount]) => (
                     <li key={tier} className="flex items-center justify-between py-2 border-b border-dashed border-[var(--ink)]/30 hover:bg-[var(--paleblue)] transition-colors px-1">
-                      <span className="text-sm">{tier}</span>
-                      <span className="text-sm font-bold text-[var(--coral)]">{discount}</span>
+                      <span className="text-sm md:text-base font-medium">{tier}</span>
+                      <span className="text-sm md:text-base font-bold text-[var(--coral)]">{discount}</span>
                     </li>
                   ))}
                 </ul>
               </div>
               <div>
-                <div className="text-[11px] tracking-[0.22em] uppercase font-bold border-b border-[var(--ink)] pb-2 mb-2">Guided visits (4h / 8h)</div>
+                <div className="text-xs md:text-sm tracking-[0.14em] uppercase font-bold border-b border-[var(--ink)] pb-2 mb-2">Guided visits (4h / 8h)</div>
                 <ul>
                   {passportVisits.map(([tier, discount]) => (
                     <li key={tier} className="flex items-center justify-between py-2 border-b border-dashed border-[var(--ink)]/30 hover:bg-[var(--paleblue)] transition-colors px-1">
-                      <span className="text-sm">{tier}</span>
-                      <span className="text-sm font-bold text-[var(--coral)]">{discount}</span>
+                      <span className="text-sm md:text-base font-medium">{tier}</span>
+                      <span className="text-sm md:text-base font-bold text-[var(--coral)]">{discount}</span>
                     </li>
                   ))}
                 </ul>
               </div>
             </div>
 
-            <p className="mt-6 text-[10px] tracking-[0.1em] uppercase text-[var(--muted-foreground)] max-w-xl">
+            <p className="mt-6 text-xs tracking-[0.05em] uppercase text-[var(--ink)]/80 max-w-xl font-medium">
               Your passport is updated and emailed to you after every trip or tour booked. Cannot be combined with other promotions.
             </p>
           </div>
@@ -615,15 +630,14 @@ function ContactPage() {
                   </label>
                   <label className="grid gap-2">
                     <span className={fieldLabelClass}>I'm interested in: *</span>
-                    <select required name="interestedIn" defaultValue="" className={fieldClass} disabled={passportSubmitting}>
-                      <option value="" disabled>Select an option</option>
-                      <option value="Tours">Tours</option>
-                      <option value="Trips">Trips</option>
-                      <option value="Student Trips">Student Trips</option>
-                      <option value="Custom Itineraries">Custom Itineraries</option>
-                      <option value="Corporate Journeys">Corporate Journeys</option>
-                      <option value="All Architecture Programs">All Architecture Programs</option>
-                    </select>
+                    <input
+                      required
+                      type="text"
+                      name="interestedIn"
+                      placeholder="e.g. Tours, Trips, Custom Itineraries"
+                      className={fieldClass}
+                      disabled={passportSubmitting}
+                    />
                   </label>
                 </div>
               )}

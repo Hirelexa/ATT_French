@@ -21,13 +21,13 @@ export function HeroLayout({
       <div className="p-6 md:p-10 flex flex-col justify-center gap-8">
         <div>
           {eyebrow && (
-            <div className="text-[11px] tracking-[0.22em] uppercase mb-4">{eyebrow}</div>
+            <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-4">{eyebrow}</div>
           )}
           <h1 className="text-4xl md:text-6xl font-bold uppercase leading-[0.92] tracking-tight">
             {title}
           </h1>
           {intro && (
-            <p className="mt-4 text-sm md:text-[15px] leading-relaxed max-w-md">{intro}</p>
+            <p className="mt-4 text-sm md:text-base leading-relaxed max-w-md text-[var(--ink)] font-medium">{intro}</p>
           )}
         </div>
         <div className="flex flex-col gap-3">{children}</div>
