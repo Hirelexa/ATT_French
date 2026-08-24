@@ -39,6 +39,7 @@ export function PageFrame({
   marqueeMessage,
   navCollapsible = true,
   navClassName,
+  showLanguageSelector = false,
 }: {
   children: ReactNode;
   nav?: NavItem[];
@@ -46,6 +47,7 @@ export function PageFrame({
   marqueeMessage?: string;
   navCollapsible?: boolean;
   navClassName?: string;
+  showLanguageSelector?: boolean;
 }) {
   const router = useRouter();
   const [lang, setLang] = useState("ENG");
@@ -69,7 +71,7 @@ export function PageFrame({
   return (
     <div className="min-h-screen bg-[oklch(0.96_0.004_90)] p-2 md:p-4 text-[var(--ink)]">
       <div className="border border-[var(--ink)] bg-[var(--paper)] flex flex-col min-h-[calc(100vh-1rem)] md:min-h-[calc(100vh-2rem)] pb-[80px] md:pb-[92px] relative">
-        <LanguageSelector value={lang} onChange={handleLangChange} />
+        {showLanguageSelector && <LanguageSelector value={lang} onChange={handleLangChange} />}
         <HeaderMarquee variant={marquee} message={marqueeMessage} lang={lang} />
         <MobileNav items={nav} />
         <div className="flex-1 flex">
