@@ -621,6 +621,7 @@ function BookingForm() {
     <PageFrame
       marquee="coral"
       marqueeMessage={`BOOK ${trip.destination.toUpperCase()} · ${trip.dates.toUpperCase()} · SECURE YOUR SPOT · LIMITED GROUP SIZE`}
+      showLanguageSelector
     >
       <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] border-b border-[var(--ink)] font-mono">
         {/* LEFT COLUMN: WIZARD STEPS */}
