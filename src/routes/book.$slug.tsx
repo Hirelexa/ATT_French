@@ -3,7 +3,7 @@ import { createFileRoute, notFound, Link, useNavigate } from "@tanstack/react-ro
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { PageFrame } from "@/components/site/PageFrame";
-import { fetchTrip, fetchBankTransferSettings, createBooking, confirmBookingPayment, PublicParticipant, PublicAddon } from "@/lib/api";
+import { fetchTrip, fetchBankTransferSettings, createBooking, confirmBookingPayment, validatePublicDiscount, PublicParticipant, PublicAddon } from "@/lib/api";
 import { getToken, getUser, sendOtp, verifyOtp } from "@/lib/auth";
 import { cleanRawMarkup } from "@/lib/sanitizeProgramText";
 
@@ -451,10 +451,16 @@ function BookingForm() {
   ]);
 
   // Add-ons & Discount Code State
-  const [selectedAddons, setSelectedAddons] = useState<PublicAddon[]>([]);
+  // Keyed by row index rather than name — two add-ons on the same trip can share
+  // an identical name/description, and keying by name collapsed them into one
+  // entry, so picking a quantity on one row visually applied it to every row
+  // with the same name (though only one entry's price was ever counted).
+  const [addonQuantities, setAddonQuantities] = useState<Record<number, number>>({});
   const [discountInput, setDiscountInput] = useState("");
   const [discountApplied, setDiscountApplied] = useState(0);
   const [discountMsg, setDiscountMsg] = useState<string | null>(null);
+  const [appliedDiscountCode, setAppliedDiscountCode] = useState<string | null>(null);
+  const [discountLoading, setDiscountLoading] = useState(false);
 
   // Payment Method State
   type Method = "card" | "bank";
@@ -489,6 +495,18 @@ function BookingForm() {
     ? selectedPackage.price
     : (basePriceMatch ? parseFloat(basePriceMatch[0].replace(/,/g, "")) : 0) || 0;
 
+  // Real, DB-backed add-ons from the operator's Create Trip wizard — no preset/fake
+  // fallback. An empty list means this trip genuinely has no add-ons configured.
+  const availableAddonsList = (trip.addonsDetailed ?? []).map((a) => ({
+    name: a.name,
+    price: a.price,
+    sub: a.description || "Optional trip add-on service",
+  }));
+
+  const selectedAddons: PublicAddon[] = availableAddonsList
+    .map((item, i) => ({ name: item.name, price: item.price, quantity: addonQuantities[i] || 0 }))
+    .filter((a) => a.quantity > 0);
+
   const addonsTotalEUR = selectedAddons.reduce((sum, a) => sum + (a.price || 0) * a.quantity, 0);
   const rawTotalEUR = basePriceEUR * travelers + addonsTotalEUR;
   const tripTotalEUR = Math.max(0, rawTotalEUR - discountApplied);
@@ -515,29 +533,35 @@ function BookingForm() {
       ((selectedTourId && d.tourId === selectedTourId) || (selectedDate && d.date === selectedDate))
   ) || trip.departures?.[0];
 
-  const handleApplyDiscount = () => {
+  const handleApplyDiscount = async () => {
     const code = discountInput.trim().toUpperCase();
     if (!code) return;
-    if (code === "WELCOME10" || code === "PROMO10") {
-      setDiscountApplied(Math.round(rawTotalEUR * 0.1));
-      setDiscountMsg("10% discount applied!");
-    } else if (code === "ART100" || code === "DISCOUNT100") {
-      setDiscountApplied(100);
-      setDiscountMsg("€100 discount applied!");
-    } else {
+    setDiscountLoading(true);
+    try {
+      const result = await validatePublicDiscount(code, trip.slug);
+      if (result.valid && result.type && result.value != null) {
+        const amount = result.type === "percent" ? Math.round(rawTotalEUR * (result.value / 100)) : result.value;
+        setDiscountApplied(amount);
+        setAppliedDiscountCode(code);
+        setDiscountMsg(result.type === "percent" ? `${result.value}% discount applied!` : `€${result.value} discount applied!`);
+      } else {
+        setDiscountApplied(0);
+        setAppliedDiscountCode(null);
+        setDiscountMsg(result.message || "Invalid discount code.");
+      }
+    } catch {
       setDiscountApplied(0);
-      setDiscountMsg("Invalid discount code.");
+      setAppliedDiscountCode(null);
+      setDiscountMsg("Could not validate discount code.");
+    } finally {
+      setDiscountLoading(false);
     }
   };
 
 
 
-  function handleAddonQtyChange(name: string, price: number, quantity: number) {
-    setSelectedAddons((prev) => {
-      const next = prev.filter((a) => a.name !== name);
-      if (quantity > 0) next.push({ name, price, quantity });
-      return next;
-    });
+  function handleAddonQtyChange(index: number, quantity: number) {
+    setAddonQuantities((prev) => ({ ...prev, [index]: quantity }));
   }
 
   function updateParticipant(index: number, field: keyof PublicParticipant, value: string) {
@@ -581,6 +605,7 @@ function BookingForm() {
         addons: selectedAddons.filter((a) => a.quantity > 0),
         paymentAmountType: effectivePaymentAmountType,
         packageId: selectedPackage?.id,
+        discountCode: appliedDiscountCode ?? undefined,
       });
 
       if (paymentMethod === "card") {
@@ -606,14 +631,6 @@ function BookingForm() {
       setSubmitting(false);
     }
   }
-
-  // Real, DB-backed add-ons from the operator's Create Trip wizard — no preset/fake
-  // fallback. An empty list means this trip genuinely has no add-ons configured.
-  const availableAddonsList = (trip.addonsDetailed ?? []).map((a) => ({
-    name: a.name,
-    price: a.price,
-    sub: a.description || "Optional trip add-on service",
-  }));
 
   const activeLangObj = LANGUAGES.find((l) => l.code === formLang) || LANGUAGES[0];
 
@@ -933,7 +950,7 @@ function BookingForm() {
                       </div>
                     )}
                     {availableAddonsList.map((item, i) => {
-                      const currentQ = selectedAddons.find((a) => a.name === item.name)?.quantity || 0;
+                      const currentQ = addonQuantities[i] || 0;
                       return (
                         <div key={i} className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border border-[var(--ink)] p-4 bg-[oklch(0.98_0.002_90)]">
                           <div className="flex-1">
@@ -943,7 +960,7 @@ function BookingForm() {
                           <div className="flex items-center gap-3">
                             <select
                               value={currentQ}
-                              onChange={(e) => handleAddonQtyChange(item.name, item.price, Number(e.target.value))}
+                              onChange={(e) => handleAddonQtyChange(i, Number(e.target.value))}
                               className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-2 text-sm font-mono font-bold min-w-[4.5rem] text-center focus:outline-none focus:bg-[oklch(0.96_0.004_90)] cursor-pointer shadow-sm"
                             >
                               {[...Array(travelers + 1).keys()].map((n) => (
@@ -1115,9 +1132,10 @@ function BookingForm() {
               <button
                 type="button"
                 onClick={handleApplyDiscount}
-                className="border border-[var(--ink)] bg-[var(--paper)] px-4 py-2 text-xs md:text-sm font-bold uppercase hover:bg-[var(--coral)] hover:text-white transition-colors cursor-pointer"
+                disabled={discountLoading || !discountInput.trim()}
+                className="border border-[var(--ink)] bg-[var(--paper)] px-4 py-2 text-xs md:text-sm font-bold uppercase hover:bg-[var(--coral)] hover:text-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {t.apply}
+                {discountLoading ? "…" : t.apply}
               </button>
             </div>
             {discountMsg && <div className="text-xs md:text-sm text-emerald-700 font-bold">{discountMsg}</div>}

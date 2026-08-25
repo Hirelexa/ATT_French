@@ -570,6 +570,7 @@ export type BookingPayload = {
   paymentAmountType?: "full" | "deposit";
   // id of one of Trip.packages, selected on the "Select Package" step.
   packageId?: string;
+  discountCode?: string;
   // Customer's access token (see src/lib/auth.ts) — Trip Registration requires
   // being logged in; the backend rejects this call without it. Stripped out
   // before the rest of the payload is sent as the JSON body, sent instead as
@@ -851,6 +852,29 @@ export async function createBooking(payload: BookingPayload): Promise<BookingRes
     throw new Error(err.detail ?? err.error ?? `Booking failed with status ${res.status}`);
   }
   return res.json() as Promise<BookingResult>;
+}
+
+export type PublicDiscountResult = {
+  valid: boolean;
+  type?: "percent" | "amount";
+  value?: number;
+  message?: string;
+};
+
+export async function validatePublicDiscount(code: string, tripSlug: string): Promise<PublicDiscountResult> {
+  const BOOKING_API_URL = (import.meta.env.VITE_API_BASE_URL
+    ? `${import.meta.env.VITE_API_BASE_URL}/public`
+    : "http://localhost:8000/we-travel/api/v1/public");
+  const res = await fetch(`${BOOKING_API_URL}/bookings/validate-discount`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code, tripSlug }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    return { valid: false, message: err.detail ?? "Could not validate discount code." };
+  }
+  return res.json() as Promise<PublicDiscountResult>;
 }
 
 export async function confirmBookingPayment(paymentIntentId: string) {
