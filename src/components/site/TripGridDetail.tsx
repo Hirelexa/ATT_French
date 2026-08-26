@@ -217,13 +217,6 @@ function PriceTermsPanel({
           </ul>
         </div>
       )}
-
-      <button
-        onClick={() => onProceedToBudget(departures[0]?.date)}
-        className="bg-[var(--coral)] hover:opacity-90 text-[var(--paper)] font-mono font-extrabold text-sm md:text-base uppercase px-8 py-3 rounded-full border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] transition-transform active:translate-y-0.5 tracking-wide cursor-pointer"
-      >
-        • {(trip.bookingCtaLabel ?? "GET MY BUDGET").toUpperCase()} •
-      </button>
     </div>
   );
 }
@@ -358,6 +351,12 @@ export function TripGridDetail({
               Day photo
             </span>
           )}
+          <button
+            onClick={() => handleProceedToBudget(departures[0]?.date)}
+            className="absolute bottom-4 right-4 bg-[var(--coral)] hover:opacity-90 text-[var(--paper)] font-mono font-extrabold text-sm md:text-base uppercase px-6 py-2.5 rounded-full border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] transition-transform active:translate-y-0.5 tracking-wide cursor-pointer"
+          >
+            • {(trip.bookingCtaLabel ?? "GET MY BUDGET").toUpperCase()} •
+          </button>
         </div>
 
         {/* RIGHT (DESKTOP): horizontal accordion — one panel expands at a time, the
