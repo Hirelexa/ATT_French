@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { WorldMap } from "@/components/ui/world-map";
 import { useMapHighlight } from "./MapHighlightContext";
-import { latLngToMapPercent, type LatLng } from "@/lib/mapCoordinates";
+import { latLngToMapPercent, snapMapPercentToLandDot, type LatLng } from "@/lib/mapCoordinates";
 import type { Trip } from "./TripCard";
 import { getTripStatusLabel } from "./TripCard";
 
@@ -95,10 +95,14 @@ export function MapSection({
       const radius = 1.6;
       group.forEach((t, i) => {
         const angle = (2 * Math.PI * i) / group.length;
-        t.percent = {
+        const fanned = {
           x: Math.min(98, Math.max(2, t.percent.x + radius * Math.cos(angle))),
           y: Math.min(96, Math.max(4, t.percent.y + radius * Math.sin(angle) * 0.6)),
         };
+        // The ring offset above is purely geometric and has no idea where the
+        // coastline is, so re-snap each fanned-out point to the nearest real
+        // land dot (it can otherwise nudge a correctly-placed pin into the sea).
+        t.percent = snapMapPercentToLandDot(fanned.x, fanned.y);
       });
     }
     return withPercent;
