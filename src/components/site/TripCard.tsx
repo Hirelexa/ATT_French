@@ -37,6 +37,7 @@ export type TripAddon = {
   description?: string | null;
   depositAmount?: number | null;
   installmentCount?: number | null;
+  limit?: number | null;
 };
 
 export type Trip = {
