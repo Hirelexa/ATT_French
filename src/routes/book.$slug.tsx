@@ -501,6 +501,7 @@ function BookingForm() {
     name: a.name,
     price: a.price,
     sub: a.description || "Optional trip add-on service",
+    limit: a.limit,
   }));
 
   const selectedAddons: PublicAddon[] = availableAddonsList
@@ -951,6 +952,7 @@ function BookingForm() {
                     )}
                     {availableAddonsList.map((item, i) => {
                       const currentQ = addonQuantities[i] || 0;
+                      const maxQ = item.limit != null ? Math.min(travelers, item.limit) : travelers;
                       return (
                         <div key={i} className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border border-[var(--ink)] p-4 bg-[oklch(0.98_0.002_90)]">
                           <div className="flex-1">
@@ -963,7 +965,7 @@ function BookingForm() {
                               onChange={(e) => handleAddonQtyChange(i, Number(e.target.value))}
                               className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-2 text-sm font-mono font-bold min-w-[4.5rem] text-center focus:outline-none focus:bg-[oklch(0.96_0.004_90)] cursor-pointer shadow-sm"
                             >
-                              {[...Array(travelers + 1).keys()].map((n) => (
+                              {[...Array(maxQ + 1).keys()].map((n) => (
                                 <option key={n} value={n}>{n}</option>
                               ))}
                             </select>
