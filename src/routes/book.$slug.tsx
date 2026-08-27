@@ -3,6 +3,7 @@ import { createFileRoute, notFound, Link, useNavigate } from "@tanstack/react-ro
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { PageFrame } from "@/components/site/PageFrame";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { fetchTrip, fetchBankTransferSettings, createBooking, confirmBookingPayment, validatePublicDiscount, PublicParticipant, PublicAddon } from "@/lib/api";
 import { getToken, getUser, sendOtp, verifyOtp } from "@/lib/auth";
 import { cleanRawMarkup } from "@/lib/sanitizeProgramText";
@@ -951,7 +952,7 @@ function BookingForm() {
                     )}
                     {availableAddonsList.map((item, i) => {
                       const currentQ = addonQuantities[i] || 0;
-                      const maxQ = item.limit != null ? Math.min(travelers, item.limit) : travelers;
+                      const maxQ = item.limit != null ? item.limit * travelers : travelers;
                       return (
                         <div key={i} className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border border-[var(--ink)] p-4 bg-[oklch(0.98_0.002_90)]">
                           <div className="flex-1">
@@ -959,15 +960,20 @@ function BookingForm() {
                             <div className="text-[var(--ink)]/85 text-xs md:text-sm mt-1 leading-relaxed font-medium">{item.sub}</div>
                           </div>
                           <div className="flex items-center gap-3">
-                            <select
-                              value={currentQ}
-                              onChange={(e) => handleAddonQtyChange(i, Number(e.target.value))}
-                              className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-2 text-sm font-mono font-bold min-w-[4.5rem] text-center focus:outline-none focus:bg-[oklch(0.96_0.004_90)] cursor-pointer shadow-sm"
-                            >
-                              {[...Array(maxQ + 1).keys()].map((n) => (
-                                <option key={n} value={n}>{n}</option>
-                              ))}
-                            </select>
+                            <Select value={String(currentQ)} onValueChange={(v) => handleAddonQtyChange(i, Number(v))}>
+                              <SelectTrigger className="border border-[var(--ink)] bg-[var(--paper)] rounded-none px-3 py-2 h-auto text-sm font-mono font-bold min-w-[4.5rem] justify-center gap-2 focus:outline-none focus:bg-[oklch(0.96_0.004_90)] cursor-pointer shadow-sm">
+                                <SelectValue />
+                              </SelectTrigger>
+                              {/* Cap the popup to ~10 rows tall so a large limit (e.g. 20) scrolls
+                                  instead of dumping every option on screen at once. */}
+                              <SelectContent className="max-h-[19rem] rounded-none border-[var(--ink)]">
+                                {[...Array(maxQ + 1).keys()].map((n) => (
+                                  <SelectItem key={n} value={String(n)} className="font-mono">
+                                    {n}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                           </div>
                         </div>
                       );
