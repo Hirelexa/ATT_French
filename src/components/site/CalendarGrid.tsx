@@ -336,17 +336,27 @@ export function CalendarGrid({
   // showing here.
   const openTrips = (scheduledTrips ?? trips).filter((t) => (t.departures?.length ?? 0) > 0);
 
-  // Group departures by month (0 = Jan, 11 = Dec)
+  // Group departures by year-month key ("2026-6", "2027-0", etc) as well as month index
+  const entriesByKey = new Map<string, MonthEntry[]>();
   const entriesByMonth = new Map<number, MonthEntry[]>();
   for (const trip of openTrips) {
     for (const { month, date, year } of departureMonths(trip)) {
-      const list = entriesByMonth.get(month) ?? [];
-      // Prevent duplicate trip records in the same month
-      if (!list.some((e) => e.trip.slug === trip.slug)) {
-        list.push({ trip, date, year });
+      const key = `${year}-${month}`;
+      const listKey = entriesByKey.get(key) ?? [];
+      if (!listKey.some((e) => e.trip.slug === trip.slug)) {
+        listKey.push({ trip, date, year });
       }
-      entriesByMonth.set(month, list);
+      entriesByKey.set(key, listKey);
+
+      const listMonth = entriesByMonth.get(month) ?? [];
+      if (!listMonth.some((e) => e.trip.slug === trip.slug)) {
+        listMonth.push({ trip, date, year });
+      }
+      entriesByMonth.set(month, listMonth);
     }
+  }
+  for (const list of entriesByKey.values()) {
+    list.sort((a, b) => a.date.getTime() - b.date.getTime());
   }
   for (const list of entriesByMonth.values()) {
     list.sort((a, b) => a.date.getTime() - b.date.getTime());
@@ -382,12 +392,6 @@ export function CalendarGrid({
 
     if (linkUrl) {
       const targetSlug = extractSlug(linkUrl).toLowerCase();
-      // Prioritized passes, most specific first. A single combined OR-predicate here
-      // previously let a loose "same first hyphen-segment" check (e.g. "architecture")
-      // win against whichever trip happened to come first in creation-date order --
-      // since nearly every trip's slug starts with "architecture-", this picked a
-      // different (wrong) trip depending on array order, which differs between
-      // environments. Exact slug match must always win when it exists.
       matchedTrip =
         trips.find((t) => t.slug.toLowerCase() === targetSlug) ??
         trips.find((t) => t.slug.toLowerCase().includes(targetSlug) || targetSlug.includes(t.slug.toLowerCase())) ??
@@ -438,14 +442,14 @@ export function CalendarGrid({
         </div>
       </div>
 
-      {/* 2-Column Chronological Calendar Grid (Col 1: Jul 2026 - Dec 2026 | Col 2: Jan 2027 - Jun 2027) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-px bg-[var(--ink)] border-b border-[var(--ink)]">
-        {/* Column 1: July 2026 to December 2026 */}
+      {/* Chronological Calendar Sections */}
+      <div className="flex flex-col gap-px bg-[var(--ink)] border-b border-[var(--ink)]">
+        {/* Section 1: July 2026 to December 2026 */}
         <div className="bg-[var(--paper)]">
-          <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-2.5 text-xs font-mono font-bold uppercase tracking-[0.2em] text-center border-b border-[var(--ink)]">
+          <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-3 text-xs md:text-sm font-mono font-bold uppercase tracking-[0.25em] text-center border-b border-[var(--ink)]">
             JULY 2026 — DECEMBER 2026
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-[var(--ink)]">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--ink)]">
             {[
               { name: "JUL", month: 6, year: 2026 },
               { name: "AUG", month: 7, year: 2026 },
@@ -454,7 +458,7 @@ export function CalendarGrid({
               { name: "NOV", month: 10, year: 2026 },
               { name: "DEC", month: 11, year: 2026 },
             ].map(({ name, month, year }) => {
-              const entries = entriesByMonth.get(month) || [];
+              const entries = entriesByKey.get(`${year}-${month}`) || entriesByMonth.get(month) || [];
               return (
                 <MonthCard
                   key={`${name}-${year}`}
@@ -469,12 +473,12 @@ export function CalendarGrid({
           </div>
         </div>
 
-        {/* Column 2: January 2027 to June 2027 */}
+        {/* Section 2: January 2027 to June 2027 */}
         <div className="bg-[var(--paper)]">
-          <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-2.5 text-xs font-mono font-bold uppercase tracking-[0.2em] text-center border-b border-[var(--ink)]">
+          <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-3 text-xs md:text-sm font-mono font-bold uppercase tracking-[0.25em] text-center border-b border-[var(--ink)] border-t">
             JANUARY 2027 — JUNE 2027
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-[var(--ink)]">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--ink)]">
             {[
               { name: "JAN", month: 0, year: 2027 },
               { name: "FEB", month: 1, year: 2027 },
@@ -483,7 +487,7 @@ export function CalendarGrid({
               { name: "MAY", month: 4, year: 2027 },
               { name: "JUN", month: 5, year: 2027 },
             ].map(({ name, month, year }) => {
-              const entries = entriesByMonth.get(month) || [];
+              const entries = entriesByKey.get(`${year}-${month}`) || entriesByMonth.get(month) || [];
               return (
                 <MonthCard
                   key={`${name}-${year}`}

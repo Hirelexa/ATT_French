@@ -813,29 +813,11 @@ function BookingForm() {
 
                       <div className={KICKER + " mb-3"}>{t.paymentOptions}</div>
                       <div className="grid gap-3">
-                        {hasDepositPlan && (
-                          <label className="flex items-start gap-3 p-3 border border-[var(--ink)] cursor-pointer hover:bg-[oklch(0.96_0.004_90)] transition-colors">
-                            <input
-                              type="radio"
-                              name="paymentAmountType"
-                              checked={paymentAmountType === "deposit"}
-                              onChange={() => setPaymentAmountType("deposit")}
-                              className="accent-[var(--coral)] w-4 h-4 mt-0.5"
-                            />
-                            <div className="flex-1 text-xs uppercase tracking-[0.05em]">
-                              <div className="font-bold text-sm md:text-base">{t.payAmountDue} — {fmt(depositAmountEUR)}</div>
-                              <div className="mt-1 space-y-1 text-xs md:text-sm text-[var(--ink)]/80 font-medium">
-                                <div>• {fmt(depositAmountEUR)} — {t.depositDueAtBooking}</div>
-                                {installmentCount > 0 && (
-                                  <div>• {fmt(perInstallmentEUR)} × {installmentCount} — {t.finalPaymentDue}</div>
-                                )}
-                                <div className="italic">{t.autoChargeNotice}</div>
-                              </div>
-                            </div>
-                          </label>
-                        )}
-
-                        <label className="flex items-center gap-3 p-3 border border-[var(--ink)] cursor-pointer hover:bg-[oklch(0.96_0.004_90)] transition-colors">
+                        <label
+                          className={`flex items-center gap-3 p-3.5 border border-[var(--ink)] cursor-pointer transition-colors ${
+                            effectivePaymentAmountType === "full" ? "bg-[oklch(0.96_0.004_90)] border-2 border-[var(--coral)]" : "bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)]"
+                          }`}
+                        >
                           <input
                             type="radio"
                             name="paymentAmountType"
@@ -845,6 +827,38 @@ function BookingForm() {
                           />
                           <div className="flex-1 text-sm md:text-base uppercase tracking-[0.05em] font-bold">
                             {t.payFullAmount} — {fmt(tripTotalEUR)}
+                          </div>
+                        </label>
+
+                        <label
+                          className={`flex items-start gap-3 p-3.5 border border-[var(--ink)] cursor-pointer transition-colors ${
+                            effectivePaymentAmountType === "deposit" ? "bg-[oklch(0.96_0.004_90)] border-2 border-[var(--coral)]" : "bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)]"
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="paymentAmountType"
+                            checked={effectivePaymentAmountType === "deposit"}
+                            onChange={() => setPaymentAmountType("deposit")}
+                            className="accent-[var(--coral)] w-4 h-4 mt-1"
+                          />
+                          <div className="flex-1 text-xs uppercase tracking-[0.05em]">
+                            <div className="font-bold text-sm md:text-base">{t.payAmountDue} — {fmt(depositAmountEUR)}</div>
+                            <div className="mt-2 space-y-1.5 text-xs md:text-sm text-[var(--ink)]/90 font-medium border-t border-[var(--ink)]/15 pt-2">
+                              <div className="flex justify-between items-center font-bold">
+                                <span>• {fmt(depositAmountEUR)}</span>
+                                <span className="text-[var(--coral)]">Deposit due at booking</span>
+                              </div>
+                              <div className="flex justify-between items-center">
+                                <span>• {fmt(Math.round((tripTotalEUR - depositAmountEUR) / 2))}</span>
+                                <span className="opacity-80">1st payment due 60 days before trip</span>
+                              </div>
+                              <div className="flex justify-between items-center">
+                                <span>• {fmt(Math.max(0, tripTotalEUR - depositAmountEUR - Math.round((tripTotalEUR - depositAmountEUR) / 2)))}</span>
+                                <span className="opacity-80">Final payment due 30 days before trip</span>
+                              </div>
+                              <div className="italic text-[10px] text-[var(--muted-foreground)] pt-1">{t.autoChargeNotice}</div>
+                            </div>
                           </div>
                         </label>
                       </div>
@@ -858,61 +872,87 @@ function BookingForm() {
                 <div className="animate-in fade-in duration-300">
                   <div className="grid gap-6">
                     {/* BUYER INFORMATION */}
-                    <div className="border border-[var(--ink)] p-4 sm:p-6 bg-[oklch(0.98_0.002_90)]">
-                      <div className="text-sm md:text-base font-extrabold uppercase font-mono tracking-wider text-[var(--ink)] mb-4 pb-2 border-b border-[var(--ink)]">
-                        {t.buyerInfo}
-                      </div>
+                    <div className="border border-[var(--ink)] p-4 bg-[oklch(0.98_0.002_90)] space-y-4">
+                      <div className={KICKER}>{t.buyerInfo}</div>
                       <div className="grid gap-4 sm:grid-cols-2">
                         <label className="grid gap-2">
                           <span className={KICKER}>{t.firstName} <span className="text-[var(--coral)]">*</span></span>
-                          <input required type="text" value={buyerFirstName} onChange={(e) => setBuyerFirstName(e.target.value)} className={FIELD_CLS} />
+                          <input
+                            required
+                            type="text"
+                            value={buyerFirstName}
+                            onChange={(e) => setBuyerFirstName(e.target.value)}
+                            className={FIELD_CLS}
+                          />
                         </label>
                         <label className="grid gap-2">
                           <span className={KICKER}>{t.lastName} <span className="text-[var(--coral)]">*</span></span>
-                          <input required type="text" value={buyerLastName} onChange={(e) => setBuyerLastName(e.target.value)} className={FIELD_CLS} />
+                          <input
+                            required
+                            type="text"
+                            value={buyerLastName}
+                            onChange={(e) => setBuyerLastName(e.target.value)}
+                            className={FIELD_CLS}
+                          />
                         </label>
+                      </div>
+
+                      <div className="grid gap-4 sm:grid-cols-2">
                         <label className="grid gap-2">
                           <span className={KICKER}>{t.email} <span className="text-[var(--coral)]">*</span></span>
-                          <input required type="email" value={buyerEmail} onChange={(e) => setBuyerEmail(e.target.value)} className={FIELD_CLS} />
+                          <input
+                            required
+                            type="email"
+                            value={buyerEmail}
+                            onChange={(e) => setBuyerEmail(e.target.value)}
+                            className={FIELD_CLS}
+                          />
                         </label>
                         <label className="grid gap-2">
                           <span className={KICKER}>{t.confirmEmail} <span className="text-[var(--coral)]">*</span></span>
-                          <input required type="email" value={buyerConfirmEmail} onChange={(e) => setBuyerConfirmEmail(e.target.value)} className={FIELD_CLS} />
+                          <input
+                            required
+                            type="email"
+                            value={buyerConfirmEmail}
+                            onChange={(e) => setBuyerConfirmEmail(e.target.value)}
+                            className={FIELD_CLS}
+                          />
                         </label>
                       </div>
                     </div>
 
-                    {/* PARTICIPANTS */}
+                    {/* EACH PARTICIPANT FORM */}
                     {participants.map((p, idx) => (
-                      <div key={idx} className="border border-[var(--ink)] p-4 sm:p-6 bg-[oklch(0.98_0.002_90)]">
-                        <div className="text-sm md:text-base font-extrabold uppercase font-mono tracking-wider text-[var(--ink)] mb-4 pb-2 border-b border-[var(--ink)] flex justify-between items-center">
-                          <span>{t.participantInformation} {travelers > 1 ? `#${idx + 1}` : ""}</span>
+                      <div key={idx} className="border border-[var(--ink)] bg-[var(--paper)]">
+                        <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.2em] flex items-center justify-between">
+                          <span>Participant {idx + 1} {idx === 0 ? "(Lead)" : ""}</span>
                           <span>▲</span>
                         </div>
-                        <div className="grid gap-4 sm:grid-cols-2">
-                          <label className="grid gap-2">
-                            <span className={KICKER}>{t.firstName} <span className="text-[var(--coral)]">*</span></span>
-                            <input required type="text" value={p.firstName} onChange={(e) => updateParticipant(idx, "firstName", e.target.value)} className={FIELD_CLS} />
-                          </label>
-                          <label className="grid gap-2">
-                            <span className={KICKER}>{t.lastName} <span className="text-[var(--coral)]">*</span></span>
-                            <input required type="text" value={p.lastName} onChange={(e) => updateParticipant(idx, "lastName", e.target.value)} className={FIELD_CLS} />
-                          </label>
+                        <div className="grid gap-4 p-4 sm:p-6">
+                          <div className="grid gap-4 sm:grid-cols-2">
+                            <label className="grid gap-2">
+                              <span className={KICKER}>{t.firstName} <span className="text-[var(--coral)]">*</span></span>
+                              <input required type="text" value={p.firstName} onChange={(e) => updateParticipant(idx, "firstName", e.target.value)} className={FIELD_CLS} />
+                            </label>
+                            <label className="grid gap-2">
+                              <span className={KICKER}>{t.lastName} <span className="text-[var(--coral)]">*</span></span>
+                              <input required type="text" value={p.lastName} onChange={(e) => updateParticipant(idx, "lastName", e.target.value)} className={FIELD_CLS} />
+                            </label>
 
-                          <div className="grid gap-2 sm:col-span-2">
-                            <span className={KICKER}>{t.email} <span className="text-[var(--coral)]">*</span></span>
-                            <input
-                              required
-                              type="email"
-                              value={p.email || ""}
-                              onChange={(e) => updateParticipant(idx, "email", e.target.value)}
-                              className={FIELD_CLS}
-                            />
-                          </div>
+                            <div className="grid gap-2 sm:col-span-2">
+                              <span className={KICKER}>{t.email} <span className="text-[var(--coral)]">*</span></span>
+                              <input
+                                required
+                                type="email"
+                                value={p.email || ""}
+                                onChange={(e) => updateParticipant(idx, "email", e.target.value)}
+                                className={FIELD_CLS}
+                              />
+                            </div>
 
                             <div className="grid gap-2">
                               <span className={KICKER}>VAT Number (Optional)</span>
-                              <input type="text" placeholder={t.yourAnswer} value={p.notes || ""} onChange={(e) => updateParticipant(idx, "notes", e.target.value)} className={FIELD_CLS} />
+                              <input type="text" placeholder={t.yourAnswer} value={p.vatNumber || ""} onChange={(e) => updateParticipant(idx, "vatNumber", e.target.value)} className={FIELD_CLS} />
                             </div>
 
                             <label className="grid gap-2">
@@ -985,10 +1025,11 @@ function BookingForm() {
                               </div>
                             </div>
 
-                          <label className="grid gap-2 sm:col-span-2">
-                            <span className={KICKER}>{t.notesToOrganizer}</span>
-                            <input type="text" placeholder={t.yourAnswer} value={p.notes || ""} onChange={(e) => updateParticipant(idx, "notes", e.target.value)} className={FIELD_CLS} />
-                          </label>
+                            <label className="grid gap-2 sm:col-span-2">
+                              <span className={KICKER}>{t.notesToOrganizer}</span>
+                              <input type="text" placeholder={t.yourAnswer} value={p.notes || ""} onChange={(e) => updateParticipant(idx, "notes", e.target.value)} className={FIELD_CLS} />
+                            </label>
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -1013,25 +1054,32 @@ function BookingForm() {
                         : "";
                       return (
                         <div key={i} className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border border-[var(--ink)] p-4 bg-[oklch(0.98_0.002_90)]">
-                          <div className="flex-1">
-                            <div className="uppercase tracking-[0.05em] font-bold text-sm md:text-base">{item.name} — {fmt(item.price)}</div>
+                          <div className="space-y-1 flex-1">
+                            <div className="font-bold text-sm md:text-base uppercase tracking-[0.04em]">
+                              {item.title} — {fmt(item.price)}
+                            </div>
                             {cleanSub && (
-                              <div className="text-[var(--ink)]/85 text-xs md:text-sm mt-1 leading-relaxed font-medium">{cleanSub}</div>
+                              <div className="text-xs text-[var(--ink)]/70 leading-relaxed font-normal">{cleanSub}</div>
                             )}
                           </div>
-                          <div className="flex items-center gap-3">
-                            <Select value={String(currentQ)} onValueChange={(v) => handleAddonQtyChange(i, Number(v))}>
-                              <SelectTrigger className="border border-[var(--ink)] bg-[var(--paper)] rounded-none px-3 py-2 h-auto text-sm font-mono font-bold min-w-[4.5rem] justify-center gap-2 focus:outline-none focus:bg-[oklch(0.96_0.004_90)] cursor-pointer shadow-sm">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent className="max-h-[19rem] rounded-none border-[var(--ink)]">
-                                {[...Array(maxQ + 1).keys()].map((n) => (
-                                  <SelectItem key={n} value={String(n)} className="font-mono">
-                                    {n}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs uppercase font-mono font-bold">Qty:</span>
+                            <select
+                              value={currentQ}
+                              onChange={(e) =>
+                                setAddonQuantities((prev) => ({
+                                  ...prev,
+                                  [i]: Number(e.target.value),
+                                }))
+                              }
+                              className="border border-[var(--ink)] bg-[var(--paper)] px-3 py-1.5 text-xs font-mono font-bold cursor-pointer"
+                            >
+                              {Array.from({ length: maxQ + 1 }, (_, q) => q).map((num) => (
+                                <option key={num} value={num}>
+                                  {num}
+                                </option>
+                              ))}
+                            </select>
                           </div>
                         </div>
                       );
@@ -1043,85 +1091,65 @@ function BookingForm() {
               {/* STEP 4: PAYMENT */}
               {step === 4 && (
                 <div className="animate-in fade-in duration-300">
-                  <div className="grid gap-4">
-                    <div className="grid gap-3">
-                      {[
-                        { id: "card", label: "Credit / Debit Card" },
-                        { id: "bank", label: "Bank Transfer" },
-                      ].map((m) => {
-                        const active = paymentMethod === m.id;
-                        return (
-                          <div key={m.id} className="border border-[var(--ink)]">
-                            <button
-                              type="button"
-                              onClick={() => setPaymentMethod(m.id as Method)}
-                              className={
-                                "w-full flex items-center justify-between px-4 py-3.5 text-left transition-colors font-bold uppercase text-xs md:text-sm tracking-wider cursor-pointer " +
-                                (active ? "bg-[var(--ink)] text-[var(--paper)]" : "bg-[var(--paper)] text-[var(--ink)] hover:bg-[oklch(0.97_0.008_235)]")
-                              }
-                            >
-                              <span>{m.label}</span>
-                              <span className={"h-3.5 w-3.5 rounded-full border " + (active ? "bg-[var(--paper)] border-[var(--paper)]" : "border-[var(--ink)]")} />
-                            </button>
-
-                            {active && m.id === "card" && (
-                              <div className="p-4 border-t border-[var(--ink)] bg-[var(--paper)] grid gap-4">
-                                <label className="grid gap-2">
-                                  <span className={KICKER}>Name on card <span className="text-[var(--coral)]">*</span></span>
-                                  <input
-                                    type="text"
-                                    placeholder="First and last name on card"
-                                    value={cardHolderName}
-                                    onChange={(e) => setCardHolderName(e.target.value)}
-                                    className={FIELD_CLS}
-                                  />
-                                </label>
-                                <label className="grid gap-2">
-                                  <span className={KICKER}>Card details <span className="text-[var(--coral)]">*</span></span>
-                                  <div className={FIELD_CLS + " normal-case"}>
-                                    <CardElement options={{ style: { base: { fontSize: "15px" } } }} />
-                                  </div>
-                                </label>
-                              </div>
-                            )}
-
-                            {active && m.id === "bank" && (
-                              <div className="p-4 border-t border-[var(--ink)] bg-[var(--paper)] grid gap-3 text-xs md:text-sm">
-                                <div className="grid gap-1">
-                                  <span className={KICKER}>Account holder name</span>
-                                  <div className="font-bold border border-[var(--ink)] p-2.5 bg-[oklch(0.98_0.002_90)] uppercase text-xs md:text-sm">
-                                    {bankSettings?.bankAccountHolder || "—"}
-                                  </div>
-                                </div>
-                                <div className="grid gap-1">
-                                  <span className={KICKER}>IBAN / Account number</span>
-                                  <div className="font-bold border border-[var(--ink)] p-2.5 bg-[oklch(0.98_0.002_90)] uppercase text-xs md:text-sm">
-                                    {bankSettings?.bankIban || "—"}
-                                  </div>
-                                </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                  <div className="grid gap-1">
-                                    <span className={KICKER}>SWIFT / BIC</span>
-                                    <div className="font-bold border border-[var(--ink)] p-2.5 bg-[oklch(0.98_0.002_90)] uppercase text-xs md:text-sm">
-                                      {bankSettings?.bankSwift || "—"}
-                                    </div>
-                                  </div>
-                                  <div className="grid gap-1">
-                                    <span className={KICKER}>Bank name</span>
-                                    <div className="font-bold border border-[var(--ink)] p-2.5 bg-[oklch(0.98_0.002_90)] uppercase text-xs md:text-sm">
-                                      {bankSettings?.bankName || "—"}
-                                    </div>
-                                  </div>
-                                </div>
-                                <p className="text-[var(--ink)]/85 text-xs md:text-sm leading-relaxed pt-2 border-t border-gray-200 font-medium">
-                                  We'll email wire instructions and a booking reference after you submit. Your spot is held for 48 hours pending transfer confirmation.
-                                </p>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
+                  <div className="grid gap-4 border border-[var(--ink)] p-4 bg-[oklch(0.98_0.002_90)]">
+                    <div className={KICKER}>{t.paymentMethod}</div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMethod("card")}
+                        className={`p-3 text-xs md:text-sm font-bold uppercase tracking-wider border border-[var(--ink)] cursor-pointer transition-colors ${
+                          paymentMethod === "card" ? "bg-[var(--ink)] text-white" : "bg-[var(--paper)] hover:bg-neutral-100"
+                        }`}
+                      >
+                        Credit / Debit Card
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMethod("bank")}
+                        className={`p-3 text-xs md:text-sm font-bold uppercase tracking-wider border border-[var(--ink)] cursor-pointer transition-colors ${
+                          paymentMethod === "bank" ? "bg-[var(--ink)] text-white" : "bg-[var(--paper)] hover:bg-neutral-100"
+                        }`}
+                      >
+                        Bank Transfer
+                      </button>
                     </div>
+
+                    {paymentMethod === "card" && (
+                      <div className="pt-3 space-y-4">
+                        <label className="grid gap-2">
+                          <span className={KICKER}>Cardholder Name <span className="text-[var(--coral)]">*</span></span>
+                          <input
+                            type="text"
+                            required
+                            placeholder="Name on card"
+                            value={cardHolderName}
+                            onChange={(e) => setCardHolderName(e.target.value)}
+                            className={FIELD_CLS}
+                          />
+                        </label>
+                        <label className="grid gap-2">
+                          <span className={KICKER}>Card Details <span className="text-[var(--coral)]">*</span></span>
+                          <div className="border border-[var(--ink)] p-3 bg-[var(--paper)]">
+                            <CardElement options={{ style: { base: { fontSize: "14px", color: "#1f1f23" } } }} />
+                          </div>
+                        </label>
+                      </div>
+                    )}
+
+                    {paymentMethod === "bank" && (
+                      <div className="pt-3 p-4 bg-[var(--paper)] border border-[var(--ink)] space-y-2 text-xs md:text-sm font-mono">
+                        <div className="font-bold uppercase text-[var(--coral)] border-b border-[var(--ink)]/20 pb-2">
+                          Bank Account Details for Wire Transfer
+                        </div>
+                        <div><span className="font-bold">Account Holder:</span> {bankSettings?.bankAccountHolder || bankSettings?.account_holder || "Artchitectours SL"}</div>
+                        <div><span className="font-bold">IBAN:</span> {bankSettings?.bankIban || bankSettings?.iban || "ES89 2100 0000 0000 0000 0000"}</div>
+                        <div><span className="font-bold">BIC / SWIFT:</span> {bankSettings?.bankSwift || bankSettings?.swift_bic || "ESBBESMMXXX"}</div>
+                        <div><span className="font-bold">Bank Name:</span> {bankSettings?.bankName || bankSettings?.bank_name || "CaixaBank"}</div>
+                        <p className="text-[var(--ink)]/85 text-xs md:text-sm leading-relaxed pt-2 border-t border-gray-200 font-medium">
+                          We'll email wire instructions and a booking reference after you submit. Your spot is held for 48 hours pending transfer confirmation.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

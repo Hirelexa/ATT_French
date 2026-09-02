@@ -463,87 +463,118 @@ export function MapSection({
                 );
               })}
 
-              {/* Hover Preview Card (Also clickable directly to trip page) */}
-              <AnimatePresence>
-                {active && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 6, scale: 0.95 }}
-                    transition={{ duration: 0.18, ease: "easeOut" }}
-                    className="absolute z-50 w-64 sm:w-72 border border-[var(--ink)] bg-[var(--paper)] shadow-[8px_8px_0_0_var(--ink)] pointer-events-auto cursor-pointer"
-                    style={{
-                      left: `min(max(14px, calc(${active.percent.x}% + 16px)), calc(100% - 290px))`,
-                      top: `min(max(14px, calc(${active.percent.y}% + 16px)), calc(100% - 340px))`,
-                      transform: `scale(${cardScaleFactor})`,
-                      transformOrigin: "top left",
-                    }}
-                    onMouseEnter={() => setHovered(active.slug)}
-                    onMouseLeave={() => setHovered(null)}
-                  >
-                    <Link
-                      to="/trips/$slug"
-                      params={{ slug: active.slug }}
-                      className="block group outline-none"
-                    >
-                      <div
-                        className={`flex items-center justify-between px-3 py-1.5 text-[10px] tracking-[0.22em] uppercase font-extrabold text-white ${
-                          active.status === "Open"
-                            ? "bg-[var(--coral)]"
-                            : active.status === "Completed"
-                            ? "bg-neutral-600"
-                            : "bg-neutral-900"
-                        }`}
-                      >
-                        <span>{active.status ? getTripStatusLabel(active) : active.month}</span>
-                        <div className="flex items-center gap-1">
-                          <span>{active.month}</span>
-                          <ArrowRight className="w-3 h-3 ml-1 group-hover:translate-x-0.5 transition-transform" />
-                        </div>
-                      </div>
-
-                      <div className="aspect-[16/10] overflow-hidden border-b border-[var(--ink)] bg-neutral-100 relative">
-                        <img
-                          src={active.image}
-                          alt={active.destination}
-                          width={400}
-                          height={250}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                      </div>
-
-                      <div className="p-3 bg-[var(--paper)]">
-                        <div className="text-[13px] sm:text-sm uppercase font-extrabold tracking-[0.04em] text-[var(--ink)] leading-snug group-hover:text-[var(--coral)] transition-colors">
-                          {active.destination}
-                        </div>
-                        <div className="text-[10px] tracking-[0.18em] uppercase text-[var(--muted-foreground)] mt-1 font-bold">
-                          {active.dates}
-                        </div>
-
-                        <div className="mt-2.5 pt-2 border-t border-[var(--ink)]/15 flex items-center justify-between">
-                          {active.price && active.price !== "On request" ? (
-                            <div className="text-[11px] font-extrabold text-[var(--coral)]">
-                              <span>PRICE: {active.price}</span>
-                            </div>
-                          ) : (
-                            <div className="text-[10px] font-bold uppercase text-[var(--muted-foreground)]">
-                              Dates on request
-                            </div>
-                          )}
-
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider group-hover:bg-[var(--coral)] transition-colors shadow-sm">
-                            <span>Open Trip</span>
-                            <ArrowRight className="w-3 h-3" />
-                          </span>
-                        </div>
-                      </div>
-                    </Link>
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </div>
           </WorldMap>
         </div>
+
+        {/* Hover Preview Card (Rendered at root container level for fixed crisp size) */}
+        <AnimatePresence>
+          {active && (() => {
+            const isCompleted = active.status === "Completed";
+            const isOpen = active.status === "Open";
+            const statusLabel = isCompleted ? "COMPLETED" : isOpen ? "OPEN TRIP" : "DATES ON REQUEST";
+            const statusBg = isCompleted ? "bg-neutral-800" : isOpen ? "bg-[var(--coral)]" : "bg-neutral-900";
+            const btnLabel = isCompleted ? "VIEW TRIP" : isOpen ? "BOOK TRIP" : "ENQUIRE";
+
+            const width = containerRef.current?.clientWidth || 800;
+            const height = containerRef.current?.clientHeight || 500;
+            const pinX = (active.percent.x / 100) * width;
+            const pinY = (active.percent.y / 100) * height;
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const screenX = centerX + (pinX - centerX) * zoom + pan.x;
+            const screenY = centerY + (pinY - centerY) * zoom + pan.y;
+
+            const cardWidth = 270;
+            const cardHeight = 310;
+            let left = screenX + 16;
+            if (left + cardWidth > width - 16) {
+              left = screenX - cardWidth - 16;
+            }
+            left = Math.max(16, Math.min(left, width - cardWidth - 16));
+            let top = screenY - 60;
+            if (top + cardHeight > height - 16) {
+              top = height - cardHeight - 16;
+            }
+            top = Math.max(16, top);
+
+            return (
+              <motion.div
+                key={active.slug}
+                initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 4, scale: 0.96 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+                className="absolute z-50 w-64 sm:w-72 border border-[var(--ink)] bg-[var(--paper)] shadow-[8px_8px_0_0_var(--ink)] pointer-events-auto cursor-pointer"
+                style={{
+                  left: `${left}px`,
+                  top: `${top}px`,
+                }}
+                onMouseEnter={() => setHovered(active.slug)}
+                onMouseLeave={() => setHovered(null)}
+              >
+                <Link
+                  to="/trips/$slug"
+                  params={{ slug: active.slug }}
+                  className="block group outline-none"
+                >
+                  <div
+                    className={`flex items-center justify-between px-3 py-1.5 text-[10px] tracking-[0.22em] uppercase font-extrabold text-white ${statusBg}`}
+                  >
+                    <span>{statusLabel}</span>
+                    <div className="flex items-center gap-1">
+                      <span>{active.month}</span>
+                      <ArrowRight className="w-3 h-3 ml-1 group-hover:translate-x-0.5 transition-transform" />
+                    </div>
+                  </div>
+
+                  <div className="aspect-[16/10] overflow-hidden border-b border-[var(--ink)] bg-neutral-100 relative">
+                    <img
+                      src={active.image}
+                      alt={active.destination}
+                      width={400}
+                      height={250}
+                      className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
+                        isCompleted ? "grayscale filter contrast-125" : ""
+                      }`}
+                    />
+                    {isCompleted && (
+                      <span className="absolute top-2 left-2 z-20 bg-black text-white text-[10px] font-extrabold uppercase px-2 py-0.5 tracking-wider shadow-md">
+                        COMPLETED!
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="p-3 bg-[var(--paper)]">
+                    <div className="text-[13px] sm:text-sm uppercase font-extrabold tracking-[0.04em] text-[var(--ink)] leading-snug group-hover:text-[var(--coral)] transition-colors">
+                      {active.destination}
+                    </div>
+                    <div className="text-[10px] tracking-[0.18em] uppercase text-[var(--muted-foreground)] mt-1 font-bold">
+                      {active.dates}
+                    </div>
+
+                    <div className="mt-2.5 pt-2 border-t border-[var(--ink)]/15 flex items-center justify-between">
+                      {active.price && active.price !== "On request" ? (
+                        <div className="text-[11px] font-extrabold text-[var(--coral)]">
+                          <span>PRICE: {active.price}</span>
+                        </div>
+                      ) : (
+                        <div className="text-[10px] font-bold uppercase text-[var(--muted-foreground)]">
+                          Dates on request
+                        </div>
+                      )}
+
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider group-hover:bg-[var(--coral)] transition-colors shadow-sm">
+                        <span>{btnLabel}</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              </motion.div>
+            );
+          })()}
+        </AnimatePresence>
 
         {/* Floating Zoom & Pan Controls Widget */}
         <div className="absolute bottom-3 right-3 flex items-center gap-1.5 z-30 bg-white/95 backdrop-blur-sm border border-[var(--ink)] p-1 shadow-[3px_3px_0_0_var(--ink)]">

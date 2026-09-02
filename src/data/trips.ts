@@ -1240,7 +1240,7 @@ export const TRIPS: Trip[] = [
   { slug: "china", destination: "China", country: "China", image: tokyo, month: "October", dates: "10 — 23 October 2026", price: "€ 4.750", status: "Open", duration: "14 days", ...CHINA_DETAIL },
   { slug: "japan", destination: "Japan", country: "Japan", image: tokyo, month: "February", dates: "Tradition + Contemporary", price: "€ 4.580", status: "Completed", duration: "12 days", ...JAPAN_DETAIL },
   { slug: "barcelona-uia", destination: "Barcelona · UIA", country: "Spain", image: barcelona, month: "June", dates: "UIA Congress 2026", price: "€ 1.900", status: "Sold out", duration: "6 days", ...BARCELONA_DETAIL },
-  { slug: "milan-salone", destination: "Milan · Salone", country: "Italy", image: porto, month: "April", dates: "Salone del Mobile 2026", price: "€ 850", status: "Completed", duration: "4 days", ...MILAN_DETAIL },
+  { slug: "milan-salone", destination: "Milan · Salone", country: "Italy", image: porto, month: "April", dates: "21 — 26 APRIL 2026", price: "€ 850", status: "Open", duration: "4 days", ...MILAN_DETAIL },
   { slug: "south-france", destination: "South of France", country: "France", image: mexico, month: "November", dates: "27 — 31 October 2026", price: "€ 1.400", status: "Open", duration: "5 days", ...SOUTH_FRANCE_DETAIL },
   { slug: "finland-alvar-aalto-architecture", destination: "Finland · Aalto", country: "Finland", image: copenhagen, month: "September", dates: "Dates on request", price: "On request", status: "Open", duration: "8 days", ...FINLAND_DETAIL },
   { slug: "finland", destination: "Finland · Aalto", country: "Finland", image: copenhagen, month: "September", dates: "Dates on request", price: "On request", status: "Open", duration: "8 days", ...FINLAND_DETAIL },
