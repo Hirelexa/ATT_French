@@ -2,22 +2,50 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { fetchTrips } from "@/lib/api";
 
+const MONTH_MAP: Record<string, number> = {
+  JAN: 1, JANUARY: 1,
+  FEB: 2, FEBRUARY: 2,
+  MAR: 3, MARCH: 3,
+  APR: 4, APRIL: 4,
+  MAY: 5,
+  JUN: 6, JUNE: 6,
+  JUL: 7, JULY: 7,
+  AUG: 8, AUGUST: 8,
+  SEP: 9, SEPTEMBER: 9, OCT: 10, OCTOBER: 10,
+  NOV: 11, NOVEMBER: 11,
+  DEC: 12, DECEMBER: 12,
+};
+
+function parseTripStartDate(trip: { dates?: string; month?: string; departures?: Array<{ date: string }> }): number {
+  if (trip.departures && trip.departures.length > 0) {
+    const validTimes = trip.departures.map((d) => new Date(d.date).getTime()).filter((t) => !isNaN(t));
+    if (validTimes.length > 0) return Math.min(...validTimes);
+  }
+  const text = `${trip.dates || ""} ${trip.month || ""}`.toUpperCase();
+  const yearMatch = text.match(/202\d/);
+  const year = yearMatch ? parseInt(yearMatch[0], 10) : 2026;
+
+  let monthNum = 12;
+  for (const [mName, mVal] of Object.entries(MONTH_MAP)) {
+    if (text.includes(mName)) {
+      monthNum = mVal;
+      break;
+    }
+  }
+  const dayMatch = text.match(/\b([1-3]?[0-9])\b/);
+  const day = dayMatch ? parseInt(dayMatch[1], 10) : 1;
+  return new Date(year, monthNum - 1, day).getTime();
+}
+
 export const Route = createFileRoute("/trips/next-departures")({
   loader: async () => {
-    const allOpen = await fetchTrips({ status: "Open" });
-    const filtered = allOpen.filter((t) => {
-      const hasPrice = Boolean(t.price && t.price.trim() !== "" && !t.price.toLowerCase().includes("on request"));
+    const allTrips = await fetchTrips({});
+    const filtered = allTrips.filter((t) => {
       const hasDates = Boolean(t.dates && t.dates.trim() !== "" && !t.dates.toLowerCase().includes("on request"));
-      return hasPrice && hasDates;
+      return hasDates;
     });
 
-    return filtered.sort((a, b) => {
-      const getMinDate = (trip: typeof a) => {
-        if (!trip.departures || trip.departures.length === 0) return Number.MAX_SAFE_INTEGER;
-        return Math.min(...trip.departures.map((d) => new Date(d.date).getTime()).filter((t) => !isNaN(t)));
-      };
-      return getMinDate(a) - getMinDate(b);
-    });
+    return filtered.sort((a, b) => parseTripStartDate(a) - parseTripStartDate(b));
   },
   head: () => ({
     meta: [
