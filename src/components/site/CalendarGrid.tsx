@@ -184,6 +184,7 @@ function MonthCard({
         >
           {entries.map((entry, idx) => {
             const isCurrent = idx === (currentIndex % entries.length);
+            const isPast = entry.date.getTime() < Date.now() || entry.trip.status === "Completed";
             return (
               <div
                 key={entry.trip.slug}
@@ -200,9 +201,15 @@ function MonthCard({
                   height={600}
                   className={
                     "w-full h-full object-cover transition-transform duration-700 ease-out " +
+                    (isPast ? "grayscale filter contrast-125 " : "") +
                     (isHighlighted && isCurrent ? "scale-110" : "group-hover:scale-105")
                   }
                 />
+                {isPast && (
+                  <span className="absolute top-2 left-2 z-30 bg-black text-white text-[10px] font-extrabold uppercase px-2 py-1 tracking-wider shadow-md">
+                    Completed!
+                  </span>
+                )}
                 <div
                   className={
                     "absolute inset-0 bg-[var(--coral)]/0 transition-colors duration-500 mix-blend-multiply pointer-events-none " +
@@ -431,21 +438,65 @@ export function CalendarGrid({
         </div>
       </div>
 
-      {/* Exactly 12 month boxes (JAN to DEC) */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-px bg-[var(--paper)] border-b border-[var(--ink)]">
-        {MONTHS.map((monthName, monthIndex) => {
-          const entries = entriesByMonth.get(monthIndex) || [];
-          return (
-            <MonthCard
-              key={monthName}
-              monthName={monthName}
-              year={currentYear}
-              entries={entries}
-              hovered={hovered}
-              setHovered={setHovered}
-            />
-          );
-        })}
+      {/* 2-Column Chronological Calendar Grid (Col 1: Jul 2026 - Dec 2026 | Col 2: Jan 2027 - Jun 2027) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-px bg-[var(--ink)] border-b border-[var(--ink)]">
+        {/* Column 1: July 2026 to December 2026 */}
+        <div className="bg-[var(--paper)]">
+          <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-2.5 text-xs font-mono font-bold uppercase tracking-[0.2em] text-center border-b border-[var(--ink)]">
+            JULY 2026 — DECEMBER 2026
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-[var(--ink)]">
+            {[
+              { name: "JUL", month: 6, year: 2026 },
+              { name: "AUG", month: 7, year: 2026 },
+              { name: "SEP", month: 8, year: 2026 },
+              { name: "OCT", month: 9, year: 2026 },
+              { name: "NOV", month: 10, year: 2026 },
+              { name: "DEC", month: 11, year: 2026 },
+            ].map(({ name, month, year }) => {
+              const entries = entriesByMonth.get(month) || [];
+              return (
+                <MonthCard
+                  key={`${name}-${year}`}
+                  monthName={name}
+                  year={year}
+                  entries={entries}
+                  hovered={hovered}
+                  setHovered={setHovered}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Column 2: January 2027 to June 2027 */}
+        <div className="bg-[var(--paper)]">
+          <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-2.5 text-xs font-mono font-bold uppercase tracking-[0.2em] text-center border-b border-[var(--ink)]">
+            JANUARY 2027 — JUNE 2027
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-[var(--ink)]">
+            {[
+              { name: "JAN", month: 0, year: 2027 },
+              { name: "FEB", month: 1, year: 2027 },
+              { name: "MAR", month: 2, year: 2027 },
+              { name: "APR", month: 3, year: 2027 },
+              { name: "MAY", month: 4, year: 2027 },
+              { name: "JUN", month: 5, year: 2027 },
+            ].map(({ name, month, year }) => {
+              const entries = entriesByMonth.get(month) || [];
+              return (
+                <MonthCard
+                  key={`${name}-${year}`}
+                  monthName={name}
+                  year={year}
+                  entries={entries}
+                  hovered={hovered}
+                  setHovered={setHovered}
+                />
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       {/* Spacer band */}

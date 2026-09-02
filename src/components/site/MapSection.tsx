@@ -171,17 +171,17 @@ export function MapSection({
       setZoom(1);
       setPan({ x: 0, y: 0 });
     } else if (region === "open") {
-      setZoom(1.4);
-      setPan({ x: -20, y: 30 });
+      setZoom(1.35);
+      setPan({ x: -15, y: 25 });
     } else if (region === "europe") {
-      setZoom(2.4);
-      setPan({ x: -70, y: 130 });
+      setZoom(1.8);
+      setPan({ x: -50, y: 90 });
     } else if (region === "americas") {
-      setZoom(2.0);
-      setPan({ x: 260, y: 40 });
+      setZoom(1.65);
+      setPan({ x: 190, y: 30 });
     } else if (region === "asia-me") {
-      setZoom(2.2);
-      setPan({ x: -280, y: 60 });
+      setZoom(1.7);
+      setPan({ x: -210, y: 45 });
     }
   };
 

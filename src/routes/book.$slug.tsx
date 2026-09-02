@@ -910,25 +910,80 @@ function BookingForm() {
                             />
                           </div>
 
-                          <label className="grid gap-2 sm:col-span-2">
-                            <span className={KICKER}>{t.vatPassport} <span className="text-[var(--coral)]">*</span></span>
-                            <input required type="text" placeholder={t.yourAnswer} value={p.passportNumber || ""} onChange={(e) => updateParticipant(idx, "passportNumber", e.target.value)} className={FIELD_CLS} />
-                          </label>
+                            <div className="grid gap-2">
+                              <span className={KICKER}>VAT Number (Optional)</span>
+                              <input type="text" placeholder={t.yourAnswer} value={p.notes || ""} onChange={(e) => updateParticipant(idx, "notes", e.target.value)} className={FIELD_CLS} />
+                            </div>
 
-                          <label className="grid gap-2 sm:col-span-2">
-                            <span className={KICKER}>{t.address} <span className="text-[var(--coral)]">*</span></span>
-                            <input required type="text" placeholder={t.yourAnswer} value={p.address || ""} onChange={(e) => updateParticipant(idx, "address", e.target.value)} className={FIELD_CLS} />
-                          </label>
+                            <label className="grid gap-2">
+                              <span className={KICKER}>Passport or DNI <span className="text-[var(--coral)]">*</span></span>
+                              <input required type="text" placeholder={t.yourAnswer} value={p.passportNumber || ""} onChange={(e) => updateParticipant(idx, "passportNumber", e.target.value)} className={FIELD_CLS} />
+                            </label>
 
-                          <label className="grid gap-2">
-                            <span className={KICKER}>{t.phoneNumber} <span className="text-[var(--coral)]">*</span></span>
-                            <input required type="tel" placeholder={t.yourAnswer} value={p.phone || ""} onChange={(e) => updateParticipant(idx, "phone", e.target.value)} className={FIELD_CLS} />
-                          </label>
+                            <label className="grid gap-2 sm:col-span-2">
+                              <span className={KICKER}>{t.address} <span className="text-[var(--coral)]">*</span></span>
+                              <input required type="text" placeholder={t.yourAnswer} value={p.address || ""} onChange={(e) => updateParticipant(idx, "address", e.target.value)} className={FIELD_CLS} />
+                            </label>
 
-                          <label className="grid gap-2">
-                            <span className={KICKER}>{t.dateOfBirth} <span className="text-[var(--coral)]">*</span></span>
-                            <input required type="date" value={p.dob || ""} onChange={(e) => updateParticipant(idx, "dob", e.target.value)} className={FIELD_CLS} />
-                          </label>
+                            <label className="grid gap-2">
+                              <span className={KICKER}>{t.phoneNumber} <span className="text-[var(--coral)]">*</span></span>
+                              <input required type="tel" placeholder={t.yourAnswer} value={p.phone || ""} onChange={(e) => updateParticipant(idx, "phone", e.target.value)} className={FIELD_CLS} />
+                            </label>
+
+                            <div className="grid gap-2 sm:col-span-2">
+                              <span className={KICKER}>{t.dateOfBirth} <span className="text-[var(--coral)]">*</span></span>
+                              <div className="grid grid-cols-3 gap-2">
+                                <select
+                                  required
+                                  value={(p.dob || "").split("-")[2] || ""}
+                                  onChange={(e) => {
+                                    const parts = (p.dob || "").split("-");
+                                    updateParticipant(idx, "dob", `${parts[0] || "1990"}-${parts[1] || "01"}-${e.target.value.padStart(2, "0")}`);
+                                  }}
+                                  className={FIELD_CLS + " text-center cursor-pointer"}
+                                >
+                                  <option value="">DAY</option>
+                                  {Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, "0")).map((d) => (
+                                    <option key={d} value={d}>{d}</option>
+                                  ))}
+                                </select>
+
+                                <select
+                                  required
+                                  value={(p.dob || "").split("-")[1] || ""}
+                                  onChange={(e) => {
+                                    const parts = (p.dob || "").split("-");
+                                    updateParticipant(idx, "dob", `${parts[0] || "1990"}-${e.target.value.padStart(2, "0")}-${parts[2] || "01"}`);
+                                  }}
+                                  className={FIELD_CLS + " text-center cursor-pointer"}
+                                >
+                                  <option value="">MONTH</option>
+                                  {[
+                                    { num: "01", name: "JAN" }, { num: "02", name: "FEB" }, { num: "03", name: "MAR" },
+                                    { num: "04", name: "APR" }, { num: "05", name: "MAY" }, { num: "06", name: "JUN" },
+                                    { num: "07", name: "JUL" }, { num: "08", name: "AUG" }, { num: "09", name: "SEP" },
+                                    { num: "10", name: "OCT" }, { num: "11", name: "NOV" }, { num: "12", name: "DEC" }
+                                  ].map((m) => (
+                                    <option key={m.num} value={m.num}>{m.name}</option>
+                                  ))}
+                                </select>
+
+                                <select
+                                  required
+                                  value={(p.dob || "").split("-")[0] || ""}
+                                  onChange={(e) => {
+                                    const parts = (p.dob || "").split("-");
+                                    updateParticipant(idx, "dob", `${e.target.value}-${parts[1] || "01"}-${parts[2] || "01"}`);
+                                  }}
+                                  className={FIELD_CLS + " text-center cursor-pointer"}
+                                >
+                                  <option value="">YEAR</option>
+                                  {Array.from({ length: 80 }, (_, i) => String(2010 - i)).map((y) => (
+                                    <option key={y} value={y}>{y}</option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
 
                           <label className="grid gap-2 sm:col-span-2">
                             <span className={KICKER}>{t.notesToOrganizer}</span>
@@ -952,20 +1007,23 @@ function BookingForm() {
                     )}
                     {availableAddonsList.map((item, i) => {
                       const currentQ = addonQuantities[i] || 0;
-                      const maxQ = item.limit != null ? item.limit * travelers : travelers;
+                      const maxQ = Math.max(item.limit != null ? item.limit * travelers : travelers, 5);
+                      const cleanSub = item.sub
+                        ? item.sub.replace(new RegExp(`€\\s*${item.price}`, "gi"), "").replace(/^\s*[-–—]\s*/, "").trim()
+                        : "";
                       return (
                         <div key={i} className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border border-[var(--ink)] p-4 bg-[oklch(0.98_0.002_90)]">
                           <div className="flex-1">
                             <div className="uppercase tracking-[0.05em] font-bold text-sm md:text-base">{item.name} — {fmt(item.price)}</div>
-                            <div className="text-[var(--ink)]/85 text-xs md:text-sm mt-1 leading-relaxed font-medium">{item.sub}</div>
+                            {cleanSub && (
+                              <div className="text-[var(--ink)]/85 text-xs md:text-sm mt-1 leading-relaxed font-medium">{cleanSub}</div>
+                            )}
                           </div>
                           <div className="flex items-center gap-3">
                             <Select value={String(currentQ)} onValueChange={(v) => handleAddonQtyChange(i, Number(v))}>
                               <SelectTrigger className="border border-[var(--ink)] bg-[var(--paper)] rounded-none px-3 py-2 h-auto text-sm font-mono font-bold min-w-[4.5rem] justify-center gap-2 focus:outline-none focus:bg-[oklch(0.96_0.004_90)] cursor-pointer shadow-sm">
                                 <SelectValue />
                               </SelectTrigger>
-                              {/* Cap the popup to ~10 rows tall so a large limit (e.g. 20) scrolls
-                                  instead of dumping every option on screen at once. */}
                               <SelectContent className="max-h-[19rem] rounded-none border-[var(--ink)]">
                                 {[...Array(maxQ + 1).keys()].map((n) => (
                                   <SelectItem key={n} value={String(n)} className="font-mono">
@@ -1127,25 +1185,45 @@ function BookingForm() {
               </select>
             </div>
 
-            {/* DISCOUNT CODE */}
-            <div className="flex gap-2 border-b border-[var(--ink)] pb-4">
-              <input
-                type="text"
-                placeholder={t.discountCode}
-                value={discountInput}
-                onChange={(e) => setDiscountInput(e.target.value)}
-                className={FIELD_CLS + " flex-1 py-2 text-xs md:text-sm"}
-              />
-              <button
-                type="button"
-                onClick={handleApplyDiscount}
-                disabled={discountLoading || !discountInput.trim()}
-                className="border border-[var(--ink)] bg-[var(--paper)] px-4 py-2 text-xs md:text-sm font-bold uppercase hover:bg-[var(--coral)] hover:text-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {discountLoading ? "…" : t.apply}
-              </button>
+            {/* DISCOUNT CODE BOX REDESIGN */}
+            <div className="border border-[var(--ink)] bg-[var(--paper)] p-3 space-y-2 shadow-sm">
+              <div className={KICKER + " flex items-center justify-between"}>
+                <span>{t.discountCode}</span>
+                {appliedDiscountCode && (
+                  <span className="text-[10px] bg-emerald-700 text-white px-2 py-0.5 uppercase font-bold">
+                    ACTIVE: {appliedDiscountCode}
+                  </span>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="ENTER CODE"
+                  value={discountInput}
+                  onChange={(e) => setDiscountInput(e.target.value)}
+                  className={FIELD_CLS + " flex-1 py-2 text-xs md:text-sm uppercase font-bold"}
+                />
+                <button
+                  type="button"
+                  onClick={handleApplyDiscount}
+                  disabled={discountLoading || !discountInput.trim()}
+                  className="border border-[var(--ink)] bg-[var(--ink)] text-white px-4 py-2 text-xs md:text-sm font-bold uppercase hover:bg-[var(--coral)] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {discountLoading ? "…" : t.apply}
+                </button>
+              </div>
+              {discountMsg && (
+                <div
+                  className={`text-xs font-bold uppercase tracking-wide p-2 border ${
+                    discountApplied > 0
+                      ? "bg-emerald-50 text-emerald-800 border-emerald-300"
+                      : "bg-red-50 text-red-700 border-red-300"
+                  }`}
+                >
+                  {discountMsg}
+                </div>
+              )}
             </div>
-            {discountMsg && <div className="text-xs md:text-sm text-emerald-700 font-bold">{discountMsg}</div>}
 
             {departure && (
               <div className="inline-flex items-center gap-2 w-fit bg-[var(--paleblue)] border border-[var(--ink)] px-3 py-1.5">
