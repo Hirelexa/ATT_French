@@ -513,15 +513,20 @@ function BookingForm() {
   const rawTotalEUR = basePriceEUR * travelers + addonsTotalEUR;
   const tripTotalEUR = Math.max(0, rawTotalEUR - discountApplied);
 
-  // Deposit/installments come only from the selected package's real config — never
-  // invented. hasDepositPlan is false (pay-in-full only) when the package defines none.
-  const hasDepositPlan = !!(selectedPackage?.depositAmount && selectedPackage.depositAmount > 0);
-  const depositAmountEUR = hasDepositPlan ? Math.min(selectedPackage!.depositAmount! * travelers, tripTotalEUR) : 0;
-  const installmentCount = hasDepositPlan ? (selectedPackage?.installmentCount || 0) : 0;
+  // Dynamic deposit calculation — defaults to €300 per traveler (or 25% of base price)
+  const depositPerPerson = selectedPackage?.depositAmount && selectedPackage.depositAmount > 0
+    ? selectedPackage.depositAmount
+    : Math.min(300, Math.max(100, Math.round(basePriceEUR * 0.25)));
+
+  const depositAmountEUR = Math.min(depositPerPerson * travelers, tripTotalEUR);
+  const hasDepositPlan = depositAmountEUR > 0;
   const remainingAfterDepositEUR = Math.max(0, tripTotalEUR - depositAmountEUR);
-  const perInstallmentEUR = installmentCount > 0 ? remainingAfterDepositEUR / installmentCount : 0;
-  const effectivePaymentAmountType = hasDepositPlan ? paymentAmountType : "full";
-  const amountDueEUR = effectivePaymentAmountType === "deposit" ? Math.min(depositAmountEUR, tripTotalEUR) : tripTotalEUR;
+  const firstInstallmentEUR = Math.round(remainingAfterDepositEUR / 2);
+  const finalInstallmentEUR = Math.max(0, remainingAfterDepositEUR - firstInstallmentEUR);
+
+  const effectivePaymentAmountType = paymentAmountType;
+  const amountDueEUR = effectivePaymentAmountType === "deposit" ? depositAmountEUR : tripTotalEUR;
+  const effectivePayNowEUR = amountDueEUR;
 
   const fmt = (eurAmount: number) => {
     const val = eurAmount * currObj.rate;
@@ -767,7 +772,7 @@ function BookingForm() {
                           <div className={KICKER}>{t.totalPricePerPerson}</div>
                           <div className="text-xl font-bold uppercase">{fmt(basePriceEUR)}</div>
                           {hasDepositPlan && (
-                            <div className="text-sm font-semibold text-[var(--ink)]/80">{t.deposit}: {fmt(selectedPackage!.depositAmount!)}</div>
+                            <div className="text-sm font-semibold text-[var(--ink)]/80">{t.deposit}: {fmt(depositPerPerson)}</div>
                           )}
                         </div>
                       </div>
@@ -850,11 +855,11 @@ function BookingForm() {
                                 <span className="text-[var(--coral)]">Deposit due at booking</span>
                               </div>
                               <div className="flex justify-between items-center">
-                                <span>• {fmt(Math.round((tripTotalEUR - depositAmountEUR) / 2))}</span>
+                                <span>• {fmt(firstInstallmentEUR)}</span>
                                 <span className="opacity-80">1st payment due 60 days before trip</span>
                               </div>
                               <div className="flex justify-between items-center">
-                                <span>• {fmt(Math.max(0, tripTotalEUR - depositAmountEUR - Math.round((tripTotalEUR - depositAmountEUR) / 2)))}</span>
+                                <span>• {fmt(finalInstallmentEUR)}</span>
                                 <span className="opacity-80">Final payment due 30 days before trip</span>
                               </div>
                               <div className="italic text-[10px] text-[var(--muted-foreground)] pt-1">{t.autoChargeNotice}</div>
@@ -1154,6 +1159,56 @@ function BookingForm() {
                 </div>
               )}
 
+              {/* DISCOUNT CODE BOX (LEFT COLUMN) */}
+              <div className="border border-[var(--ink)] bg-[oklch(0.98_0.002_90)] p-4 space-y-3 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className={KICKER}>
+                    🎟️ {t.discountCode}
+                  </span>
+                  {appliedDiscountCode && (
+                    <span className="text-[10px] bg-emerald-700 text-white px-2.5 py-0.5 font-bold uppercase tracking-wide">
+                      ✓ {appliedDiscountCode} (-{fmt(discountApplied)})
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="ENTER DISCOUNT OR PROMO CODE"
+                    value={discountInput}
+                    onChange={(e) => setDiscountInput(e.target.value.toUpperCase())}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleApplyDiscount();
+                      }
+                    }}
+                    className={FIELD_CLS + " flex-1 py-2 text-xs md:text-sm uppercase font-mono font-bold"}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleApplyDiscount}
+                    disabled={discountLoading || !discountInput.trim()}
+                    className="border border-[var(--ink)] bg-[var(--coral)] text-white px-5 py-2 text-xs md:text-sm font-bold uppercase hover:bg-[var(--ink)] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                  >
+                    {discountLoading ? "…" : t.apply}
+                  </button>
+                </div>
+
+                {discountMsg && (
+                  <div
+                    className={`text-xs font-bold uppercase tracking-wide p-2.5 border ${
+                      discountApplied > 0
+                        ? "bg-emerald-50 text-emerald-800 border-emerald-300"
+                        : "bg-red-50 text-red-700 border-red-300"
+                    }`}
+                  >
+                    {discountMsg}
+                  </div>
+                )}
+              </div>
+
               {error && (
                 <div className="text-xs text-red-600 border border-red-600 px-3 py-2 uppercase font-bold">{error}</div>
               )}
@@ -1180,18 +1235,18 @@ function BookingForm() {
           )}
         </div>
 
-        {/* RIGHT COLUMN: STICKY BOOKING SUMMARY CARD */}
-        <div className="sticky top-0 h-fit max-h-screen overflow-y-auto">
+        {/* RIGHT COLUMN: NON-SCROLLING STICKY SUMMARY CARD */}
+        <div className="sticky top-6 h-fit border border-[var(--ink)] bg-[var(--paper)]">
           {/* TRIP HERO IMAGE WITH TITLE OVERLAY */}
-          <div className="relative aspect-[4/3] overflow-hidden border-b border-[var(--ink)]">
+          <div className="relative aspect-[16/9] overflow-hidden border-b border-[var(--ink)]">
             <img src={trip.image} alt={trip.destination} className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-            <h2 className="absolute bottom-4 left-4 right-4 text-2xl md:text-3xl font-extrabold uppercase text-white drop-shadow-md leading-tight">
+            <h2 className="absolute bottom-3 left-4 right-4 text-xl md:text-2xl font-extrabold uppercase text-white drop-shadow-md leading-tight">
               {trip.destination}
             </h2>
           </div>
 
-          <div className="p-6 md:p-10 flex flex-col gap-4 bg-[oklch(0.98_0.002_90)]">
+          <div className="p-5 flex flex-col gap-3.5 bg-[oklch(0.98_0.002_90)]">
             <Link
               to="/trips/$slug"
               params={{ slug: trip.slug }}
@@ -1200,12 +1255,12 @@ function BookingForm() {
               ← Back to trip
             </Link>
 
-            <div className="flex items-center justify-between border-b border-[var(--ink)] pb-3">
+            <div className="flex items-center justify-between border-b border-[var(--ink)] pb-2.5">
               <div className={KICKER}>{t.yourBooking}</div>
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value as Currency)}
-                className="border border-[var(--ink)] bg-[var(--paper)] px-2.5 py-1.5 text-xs md:text-sm font-bold uppercase cursor-pointer"
+                className="border border-[var(--ink)] bg-[var(--paper)] px-2.5 py-1 text-xs font-bold uppercase cursor-pointer"
               >
                 {CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>{c.flag} {c.code}</option>
@@ -1213,63 +1268,23 @@ function BookingForm() {
               </select>
             </div>
 
-            {/* DISCOUNT CODE BOX REDESIGN */}
-            <div className="border border-[var(--ink)] bg-[var(--paper)] p-3 space-y-2 shadow-sm">
-              <div className={KICKER + " flex items-center justify-between"}>
-                <span>{t.discountCode}</span>
-                {appliedDiscountCode && (
-                  <span className="text-[10px] bg-emerald-700 text-white px-2 py-0.5 uppercase font-bold">
-                    ACTIVE: {appliedDiscountCode}
-                  </span>
-                )}
-              </div>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder="ENTER CODE"
-                  value={discountInput}
-                  onChange={(e) => setDiscountInput(e.target.value)}
-                  className={FIELD_CLS + " flex-1 py-2 text-xs md:text-sm uppercase font-bold"}
-                />
-                <button
-                  type="button"
-                  onClick={handleApplyDiscount}
-                  disabled={discountLoading || !discountInput.trim()}
-                  className="border border-[var(--ink)] bg-[var(--ink)] text-white px-4 py-2 text-xs md:text-sm font-bold uppercase hover:bg-[var(--coral)] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {discountLoading ? "…" : t.apply}
-                </button>
-              </div>
-              {discountMsg && (
-                <div
-                  className={`text-xs font-bold uppercase tracking-wide p-2 border ${
-                    discountApplied > 0
-                      ? "bg-emerald-50 text-emerald-800 border-emerald-300"
-                      : "bg-red-50 text-red-700 border-red-300"
-                  }`}
-                >
-                  {discountMsg}
-                </div>
-              )}
-            </div>
-
             {departure && (
-              <div className="inline-flex items-center gap-2 w-fit bg-[var(--paleblue)] border border-[var(--ink)] px-3 py-1.5">
+              <div className="inline-flex items-center gap-2 w-fit bg-[var(--paleblue)] border border-[var(--ink)] px-2.5 py-1">
                 <span className={KICKER}>Departure</span>
-                <span className="text-xs md:text-sm font-bold uppercase">{formatDepartureDate(departure.date)}</span>
+                <span className="text-xs font-bold uppercase">{formatDepartureDate(departure.date)}</span>
               </div>
             )}
 
-            <div className="flex justify-between items-end border-b border-[var(--ink)] pb-3 mt-2">
+            <div className="flex justify-between items-end border-b border-[var(--ink)] pb-2.5">
               <div className={KICKER}>Travelers x {travelers}</div>
               <div className="text-sm md:text-base font-bold uppercase">{fmt(basePriceEUR * travelers)}</div>
             </div>
 
             {selectedAddons.length > 0 && (
-              <div className="flex flex-col gap-2 border-b border-[var(--ink)] pb-3">
+              <div className="flex flex-col gap-1.5 border-b border-[var(--ink)] pb-2.5">
                 <div className={KICKER}>Add-ons</div>
                 {selectedAddons.map((a, i) => (
-                  <div key={i} className="flex justify-between items-start text-xs md:text-sm font-medium">
+                  <div key={i} className="flex justify-between items-start text-xs font-medium">
                     <span>{a.name} (x{a.quantity})</span>
                     <span className="font-bold">{fmt((a.price ?? 0) * a.quantity)}</span>
                   </div>
@@ -1277,17 +1292,24 @@ function BookingForm() {
               </div>
             )}
 
-            <div className="flex justify-between items-end border-b border-[var(--ink)] pb-3">
+            {discountApplied > 0 && (
+              <div className="flex justify-between items-center text-emerald-700 font-bold text-xs border-b border-[var(--ink)]/20 pb-2">
+                <span>Discount ({appliedDiscountCode}):</span>
+                <span>-{fmt(discountApplied)}</span>
+              </div>
+            )}
+
+            <div className="flex justify-between items-end border-b border-[var(--ink)] pb-2.5">
               <div className={KICKER}>{t.tripTotal}</div>
               <div className="text-xl md:text-2xl font-bold uppercase">{fmt(tripTotalEUR)}</div>
             </div>
 
-            <div className="flex justify-between items-end bg-[var(--ink)] text-[var(--paper)] p-4 mt-2">
-              <div className="text-xs md:text-sm tracking-[0.14em] uppercase flex items-center gap-2 font-bold">
+            <div className="flex justify-between items-end bg-[var(--ink)] text-[var(--paper)] p-3.5 mt-1">
+              <div className="text-xs tracking-[0.14em] uppercase flex items-center gap-2 font-bold">
                 {t.dueAtBooking}
-                <span className="w-4 h-4 rounded-full border border-[var(--paper)] inline-flex items-center justify-center text-[10px]">i</span>
+                <span className="w-3.5 h-3.5 rounded-full border border-[var(--paper)] inline-flex items-center justify-center text-[9px]">i</span>
               </div>
-              <div className="text-2xl md:text-3xl font-extrabold uppercase">
+              <div className="text-xl md:text-2xl font-extrabold uppercase">
                 {fmt(amountDueEUR)}
               </div>
             </div>
