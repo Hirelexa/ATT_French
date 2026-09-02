@@ -5,10 +5,18 @@ import { fetchTrips } from "@/lib/api";
 export const Route = createFileRoute("/trips/next-departures")({
   loader: async () => {
     const allOpen = await fetchTrips({ status: "Open" });
-    return allOpen.filter((t) => {
+    const filtered = allOpen.filter((t) => {
       const hasPrice = Boolean(t.price && t.price.trim() !== "" && !t.price.toLowerCase().includes("on request"));
       const hasDates = Boolean(t.dates && t.dates.trim() !== "" && !t.dates.toLowerCase().includes("on request"));
       return hasPrice && hasDates;
+    });
+
+    return filtered.sort((a, b) => {
+      const getMinDate = (trip: typeof a) => {
+        if (!trip.departures || trip.departures.length === 0) return Number.MAX_SAFE_INTEGER;
+        return Math.min(...trip.departures.map((d) => new Date(d.date).getTime()).filter((t) => !isNaN(t)));
+      };
+      return getMinDate(a) - getMinDate(b);
     });
   },
   head: () => ({

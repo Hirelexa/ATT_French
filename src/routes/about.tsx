@@ -169,19 +169,37 @@ function AboutPage() {
         intro={heroIntro}
       />
 
-      <section id="mission" className="grid grid-cols-1 lg:grid-cols-2 border-b border-[var(--ink)]">
+      <section id="agency" id-alias="mission" className="grid grid-cols-1 lg:grid-cols-2 border-b border-[var(--ink)]">
         <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)] flex flex-col justify-between gap-10">
           <div>
-            <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">01 / Mission</div>
+            <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">01 / Agency</div>
             <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{missionHeading}</h2>
           </div>
           <div className="border-t border-[var(--ink)] pt-4">
             <div className="text-4xl md:text-5xl font-bold leading-none">2005</div>
-            <div className="mt-2 text-xs md:text-sm font-semibold tracking-[0.14em] uppercase text-[var(--ink)]/80">Founded in Barcelona, still headquartered there today</div>
+            <div className="mt-2 text-xs md:text-sm font-semibold tracking-[0.14em] uppercase text-[var(--ink)]/80">Licensed Travel Agency · Headquartered in Barcelona</div>
           </div>
         </div>
         <div className="p-6 md:p-10 text-sm md:text-base uppercase tracking-[0.05em] leading-relaxed flex flex-col gap-4 font-medium">
           {missionParagraphs.map((p, i) => <p key={i}>{p}</p>)}
+        </div>
+      </section>
+
+      {/* CLIENT & BOOKING CONDITIONS ANCHORS SECTION */}
+      <section id="client" className="grid grid-cols-1 lg:grid-cols-2 border-b border-[var(--ink)] bg-[oklch(0.98_0.002_90)]">
+        <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)]">
+          <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--coral)] mb-2">Client Services & Relations</div>
+          <h3 className="text-2xl md:text-3xl font-bold uppercase">Client Guarantees</h3>
+          <p className="mt-3 text-xs md:text-sm leading-relaxed uppercase text-[var(--ink)]/80 font-mono">
+            Every client journey is backed by direct contact with local architect guides, technical access permissions, 24/7 travel support, and transparent booking policies.
+          </p>
+        </div>
+        <div id="conditions" className="p-6 md:p-10">
+          <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--coral)] mb-2">Terms & Policy</div>
+          <h3 className="text-2xl md:text-3xl font-bold uppercase">Booking Conditions</h3>
+          <p className="mt-3 text-xs md:text-sm leading-relaxed uppercase text-[var(--ink)]/80 font-mono">
+            All departures comply with European Travel Agency regulations, full financial protection, clear cancellation schedules, and carbon offset verification.
+          </p>
         </div>
       </section>
 
