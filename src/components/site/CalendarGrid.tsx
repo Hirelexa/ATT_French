@@ -334,7 +334,21 @@ export function CalendarGrid({
   // (and its month) vanish from this grid the moment its only departure date
   // was in the past, even though that month's data is still real and worth
   // showing here.
-  const openTrips = (scheduledTrips ?? trips).filter((t) => (t.departures?.length ?? 0) > 0);
+  const SCHEDULED_SLUGS = new Set([
+    "architecture-trip-to-argentinauruguay",
+    "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech",
+    "architectural-trip-to-brazil",
+    "trip-architecture-south-of-france",
+    "architecture-trip-to-chicago",
+    "architecture-trip-to-helsinki-alvar-aalto",
+  ]);
+
+  const rawTrips = scheduledTrips ?? trips;
+  const openTrips = rawTrips.filter((t) => {
+    if ((t.departures?.length ?? 0) === 0) return false;
+    const s = t.slug.toLowerCase();
+    return SCHEDULED_SLUGS.has(s);
+  });
 
   // Group departures by year-month key ("2026-6", "2027-0", etc) as well as month index
   const entriesByKey = new Map<string, MonthEntry[]>();
@@ -343,13 +357,13 @@ export function CalendarGrid({
     for (const { month, date, year } of departureMonths(trip)) {
       const key = `${year}-${month}`;
       const listKey = entriesByKey.get(key) ?? [];
-      if (!listKey.some((e) => e.trip.slug === trip.slug)) {
+      if (!listKey.some((e) => e.trip.destination === trip.destination || e.trip.slug === trip.slug)) {
         listKey.push({ trip, date, year });
       }
       entriesByKey.set(key, listKey);
 
       const listMonth = entriesByMonth.get(month) ?? [];
-      if (!listMonth.some((e) => e.trip.slug === trip.slug)) {
+      if (!listMonth.some((e) => e.trip.destination === trip.destination || e.trip.slug === trip.slug)) {
         listMonth.push({ trip, date, year });
       }
       entriesByMonth.set(month, listMonth);
