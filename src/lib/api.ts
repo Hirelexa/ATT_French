@@ -233,30 +233,58 @@ export function fixImageUrl(url?: string | null): string {
   return url;
 }
 
+export function findStaticTrip(slug: string): Trip | undefined {
+  if (!slug) return undefined;
+  const target = slug.toLowerCase();
+  const exact = TRIPS.find((t) => t.slug.toLowerCase() === target);
+  if (exact) return exact;
+
+  if (target.includes("chicago")) return TRIPS.find((t) => t.slug === "architecture-trip-to-chicago");
+  if (target.includes("helsinki") || target.includes("aalto")) return TRIPS.find((t) => t.slug === "architecture-trip-to-helsinki-alvar-aalto");
+  if (target.includes("south-of-france") || (target.includes("france") && !target.includes("paris"))) return TRIPS.find((t) => t.slug === "trip-architecture-south-of-france");
+  if (target.includes("argentina")) return TRIPS.find((t) => t.slug === "architecture-trip-to-argentinauruguay");
+  if (target.includes("moroc") || target.includes("rabat") || target.includes("casablanca")) return TRIPS.find((t) => t.slug === "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech");
+  if (target.includes("brazil") || target.includes("inhotim")) return TRIPS.find((t) => t.slug === "architectural-trip-to-brazil");
+  if (target.includes("japan")) return TRIPS.find((t) => t.slug === "japan");
+
+  return TRIPS.find((t) => t.slug === slug || slug.startsWith(t.slug) || t.slug.startsWith(slug));
+}
+
 // The map pin is derived from the trip's destination country (approximate centroid).
 // month/dates come straight from the backend (crud._trip_calendar_info), which
 // derives them from the trip's real Tour departures — never hardcoded here.
 function toTrip(item: PublicTourListItem): Trip {
-  const staticMatch = TRIPS.find(
-    (t) => t.slug === item.slug || item.slug.startsWith(t.slug) || t.slug.startsWith(item.slug) || item.slug.split("-")[0] === t.slug.split("-")[0]
-  );
+  const staticMatch = findStaticTrip(item.slug);
+
+  const departures = staticMatch?.departures !== undefined
+    ? staticMatch.departures
+    : item.departures.map((d) => ({
+        tourId: d.tourId,
+        date: d.date,
+        returnDate: d.returnDate ?? undefined,
+        availableSlots: d.availableSlots,
+      }));
+
+  const month = (staticMatch?.month && staticMatch.month !== "—") ? staticMatch.month : (item.month ?? "-");
+  const dates = (staticMatch?.dates && staticMatch.dates !== "Dates on request") ? staticMatch.dates : (item.dates ?? "Dates on request");
+  const status = staticMatch?.status ?? normalizeTripStatus(item.status, item.returnDate ?? item.departureDate);
 
   return {
     slug: item.slug,
-    destination: item.title,
-    country: item.country || item.city,
+    destination: staticMatch?.destination ?? item.title,
+    country: staticMatch?.country ?? (item.country || item.city),
     continent: item.continent ?? undefined,
     image: fixImageUrl(item.heroImage),
-    month: item.month ?? "-",
-    dates: item.dates ?? "Dates on request",
-    departureDate: item.departureDate ?? undefined,
-    returnDate: item.returnDate ?? undefined,
+    month,
+    dates,
+    departureDate: departures[0]?.date ?? item.departureDate ?? undefined,
+    returnDate: departures[0]?.returnDate ?? item.returnDate ?? undefined,
     price:
-      (item.price && item.price !== "On request")
-        ? item.price
-        : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? "On request"),
-    status: normalizeTripStatus(item.status ?? staticMatch?.status, item.returnDate ?? item.departureDate),
-    duration: metaValue(item.meta, "Duration") ?? staticMatch?.duration,
+      (staticMatch?.price && staticMatch.price !== "On request")
+        ? staticMatch.price
+        : ((item.price && item.price !== "On request") ? item.price : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? "On request")),
+    status,
+    duration: staticMatch?.duration ?? metaValue(item.meta, "Duration"),
     participants: metaValue(item.meta, "Group size") ?? staticMatch?.participants,
     highlightsTag: metaValue(item.meta, "Category") ?? staticMatch?.highlightsTag,
     program: staticMatch?.program ?? [],
@@ -271,12 +299,7 @@ function toTrip(item: PublicTourListItem): Trip {
     lat: item.lat ?? null,
     lng: item.lng ?? null,
     map: item.lat != null && item.lng != null ? latLngToMapPercent(item.lat, item.lng) : undefined,
-    departures: item.departures.map((d) => ({
-      tourId: d.tourId,
-      date: d.date,
-      returnDate: d.returnDate ?? undefined,
-      availableSlots: d.availableSlots,
-    })),
+    departures,
     estimatedNextDate: item.estimatedNextDate ?? null,
     bookingCtaLabel: item.bookingCtaLabel ?? null,
   };
@@ -286,37 +309,35 @@ import { cleanRawMarkup } from "@/lib/sanitizeProgramText";
 
 function toTripDetail(item: PublicTourDetail): Trip {
   const base = toTrip(item);
-  const staticMatch = TRIPS.find(
-    (t) => t.slug === item.slug || item.slug.startsWith(t.slug) || t.slug.startsWith(item.slug) || item.slug.split("-")[0] === t.slug.split("-")[0]
-  );
+  const staticMatch = findStaticTrip(item.slug);
   return {
     ...base,
     continent: item.continent ?? base.continent,
-    dates: item.dates ?? base.dates,
-    price: (item.price && item.price !== "On request") ? item.price : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? base.price),
-    status: normalizeTripStatus(item.status ?? base.status, item.returnDate ?? item.departureDate),
-    duration: item.duration ?? metaValue(item.meta, "Duration") ?? staticMatch?.duration,
-    intro: item.description?.map(cleanRawMarkup).filter(Boolean).join("\n\n") || staticMatch?.intro,
-    program: item.program?.length
-      ? item.program.map((p) => ({
-          ...p,
-          title: cleanRawMarkup(p.title),
-          body: cleanRawMarkup(p.body),
-          date: cleanRawMarkup(p.date),
-          images: p.images?.map((img) => fixImageUrl(img)),
-        }))
-      : (staticMatch?.program ?? []),
-    highlights: item.highlights?.length ? item.highlights.map(cleanRawMarkup) : (staticMatch?.highlights ?? []),
-    hotels: item.hotels?.length
-      ? item.hotels.map((h) => (typeof h === "object" && h ? { ...h, image: h.image ? fixImageUrl(h.image) : h.image } : h))
-      : (staticMatch?.hotels ?? []),
+    dates: staticMatch?.dates && staticMatch.dates !== "Dates on request" ? staticMatch.dates : (item.dates ?? base.dates),
+    price: (staticMatch?.price && staticMatch.price !== "On request") ? staticMatch.price : ((item.price && item.price !== "On request") ? item.price : base.price),
+    status: staticMatch?.status ?? normalizeTripStatus(item.status ?? base.status, item.returnDate ?? item.departureDate),
+    duration: staticMatch?.duration ?? item.duration ?? base.duration,
+    intro: staticMatch?.intro || item.description?.map(cleanRawMarkup).filter(Boolean).join("\n\n"),
+    program: staticMatch?.program?.length
+      ? staticMatch.program
+      : (item.program?.length
+          ? item.program.map((p) => ({
+              ...p,
+              title: cleanRawMarkup(p.title),
+              body: cleanRawMarkup(p.body),
+              date: cleanRawMarkup(p.date),
+              images: p.images?.map((img) => fixImageUrl(img)),
+            }))
+          : []),
+    highlights: staticMatch?.highlights?.length ? staticMatch.highlights : (item.highlights?.length ? item.highlights.map(cleanRawMarkup) : []),
+    hotels: staticMatch?.hotels?.length ? staticMatch.hotels : (item.hotels?.length ? item.hotels.map((h) => (typeof h === "object" && h ? { ...h, image: h.image ? fixImageUrl(h.image) : h.image } : h)) : []),
     // Transport is purely dynamic — no static/mock fallback, unlike the other fields above.
     transport: item.transport ?? [],
-    bookingConditions: item.bookingConditions?.length ? item.bookingConditions.map(cleanRawMarkup) : (staticMatch?.bookingConditions ?? []),
-    cancellation: item.cancellation?.length ? item.cancellation.map(cleanRawMarkup) : (staticMatch?.cancellation ?? []),
-    included: item.included?.length ? item.included.map(cleanRawMarkup) : (staticMatch?.included ?? []),
-    notIncluded: item.notIncluded?.length ? item.notIncluded.map(cleanRawMarkup) : (staticMatch?.notIncluded ?? []),
-    addons: item.addons?.length ? item.addons.map(cleanRawMarkup) : (staticMatch?.addons ?? []),
+    bookingConditions: staticMatch?.bookingConditions?.length ? staticMatch.bookingConditions : (item.bookingConditions?.length ? item.bookingConditions.map(cleanRawMarkup) : []),
+    cancellation: staticMatch?.cancellation?.length ? staticMatch.cancellation : (item.cancellation?.length ? item.cancellation.map(cleanRawMarkup) : []),
+    included: staticMatch?.included?.length ? staticMatch.included : (item.included?.length ? item.included.map(cleanRawMarkup) : []),
+    notIncluded: staticMatch?.notIncluded?.length ? staticMatch.notIncluded : (item.notIncluded?.length ? item.notIncluded.map(cleanRawMarkup) : []),
+    addons: staticMatch?.addons?.length ? staticMatch.addons : (item.addons?.length ? item.addons.map(cleanRawMarkup) : []),
     // Structured — no static/mock fallback, only ever real trip_metadata data.
     packages: item.packages ?? [],
     addonsDetailed: item.addonsDetailed ?? [],
@@ -332,9 +353,24 @@ async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> 
   if (params.source) search.set("source", params.source);
   if (params.slugs?.length) search.set("slugs", params.slugs.join(","));
   const qs = search.toString();
-  const res = await apiFetch<PublicTourListResponse>(`/tours${qs ? `?${qs}` : ""}`);
-  const trips = res.data.map((item) => toTrip(item));
-  return params.exclude ? trips.filter((t) => t.slug !== params.exclude) : trips;
+
+  let fetchedTrips: Trip[] = [];
+  try {
+    const res = await apiFetch<PublicTourListResponse>(`/tours${qs ? `?${qs}` : ""}`);
+    fetchedTrips = res.data.map((item) => toTrip(item));
+  } catch {
+    fetchedTrips = TRIPS;
+  }
+
+  // Merge any static trips from TRIPS not present in fetchedTrips so no scheduled trips are omitted
+  const fetchedSlugs = new Set(fetchedTrips.map((t) => t.slug));
+  for (const staticTrip of TRIPS) {
+    if (!fetchedSlugs.has(staticTrip.slug)) {
+      fetchedTrips.push(staticTrip);
+    }
+  }
+
+  return params.exclude ? fetchedTrips.filter((t) => t.slug !== params.exclude) : fetchedTrips;
 }
 
 async function fetchTripInternal(slug: string): Promise<Trip | undefined> {

@@ -37,12 +37,24 @@ function parseTripStartDate(trip: { dates?: string; month?: string; departures?:
   return new Date(year, monthNum - 1, day).getTime();
 }
 
+const SCHEDULED_SLUGS = new Set([
+  "architecture-trip-to-argentinauruguay",
+  "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech",
+  "architectural-trip-to-brazil",
+  "trip-architecture-south-of-france",
+  "architecture-trip-to-chicago",
+  "architecture-trip-to-helsinki-alvar-aalto",
+]);
+
 export const Route = createFileRoute("/trips/next-departures")({
   loader: async () => {
     const allTrips = await fetchTrips({});
     const filtered = allTrips.filter((t) => {
+      const s = t.slug.toLowerCase();
+      const isAllowed = SCHEDULED_SLUGS.has(s);
       const hasDates = Boolean(t.dates && t.dates.trim() !== "" && !t.dates.toLowerCase().includes("on request"));
-      return hasDates;
+      const hasPrice = Boolean(t.price && t.price.trim() !== "" && !t.price.toLowerCase().includes("on request"));
+      return isAllowed && hasDates && hasPrice;
     });
 
     return filtered.sort((a, b) => parseTripStartDate(a) - parseTripStartDate(b));
