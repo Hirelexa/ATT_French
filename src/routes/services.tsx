@@ -4,9 +4,8 @@ import tailorMadeImg from "@/assets/tailor_made_trips.jpg";
 import architectureTripImg from "@/assets/architecture_trip.jpg";
 import img from "@/assets/trip-porto.jpg";
 import { PageFrame } from "@/components/site/PageFrame";
-import { HeroLayout } from "@/components/site/HeroLayout";
 import { CTAButton } from "@/components/site/CTAButton";
-import { fetchCmsPage, getCmsSection } from "@/lib/api";
+import { fetchCmsPage, getCmsSection, getCmsSectionItems } from "@/lib/api";
 
 type ServicesSearch = { service?: string };
 
@@ -204,7 +203,6 @@ const CORPORATE_COLLECTIVES = [
 function ServicesPage() {
   const { service: serviceSlug } = Route.useSearch();
   const cmsPage = Route.useLoaderData();
-  const heroCms = getCmsSection(cmsPage, "hero");
 
   const active = SERVICES.find((s) => s.id === serviceSlug);
   const activeCms = active ? getCmsSection(cmsPage, active.id) : undefined;
@@ -215,10 +213,66 @@ function ServicesPage() {
   const isCustomItineraries = active?.id === "custom-itineraries";
   const isCorporate = active?.id === "corporate";
 
+  // Narrative paragraphs from CMS (e.g. section "group-trips_narrative")
+  const narrativeCms = active ? getCmsSection(cmsPage, `${active.id}_narrative`) : undefined;
+  const narrativeParagraphs = narrativeCms?.body
+    ? narrativeCms.body.split(/\n\s*\n/).filter(Boolean)
+    : (isStudentTrips
+        ? STUDENT_NARRATIVE
+        : isCustomItineraries
+        ? CUSTOM_NARRATIVE
+        : isCorporate
+        ? CORPORATE_NARRATIVE
+        : []);
+
+  // Callout boxes from CMS (e.g. section "group-trips_callouts")
+  const calloutsCmsItems = active ? getCmsSectionItems(cmsPage, `${active.id}_callouts`) : [];
+  const calloutBoxes = calloutsCmsItems.length > 0
+    ? calloutsCmsItems.map((it) => ({ title: it.title || "", body: it.body || "" }))
+    : (isStudentTrips
+        ? STUDENT_CALLOUTS
+        : isCustomItineraries
+        ? CUSTOM_CALLOUTS
+        : []);
+
+  // Corporate collectives from CMS (e.g. section "corporate_collectives")
+  const collectivesCmsSec = getCmsSection(cmsPage, "corporate_collectives");
+  const collectivesCmsItems = getCmsSectionItems(cmsPage, "corporate_collectives");
+  const corporateCollectives = collectivesCmsItems.length > 0
+    ? collectivesCmsItems.map((it, i) => ({
+        title: it.title || CORPORATE_COLLECTIVES[i]?.title || "",
+        body: it.body || CORPORATE_COLLECTIVES[i]?.body || "",
+        target: CORPORATE_COLLECTIVES[i]?.target || "custom-itineraries",
+      }))
+    : CORPORATE_COLLECTIVES;
+
+  // Care / Scope bullets from CMS (e.g. section "group-trips_care", "custom-itineraries_care", "corporate_care")
+  const careCmsItems = active ? getCmsSectionItems(cmsPage, `${active.id}_care`) : [];
+  const careBullets = careCmsItems.length > 0
+    ? careCmsItems.map((it) => it.title || "").filter(Boolean)
+    : (active?.details ?? []);
+
+  // CTA Card from CMS (e.g. section "group-trips_cta", "custom-itineraries_cta", "corporate_cta")
+  const ctaCms = active ? getCmsSection(cmsPage, `${active.id}_cta`) : undefined;
+  const ctaEyebrow = ctaCms?.subtitle || "Need a Customized Proposal?";
+  const ctaTitle = ctaCms?.title || "Tailor-Made Architectural Travel";
+  const ctaBody = ctaCms?.body || "Our team collaborates directly with university heads, teachers, and corporate leaders to design bespoke itineraries.";
+
+  // What We Handle Section from CMS
+  const whatWeHandleCms = getCmsSection(cmsPage, "what_we_handle");
+  const whatWeHandleItems = getCmsSectionItems(cmsPage, "what_we_handle");
+  const whatWeHandleCards = whatWeHandleItems.length > 0
+    ? whatWeHandleItems.map((it, i) => ({
+        icon: WHAT_WE_HANDLE_CARDS[i]?.icon || "🏛️",
+        title: it.title || WHAT_WE_HANDLE_CARDS[i]?.title || "",
+        desc: it.body || WHAT_WE_HANDLE_CARDS[i]?.desc || "",
+      }))
+    : WHAT_WE_HANDLE_CARDS;
+
   return (
     <PageFrame>
-      {/* HERO BANNER SECTION */}
-      {active ? (
+      {/* HERO BANNER SECTION (Shown only when active service is selected) */}
+      {active && (
         <div className="relative w-full overflow-hidden border-b border-[var(--ink)] bg-[var(--paper)]">
           <img
             src={activeCms?.imageUrl || active.image}
@@ -226,16 +280,6 @@ function ServicesPage() {
             className="w-full h-[40vh] md:h-[60vh] lg:h-[80vh] object-cover block"
           />
         </div>
-      ) : (
-        <HeroLayout
-          eyebrow={heroCms?.subtitle || "Architecture Travel Services"}
-          title={heroCms?.title || "DESIGN YOUR\nJOURNEY"}
-          intro={
-            heroCms?.body ||
-            "Artchitectours offers specialized services for universities, professional architectural associations, and corporate collectives — combining academic credits, expert local architects, and seamless logistics."
-          }
-          imageUrl={heroCms?.imageUrl || img}
-        />
       )}
 
       {/* MAIN CONTENT AREA WITH SIDEBAR SELECTOR & EDITORIAL GRID */}
@@ -247,13 +291,13 @@ function ServicesPage() {
               {/* QUICK QUOTE CALLOUT CARD */}
               <div className="border border-[var(--ink)] bg-[var(--ink)] text-white p-6 space-y-4 shadow-md">
                 <div className="text-[10px] font-bold tracking-[0.22em] uppercase text-[var(--coral)]">
-                  Need a Customized Proposal?
+                  {ctaEyebrow}
                 </div>
                 <h3 className="text-xl font-bold uppercase leading-snug">
-                  Tailor-Made Architectural Travel
+                  {ctaTitle}
                 </h3>
                 <p className="text-xs leading-relaxed text-neutral-300">
-                  Our team collaborates directly with university heads, teachers, and corporate leaders to design bespoke itineraries.
+                  {ctaBody}
                 </p>
                 <div className="pt-2">
                   <CTAButton to="/contact" hash="form">
@@ -289,35 +333,37 @@ function ServicesPage() {
                 <div className="space-y-8">
                   {/* NARRATIVE PARAGRAPHS */}
                   <div className="space-y-4 text-sm md:text-base leading-relaxed">
-                    {STUDENT_NARRATIVE.map((p, i) => (
+                    {narrativeParagraphs.map((p, i) => (
                       <p key={i} className="text-[var(--ink)]/85">
                         {p}
                       </p>
                     ))}
                   </div>
 
-                  {/* 2 FEATURE CALLOUT CARDS */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {STUDENT_CALLOUTS.map((c, i) => (
-                      <div
-                        key={i}
-                        className="p-5 border border-[var(--ink)] bg-[var(--paleblue)]/30 space-y-2 relative overflow-hidden"
-                      >
-                        <div className="w-1.5 h-full bg-[var(--coral)] absolute left-0 top-0" />
-                        <span className="text-[10px] font-mono font-bold tracking-[0.2em] uppercase text-[var(--coral)] block">
-                          Academic Advantage 0{i + 1}
-                        </span>
-                        <h4 className="text-base font-bold uppercase">{c.title}</h4>
-                        <p className="text-xs md:text-sm leading-relaxed text-[var(--ink)]/80">{c.body}</p>
-                      </div>
-                    ))}
-                  </div>
+                  {/* FEATURE CALLOUT CARDS */}
+                  {calloutBoxes.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {calloutBoxes.map((c, i) => (
+                        <div
+                          key={i}
+                          className="p-5 border border-[var(--ink)] bg-[var(--paleblue)]/30 space-y-2 relative overflow-hidden"
+                        >
+                          <div className="w-1.5 h-full bg-[var(--coral)] absolute left-0 top-0" />
+                          <span className="text-[10px] font-mono font-bold tracking-[0.2em] uppercase text-[var(--coral)] block">
+                            Academic Advantage 0{i + 1}
+                          </span>
+                          <h4 className="text-base font-bold uppercase">{c.title}</h4>
+                          <p className="text-xs md:text-sm leading-relaxed text-[var(--ink)]/80">{c.body}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   {/* WE TAKE CARE OF: GRID CARDS */}
                   <div className="space-y-4 pt-4 border-t border-[var(--ink)]/20">
                     <h3 className="text-xl font-bold uppercase">We Take Care Of:</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {active.details.map((d, i) => (
+                      {careBullets.map((d, i) => (
                         <div
                           key={i}
                           className="p-4 border border-[var(--ink)] bg-[var(--paper)] flex items-start gap-3 hover:border-[var(--coral)] transition-colors"
@@ -333,35 +379,37 @@ function ServicesPage() {
                 <div className="space-y-8">
                   {/* NARRATIVE PARAGRAPHS */}
                   <div className="space-y-4 text-sm md:text-base leading-relaxed">
-                    {CUSTOM_NARRATIVE.map((p, i) => (
+                    {narrativeParagraphs.map((p, i) => (
                       <p key={i} className="text-[var(--ink)]/85">
                         {p}
                       </p>
                     ))}
                   </div>
 
-                  {/* 2 FEATURE CALLOUT CARDS */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {CUSTOM_CALLOUTS.map((c, i) => (
-                      <div
-                        key={i}
-                        className="p-5 border border-[var(--ink)] bg-[var(--paleblue)]/30 space-y-2 relative overflow-hidden"
-                      >
-                        <div className="w-1.5 h-full bg-[var(--coral)] absolute left-0 top-0" />
-                        <span className="text-[10px] font-mono font-bold tracking-[0.2em] uppercase text-[var(--coral)] block">
-                          Professional Focus 0{i + 1}
-                        </span>
-                        <h4 className="text-base font-bold uppercase">{c.title}</h4>
-                        <p className="text-xs md:text-sm leading-relaxed text-[var(--ink)]/80">{c.body}</p>
-                      </div>
-                    ))}
-                  </div>
+                  {/* FEATURE CALLOUT CARDS */}
+                  {calloutBoxes.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {calloutBoxes.map((c, i) => (
+                        <div
+                          key={i}
+                          className="p-5 border border-[var(--ink)] bg-[var(--paleblue)]/30 space-y-2 relative overflow-hidden"
+                        >
+                          <div className="w-1.5 h-full bg-[var(--coral)] absolute left-0 top-0" />
+                          <span className="text-[10px] font-mono font-bold tracking-[0.2em] uppercase text-[var(--coral)] block">
+                            Professional Focus 0{i + 1}
+                          </span>
+                          <h4 className="text-base font-bold uppercase">{c.title}</h4>
+                          <p className="text-xs md:text-sm leading-relaxed text-[var(--ink)]/80">{c.body}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   {/* WE TAKE CARE OF: GRID CARDS */}
                   <div className="space-y-4 pt-4 border-t border-[var(--ink)]/20">
                     <h3 className="text-xl font-bold uppercase">Tailor-Made Scope:</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {active.details.map((d, i) => (
+                      {careBullets.map((d, i) => (
                         <div
                           key={i}
                           className="p-4 border border-[var(--ink)] bg-[var(--paper)] flex items-start gap-3 hover:border-[var(--coral)] transition-colors"
@@ -377,7 +425,7 @@ function ServicesPage() {
                 <div className="space-y-8">
                   {/* NARRATIVE PARAGRAPHS */}
                   <div className="space-y-4 text-sm md:text-base leading-relaxed">
-                    {CORPORATE_NARRATIVE.map((p, i) => (
+                    {narrativeParagraphs.map((p, i) => (
                       <p key={i} className="text-[var(--ink)]/85">
                         {p}
                       </p>
@@ -386,9 +434,11 @@ function ServicesPage() {
 
                   {/* THREE COLLECTIVES CARDS */}
                   <div className="space-y-4 pt-4 border-t border-[var(--ink)]/20">
-                    <h3 className="text-xl font-bold uppercase">Target Collectives & Organizations:</h3>
+                    <h3 className="text-xl font-bold uppercase">
+                      {collectivesCmsSec?.title || "Target Collectives & Organizations:"}
+                    </h3>
                     <div className="grid gap-4">
-                      {CORPORATE_COLLECTIVES.map((c, i) => (
+                      {corporateCollectives.map((c, i) => (
                         <div
                           key={i}
                           className="p-5 border border-[var(--ink)] bg-[oklch(0.98_0.002_90)] flex flex-col justify-between gap-3"
@@ -416,7 +466,7 @@ function ServicesPage() {
                   <div className="space-y-4 pt-4 border-t border-[var(--ink)]/20">
                     <h3 className="text-xl font-bold uppercase">Executive Scope & Services:</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {active.details.map((d, i) => (
+                      {careBullets.map((d, i) => (
                         <div
                           key={i}
                           className="p-4 border border-[var(--ink)] bg-[var(--paper)] flex items-start gap-3 hover:border-[var(--coral)] transition-colors"
@@ -431,7 +481,7 @@ function ServicesPage() {
               ) : (
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {active.details.map((d, i) => (
+                    {careBullets.map((d, i) => (
                       <div
                         key={i}
                         className="p-4 border border-[var(--ink)] bg-[var(--paper)] flex items-start gap-3"
@@ -461,54 +511,61 @@ function ServicesPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
-              {SERVICES.map((s) => (
-                <Link
-                  key={s.n}
-                  to="/services"
-                  search={{ service: s.id }}
-                  className="group border border-[var(--ink)] bg-[var(--paper)] hover:bg-[oklch(0.98_0.002_90)] flex flex-col justify-between transition-all duration-300 shadow-sm hover:shadow-md"
-                >
-                  <div>
-                    <div className="aspect-[16/10] overflow-hidden border-b border-[var(--ink)] relative">
-                      <img
-                        src={s.image}
-                        alt={s.t}
-                        loading="lazy"
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                      <span className="absolute top-3 right-3 text-[10px] font-mono tracking-[0.2em] uppercase bg-[var(--paper)] border border-[var(--ink)] px-2.5 py-1 font-bold">
-                        {s.tag}
-                      </span>
-                    </div>
+              {SERVICES.map((s) => {
+                const sCms = getCmsSection(cmsPage, s.id);
+                const sTitle = sCms?.title || s.t;
+                const sBody = sCms?.body || s.body;
+                const sImg = sCms?.imageUrl || s.image;
 
-                    <div className="p-6 space-y-4">
-                      <div className="flex items-center justify-between border-b border-[var(--ink)]/15 pb-2">
-                        <span className="text-xs font-mono font-bold uppercase text-[var(--coral)]">
-                          Service {s.n}
-                        </span>
-                        <span className="text-xs uppercase font-medium text-[var(--ink)]/60">
-                          Artchitectours
+                return (
+                  <Link
+                    key={s.n}
+                    to="/services"
+                    search={{ service: s.id }}
+                    className="group border border-[var(--ink)] bg-[var(--paper)] hover:bg-[oklch(0.98_0.002_90)] flex flex-col justify-between transition-all duration-300 shadow-sm hover:shadow-md"
+                  >
+                    <div>
+                      <div className="aspect-[16/10] overflow-hidden border-b border-[var(--ink)] relative">
+                        <img
+                          src={sImg}
+                          alt={sTitle}
+                          loading="lazy"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <span className="absolute top-3 right-3 text-[10px] font-mono tracking-[0.2em] uppercase bg-[var(--paper)] border border-[var(--ink)] px-2.5 py-1 font-bold">
+                          {s.tag}
                         </span>
                       </div>
 
-                      <h3 className="text-xl font-bold uppercase leading-snug group-hover:text-[var(--coral)] transition-colors">
-                        {s.t}
-                      </h3>
+                      <div className="p-6 space-y-4">
+                        <div className="flex items-center justify-between border-b border-[var(--ink)]/15 pb-2">
+                          <span className="text-xs font-mono font-bold uppercase text-[var(--coral)]">
+                            Service {s.n}
+                          </span>
+                          <span className="text-xs uppercase font-medium text-[var(--ink)]/60">
+                            Artchitectours
+                          </span>
+                        </div>
 
-                      <p className="text-xs md:text-sm leading-relaxed text-[var(--ink)]/80">
-                        {s.body}
-                      </p>
-                    </div>
-                  </div>
+                        <h3 className="text-xl font-bold uppercase leading-snug group-hover:text-[var(--coral)] transition-colors">
+                          {sTitle}
+                        </h3>
 
-                  <div className="p-6 pt-0">
-                    <div className="w-full border border-[var(--ink)] bg-[var(--ink)] text-white py-3 text-center text-xs font-bold uppercase tracking-[0.16em] group-hover:bg-[var(--coral)] transition-colors flex items-center justify-center gap-2">
-                      <span>Explore Service</span>
-                      <span>→</span>
+                        <p className="text-xs md:text-sm leading-relaxed text-[var(--ink)]/80">
+                          {sBody}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                </Link>
-              ))}
+
+                    <div className="p-6 pt-0">
+                      <div className="w-full border border-[var(--ink)] bg-[var(--ink)] text-white py-3 text-center text-xs font-bold uppercase tracking-[0.16em] group-hover:bg-[var(--coral)] transition-colors flex items-center justify-center gap-2">
+                        <span>Explore Service</span>
+                        <span>→</span>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         )}
@@ -519,10 +576,10 @@ function ServicesPage() {
         <div className="w-full space-y-10">
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <span className="text-xs font-mono font-bold tracking-[0.2em] uppercase text-[var(--coral)]">
-              Full Scope Management
+              {whatWeHandleCms?.subtitle || "Full Scope Management"}
             </span>
             <h2 className="text-2xl md:text-4xl font-extrabold uppercase leading-tight">
-              End-to-End Architectural Logistics
+              {whatWeHandleCms?.title || "End-to-End Architectural Logistics"}
             </h2>
             <p className="text-xs md:text-sm text-[var(--ink)]/75">
               We handle every detail of your journey so you can focus entirely on the architectural experience.
@@ -530,7 +587,7 @@ function ServicesPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-            {WHAT_WE_HANDLE_CARDS.map((c, i) => (
+            {whatWeHandleCards.map((c, i) => (
               <div
                 key={i}
                 className="p-6 border border-[var(--ink)] bg-[var(--paper)] space-y-3 shadow-sm hover:border-[var(--coral)] transition-colors"
