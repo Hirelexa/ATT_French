@@ -256,33 +256,74 @@ export function findStaticTrip(slug: string): Trip | undefined {
 function toTrip(item: PublicTourListItem): Trip {
   const staticMatch = findStaticTrip(item.slug);
 
-  const departures = staticMatch?.departures !== undefined
-    ? staticMatch.departures
-    : item.departures.map((d) => ({
+  const rawDepartures = (item.departures && item.departures.length > 0)
+    ? item.departures.map((d) => ({
         tourId: d.tourId,
         date: d.date,
         returnDate: d.returnDate ?? undefined,
         availableSlots: d.availableSlots,
-      }));
+      }))
+    : (item.departureDate
+        ? [{ tourId: item.id ?? item.slug, date: item.departureDate, returnDate: item.returnDate ?? undefined, availableSlots: 10 }]
+        : (staticMatch?.departures ?? []));
 
-  const month = (staticMatch?.month && staticMatch.month !== "—") ? staticMatch.month : (item.month ?? "-");
-  const dates = (staticMatch?.dates && staticMatch.dates !== "Dates on request") ? staticMatch.dates : (item.dates ?? "Dates on request");
-  const status = staticMatch?.status ?? normalizeTripStatus(item.status, item.returnDate ?? item.departureDate);
+  const departures = rawDepartures.length > 0 ? rawDepartures : (staticMatch?.departures ?? []);
+
+  const departureDate = departures[0]?.date ?? item.departureDate ?? staticMatch?.departureDate ?? undefined;
+  const returnDate = departures[0]?.returnDate ?? item.returnDate ?? staticMatch?.returnDate ?? undefined;
+
+  let month = (item.month && item.month !== "-" && item.month !== "—") ? item.month : staticMatch?.month;
+  if (!month || month === "-" || month === "—") {
+    if (departureDate) {
+      try {
+        month = new Date(departureDate).toLocaleDateString("en-US", { month: "long" });
+      } catch {
+        month = "-";
+      }
+    } else {
+      month = "-";
+    }
+  }
+
+  let dates = (item.dates && item.dates !== "Dates on request") ? item.dates : staticMatch?.dates;
+  if (!dates || dates === "Dates on request") {
+    if (departureDate) {
+      try {
+        const d1 = new Date(departureDate);
+        const d2 = returnDate ? new Date(returnDate) : d1;
+        const mName = d1.toLocaleDateString("en-US", { month: "long" });
+        const yNum = d1.getFullYear();
+        if (d2.getTime() !== d1.getTime()) {
+          dates = `${d1.getDate()} — ${d2.getDate()} ${mName} ${yNum}`;
+        } else {
+          dates = `${d1.getDate()} ${mName} ${yNum}`;
+        }
+      } catch {
+        dates = "Dates on request";
+      }
+    } else {
+      dates = "Dates on request";
+    }
+  }
+
+  const status = staticMatch?.status ?? normalizeTripStatus(item.status, returnDate ?? departureDate);
 
   return {
     slug: item.slug,
-    destination: staticMatch?.destination ?? item.title,
-    country: staticMatch?.country ?? (item.country || item.city),
+    destination: item.title || staticMatch?.destination || "Architectural Trip",
+    country: staticMatch?.country ?? (item.country || item.city || "Worldwide"),
     continent: item.continent ?? undefined,
     image: fixImageUrl(item.heroImage),
     month,
     dates,
-    departureDate: departures[0]?.date ?? item.departureDate ?? undefined,
-    returnDate: departures[0]?.returnDate ?? item.returnDate ?? undefined,
+    departureDate,
+    returnDate,
     price:
-      (staticMatch?.price && staticMatch.price !== "On request")
-        ? staticMatch.price
-        : ((item.price && item.price !== "On request") ? item.price : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? "On request")),
+      (item.price && item.price !== "On request")
+        ? item.price
+        : (staticMatch?.price && staticMatch.price !== "On request"
+            ? staticMatch.price
+            : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? "On request")),
     status,
     duration: staticMatch?.duration ?? metaValue(item.meta, "Duration"),
     participants: metaValue(item.meta, "Group size") ?? staticMatch?.participants,
@@ -359,13 +400,22 @@ async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> 
     const res = await apiFetch<PublicTourListResponse>(`/tours${qs ? `?${qs}` : ""}`);
     fetchedTrips = res.data.map((item) => toTrip(item));
   } catch {
-    fetchedTrips = TRIPS;
+    fetchedTrips = TRIPS.filter((t) => t.status === "Open" || (t.departures && t.departures.length > 0));
   }
 
-  // Merge any static trips from TRIPS not present in fetchedTrips so no scheduled trips are omitted
+  // Ensure canonical scheduled open trips are present if missing from API
+  const SCHEDULED_SLUGS = new Set([
+    "architecture-trip-to-argentinauruguay",
+    "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech",
+    "architectural-trip-to-brazil",
+    "trip-architecture-south-of-france",
+    "architecture-trip-to-chicago",
+    "architecture-trip-to-helsinki-alvar-aalto",
+  ]);
+
   const fetchedSlugs = new Set(fetchedTrips.map((t) => t.slug));
   for (const staticTrip of TRIPS) {
-    if (!fetchedSlugs.has(staticTrip.slug)) {
+    if (SCHEDULED_SLUGS.has(staticTrip.slug) && !fetchedSlugs.has(staticTrip.slug)) {
       fetchedTrips.push(staticTrip);
     }
   }
@@ -374,8 +424,12 @@ async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> 
 }
 
 async function fetchTripInternal(slug: string): Promise<Trip | undefined> {
-  const item = await apiFetch<PublicTourDetail>(`/tours/${encodeURIComponent(slug)}?site=trip`);
-  return toTripDetail(item);
+  try {
+    const item = await apiFetch<PublicTourDetail>(`/tours/${encodeURIComponent(slug)}?site=trip`);
+    return toTripDetail(item);
+  } catch {
+    return findStaticTrip(slug);
+  }
 }
 
 async function fetchDestinationsInternal(): Promise<Destination[]> {
