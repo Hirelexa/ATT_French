@@ -564,6 +564,10 @@ export function getCmsSection(page: CmsPage | undefined, sectionKey: string): Cm
   return page?.sections.find((sec) => sec.sectionKey === sectionKey);
 }
 
+export function getCmsSectionItems(page: CmsPage | undefined, sectionKey: string): CmsSectionItem[] {
+  return page?.sections.find((sec) => sec.sectionKey === sectionKey)?.items ?? [];
+}
+
 export type BankTransferSettings = {
   bankAccountHolder?: string | null;
   bankIban?: string | null;
