@@ -169,21 +169,27 @@ function AboutPage() {
         intro={heroIntro}
       />
 
-      <section id="mission" className="grid grid-cols-1 lg:grid-cols-2 border-b border-[var(--ink)]">
+      <section id="agency" id-alias="mission" className="grid grid-cols-1 lg:grid-cols-2 border-b border-[var(--ink)]">
         <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)] flex flex-col justify-between gap-10">
           <div>
-            <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">01 / Mission</div>
+            <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">01 / Agency</div>
             <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{missionHeading}</h2>
           </div>
           <div className="border-t border-[var(--ink)] pt-4">
             <div className="text-4xl md:text-5xl font-bold leading-none">2005</div>
-            <div className="mt-2 text-xs md:text-sm font-semibold tracking-[0.14em] uppercase text-[var(--ink)]/80">Founded in Barcelona, still headquartered there today</div>
+            <div className="mt-2 text-xs md:text-sm font-semibold tracking-[0.14em] uppercase text-[var(--ink)]/80">Licensed Travel Agency · Headquartered in Barcelona</div>
           </div>
         </div>
         <div className="p-6 md:p-10 text-sm md:text-base uppercase tracking-[0.05em] leading-relaxed flex flex-col gap-4 font-medium">
           {missionParagraphs.map((p, i) => <p key={i}>{p}</p>)}
         </div>
       </section>
+
+      {/* CLIENTS SECTION (#client) */}
+      <ClientSection />
+
+      {/* BOOKING CONDITIONS SECTION (#conditions) */}
+      <BookingConditionsSection />
 
       <section className="border-b border-[var(--ink)] py-6">
         <div className="px-6 md:px-10 text-xs font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-4">
@@ -486,5 +492,446 @@ function AboutPage() {
         </div>
       </section>
     </PageFrame>
+  );
+}
+
+const CLIENT_LIST: { name: string; category: "Institutions & Colleges" | "Universities & Schools" | "Architecture & Design Firms" | "Corporate & Travel Networks"; location: string }[] = [
+  // Colleges & Institutions
+  { name: "American Institute of Architecture (AIA)", category: "Institutions & Colleges", location: "USA" },
+  { name: "Col·legi d’Arquitectes de Catalunya (COAC)", category: "Institutions & Colleges", location: "Spain" },
+  { name: "Col·legi d’arquitectes i aparelladors de Girona", category: "Institutions & Colleges", location: "Spain" },
+  { name: "Official Associate of Architects of the Balearic Islands (COAIB)", category: "Institutions & Colleges", location: "Spain" },
+  { name: "Territorial College of Architects of Valencia (CTAV)", category: "Institutions & Colleges", location: "Spain" },
+  { name: "Official College of Architects of Zaragoza", category: "Institutions & Colleges", location: "Spain" },
+  { name: "College of architects of Castilla la Mancha", category: "Institutions & Colleges", location: "Spain" },
+  { name: "Colegio de Arquitectos de Jaén", category: "Institutions & Colleges", location: "Spain" },
+  { name: "ASBEA (Brazil)", category: "Institutions & Colleges", location: "Brazil" },
+  { name: "Mies Van Der Rohe Foundation", category: "Institutions & Colleges", location: "Spain" },
+  { name: "Center for Technological Education of Luxemburg (CTEL)", category: "Institutions & Colleges", location: "Luxembourg" },
+  { name: "Ministère de l’Éducation nationale et Formation professionnelle (MEF)", category: "Institutions & Colleges", location: "France" },
+  { name: "General Mutuality of Civil Servants (MUFACE)", category: "Institutions & Colleges", location: "Spain" },
+
+  // Universities & Schools
+  { name: "Higher Technical School of Architecture of Barcelona (ETSAB)", category: "Universities & Schools", location: "Spain" },
+  { name: "Universitat Politècnica de Catalunya (UPC)", category: "Universities & Schools", location: "Spain" },
+  { name: "Universitat Internacional de Catalunya (UIC)", category: "Universities & Schools", location: "Spain" },
+  { name: "ELISAVA (Higher School of Design)", category: "Universities & Schools", location: "Spain" },
+  { name: "School of Architecture of the UCAM (Murcia)", category: "Universities & Schools", location: "Spain" },
+  { name: "European University of Madrid", category: "Universities & Schools", location: "Spain" },
+  { name: "DEDAB Delegació d'Estudiants de l'ETSAB", category: "Universities & Schools", location: "Spain" },
+  { name: "IED European Design Institute – Barcelona", category: "Universities & Schools", location: "Spain" },
+  { name: "Technische Universität Carolo-Wilhelmina", category: "Universities & Schools", location: "Germany" },
+  { name: "Université de Technologie de Compiègne", category: "Universities & Schools", location: "France" },
+  { name: "Mackenzie University (Sao Paulo)", category: "Universities & Schools", location: "Brazil" },
+  { name: "International University of Architecture of Mexico D.F.", category: "Universities & Schools", location: "Mexico" },
+  { name: "Modern Art Museum & Institute of Chicago", category: "Universities & Schools", location: "USA" },
+
+  // Architecture & Design Firms
+  { name: "Rogers Stirk Harbour + Partners", category: "Architecture & Design Firms", location: "UK" },
+  { name: "Mosche Tzur Architects Urbanists", category: "Architecture & Design Firms", location: "Israel" },
+  { name: "ACK arkitekter mnal npa", category: "Architecture & Design Firms", location: "Norway" },
+  { name: "AEBI & Vincent Architecten sia AG", category: "Architecture & Design Firms", location: "Switzerland" },
+  { name: "Arqs. Jason & Zeiguer", category: "Architecture & Design Firms", location: "South America" },
+  { name: "Aspan Viak", category: "Architecture & Design Firms", location: "Norway" },
+  { name: "BAC Barcelona", category: "Architecture & Design Firms", location: "Spain" },
+  { name: "Brunamonti Construzioni", category: "Architecture & Design Firms", location: "Italy" },
+  { name: "DHV Group", category: "Architecture & Design Firms", location: "Netherlands" },
+  { name: "Håheim Prosjekt as", category: "Architecture & Design Firms", location: "Finland" },
+  { name: "Team M architekten", category: "Architecture & Design Firms", location: "Germany" },
+  { name: "Technal", category: "Architecture & Design Firms", location: "International" },
+  { name: "Absolute Constructions S.A.", category: "Architecture & Design Firms", location: "Europe" },
+  { name: "Habitat Futura Magazine", category: "Architecture & Design Firms", location: "Spain" },
+
+  // Corporate & Travel Networks
+  { name: "American Express", category: "Corporate & Travel Networks", location: "Global" },
+  { name: "Omnitel (HP)", category: "Corporate & Travel Networks", location: "Global" },
+  { name: "Lastminute.com", category: "Corporate & Travel Networks", location: "Global" },
+  { name: "Metrovacesa", category: "Corporate & Travel Networks", location: "Spain" },
+  { name: "Boscolo Travel Inside", category: "Corporate & Travel Networks", location: "Italy" },
+  { name: "Grimm Touristik Wetzlar GTW", category: "Corporate & Travel Networks", location: "Germany" },
+  { name: "Intercruises", category: "Corporate & Travel Networks", location: "Global" },
+  { name: "Ábacco International", category: "Corporate & Travel Networks", location: "Spain" },
+  { name: "Acting & Vita", category: "Corporate & Travel Networks", location: "Spain" },
+  { name: "Archmedium", category: "Corporate & Travel Networks", location: "Spain" },
+  { name: "DIBA – Turisme Industrial", category: "Corporate & Travel Networks", location: "Spain" },
+  { name: "Emotion Store", category: "Corporate & Travel Networks", location: "Spain" },
+  { name: "ICONO Serveis Culturals", category: "Corporate & Travel Networks", location: "Spain" },
+  { name: "OH-Barcelona", category: "Corporate & Travel Networks", location: "Spain" },
+  { name: "OKsions", category: "Corporate & Travel Networks", location: "Spain" },
+  { name: "Original Destination Promotors & Consulting", category: "Corporate & Travel Networks", location: "Europe" },
+  { name: "Plato Hospital", category: "Corporate & Travel Networks", location: "Spain" },
+  { name: "Rock", category: "Corporate & Travel Networks", location: "Europe" },
+  { name: "She – Spanish Heritage", category: "Corporate & Travel Networks", location: "Spain" },
+  { name: "Transeurope", category: "Corporate & Travel Networks", location: "Europe" },
+  { name: "Triangulo Marketing Group", category: "Corporate & Travel Networks", location: "Spain" },
+  { name: "Trips Olympia – Madrid", category: "Corporate & Travel Networks", location: "Spain" },
+];
+
+function ClientSection() {
+  const [selectedCat, setSelectedCat] = useState<string>("All");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+
+  const categories = [
+    { id: "All", label: "All Clients" },
+    { id: "Institutions & Colleges", label: "Institutions & Colleges" },
+    { id: "Universities & Schools", label: "Universities & Schools" },
+    { id: "Architecture & Design Firms", label: "Architecture & Design Firms" },
+    { id: "Corporate & Travel Networks", label: "Corporate & Travel Networks" },
+  ];
+
+  const featuredPartners = [
+    { name: "American Institute of Architecture (AIA)", tag: "Professional Association", loc: "USA" },
+    { name: "Col·legi d’Arquitectes de Catalunya (COAC)", tag: "College of Architects", loc: "Spain" },
+    { name: "Mies Van Der Rohe Foundation", tag: "Cultural Foundation", loc: "Barcelona" },
+    { name: "ETSAB — School of Architecture", tag: "University Faculty", loc: "Barcelona" },
+    { name: "Rogers Stirk Harbour + Partners", tag: "Architecture Firm", loc: "UK / Global" },
+    { name: "American Express", tag: "Global Corporate", loc: "Global" },
+  ];
+
+  const filteredClients = CLIENT_LIST.filter((client) => {
+    const matchesCat = selectedCat === "All" || client.category === selectedCat;
+    const matchesSearch =
+      client.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      client.location.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesCat && matchesSearch;
+  });
+
+  return (
+    <section id="client" className="border-b border-[var(--ink)] p-6 md:p-12 flex flex-col gap-10 bg-[var(--paper)]">
+      {/* Header */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[var(--ink)] pb-8">
+        <div>
+          <div className="text-xs md:text-sm font-bold tracking-[0.18em] uppercase text-[var(--coral)] mb-2">
+            03 / Our Clients & Institutional Partners
+          </div>
+          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] tracking-tight">
+            Trusted by Colleges, Universities & Global Firms
+          </h2>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="px-3 py-1.5 border border-[var(--ink)] text-xs font-bold uppercase tracking-[0.14em] bg-[var(--paleblue)] text-[var(--ink)]">
+            60+ Global Partners
+          </span>
+          <span className="px-3 py-1.5 border border-[var(--ink)] text-xs font-bold uppercase tracking-[0.14em] bg-[var(--ink)] text-[var(--paper)]">
+            Since 2005
+          </span>
+        </div>
+      </div>
+
+      {/* Preamble */}
+      <div className="text-sm md:text-base uppercase tracking-[0.05em] leading-relaxed max-w-4xl font-medium text-[var(--ink)]/90">
+        Our main clients are architecture firms, architects’ colleges and architecture universities, as well as tourism and event agencies — all looking for thematic architectural trips, not just a tourist trip. Our specialized services in architecture, art and design programs are perfectly adapted to the specific needs of our target clients, providing high added value for every program organized.
+      </div>
+
+      {/* Featured Institutional Partners Highlight Showcase */}
+      <div className="border border-[var(--ink)] bg-[oklch(0.98_0.002_90)] p-6 md:p-8">
+        <div className="text-xs font-bold tracking-[0.18em] uppercase text-[var(--coral)] mb-4">
+          Featured Institutional Collaborators
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          {featuredPartners.map((fp, i) => (
+            <div
+              key={i}
+              className="p-4 border border-[var(--ink)] bg-[var(--paper)] flex flex-col justify-between gap-3 transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-sm"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-mono uppercase tracking-widest text-[var(--coral)] font-bold">
+                  {fp.tag}
+                </span>
+                <span className="text-[10px] font-bold tracking-[0.14em] uppercase px-2 py-0.5 border border-[var(--ink)]/40 text-[var(--ink)]/70">
+                  {fp.loc}
+                </span>
+              </div>
+              <div className="font-bold text-sm uppercase tracking-[0.02em] text-[var(--ink)]">
+                {fp.name}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Filter and Search Bar */}
+      <div className="flex flex-col lg:flex-row gap-4 justify-between items-stretch lg:items-center border-t border-b border-[var(--ink)] py-5">
+        <div className="flex flex-wrap gap-2">
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              onClick={() => setSelectedCat(cat.id)}
+              className={`px-3.5 py-2 text-xs font-bold uppercase tracking-[0.1em] transition-all border ${
+                selectedCat === cat.id
+                  ? "bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)] shadow-sm"
+                  : "bg-transparent text-[var(--ink)] border-[var(--ink)]/40 hover:border-[var(--ink)] hover:bg-[var(--paleblue)]"
+              }`}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+        <div className="relative w-full lg:w-80">
+          <input
+            type="text"
+            placeholder="Search clients or locations..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full px-4 py-2 text-xs uppercase font-bold tracking-[0.1em] border border-[var(--ink)] bg-transparent text-[var(--ink)] focus:outline-none focus:bg-[var(--paleblue)] placeholder:text-[var(--ink)]/50"
+          />
+        </div>
+      </div>
+
+      {/* Client Directory Cards Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        {filteredClients.map((client, idx) => (
+          <div
+            key={idx}
+            className="group p-5 border border-[var(--ink)]/30 hover:border-[var(--ink)] bg-[var(--paper)] hover:bg-[var(--paleblue)] transition-all flex flex-col justify-between gap-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-block w-2 h-2 rounded-full bg-[var(--coral)]" />
+              <span className="text-[10px] font-mono font-bold tracking-[0.14em] uppercase px-2 py-0.5 border border-[var(--ink)]/30 text-[var(--ink)]/80">
+                {client.location}
+              </span>
+            </div>
+            <div>
+              <h3 className="font-bold text-sm uppercase tracking-[0.02em] leading-snug group-hover:text-[var(--coral)] transition-colors">
+                {client.name}
+              </h3>
+              <div className="mt-2 text-[10px] font-mono uppercase text-[var(--ink)]/60 tracking-wider">
+                {client.category}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Exceed Expectations Banner */}
+      <div className="border border-[var(--ink)] p-8 bg-[var(--ink)] text-[var(--paper)] flex flex-col md:flex-row items-center justify-between gap-6">
+        <div>
+          <div className="text-xs font-bold tracking-[0.18em] uppercase text-[var(--coral)] mb-2">
+            Tailor-Made Architectural Programs & Incentives
+          </div>
+          <p className="text-lg md:text-xl font-bold uppercase tracking-[0.03em] max-w-2xl">
+            "Let us work on your activity or incentive and we will exceed your expectations!"
+          </p>
+        </div>
+        <CTAButton to="/contact" label="Request Client Proposal →" variant="coral" />
+      </div>
+    </section>
+  );
+}
+
+function BookingConditionsSection() {
+  const [activeTab, setActiveTab] = useState<"travel" | "getaways" | "legal">("travel");
+
+  return (
+    <section id="conditions" className="border-b border-[var(--ink)] p-6 md:p-10 flex flex-col gap-8 bg-[var(--paper)]">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--ink)] pb-6">
+        <div>
+          <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--coral)] mb-2">04 / Terms & Policy</div>
+          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">Booking Conditions</h2>
+        </div>
+        <div className="px-3 py-1.5 border border-[var(--ink)] bg-[var(--paleblue)] text-xs font-bold uppercase tracking-[0.1em] text-[var(--ink)]">
+          Legal Travel Agency License: GC-002939 · Arquitectura Lúdica S.L.
+        </div>
+      </div>
+
+      {/* Preamble Box */}
+      <div className="p-6 border border-[var(--ink)] bg-[oklch(0.98_0.002_90)] flex flex-col gap-3 text-xs md:text-sm uppercase tracking-[0.05em] leading-relaxed font-medium">
+        <p>
+          Our tours, events and travel programs are intended mainly for the updating of professional competences of architects, engineers, companies and organizations, as well as for university study trips.
+        </p>
+        <p>
+          <strong>Arquitectura Lúdica S.L.</strong> acts as organizer of the full trip, guided tour or event (legal travel agency license GC-002939), with rights to subcontract to travel agencies, tour operators, and suppliers all necessary services (flights, hotels, buses, restaurants, etc.).
+        </p>
+        <p className="text-[var(--coral)] font-bold">
+          Visits include a complete professional program tailored specifically for architects, allowing you to deduct the trip travel expense. Visits and trips take place with a minimum stipulated number of participants.
+        </p>
+      </div>
+
+      {/* Policy Navigation Tabs */}
+      <div className="grid grid-cols-1 md:grid-cols-3 border border-[var(--ink)]">
+        <button
+          onClick={() => setActiveTab("travel")}
+          className={`p-4 text-left font-bold text-xs md:text-sm uppercase tracking-[0.1em] border-b md:border-b-0 md:border-r border-[var(--ink)] transition-colors ${
+            activeTab === "travel" ? "bg-[var(--ink)] text-[var(--paper)]" : "hover:bg-[var(--paleblue)]"
+          }`}
+        >
+          01. Travel Services (Package Programs)
+        </button>
+        <button
+          onClick={() => setActiveTab("getaways")}
+          className={`p-4 text-left font-bold text-xs md:text-sm uppercase tracking-[0.1em] border-b md:border-b-0 md:border-r border-[var(--ink)] transition-colors ${
+            activeTab === "getaways" ? "bg-[var(--ink)] text-[var(--paper)]" : "hover:bg-[var(--paleblue)]"
+          }`}
+        >
+          02. Guided Tours & Getaways
+        </button>
+        <button
+          onClick={() => setActiveTab("legal")}
+          className={`p-4 text-left font-bold text-xs md:text-sm uppercase tracking-[0.1em] transition-colors ${
+            activeTab === "legal" ? "bg-[var(--ink)] text-[var(--paper)]" : "hover:bg-[var(--paleblue)]"
+          }`}
+        >
+          03. Legal Jurisdiction & Exclusions
+        </button>
+      </div>
+
+      {/* Tab 1: Travel Services */}
+      {activeTab === "travel" && (
+        <div className="flex flex-col gap-6 text-xs md:text-sm uppercase tracking-[0.04em] leading-relaxed font-medium">
+          <div className="grid grid-cols-1 gap-4">
+            <div className="p-4 border border-[var(--ink)]">
+              <span className="font-bold text-[var(--coral)] mr-2">1) Written Offer Approval:</span>
+              The client approves in writing, via registration form or e-mail, the offer issued by Arquitectura Lúdica S.L. communicated via web page or PDF. The approval of the offer is binding for the client.
+            </div>
+            <div className="p-4 border border-[var(--ink)]">
+              <span className="font-bold text-[var(--coral)] mr-2">2) Circuit Payment:</span>
+              The customer will have to pay the price of the entire circuit that the client has reserved to Arquitectura Lúdica S.L after it confirms the availability. Upon receipt of this payment, the order is binding for the Tour Operator.
+            </div>
+            <div className="p-4 border border-[var(--ink)]">
+              <span className="font-bold text-[var(--coral)] mr-2">3) Minimum Participants:</span>
+              If there is not the minimum number of participants required for the trip at the time specified on each trip, it will be canceled and the payment of the reservation made to Lodic Architecture SL will be refunded.
+            </div>
+            <div className="p-4 border border-[var(--ink)]">
+              <span className="font-bold text-[var(--coral)] mr-2">4) Non-Payment Cancellation:</span>
+              If the client does not make the payments of the offer issued by the Tour Operator, after approval of the offer, the tour operator has the right to cancel the agreement. In such case, Arquitectura Lúdica S.L has the right to charge a cancellation fee.
+            </div>
+          </div>
+
+          {/* Penalty Fee Table */}
+          <div className="border border-[var(--ink)]">
+            <div className="p-4 bg-[var(--ink)] text-[var(--paper)] font-bold text-xs md:text-sm uppercase tracking-[0.14em]">
+              5) Cancellation Policy & Ground Services Penalty Scale (Travel Services)
+            </div>
+            <div className="p-4 text-xs font-mono">
+              The customer has the right to cancel the order in writing. The client must pay a cancellation fee determined by the time prior to program start:
+            </div>
+            <table className="w-full text-xs md:text-sm border-t border-[var(--ink)] min-w-[360px]">
+              <thead>
+                <tr className="bg-[var(--paleblue)] border-b border-[var(--ink)]">
+                  <th className="p-3 text-left font-bold uppercase">Prior Time Before Departure</th>
+                  <th className="p-3 text-right font-bold uppercase text-[var(--coral)]">Cancellation Fee (% of Price)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--ink)]">
+                <tr><td className="p-3">More than 90 days</td><td className="p-3 text-right font-bold">15% of the price</td></tr>
+                <tr><td className="p-3">65 to 90 days</td><td className="p-3 text-right font-bold">25% of the price</td></tr>
+                <tr><td className="p-3">32 to 64 days</td><td className="p-3 text-right font-bold">75% of the price</td></tr>
+                <tr><td className="p-3">15 to 31 days</td><td className="p-3 text-right font-bold">85% of the price</td></tr>
+                <tr><td className="p-3">7 to 14 days</td><td className="p-3 text-right font-bold">95% of the price</td></tr>
+                <tr><td className="p-3">Less than 7 days</td><td className="p-3 text-right font-bold text-[var(--coral)]">100% of the price</td></tr>
+              </tbody>
+            </table>
+            <div className="p-3 text-[11px] font-mono border-t border-[var(--ink)] bg-[oklch(0.98_0.002_90)]">
+              *Once air tickets are issued, they will generate 100% of the expenses, unless the rate permits changes or full/partial refunds under service provider conditions.
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="p-4 border border-[var(--ink)]">
+              <span className="font-bold text-[var(--coral)] mr-2">6) Schedule Adjustments:</span>
+              The tour operator reserves the right to change schedules according to service availability and weather conditions.
+            </div>
+            <div className="p-4 border border-[var(--ink)]">
+              <span className="font-bold text-[var(--coral)] mr-2">7) Group Size Pricing:</span>
+              Prices quoted are per person for a group of a specified minimum size.
+            </div>
+            <div className="p-4 border border-[var(--ink)]">
+              <span className="font-bold text-[var(--coral)] mr-2">8) VAT Exclusions:</span>
+              All prices quoted do not add VAT.
+            </div>
+            <div className="p-4 border border-[var(--ink)]">
+              <span className="font-bold text-[var(--coral)] mr-2">9) Subcontractor Revisions:</span>
+              Arquitectura Lúdica S.L. reserves the right to change prices according to unforeseen subcontractor price changes.
+            </div>
+            <div className="p-4 border border-[var(--ink)]">
+              <span className="font-bold text-[var(--coral)] mr-2">10) Force Majeure:</span>
+              Date modification rights without liability for force majeure circumstances (e.g. airline staff strikes).
+            </div>
+            <div className="p-4 border border-[var(--ink)]">
+              <span className="font-bold text-[var(--coral)] mr-2">11) Price Revisions & Dates:</span>
+              Combined trip prices can be revised up to 20 days before departure for exchange rate, transport, tax or fuel variations.
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 2: Guided Tours & Getaways */}
+      {activeTab === "getaways" && (
+        <div className="flex flex-col gap-6 text-xs md:text-sm uppercase tracking-[0.04em] leading-relaxed font-medium">
+          <div className="grid grid-cols-1 gap-4">
+            <div className="p-4 border border-[var(--ink)]">
+              <span className="font-bold text-[var(--coral)] mr-2">1) Written Offer Approval:</span>
+              The client must approve in writing (via e-mail or contract) the offer issued by Artchitectours. Approval of the offer is binding for the client.
+            </div>
+            <div className="p-4 border border-[var(--ink)]">
+              <span className="font-bold text-[var(--coral)] mr-2">2) 50% Deposit:</span>
+              The customer must pay 50% of the price of the entire circuit contracted in writing as a deposit before the tour, after the tour confirms availability.
+            </div>
+            <div className="p-4 border border-[var(--ink)]">
+              <span className="font-bold text-[var(--coral)] mr-2">3) Second Payment & Surcharges:</span>
+              The second payment of contracted services must be made no later than 10 days before tour date. Tours on Sundays and holidays carry a 20% surcharge.
+            </div>
+            <div className="p-4 border border-[var(--ink)]">
+              <span className="font-bold text-[var(--coral)] mr-2">4) Non-Payment Rights:</span>
+              If the client fails to complete payments, Artchitectours reserves the right to cancel the agreement and charge applicable cancellation fees.
+            </div>
+          </div>
+
+          {/* Getaway Penalty Table */}
+          <div className="border border-[var(--ink)]">
+            <div className="p-4 bg-[var(--ink)] text-[var(--paper)] font-bold text-xs md:text-sm uppercase tracking-[0.14em]">
+              5) Cancellation Policy & Penalty Scale (Guided Tours & Getaways)
+            </div>
+            <table className="w-full text-xs md:text-sm min-w-[360px]">
+              <thead>
+                <tr className="bg-[var(--paleblue)] border-b border-[var(--ink)]">
+                  <th className="p-3 text-left font-bold uppercase">Notice Period Before Tour</th>
+                  <th className="p-3 text-right font-bold uppercase text-[var(--coral)]">Cancellation Fee (% of Price)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--ink)]">
+                <tr><td className="p-3">More than 30 days</td><td className="p-3 text-right font-bold">No charge (0%)</td></tr>
+                <tr><td className="p-3">15 to 30 days</td><td className="p-3 text-right font-bold">50% of the price</td></tr>
+                <tr><td className="p-3">8 to 14 days</td><td className="p-3 text-right font-bold">75% of the price</td></tr>
+                <tr><td className="p-3">2 to 7 days</td><td className="p-3 text-right font-bold">90% of the price</td></tr>
+                <tr><td className="p-3">Less than 2 days</td><td className="p-3 text-right font-bold text-[var(--coral)]">100% of the price</td></tr>
+              </tbody>
+            </table>
+            <div className="p-4 border-t border-[var(--ink)] bg-[var(--paleblue)] font-bold text-xs uppercase tracking-[0.05em] text-[var(--coral)]">
+              Legal Jurisdiction: Any dispute shall be resolved exclusively at the Barcelona Court of Justice in Spain.
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 3: Legal & Exclusions */}
+      {activeTab === "legal" && (
+        <div className="flex flex-col gap-6 text-xs md:text-sm uppercase tracking-[0.04em] leading-relaxed font-medium">
+          <div className="p-5 border border-[var(--ink)] bg-[var(--paleblue)]">
+            <h4 className="font-bold text-sm uppercase mb-2 text-[var(--coral)]">Package Travel Law Notice</h4>
+            <p>
+              The itineraries are not tourist packages within the meaning of the Combined Travel Law; therefore general terms and conditions for package travel do not apply. This mainly applies to the right of participants to cancel a trip for free or against office expenses. Clauses 5 apply to all cancellations.
+            </p>
+          </div>
+
+          <div className="p-5 border border-[var(--ink)]">
+            <h4 className="font-bold text-sm uppercase mb-2">Exclusions & Personal Documentation</h4>
+            <p className="mb-3">
+              <strong>Exclusions:</strong> Visas, airport taxes, entry/exit taxes, vaccination certificates, parking expenses, extras (coffees, wines, spirits, mineral waters), special dietary regimes, laundry and ironing, optional hotel services.
+            </p>
+            <p>
+              <strong>User Responsibility:</strong> All users (including children) must keep in order their personal, family, visa and sanitary documents (passport or ID). The agency declines responsibility for document compliance issues.
+            </p>
+          </div>
+
+          <div className="p-5 border border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]">
+            <h4 className="font-bold text-sm uppercase mb-2 text-[var(--coral)]">Recommended Travel Insurance</h4>
+            <p>
+              We strongly recommend that all clients and participants purchase comprehensive travel insurance covering cancellation fees, medical emergencies, and trip interruptions prior to departure.
+            </p>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }

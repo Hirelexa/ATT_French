@@ -55,7 +55,6 @@ function ProgramPanel({
           >
             <span className="bg-[var(--coral)] text-[var(--paper)] font-mono font-bold text-xs md:text-sm px-3.5 py-1.5 rounded-full uppercase tracking-wider">
               {cleanRawMarkup(dayItem.date) || `Day ${index + 1}`}
-              {hasImages && <span className="ml-1.5 opacity-70">📷</span>}
             </span>
             <div className="pt-1 w-full">
               {cleanTitle && (
@@ -222,22 +221,26 @@ function PriceTermsPanel({
 }
 
 function AddOnsPanel({ addons }: { addons: string[] }) {
-  if (addons.length === 0) {
-    return (
-      <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
-        No add-ons returned from API.
-      </div>
-    );
-  }
   return (
-    <ul className="space-y-3.5">
-      {addons.map((a, i) => (
-        <li key={i} className="flex items-start gap-2.5 text-sm md:text-base leading-relaxed font-medium text-[var(--ink)]">
-          <span className="text-[var(--coral)] font-bold shrink-0 text-base">·</span>
-          <span>{cleanRawMarkup(a)}</span>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-4">
+      {addons.length === 0 ? (
+        <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
+          No add-ons returned from API.
+        </div>
+      ) : (
+        <ul className="space-y-3.5">
+          {addons.map((a, i) => (
+            <li key={i} className="flex items-start gap-2.5 text-sm md:text-base leading-relaxed font-medium text-[var(--ink)]">
+              <span className="text-[var(--coral)] font-bold shrink-0 text-base">·</span>
+              <span>{cleanRawMarkup(a)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="pt-2 text-xs font-mono font-bold uppercase tracking-wider text-[var(--coral)] border-t border-[var(--ink)]/20">
+        ℹ Additional add-on details and payment options are also integrated via WeTravel when booking your trip.
+      </div>
+    </div>
   );
 }
 
