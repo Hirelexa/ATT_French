@@ -370,6 +370,17 @@ export function CalendarGrid({
 
   const now = new Date();
   const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth(); // 0-indexed: 0 = Jan, 5 = Jun, 6 = Jul, 11 = Dec
+
+  // Dynamic Year & Date Range logic for Scheduled Open Travel Packages:
+  // Section 1 initially displays JULY 2026 — DECEMBER 2026. After DEC 2026 completes, rolls to 2027, 2028, etc.
+  const section1Year = currentYear > 2026 ? currentYear : 2026;
+
+  // Section 2 initially displays JANUARY 2027 — JUNE 2027. Once JUNE 2027 passes (month >= 6), rolls to 2028, etc.
+  let section2Year = 2027;
+  if (currentYear > 2027 || (currentYear === 2027 && currentMonth >= 6)) {
+    section2Year = currentMonth >= 6 ? currentYear + 1 : currentYear;
+  }
 
   // -------------------------------------------------------------
   // Dynamic Proposed Architecture Trips Resolution (Task 3)
@@ -450,19 +461,19 @@ export function CalendarGrid({
 
       {/* Chronological Calendar Sections */}
       <div className="flex flex-col gap-px bg-[var(--ink)] border-b border-[var(--ink)]">
-        {/* Section 1: July 2026 to December 2026 */}
+        {/* Section 1: Late Year (JULY — DECEMBER) */}
         <div className="bg-[var(--paper)]">
           <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-3 text-xs md:text-sm font-mono font-bold uppercase tracking-[0.25em] text-center border-b border-[var(--ink)]">
-            JULY 2026 — DECEMBER 2026
+            JULY {section1Year} — DECEMBER {section1Year}
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--ink)]">
             {[
-              { name: "JUL", month: 6, year: 2026 },
-              { name: "AUG", month: 7, year: 2026 },
-              { name: "SEP", month: 8, year: 2026 },
-              { name: "OCT", month: 9, year: 2026 },
-              { name: "NOV", month: 10, year: 2026 },
-              { name: "DEC", month: 11, year: 2026 },
+              { name: "JUL", month: 6, year: section1Year },
+              { name: "AUG", month: 7, year: section1Year },
+              { name: "SEP", month: 8, year: section1Year },
+              { name: "OCT", month: 9, year: section1Year },
+              { name: "NOV", month: 10, year: section1Year },
+              { name: "DEC", month: 11, year: section1Year },
             ].map(({ name, month, year }) => {
               const entries = entriesByKey.get(`${year}-${month}`) || entriesByMonth.get(month) || [];
               return (
@@ -479,19 +490,19 @@ export function CalendarGrid({
           </div>
         </div>
 
-        {/* Section 2: January 2027 to June 2027 */}
+        {/* Section 2: Early Year (JANUARY — JUNE) */}
         <div className="bg-[var(--paper)]">
           <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-3 text-xs md:text-sm font-mono font-bold uppercase tracking-[0.25em] text-center border-b border-[var(--ink)] border-t">
-            JANUARY 2027 — JUNE 2027
+            JANUARY {section2Year} — JUNE {section2Year}
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--ink)]">
             {[
-              { name: "JAN", month: 0, year: 2027 },
-              { name: "FEB", month: 1, year: 2027 },
-              { name: "MAR", month: 2, year: 2027 },
-              { name: "APR", month: 3, year: 2027 },
-              { name: "MAY", month: 4, year: 2027 },
-              { name: "JUN", month: 5, year: 2027 },
+              { name: "JAN", month: 0, year: section2Year },
+              { name: "FEB", month: 1, year: section2Year },
+              { name: "MAR", month: 2, year: section2Year },
+              { name: "APR", month: 3, year: section2Year },
+              { name: "MAY", month: 4, year: section2Year },
+              { name: "JUN", month: 5, year: section2Year },
             ].map(({ name, month, year }) => {
               const entries = entriesByKey.get(`${year}-${month}`) || entriesByMonth.get(month) || [];
               return (

@@ -111,8 +111,8 @@ type PublicTourDetail = PublicTourListItem & {
   addons: string[];
   packages?: TripPackage[];
   addonsDetailed?: TripAddon[];
-  checkoutQuestions?: any[];
-  tasks?: any[];
+  checkoutQuestions?: unknown[];
+  tasks?: unknown[];
 };
 
 type PublicTourListResponse = {
@@ -168,7 +168,7 @@ function metaValue(meta: PublicTourMeta[] | undefined, label: string): string | 
 
 export function normalizeTripStatus(
   rawStatus?: string | null,
-  returnOrDepartureDate?: string | null
+  returnOrDepartureDate?: string | null,
 ): "Open" | "Completed" | "Sold out" {
   const s = (rawStatus || "").trim().toLowerCase();
   if (
@@ -236,18 +236,245 @@ export function fixImageUrl(url?: string | null): string {
 export function findStaticTrip(slug: string): Trip | undefined {
   if (!slug) return undefined;
   const target = slug.toLowerCase();
-  const exact = TRIPS.find((t) => t.slug.toLowerCase() === target);
+  const cleanSlug = target.replace(/^\/?(trips\/)?/, "");
+
+  const exact = TRIPS.find(
+    (t) => t.slug.toLowerCase() === target || t.slug.toLowerCase() === cleanSlug,
+  );
   if (exact) return exact;
 
-  if (target.includes("chicago")) return TRIPS.find((t) => t.slug === "architecture-trip-to-chicago");
-  if (target.includes("helsinki") || target.includes("aalto")) return TRIPS.find((t) => t.slug === "architecture-trip-to-helsinki-alvar-aalto");
-  if (target.includes("south-of-france") || (target.includes("france") && !target.includes("paris"))) return TRIPS.find((t) => t.slug === "trip-architecture-south-of-france");
-  if (target.includes("argentina")) return TRIPS.find((t) => t.slug === "architecture-trip-to-argentinauruguay");
-  if (target.includes("moroc") || target.includes("rabat") || target.includes("casablanca")) return TRIPS.find((t) => t.slug === "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech");
-  if (target.includes("brazil") || target.includes("inhotim")) return TRIPS.find((t) => t.slug === "architectural-trip-to-brazil");
+  if (target.includes("chicago"))
+    return TRIPS.find((t) => t.slug === "architecture-trip-to-chicago");
+  if (target.includes("helsinki") || target.includes("aalto"))
+    return TRIPS.find((t) => t.slug === "architecture-trip-to-helsinki-alvar-aalto");
+  if (
+    target.includes("south-of-france") ||
+    (target.includes("france") && !target.includes("paris"))
+  )
+    return TRIPS.find((t) => t.slug === "trip-architecture-south-of-france");
+  if (target.includes("argentina"))
+    return TRIPS.find((t) => t.slug === "architecture-trip-to-argentinauruguay");
+  if (target.includes("moroc") || target.includes("rabat") || target.includes("casablanca"))
+    return TRIPS.find(
+      (t) => t.slug === "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech",
+    );
+  if (target.includes("brazil") || target.includes("inhotim"))
+    return TRIPS.find((t) => t.slug === "architectural-trip-to-brazil");
   if (target.includes("japan")) return TRIPS.find((t) => t.slug === "japan");
+  if (target.includes("oslo")) return TRIPS.find((t) => t.slug === "oslo");
 
-  return TRIPS.find((t) => t.slug === slug || slug.startsWith(t.slug) || t.slug.startsWith(slug));
+  return TRIPS.find(
+    (t) =>
+      t.slug === slug ||
+      t.slug === cleanSlug ||
+      slug.startsWith(t.slug) ||
+      t.slug.startsWith(slug) ||
+      cleanSlug.startsWith(t.slug) ||
+      t.slug.startsWith(cleanSlug),
+  );
+}
+
+/**
+ * Safely parses a date string into a Date object without timezone offset shifts for YYYY-MM-DD strings.
+ * Returns null if parsing fails or input is missing/invalid.
+ */
+export function parseDateSafe(dateStr?: string | null): Date | null {
+  if (!dateStr || typeof dateStr !== "string") return null;
+  const trimmed = dateStr.trim();
+  if (!trimmed) return null;
+
+  const ymdMatch = /^\d{4}-\d{2}-\d{2}$/.test(trimmed);
+  const dateObj = ymdMatch ? new Date(`${trimmed}T00:00:00`) : new Date(trimmed);
+  if (isNaN(dateObj.getTime())) return null;
+  return dateObj;
+}
+
+/**
+ * Derives a clean month string for a trip according to PR #60 fallback requirements:
+ * 1. Uses `itemMonth` if it contains a valid value (not empty, "-", or "—").
+ * 2. If missing or placeholder ("-", "—"), derives the month from `departureDate` (e.g. "October").
+ * 3. Falls back to `staticMonth` if valid.
+ * 4. Defaults to "-" if all sources are missing or invalid.
+ * Handles invalid date strings gracefully without throwing errors.
+ */
+export function deriveMonth(
+  itemMonth?: string | null,
+  departureDate?: string | null,
+  staticMonth?: string | null,
+): string {
+  const isPlaceholder = (val?: string | null): boolean =>
+    !val || val.trim() === "" || val.trim() === "-" || val.trim() === "—";
+
+  if (!isPlaceholder(itemMonth)) {
+    return itemMonth!.trim();
+  }
+
+  if (departureDate && departureDate.trim() !== "") {
+    const d = parseDateSafe(departureDate);
+    if (d) {
+      try {
+        return d.toLocaleDateString("en-US", { month: "long" });
+      } catch {
+        // Fall through if locale formatting fails unexpectedly
+      }
+    }
+  }
+
+  if (!isPlaceholder(staticMonth)) {
+    return staticMonth!.trim();
+  }
+
+  return "-";
+}
+
+/**
+ * Formats trip date range according to PR #60 requirements:
+ * 1. Prefers `itemDates` if meaningful (not empty, "Dates on request", "-", or "—").
+ * 2. If unavailable/placeholder, generates dates from `departureDate` and `returnDate`:
+ *    - Range (same month & year): `DD — DD Month YYYY` (e.g. "15 — 22 October 2026")
+ *    - Range (different month, same year): `DD Month — DD Month YYYY` (e.g. "28 October — 5 November 2026")
+ *    - Range (different year): `DD Month YYYY — DD Month YYYY` (e.g. "28 December 2026 — 5 January 2027")
+ *    - Single date: `DD Month YYYY` (e.g. "15 October 2026")
+ * 3. Falls back to `staticDates` if meaningful.
+ * 4. Defaults to "Dates on request" if dates are unavailable or invalid.
+ * Handles invalid date strings gracefully without throwing errors.
+ */
+export function formatTripDates(
+  itemDates?: string | null,
+  departureDate?: string | null,
+  returnDate?: string | null,
+  staticDates?: string | null,
+): string {
+  const isPlaceholder = (val?: string | null): boolean =>
+    !val ||
+    val.trim() === "" ||
+    val.trim() === "Dates on request" ||
+    val.trim() === "-" ||
+    val.trim() === "—";
+
+  if (!isPlaceholder(itemDates)) {
+    return itemDates!.trim();
+  }
+
+  if (departureDate && departureDate.trim() !== "") {
+    const d1 = parseDateSafe(departureDate);
+    if (d1) {
+      try {
+        const d2 = returnDate && returnDate.trim() !== "" ? parseDateSafe(returnDate) : d1;
+        const end = d2 || d1;
+
+        const d1Day = d1.getDate();
+        const d1Month = d1.toLocaleDateString("en-US", { month: "long" });
+        const d1Year = d1.getFullYear();
+
+        const endDay = end.getDate();
+        const endMonth = end.toLocaleDateString("en-US", { month: "long" });
+        const endYear = end.getFullYear();
+
+        // Single date or start date equals end date
+        if (
+          d1.getTime() === end.getTime() ||
+          (d1Day === endDay && d1Month === endMonth && d1Year === endYear)
+        ) {
+          return `${d1Day} ${d1Month} ${d1Year}`;
+        }
+
+        // Date range formatting
+        if (d1Year === endYear) {
+          if (d1Month === endMonth) {
+            return `${d1Day} — ${endDay} ${d1Month} ${d1Year}`;
+          }
+          return `${d1Day} ${d1Month} — ${endDay} ${endMonth} ${d1Year}`;
+        }
+        return `${d1Day} ${d1Month} ${d1Year} — ${endDay} ${endMonth} ${endYear}`;
+      } catch {
+        // Fall through if date formatting fails
+      }
+    }
+  }
+
+  if (!isPlaceholder(staticDates)) {
+    return staticDates!.trim();
+  }
+
+  return "Dates on request";
+}
+
+const KNOWN_DESTINATION_COORDS: Record<
+  string,
+  { lat: number; lng: number; country?: string; continent?: string }
+> = {
+  chicago: { lat: 41.8781, lng: -87.6298, country: "USA", continent: "North America" },
+  helsinki: { lat: 60.1699, lng: 24.9384, country: "Finland", continent: "Europe" },
+  france: { lat: 43.7102, lng: 7.262, country: "France", continent: "Europe" },
+  nice: { lat: 43.7102, lng: 7.262, country: "France", continent: "Europe" },
+  argentina: { lat: -34.6037, lng: -58.3816, country: "Argentina", continent: "South America" },
+  uruguay: { lat: -34.8833, lng: -56.1667, country: "Uruguay", continent: "South America" },
+  morocco: { lat: 31.6295, lng: -7.9811, country: "Morocco", continent: "Africa" },
+  rabat: { lat: 34.0209, lng: -6.8416, country: "Morocco", continent: "Africa" },
+  casablanca: { lat: 33.5731, lng: -7.5898, country: "Morocco", continent: "Africa" },
+  brazil: { lat: -19.9678, lng: -44.2017, country: "Brazil", continent: "South America" },
+  inhotim: { lat: -20.1244, lng: -44.2206, country: "Brazil", continent: "South America" },
+  japan: { lat: 35.6762, lng: 139.6503, country: "Japan", continent: "Asia" },
+  tokyo: { lat: 35.6762, lng: 139.6503, country: "Japan", continent: "Asia" },
+  barcelona: { lat: 41.3851, lng: 2.1734, country: "Spain", continent: "Europe" },
+  spain: { lat: 40.4168, lng: -3.7038, country: "Spain", continent: "Europe" },
+  paris: { lat: 48.8566, lng: 2.3522, country: "France", continent: "Europe" },
+  london: { lat: 51.5074, lng: -0.1278, country: "United Kingdom", continent: "Europe" },
+  rome: { lat: 41.9028, lng: 12.4964, country: "Italy", continent: "Europe" },
+  italy: { lat: 41.9028, lng: 12.4964, country: "Italy", continent: "Europe" },
+  "new york": { lat: 40.7128, lng: -74.006, country: "USA", continent: "North America" },
+  berlin: { lat: 52.52, lng: 13.405, country: "Germany", continent: "Europe" },
+  germany: { lat: 52.52, lng: 13.405, country: "Germany", continent: "Europe" },
+  amsterdam: { lat: 52.3676, lng: 4.9041, country: "Netherlands", continent: "Europe" },
+  vienna: { lat: 48.2082, lng: 16.3738, country: "Austria", continent: "Europe" },
+  copenhagen: { lat: 55.6761, lng: 12.5683, country: "Denmark", continent: "Europe" },
+  oslo: { lat: 59.9139, lng: 10.7522, country: "Norway", continent: "Europe" },
+  stockholm: { lat: 59.3293, lng: 18.0686, country: "Sweden", continent: "Europe" },
+  zurich: { lat: 47.3769, lng: 8.5417, country: "Switzerland", continent: "Europe" },
+  venice: { lat: 45.4408, lng: 12.3155, country: "Italy", continent: "Europe" },
+  milan: { lat: 45.4642, lng: 9.19, country: "Italy", continent: "Europe" },
+  madrid: { lat: 40.4168, lng: -3.7038, country: "Spain", continent: "Europe" },
+  lisbon: { lat: 38.7223, lng: -9.1393, country: "Portugal", continent: "Europe" },
+  portugal: { lat: 38.7223, lng: -9.1393, country: "Portugal", continent: "Europe" },
+  athens: { lat: 37.9838, lng: 23.7275, country: "Greece", continent: "Europe" },
+  greece: { lat: 37.9838, lng: 23.7275, country: "Greece", continent: "Europe" },
+  istanbul: { lat: 41.0082, lng: 28.9784, country: "Turkey", continent: "Europe" },
+  turkey: { lat: 41.0082, lng: 28.9784, country: "Turkey", continent: "Europe" },
+  dubai: { lat: 25.2048, lng: 55.2708, country: "UAE", continent: "Asia" },
+  singapore: { lat: 1.3521, lng: 103.8198, country: "Singapore", continent: "Asia" },
+  sydney: { lat: -33.8688, lng: 151.2093, country: "Australia", continent: "Oceania" },
+  mexico: { lat: 19.4326, lng: -99.1332, country: "Mexico", continent: "North America" },
+};
+
+function resolveTripCoords(
+  item: PublicTourListItem,
+  staticMatch?: Trip,
+): { lat: number | null; lng: number | null; country?: string; continent?: string } {
+  if (item.lat != null && item.lng != null) {
+    return { lat: item.lat, lng: item.lng, country: item.country, continent: item.continent };
+  }
+  if (staticMatch?.lat != null && staticMatch?.lng != null) {
+    return {
+      lat: staticMatch.lat,
+      lng: staticMatch.lng,
+      country: staticMatch.country,
+      continent: staticMatch.continent,
+    };
+  }
+  const text =
+    `${item.title || ""} ${item.city || ""} ${item.country || ""} ${item.slug || ""}`.toLowerCase();
+  for (const [key, coords] of Object.entries(KNOWN_DESTINATION_COORDS)) {
+    if (text.includes(key)) {
+      return {
+        lat: coords.lat,
+        lng: coords.lng,
+        country: coords.country,
+        continent: coords.continent,
+      };
+    }
+  }
+  return { lat: null, lng: null };
 }
 
 // The map pin is derived from the trip's destination country (approximate centroid).
@@ -256,74 +483,60 @@ export function findStaticTrip(slug: string): Trip | undefined {
 function toTrip(item: PublicTourListItem): Trip {
   const staticMatch = findStaticTrip(item.slug);
 
-  const rawDepartures = (item.departures && item.departures.length > 0)
-    ? item.departures.map((d) => ({
-        tourId: d.tourId,
-        date: d.date,
-        returnDate: d.returnDate ?? undefined,
-        availableSlots: d.availableSlots,
-      }))
-    : (item.departureDate
-        ? [{ tourId: item.id ?? item.slug, date: item.departureDate, returnDate: item.returnDate ?? undefined, availableSlots: 10 }]
-        : (staticMatch?.departures ?? []));
+  const rawDepartures =
+    item.departures && item.departures.length > 0
+      ? item.departures.map((d) => ({
+          tourId: d.tourId,
+          date: d.date,
+          returnDate: d.returnDate ?? undefined,
+          availableSlots: d.availableSlots,
+        }))
+      : item.departureDate
+        ? [
+            {
+              tourId: item.id ?? item.slug,
+              date: item.departureDate,
+              returnDate: item.returnDate ?? undefined,
+              availableSlots: 10,
+            },
+          ]
+        : (staticMatch?.departures ?? []);
 
   const departures = rawDepartures.length > 0 ? rawDepartures : (staticMatch?.departures ?? []);
 
-  const departureDate = departures[0]?.date ?? item.departureDate ?? staticMatch?.departureDate ?? undefined;
-  const returnDate = departures[0]?.returnDate ?? item.returnDate ?? staticMatch?.returnDate ?? undefined;
+  const departureDate =
+    departures[0]?.date ?? item.departureDate ?? staticMatch?.departureDate ?? undefined;
+  const returnDate =
+    departures[0]?.returnDate ?? item.returnDate ?? staticMatch?.returnDate ?? undefined;
 
-  let month = (item.month && item.month !== "-" && item.month !== "—") ? item.month : staticMatch?.month;
-  if (!month || month === "-" || month === "—") {
-    if (departureDate) {
-      try {
-        month = new Date(departureDate).toLocaleDateString("en-US", { month: "long" });
-      } catch {
-        month = "-";
-      }
-    } else {
-      month = "-";
-    }
-  }
+  const month = deriveMonth(item.month, departureDate, staticMatch?.month);
+  const dates = formatTripDates(item.dates, departureDate, returnDate, staticMatch?.dates);
 
-  let dates = (item.dates && item.dates !== "Dates on request") ? item.dates : staticMatch?.dates;
-  if (!dates || dates === "Dates on request") {
-    if (departureDate) {
-      try {
-        const d1 = new Date(departureDate);
-        const d2 = returnDate ? new Date(returnDate) : d1;
-        const mName = d1.toLocaleDateString("en-US", { month: "long" });
-        const yNum = d1.getFullYear();
-        if (d2.getTime() !== d1.getTime()) {
-          dates = `${d1.getDate()} — ${d2.getDate()} ${mName} ${yNum}`;
-        } else {
-          dates = `${d1.getDate()} ${mName} ${yNum}`;
-        }
-      } catch {
-        dates = "Dates on request";
-      }
-    } else {
-      dates = "Dates on request";
-    }
-  }
-
-  const status = staticMatch?.status ?? normalizeTripStatus(item.status, returnDate ?? departureDate);
+  const status =
+    staticMatch?.status ?? normalizeTripStatus(item.status, returnDate ?? departureDate);
+  const resolvedCoords = resolveTripCoords(item, staticMatch);
+  const resolvedLat = resolvedCoords.lat;
+  const resolvedLng = resolvedCoords.lng;
+  const resolvedCountry =
+    staticMatch?.country ?? (item.country || resolvedCoords.country || item.city || "Worldwide");
+  const resolvedContinent = item.continent ?? resolvedCoords.continent ?? undefined;
 
   return {
     slug: item.slug,
     destination: item.title || staticMatch?.destination || "Architectural Trip",
-    country: staticMatch?.country ?? (item.country || item.city || "Worldwide"),
-    continent: item.continent ?? undefined,
+    country: resolvedCountry,
+    continent: resolvedContinent,
     image: fixImageUrl(item.heroImage),
     month,
     dates,
     departureDate,
     returnDate,
     price:
-      (item.price && item.price !== "On request")
+      item.price && item.price !== "On request"
         ? item.price
-        : (staticMatch?.price && staticMatch.price !== "On request"
-            ? staticMatch.price
-            : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? "On request")),
+        : staticMatch?.price && staticMatch.price !== "On request"
+          ? staticMatch.price
+          : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? "On request"),
     status,
     duration: staticMatch?.duration ?? metaValue(item.meta, "Duration"),
     participants: metaValue(item.meta, "Group size") ?? staticMatch?.participants,
@@ -337,9 +550,12 @@ function toTrip(item: PublicTourListItem): Trip {
     notIncluded: staticMatch?.notIncluded ?? [],
     addons: staticMatch?.addons ?? [],
     gallery: item.gallery?.map((g) => fixImageUrl(g)),
-    lat: item.lat ?? null,
-    lng: item.lng ?? null,
-    map: item.lat != null && item.lng != null ? latLngToMapPercent(item.lat, item.lng) : undefined,
+    lat: resolvedLat,
+    lng: resolvedLng,
+    map:
+      resolvedLat != null && resolvedLng != null
+        ? latLngToMapPercent(resolvedLat, resolvedLng)
+        : undefined,
     departures,
     estimatedNextDate: item.estimatedNextDate ?? null,
     bookingCtaLabel: item.bookingCtaLabel ?? null,
@@ -354,31 +570,62 @@ function toTripDetail(item: PublicTourDetail): Trip {
   return {
     ...base,
     continent: item.continent ?? base.continent,
-    dates: staticMatch?.dates && staticMatch.dates !== "Dates on request" ? staticMatch.dates : (item.dates ?? base.dates),
-    price: (staticMatch?.price && staticMatch.price !== "On request") ? staticMatch.price : ((item.price && item.price !== "On request") ? item.price : base.price),
-    status: staticMatch?.status ?? normalizeTripStatus(item.status ?? base.status, item.returnDate ?? item.departureDate),
-    duration: staticMatch?.duration ?? item.duration ?? base.duration,
-    intro: staticMatch?.intro || item.description?.map(cleanRawMarkup).filter(Boolean).join("\n\n"),
-    program: staticMatch?.program?.length
-      ? staticMatch.program
-      : (item.program?.length
-          ? item.program.map((p) => ({
-              ...p,
-              title: cleanRawMarkup(p.title),
-              body: cleanRawMarkup(p.body),
-              date: cleanRawMarkup(p.date),
-              images: p.images?.map((img) => fixImageUrl(img)),
-            }))
-          : []),
-    highlights: staticMatch?.highlights?.length ? staticMatch.highlights : (item.highlights?.length ? item.highlights.map(cleanRawMarkup) : []),
-    hotels: staticMatch?.hotels?.length ? staticMatch.hotels : (item.hotels?.length ? item.hotels.map((h) => (typeof h === "object" && h ? { ...h, image: h.image ? fixImageUrl(h.image) : h.image } : h)) : []),
+    month: deriveMonth(
+      item.month,
+      item.departureDate ?? base.departureDate,
+      staticMatch?.month ?? base.month,
+    ),
+    dates: formatTripDates(
+      item.dates,
+      item.departureDate ?? base.departureDate,
+      item.returnDate ?? base.returnDate,
+      staticMatch?.dates ?? base.dates,
+    ),
+    price:
+      item.price && item.price !== "On request"
+        ? item.price
+        : staticMatch?.price && staticMatch.price !== "On request"
+          ? staticMatch.price
+          : base.price,
+    status:
+      staticMatch?.status ??
+      normalizeTripStatus(item.status ?? base.status, item.returnDate ?? item.departureDate),
+    duration: item.duration ?? staticMatch?.duration ?? base.duration,
+    intro: item.description?.map(cleanRawMarkup).filter(Boolean).join("\n\n") || staticMatch?.intro,
+    program: item.program?.length
+      ? item.program.map((p) => ({
+          ...p,
+          title: cleanRawMarkup(p.title),
+          body: cleanRawMarkup(p.body),
+          date: cleanRawMarkup(p.date),
+          images: p.images?.map((img) => fixImageUrl(img)),
+        }))
+      : (staticMatch?.program ?? []),
+    highlights: item.highlights?.length
+      ? item.highlights.map(cleanRawMarkup)
+      : (staticMatch?.highlights ?? []),
+    hotels: item.hotels?.length
+      ? item.hotels.map((h) =>
+          typeof h === "object" && h
+            ? { ...h, image: h.image ? fixImageUrl(h.image) : h.image }
+            : h,
+        )
+      : (staticMatch?.hotels ?? []),
     // Transport is purely dynamic — no static/mock fallback, unlike the other fields above.
     transport: item.transport ?? [],
-    bookingConditions: staticMatch?.bookingConditions?.length ? staticMatch.bookingConditions : (item.bookingConditions?.length ? item.bookingConditions.map(cleanRawMarkup) : []),
-    cancellation: staticMatch?.cancellation?.length ? staticMatch.cancellation : (item.cancellation?.length ? item.cancellation.map(cleanRawMarkup) : []),
-    included: staticMatch?.included?.length ? staticMatch.included : (item.included?.length ? item.included.map(cleanRawMarkup) : []),
-    notIncluded: staticMatch?.notIncluded?.length ? staticMatch.notIncluded : (item.notIncluded?.length ? item.notIncluded.map(cleanRawMarkup) : []),
-    addons: staticMatch?.addons?.length ? staticMatch.addons : (item.addons?.length ? item.addons.map(cleanRawMarkup) : []),
+    bookingConditions: item.bookingConditions?.length
+      ? item.bookingConditions.map(cleanRawMarkup)
+      : (staticMatch?.bookingConditions ?? []),
+    cancellation: item.cancellation?.length
+      ? item.cancellation.map(cleanRawMarkup)
+      : (staticMatch?.cancellation ?? []),
+    included: item.included?.length
+      ? item.included.map(cleanRawMarkup)
+      : (staticMatch?.included ?? []),
+    notIncluded: item.notIncluded?.length
+      ? item.notIncluded.map(cleanRawMarkup)
+      : (staticMatch?.notIncluded ?? []),
+    addons: item.addons?.length ? item.addons.map(cleanRawMarkup) : (staticMatch?.addons ?? []),
     // Structured — no static/mock fallback, only ever real trip_metadata data.
     packages: item.packages ?? [],
     addonsDetailed: item.addonsDetailed ?? [],
@@ -400,7 +647,9 @@ async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> 
     const res = await apiFetch<PublicTourListResponse>(`/tours${qs ? `?${qs}` : ""}`);
     fetchedTrips = res.data.map((item) => toTrip(item));
   } catch {
-    fetchedTrips = TRIPS.filter((t) => t.status === "Open" || (t.departures && t.departures.length > 0));
+    fetchedTrips = TRIPS.filter(
+      (t) => t.status === "Open" || (t.departures && t.departures.length > 0),
+    );
   }
 
   // Ensure canonical scheduled open trips are present if missing from API
@@ -423,11 +672,22 @@ async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> 
   return params.exclude ? fetchedTrips.filter((t) => t.slug !== params.exclude) : fetchedTrips;
 }
 
-async function fetchTripInternal(slug: string): Promise<Trip | undefined> {
+export async function fetchTripInternal(slug: string): Promise<Trip | undefined> {
+  if (!slug) return undefined;
   try {
     const item = await apiFetch<PublicTourDetail>(`/tours/${encodeURIComponent(slug)}?site=trip`);
-    return toTripDetail(item);
-  } catch {
+    if (item && item.slug) {
+      return toTripDetail(item);
+    }
+    console.warn(
+      `[fetchTripInternal] API returned empty result for slug "${slug}", falling back to static trip data.`,
+    );
+    return findStaticTrip(slug);
+  } catch (error) {
+    console.warn(
+      `[fetchTripInternal] Failed to fetch trip for slug "${slug}" from API, falling back to static trip data:`,
+      error,
+    );
     return findStaticTrip(slug);
   }
 }
@@ -459,7 +719,15 @@ export type SiteReview = {
 async function fetchReviewsInternal(): Promise<SiteReview[]> {
   try {
     const res = await apiFetch<
-      { id: string; trip_title?: string | null; month?: string | null; year?: number | null; content: string; author_name?: string | null; rating?: number | null }[]
+      {
+        id: string;
+        trip_title?: string | null;
+        month?: string | null;
+        year?: number | null;
+        content: string;
+        author_name?: string | null;
+        rating?: number | null;
+      }[]
     >("/site-reviews", undefined, WE_TRAVEL_API_ROOT_URL);
     return res.map((r) => ({
       id: r.id,
@@ -482,11 +750,10 @@ const SITE_STATS_FALLBACK: SiteStats = { countriesVisited: "50", clientsPerYear:
 
 async function fetchSiteStatsInternal(): Promise<SiteStats> {
   try {
-    const res = await apiFetch<{ countries_visited?: string | null; clients_per_year?: string | null }>(
-      "/site-stats",
-      undefined,
-      WE_TRAVEL_API_ROOT_URL,
-    );
+    const res = await apiFetch<{
+      countries_visited?: string | null;
+      clients_per_year?: string | null;
+    }>("/site-stats", undefined, WE_TRAVEL_API_ROOT_URL);
     return {
       countriesVisited: res.countries_visited || SITE_STATS_FALLBACK.countriesVisited,
       clientsPerYear: res.clients_per_year || SITE_STATS_FALLBACK.clientsPerYear,
@@ -532,7 +799,14 @@ async function fetchCmsPageInternal(slug: string, lang?: string): Promise<CmsPag
         subtitle?: string | null;
         body?: string | null;
         image_url?: string | null;
-        items?: { id: string; title?: string | null; subtitle?: string | null; body?: string | null; image_url?: string | null; link_url?: string | null }[];
+        items?: {
+          id: string;
+          title?: string | null;
+          subtitle?: string | null;
+          body?: string | null;
+          image_url?: string | null;
+          link_url?: string | null;
+        }[];
       }[];
     }>(`/cms/pages/${slug}${query}`, undefined, WE_TRAVEL_API_ROOT_URL);
     return {
@@ -560,11 +834,17 @@ async function fetchCmsPageInternal(slug: string, lang?: string): Promise<CmsPag
   }
 }
 
-export function getCmsSection(page: CmsPage | undefined, sectionKey: string): CmsSection | undefined {
+export function getCmsSection(
+  page: CmsPage | undefined,
+  sectionKey: string,
+): CmsSection | undefined {
   return page?.sections.find((sec) => sec.sectionKey === sectionKey);
 }
 
-export function getCmsSectionItems(page: CmsPage | undefined, sectionKey: string): CmsSectionItem[] {
+export function getCmsSectionItems(
+  page: CmsPage | undefined,
+  sectionKey: string,
+): CmsSectionItem[] {
   return page?.sections.find((sec) => sec.sectionKey === sectionKey)?.items ?? [];
 }
 
@@ -606,7 +886,13 @@ async function fetchCmsFormInternal(formKey: string, lang?: string): Promise<Cms
     const res = await apiFetch<{
       form_key: string;
       title?: string | null;
-      fields: { name: string; label: string; field_type: string; required: boolean; options?: string[] | null }[];
+      fields: {
+        name: string;
+        label: string;
+        field_type: string;
+        required: boolean;
+        options?: string[] | null;
+      }[];
     }>(`/cms/forms/${formKey}${query}`, undefined, WE_TRAVEL_API_ROOT_URL);
     return {
       formKey: res.form_key,
@@ -629,7 +915,9 @@ async function fetchCmsFormInternal(formKey: string, lang?: string): Promise<Cms
 // the literal string "true"/"false"); otherwise the same string is both.
 export function parseCmsOption(raw: string): { value: string; label: string } {
   const sep = raw.indexOf("::");
-  return sep === -1 ? { value: raw, label: raw } : { value: raw.slice(0, sep), label: raw.slice(sep + 2) };
+  return sep === -1
+    ? { value: raw, label: raw }
+    : { value: raw.slice(0, sep), label: raw.slice(sep + 2) };
 }
 
 export type PublicParticipant = {
@@ -693,10 +981,12 @@ async function createBookingInternal(payload: BookingPayload): Promise<BookingRe
 }
 
 async function confirmBookingPaymentInternal(paymentIntentId: string) {
-  return apiFetch<{ status: string; paymentStatus: string; bookingId: string; bookingStatus: string | null }>(
-    "/bookings/confirm-payment",
-    { method: "POST", body: JSON.stringify({ paymentIntentId }) },
-  );
+  return apiFetch<{
+    status: string;
+    paymentStatus: string;
+    bookingId: string;
+    bookingStatus: string | null;
+  }>("/bookings/confirm-payment", { method: "POST", body: JSON.stringify({ paymentIntentId }) });
 }
 
 export type InquiryPayload = {
@@ -763,7 +1053,7 @@ export type NewsletterPayload = {
 
 async function subscribeNewsletterInternal(payload: NewsletterPayload) {
   let result = { status: "subscribed" };
-  
+
   // 1. If user checked "Yes, subscribe me", register email in the newsletter list (triggers welcome email)
   if (payload.subscribeNewsletter) {
     try {
@@ -776,7 +1066,7 @@ async function subscribeNewsletterInternal(payload: NewsletterPayload) {
       console.error("[newsletter] subscription call failed:", err);
     }
   }
-  
+
   // 2. Register as a complete inquiry lead in the backend so it maps to the CRM, lists, etc.
   try {
     await apiFetch(
@@ -793,10 +1083,10 @@ async function subscribeNewsletterInternal(payload: NewsletterPayload) {
           inquiryType: payload.inquiryType,
           message: payload.message || "Newsletter subscription request.",
           language: payload.language,
-          subscribeNewsletter: payload.subscribeNewsletter
-        })
+          subscribeNewsletter: payload.subscribeNewsletter,
+        }),
       },
-      TRIP_SERVICE_API_BASE_URL
+      TRIP_SERVICE_API_BASE_URL,
     );
   } catch (err) {
     console.error("[newsletter] inquiry sync failed:", err);
@@ -810,7 +1100,7 @@ async function subscribeNewsletterInternal(payload: NewsletterPayload) {
     phone: payload.phone,
     source: `Trips Portal Newsletter (${payload.destination})`,
   });
-  
+
   return result;
 }
 
@@ -843,7 +1133,9 @@ const getCmsPageServer = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     let lang = data.lang;
     if (!lang) {
-      const cookie = (context as any)?.request?.headers?.get("cookie") || "";
+      const req = (context as Record<string, unknown>)?.request as
+        { headers?: Headers } | undefined;
+      const cookie = req?.headers?.get?.("cookie") || "";
       const match = cookie.match(/trips_lang=([^;]+)/);
       lang = match ? match[1] : "ENG";
     }
@@ -855,7 +1147,9 @@ const getCmsFormServer = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     let lang = data.lang;
     if (!lang) {
-      const cookie = (context as any)?.request?.headers?.get("cookie") || "";
+      const req = (context as Record<string, unknown>)?.request as
+        { headers?: Headers } | undefined;
+      const cookie = req?.headers?.get?.("cookie") || "";
       const match = cookie.match(/trips_lang=([^;]+)/);
       lang = match ? match[1] : "ENG";
     }
@@ -930,9 +1224,9 @@ export async function fetchCmsForm(formKey: string, lang?: string): Promise<CmsF
 // the we_travel_service's require_customer_login guard reliably.
 export async function createBooking(payload: BookingPayload): Promise<BookingResult> {
   const { authToken, ...body } = payload;
-  const BOOKING_API_URL = (import.meta.env.VITE_API_BASE_URL
+  const BOOKING_API_URL = import.meta.env.VITE_API_BASE_URL
     ? `${import.meta.env.VITE_API_BASE_URL}/public`
-    : "http://localhost:8000/we-travel/api/v1/public");
+    : "http://localhost:8000/we-travel/api/v1/public";
   const res = await fetch(`${BOOKING_API_URL}/bookings`, {
     method: "POST",
     headers: {
@@ -955,10 +1249,13 @@ export type PublicDiscountResult = {
   message?: string;
 };
 
-export async function validatePublicDiscount(code: string, tripSlug: string): Promise<PublicDiscountResult> {
-  const BOOKING_API_URL = (import.meta.env.VITE_API_BASE_URL
+export async function validatePublicDiscount(
+  code: string,
+  tripSlug: string,
+): Promise<PublicDiscountResult> {
+  const BOOKING_API_URL = import.meta.env.VITE_API_BASE_URL
     ? `${import.meta.env.VITE_API_BASE_URL}/public`
-    : "http://localhost:8000/we-travel/api/v1/public");
+    : "http://localhost:8000/we-travel/api/v1/public";
   const res = await fetch(`${BOOKING_API_URL}/bookings/validate-discount`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -972,9 +1269,9 @@ export async function validatePublicDiscount(code: string, tripSlug: string): Pr
 }
 
 export async function confirmBookingPayment(paymentIntentId: string) {
-  const BOOKING_API_URL = (import.meta.env.VITE_API_BASE_URL
+  const BOOKING_API_URL = import.meta.env.VITE_API_BASE_URL
     ? `${import.meta.env.VITE_API_BASE_URL}/public`
-    : "http://localhost:8000/we-travel/api/v1/public");
+    : "http://localhost:8000/we-travel/api/v1/public";
   const res = await fetch(`${BOOKING_API_URL}/bookings/confirm-payment`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -982,7 +1279,9 @@ export async function confirmBookingPayment(paymentIntentId: string) {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.detail ?? err.error ?? `Payment confirmation failed with status ${res.status}`);
+    throw new Error(
+      err.detail ?? err.error ?? `Payment confirmation failed with status ${res.status}`,
+    );
   }
   return res.json();
 }
