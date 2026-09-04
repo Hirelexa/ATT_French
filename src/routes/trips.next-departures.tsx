@@ -40,10 +40,19 @@ function parseTripStartDate(trip: { dates?: string; month?: string; departures?:
 export const Route = createFileRoute("/trips/next-departures")({
   loader: async () => {
     const allTrips = await fetchTrips({});
+    const EXCLUDED_NEXT_DEPARTURES_SLUGS = new Set([
+      "brazilian-architecture-niemeyer",
+      "architecture-of-france",
+    ]);
+
     const filtered = allTrips.filter((t) => {
-      const hasDepartures = (t.departures && t.departures.length > 0) || Boolean(t.dates && t.dates.trim() !== "" && !t.dates.toLowerCase().includes("on request"));
+      if (EXCLUDED_NEXT_DEPARTURES_SLUGS.has(t.slug)) return false;
+      const hasDepartures =
+        (t.departures && t.departures.length > 0) ||
+        Boolean(t.departureDate) ||
+        Boolean(t.dates && t.dates.trim() !== "" && !t.dates.toLowerCase().includes("on request"));
       const hasPrice = Boolean(t.price && t.price.trim() !== "" && !t.price.toLowerCase().includes("on request"));
-      const isOpen = t.status !== "Completed";
+      const isOpen = t.status !== "Completed" && t.status !== "Archived";
       return hasDepartures && hasPrice && isOpen;
     });
 

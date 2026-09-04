@@ -14,11 +14,24 @@ const HERO_FALLBACK_TITLE =
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [trips, mapTrips, cmsPage] = await Promise.all([
+    const [trips, cmsPage, wordpressTrips] = await Promise.all([
       fetchTrips(),
-      fetchTrips({ source: "wordpress_import" }),
       fetchCmsPage("home"),
+      fetchTrips({ source: "wordpress_import" }),
     ]);
+    const TEST_SLUGS = new Set([
+      "qa-test",
+      "hello",
+      "hello-2",
+      "deposit-trip",
+      "tour-test",
+    ]);
+    const mapTrips = (wordpressTrips.length > 0 ? wordpressTrips : trips).filter(
+      (t) =>
+        !t.slug.endsWith("-fr") &&
+        !t.slug.endsWith("-es") &&
+        !TEST_SLUGS.has(t.slug)
+    );
     return { trips, mapTrips, cmsPage };
   },
   head: () => ({
