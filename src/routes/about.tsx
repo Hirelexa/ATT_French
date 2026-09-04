@@ -22,7 +22,7 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { HeroLayout } from "@/components/site/HeroLayout";
 import { CTAButton } from "@/components/site/CTAButton";
 import { ReviewsSection } from "@/components/site/ReviewsSection";
-import { fetchSiteStats, fetchCmsPage, getCmsSection } from "@/lib/api";
+import { fetchSiteStats, fetchCmsPage, getCmsSection, getCmsSectionItems } from "@/lib/api";
 
 export const Route = createFileRoute("/about")({
   loader: async () => {
@@ -186,10 +186,10 @@ function AboutPage() {
       </section>
 
       {/* CLIENTS SECTION (#client) */}
-      <ClientSection />
+      <ClientSection cmsPage={cmsPage} />
 
       {/* BOOKING CONDITIONS SECTION (#conditions) */}
-      <BookingConditionsSection />
+      <BookingConditionsSection cmsPage={cmsPage} />
 
       <section className="border-b border-[var(--ink)] py-6">
         <div className="px-6 md:px-10 text-xs font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-4">
@@ -567,9 +567,9 @@ const CLIENT_LIST: { name: string; category: "Institutions & Colleges" | "Univer
   { name: "Trips Olympia – Madrid", category: "Corporate & Travel Networks", location: "Spain" },
 ];
 
-function ClientSection() {
+function ClientSection({ cmsPage }: { cmsPage?: any }) {
   const [selectedCat, setSelectedCat] = useState<string>("All");
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState<string>("" );
 
   const categories = [
     { id: "All", label: "All Clients" },
@@ -579,16 +579,39 @@ function ClientSection() {
     { id: "Corporate & Travel Networks", label: "Corporate & Travel Networks" },
   ];
 
-  const featuredPartners = [
-    { name: "American Institute of Architecture (AIA)", tag: "Professional Association", loc: "USA" },
-    { name: "Col·legi d’Arquitectes de Catalunya (COAC)", tag: "College of Architects", loc: "Spain" },
-    { name: "Mies Van Der Rohe Foundation", tag: "Cultural Foundation", loc: "Barcelona" },
-    { name: "ETSAB — School of Architecture", tag: "University Faculty", loc: "Barcelona" },
-    { name: "Rogers Stirk Harbour + Partners", tag: "Architecture Firm", loc: "UK / Global" },
-    { name: "American Express", tag: "Global Corporate", loc: "Global" },
-  ];
+  const clientsIntroCms = getCmsSection(cmsPage, "clients_intro");
+  const eyebrow = clientsIntroCms?.subtitle || "03 / Our Clients & Institutional Partners";
+  const title = clientsIntroCms?.title || "Trusted by Colleges, Universities & Global Firms";
+  const preamble = clientsIntroCms?.body || "Our main clients are architecture firms, architects’ colleges and architecture universities, as well as tourism and event agencies — all looking for thematic architectural trips, not just a tourist trip. Our specialized services in architecture, art and design programs are perfectly adapted to the specific needs of our target clients, providing high added value for every program organized.";
 
-  const filteredClients = CLIENT_LIST.filter((client) => {
+  const featuredCmsSec = getCmsSection(cmsPage, "clients_featured");
+  const featuredCmsItems = getCmsSectionItems(cmsPage, "clients_featured");
+  const featuredTitle = featuredCmsSec?.title || "Featured Institutional Collaborators";
+  const featuredPartners = featuredCmsItems.length > 0
+    ? featuredCmsItems.map((it) => ({ name: it.title || "", tag: it.subtitle || "Collaborator", loc: it.body || "" }))
+    : [
+        { name: "American Institute of Architecture (AIA)", tag: "Professional Association", loc: "USA" },
+        { name: "Col·legi d’Arquitectes de Catalunya (COAC)", tag: "College of Architects", loc: "Spain" },
+        { name: "Mies Van Der Rohe Foundation", tag: "Cultural Foundation", loc: "Barcelona" },
+        { name: "ETSAB — School of Architecture", tag: "University Faculty", loc: "Barcelona" },
+        { name: "Rogers Stirk Harbour + Partners", tag: "Architecture Firm", loc: "UK / Global" },
+        { name: "American Express", tag: "Global Corporate", loc: "Global" },
+      ];
+
+  const clientsCmsItems = getCmsSectionItems(cmsPage, "clients_list");
+  const clientList = clientsCmsItems.length > 0
+    ? clientsCmsItems.map((it) => ({
+        name: it.title || "",
+        location: it.subtitle || "Global",
+        category: (it.body as any) || "Institutions & Colleges",
+      }))
+    : CLIENT_LIST;
+
+  const clientsCtaCms = getCmsSection(cmsPage, "clients_cta");
+  const ctaEyebrow = clientsCtaCms?.subtitle || "Tailor-Made Architectural Programs & Incentives";
+  const ctaQuote = clientsCtaCms?.title || '"Let us work on your activity or incentive and we will exceed your expectations!"';
+
+  const filteredClients = clientList.filter((client) => {
     const matchesCat = selectedCat === "All" || client.category === selectedCat;
     const matchesSearch =
       client.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -602,10 +625,10 @@ function ClientSection() {
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[var(--ink)] pb-8">
         <div>
           <div className="text-xs md:text-sm font-bold tracking-[0.18em] uppercase text-[var(--coral)] mb-2">
-            03 / Our Clients & Institutional Partners
+            {eyebrow}
           </div>
           <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] tracking-tight">
-            Trusted by Colleges, Universities & Global Firms
+            {title}
           </h2>
         </div>
         <div className="flex items-center gap-3">
@@ -620,13 +643,13 @@ function ClientSection() {
 
       {/* Preamble */}
       <div className="text-sm md:text-base uppercase tracking-[0.05em] leading-relaxed max-w-4xl font-medium text-[var(--ink)]/90">
-        Our main clients are architecture firms, architects’ colleges and architecture universities, as well as tourism and event agencies — all looking for thematic architectural trips, not just a tourist trip. Our specialized services in architecture, art and design programs are perfectly adapted to the specific needs of our target clients, providing high added value for every program organized.
+        {preamble}
       </div>
 
       {/* Featured Institutional Partners Highlight Showcase */}
       <div className="border border-[var(--ink)] bg-[oklch(0.98_0.002_90)] p-6 md:p-8">
         <div className="text-xs font-bold tracking-[0.18em] uppercase text-[var(--coral)] mb-4">
-          Featured Institutional Collaborators
+          {featuredTitle}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           {featuredPartners.map((fp, i) => (
@@ -707,10 +730,10 @@ function ClientSection() {
       <div className="border border-[var(--ink)] p-8 bg-[var(--ink)] text-[var(--paper)] flex flex-col md:flex-row items-center justify-between gap-6">
         <div>
           <div className="text-xs font-bold tracking-[0.18em] uppercase text-[var(--coral)] mb-2">
-            Tailor-Made Architectural Programs & Incentives
+            {ctaEyebrow}
           </div>
           <p className="text-lg md:text-xl font-bold uppercase tracking-[0.03em] max-w-2xl">
-            "Let us work on your activity or incentive and we will exceed your expectations!"
+            {ctaQuote}
           </p>
         </div>
         <CTAButton to="/contact" label="Request Client Proposal →" variant="coral" />
@@ -719,15 +742,93 @@ function ClientSection() {
   );
 }
 
-function BookingConditionsSection() {
+function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
   const [activeTab, setActiveTab] = useState<"travel" | "getaways" | "legal">("travel");
+
+  const bookingIntroCms = getCmsSection(cmsPage, "booking_intro");
+  const eyebrow = bookingIntroCms?.subtitle || "04 / Terms & Policy";
+  const title = bookingIntroCms?.title || "Booking Conditions";
+  const preambleParagraphs = bookingIntroCms?.body
+    ? bookingIntroCms.body.split("\n\n").filter(Boolean)
+    : [
+        "Our tours, events and travel programs are intended mainly for the updating of professional competences of architects, engineers, companies and organizations, as well as for university study trips.",
+        "Arquitectura Lúdica S.L. acts as organizer of the full trip, guided tour or event (legal travel agency license GC-002939), with rights to subcontract to travel agencies, tour operators, and suppliers all necessary services (flights, hotels, buses, restaurants, etc.).",
+        "Visits include a complete professional program tailored specifically for architects, allowing you to deduct the trip travel expense. Visits and trips take place with a minimum stipulated number of participants.",
+      ];
+
+  // Travel rules & penalties
+  const travelRulesCms = getCmsSectionItems(cmsPage, "booking_travel_rules");
+  const travelRules = travelRulesCms.length > 0
+    ? travelRulesCms.map((it) => ({ title: it.title || "", body: it.body || "" }))
+    : [
+        { title: "1) Written Offer Approval:", body: "The client approves in writing, via registration form or e-mail, the offer issued by Arquitectura Lúdica S.L. communicated via web page or PDF. The approval of the offer is binding for the client." },
+        { title: "2) Circuit Payment:", body: "The customer will have to pay the price of the entire circuit that the client has reserved to Arquitectura Lúdica S.L after it confirms the availability. Upon receipt of this payment, the order is binding for the Tour Operator." },
+        { title: "3) Minimum Participants:", body: "If there is not the minimum number of participants required for the trip at the time specified on each trip, it will be canceled and the payment of the reservation made to Lodic Architecture SL will be refunded." },
+        { title: "4) Non-Payment Cancellation:", body: "If the client does not make the payments of the offer issued by the Tour Operator, after approval of the offer, the tour operator has the right to cancel the agreement. In such case, Arquitectura Lúdica S.L has the right to charge a cancellation fee." },
+        { title: "6) Schedule Adjustments:", body: "The tour operator reserves the right to change schedules according to service availability and weather conditions." },
+        { title: "7) Group Size Pricing:", body: "Prices quoted are per person for a group of a specified minimum size." },
+        { title: "8) VAT Exclusions:", body: "All prices quoted do not add VAT." },
+        { title: "9) Subcontractor Revisions:", body: "Arquitectura Lúdica S.L. reserves the right to change prices according to unforeseen subcontractor price changes." },
+        { title: "10) Force Majeure:", body: "Date modification rights without liability for force majeure circumstances (e.g. airline staff strikes)." },
+        { title: "11) Price Revisions & Dates:", body: "Combined trip prices can be revised up to 20 days before departure for exchange rate, transport, tax or fuel variations." },
+      ];
+
+  const travelPenaltiesSec = getCmsSection(cmsPage, "booking_travel_penalties");
+  const travelPenaltiesItems = getCmsSectionItems(cmsPage, "booking_travel_penalties");
+  const travelPenaltiesTitle = travelPenaltiesSec?.subtitle || "5) Cancellation Policy & Ground Services Penalty Scale (Travel Services)";
+  const travelPenaltiesFootnote = travelPenaltiesSec?.body || "*Once air tickets are issued, they will generate 100% of the expenses, unless the rate permits changes or full/partial refunds under service provider conditions.";
+  const travelPenalties = travelPenaltiesItems.length > 0
+    ? travelPenaltiesItems.map((it) => ({ period: it.title || "", fee: it.body || "" }))
+    : [
+        { period: "More than 90 days", fee: "15% of the price" },
+        { period: "65 to 90 days", fee: "25% of the price" },
+        { period: "32 to 64 days", fee: "75% of the price" },
+        { period: "15 to 31 days", fee: "85% of the price" },
+        { period: "7 to 14 days", fee: "95% of the price" },
+        { period: "Less than 7 days", fee: "100% of the price" },
+      ];
+
+  // Guided Tours rules & penalties
+  const toursRulesCms = getCmsSectionItems(cmsPage, "booking_tours_rules");
+  const toursRules = toursRulesCms.length > 0
+    ? toursRulesCms.map((it) => ({ title: it.title || "", body: it.body || "" }))
+    : [
+        { title: "1) Written Offer Approval:", body: "The client must approve in writing (via e-mail or contract) the offer issued by Artchitectours. Approval of the offer is binding for the client." },
+        { title: "2) 50% Deposit:", body: "The customer must pay 50% of the price of the entire circuit contracted in writing as a deposit before the tour, after the tour confirms availability." },
+        { title: "3) Second Payment & Surcharges:", body: "The second payment of contracted services must be made no later than 10 days before tour date. Tours on Sundays and holidays carry a 20% surcharge." },
+        { title: "4) Non-Payment Rights:", body: "If the client fails to complete payments, Artchitectours reserves the right to cancel the agreement and charge applicable cancellation fees." },
+      ];
+
+  const toursPenaltiesSec = getCmsSection(cmsPage, "booking_tours_penalties");
+  const toursPenaltiesItems = getCmsSectionItems(cmsPage, "booking_tours_penalties");
+  const toursPenaltiesTitle = toursPenaltiesSec?.subtitle || "5) Cancellation Policy & Penalty Scale (Guided Tours & Getaways)";
+  const toursPenaltiesNotice = toursPenaltiesSec?.body || "Legal Jurisdiction: Any dispute shall be resolved exclusively at the Barcelona Court of Justice in Spain.";
+  const toursPenalties = toursPenaltiesItems.length > 0
+    ? toursPenaltiesItems.map((it) => ({ period: it.title || "", fee: it.body || "" }))
+    : [
+        { period: "More than 30 days", fee: "No charge (0%)" },
+        { period: "15 to 30 days", fee: "50% of the price" },
+        { period: "8 to 14 days", fee: "75% of the price" },
+        { period: "2 to 7 days", fee: "90% of the price" },
+        { period: "Less than 2 days", fee: "100% of the price" },
+      ];
+
+  // Legal cards
+  const legalCardsCms = getCmsSectionItems(cmsPage, "booking_legal");
+  const legalCards = legalCardsCms.length > 0
+    ? legalCardsCms.map((it) => ({ title: it.title || "", body: it.body || "" }))
+    : [
+        { title: "Package Travel Law Notice", body: "The itineraries are not tourist packages within the meaning of the Combined Travel Law; therefore general terms and conditions for package travel do not apply. This mainly applies to the right of participants to cancel a trip for free or against office expenses. Clauses 5 apply to all cancellations." },
+        { title: "Exclusions & Personal Documentation", body: "Exclusions: Visas, airport taxes, entry/exit taxes, vaccination certificates, parking expenses, extras (coffees, wines, spirits, mineral waters), special dietary regimes, laundry and ironing, optional hotel services.\n\nUser Responsibility: All users (including children) must keep in order their personal, family, visa and sanitary documents (passport or ID). The agency declines responsibility for document compliance issues." },
+        { title: "Recommended Travel Insurance", body: "We strongly recommend that all clients and participants purchase comprehensive travel insurance covering cancellation fees, medical emergencies, and trip interruptions prior to departure." },
+      ];
 
   return (
     <section id="conditions" className="border-b border-[var(--ink)] p-6 md:p-10 flex flex-col gap-8 bg-[var(--paper)]">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--ink)] pb-6">
         <div>
-          <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--coral)] mb-2">04 / Terms & Policy</div>
-          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">Booking Conditions</h2>
+          <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--coral)] mb-2">{eyebrow}</div>
+          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{title}</h2>
         </div>
         <div className="px-3 py-1.5 border border-[var(--ink)] bg-[var(--paleblue)] text-xs font-bold uppercase tracking-[0.1em] text-[var(--ink)]">
           Legal Travel Agency License: GC-002939 · Arquitectura Lúdica S.L.
@@ -736,15 +837,11 @@ function BookingConditionsSection() {
 
       {/* Preamble Box */}
       <div className="p-6 border border-[var(--ink)] bg-[oklch(0.98_0.002_90)] flex flex-col gap-3 text-xs md:text-sm uppercase tracking-[0.05em] leading-relaxed font-medium">
-        <p>
-          Our tours, events and travel programs are intended mainly for the updating of professional competences of architects, engineers, companies and organizations, as well as for university study trips.
-        </p>
-        <p>
-          <strong>Arquitectura Lúdica S.L.</strong> acts as organizer of the full trip, guided tour or event (legal travel agency license GC-002939), with rights to subcontract to travel agencies, tour operators, and suppliers all necessary services (flights, hotels, buses, restaurants, etc.).
-        </p>
-        <p className="text-[var(--coral)] font-bold">
-          Visits include a complete professional program tailored specifically for architects, allowing you to deduct the trip travel expense. Visits and trips take place with a minimum stipulated number of participants.
-        </p>
+        {preambleParagraphs.map((p, i) => (
+          <p key={i} className={i === preambleParagraphs.length - 1 ? "text-[var(--coral)] font-bold" : ""}>
+            {p}
+          </p>
+        ))}
       </div>
 
       {/* Policy Navigation Tabs */}
@@ -778,29 +875,19 @@ function BookingConditionsSection() {
       {/* Tab 1: Travel Services */}
       {activeTab === "travel" && (
         <div className="flex flex-col gap-6 text-xs md:text-sm uppercase tracking-[0.04em] leading-relaxed font-medium">
-          <div className="grid grid-cols-1 gap-4">
-            <div className="p-4 border border-[var(--ink)]">
-              <span className="font-bold text-[var(--coral)] mr-2">1) Written Offer Approval:</span>
-              The client approves in writing, via registration form or e-mail, the offer issued by Arquitectura Lúdica S.L. communicated via web page or PDF. The approval of the offer is binding for the client.
-            </div>
-            <div className="p-4 border border-[var(--ink)]">
-              <span className="font-bold text-[var(--coral)] mr-2">2) Circuit Payment:</span>
-              The customer will have to pay the price of the entire circuit that the client has reserved to Arquitectura Lúdica S.L after it confirms the availability. Upon receipt of this payment, the order is binding for the Tour Operator.
-            </div>
-            <div className="p-4 border border-[var(--ink)]">
-              <span className="font-bold text-[var(--coral)] mr-2">3) Minimum Participants:</span>
-              If there is not the minimum number of participants required for the trip at the time specified on each trip, it will be canceled and the payment of the reservation made to Lodic Architecture SL will be refunded.
-            </div>
-            <div className="p-4 border border-[var(--ink)]">
-              <span className="font-bold text-[var(--coral)] mr-2">4) Non-Payment Cancellation:</span>
-              If the client does not make the payments of the offer issued by the Tour Operator, after approval of the offer, the tour operator has the right to cancel the agreement. In such case, Arquitectura Lúdica S.L has the right to charge a cancellation fee.
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {travelRules.map((rule, idx) => (
+              <div key={idx} className="p-4 border border-[var(--ink)]">
+                <span className="font-bold text-[var(--coral)] mr-2">{rule.title}</span>
+                {rule.body}
+              </div>
+            ))}
           </div>
 
           {/* Penalty Fee Table */}
           <div className="border border-[var(--ink)]">
             <div className="p-4 bg-[var(--ink)] text-[var(--paper)] font-bold text-xs md:text-sm uppercase tracking-[0.14em]">
-              5) Cancellation Policy & Ground Services Penalty Scale (Travel Services)
+              {travelPenaltiesTitle}
             </div>
             <div className="p-4 text-xs font-mono">
               The customer has the right to cancel the order in writing. The client must pay a cancellation fee determined by the time prior to program start:
@@ -813,43 +900,16 @@ function BookingConditionsSection() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--ink)]">
-                <tr><td className="p-3">More than 90 days</td><td className="p-3 text-right font-bold">15% of the price</td></tr>
-                <tr><td className="p-3">65 to 90 days</td><td className="p-3 text-right font-bold">25% of the price</td></tr>
-                <tr><td className="p-3">32 to 64 days</td><td className="p-3 text-right font-bold">75% of the price</td></tr>
-                <tr><td className="p-3">15 to 31 days</td><td className="p-3 text-right font-bold">85% of the price</td></tr>
-                <tr><td className="p-3">7 to 14 days</td><td className="p-3 text-right font-bold">95% of the price</td></tr>
-                <tr><td className="p-3">Less than 7 days</td><td className="p-3 text-right font-bold text-[var(--coral)]">100% of the price</td></tr>
+                {travelPenalties.map((row, idx) => (
+                  <tr key={idx}>
+                    <td className="p-3">{row.period}</td>
+                    <td className="p-3 text-right font-bold text-[var(--coral)]">{row.fee}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
             <div className="p-3 text-[11px] font-mono border-t border-[var(--ink)] bg-[oklch(0.98_0.002_90)]">
-              *Once air tickets are issued, they will generate 100% of the expenses, unless the rate permits changes or full/partial refunds under service provider conditions.
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 border border-[var(--ink)]">
-              <span className="font-bold text-[var(--coral)] mr-2">6) Schedule Adjustments:</span>
-              The tour operator reserves the right to change schedules according to service availability and weather conditions.
-            </div>
-            <div className="p-4 border border-[var(--ink)]">
-              <span className="font-bold text-[var(--coral)] mr-2">7) Group Size Pricing:</span>
-              Prices quoted are per person for a group of a specified minimum size.
-            </div>
-            <div className="p-4 border border-[var(--ink)]">
-              <span className="font-bold text-[var(--coral)] mr-2">8) VAT Exclusions:</span>
-              All prices quoted do not add VAT.
-            </div>
-            <div className="p-4 border border-[var(--ink)]">
-              <span className="font-bold text-[var(--coral)] mr-2">9) Subcontractor Revisions:</span>
-              Arquitectura Lúdica S.L. reserves the right to change prices according to unforeseen subcontractor price changes.
-            </div>
-            <div className="p-4 border border-[var(--ink)]">
-              <span className="font-bold text-[var(--coral)] mr-2">10) Force Majeure:</span>
-              Date modification rights without liability for force majeure circumstances (e.g. airline staff strikes).
-            </div>
-            <div className="p-4 border border-[var(--ink)]">
-              <span className="font-bold text-[var(--coral)] mr-2">11) Price Revisions & Dates:</span>
-              Combined trip prices can be revised up to 20 days before departure for exchange rate, transport, tax or fuel variations.
+              {travelPenaltiesFootnote}
             </div>
           </div>
         </div>
@@ -858,29 +918,19 @@ function BookingConditionsSection() {
       {/* Tab 2: Guided Tours & Getaways */}
       {activeTab === "getaways" && (
         <div className="flex flex-col gap-6 text-xs md:text-sm uppercase tracking-[0.04em] leading-relaxed font-medium">
-          <div className="grid grid-cols-1 gap-4">
-            <div className="p-4 border border-[var(--ink)]">
-              <span className="font-bold text-[var(--coral)] mr-2">1) Written Offer Approval:</span>
-              The client must approve in writing (via e-mail or contract) the offer issued by Artchitectours. Approval of the offer is binding for the client.
-            </div>
-            <div className="p-4 border border-[var(--ink)]">
-              <span className="font-bold text-[var(--coral)] mr-2">2) 50% Deposit:</span>
-              The customer must pay 50% of the price of the entire circuit contracted in writing as a deposit before the tour, after the tour confirms availability.
-            </div>
-            <div className="p-4 border border-[var(--ink)]">
-              <span className="font-bold text-[var(--coral)] mr-2">3) Second Payment & Surcharges:</span>
-              The second payment of contracted services must be made no later than 10 days before tour date. Tours on Sundays and holidays carry a 20% surcharge.
-            </div>
-            <div className="p-4 border border-[var(--ink)]">
-              <span className="font-bold text-[var(--coral)] mr-2">4) Non-Payment Rights:</span>
-              If the client fails to complete payments, Artchitectours reserves the right to cancel the agreement and charge applicable cancellation fees.
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {toursRules.map((rule, idx) => (
+              <div key={idx} className="p-4 border border-[var(--ink)]">
+                <span className="font-bold text-[var(--coral)] mr-2">{rule.title}</span>
+                {rule.body}
+              </div>
+            ))}
           </div>
 
           {/* Getaway Penalty Table */}
           <div className="border border-[var(--ink)]">
             <div className="p-4 bg-[var(--ink)] text-[var(--paper)] font-bold text-xs md:text-sm uppercase tracking-[0.14em]">
-              5) Cancellation Policy & Penalty Scale (Guided Tours & Getaways)
+              {toursPenaltiesTitle}
             </div>
             <table className="w-full text-xs md:text-sm min-w-[360px]">
               <thead>
@@ -890,15 +940,16 @@ function BookingConditionsSection() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--ink)]">
-                <tr><td className="p-3">More than 30 days</td><td className="p-3 text-right font-bold">No charge (0%)</td></tr>
-                <tr><td className="p-3">15 to 30 days</td><td className="p-3 text-right font-bold">50% of the price</td></tr>
-                <tr><td className="p-3">8 to 14 days</td><td className="p-3 text-right font-bold">75% of the price</td></tr>
-                <tr><td className="p-3">2 to 7 days</td><td className="p-3 text-right font-bold">90% of the price</td></tr>
-                <tr><td className="p-3">Less than 2 days</td><td className="p-3 text-right font-bold text-[var(--coral)]">100% of the price</td></tr>
+                {toursPenalties.map((row, idx) => (
+                  <tr key={idx}>
+                    <td className="p-3">{row.period}</td>
+                    <td className="p-3 text-right font-bold text-[var(--coral)]">{row.fee}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
             <div className="p-4 border-t border-[var(--ink)] bg-[var(--paleblue)] font-bold text-xs uppercase tracking-[0.05em] text-[var(--coral)]">
-              Legal Jurisdiction: Any dispute shall be resolved exclusively at the Barcelona Court of Justice in Spain.
+              {toursPenaltiesNotice}
             </div>
           </div>
         </div>
@@ -907,29 +958,23 @@ function BookingConditionsSection() {
       {/* Tab 3: Legal & Exclusions */}
       {activeTab === "legal" && (
         <div className="flex flex-col gap-6 text-xs md:text-sm uppercase tracking-[0.04em] leading-relaxed font-medium">
-          <div className="p-5 border border-[var(--ink)] bg-[var(--paleblue)]">
-            <h4 className="font-bold text-sm uppercase mb-2 text-[var(--coral)]">Package Travel Law Notice</h4>
-            <p>
-              The itineraries are not tourist packages within the meaning of the Combined Travel Law; therefore general terms and conditions for package travel do not apply. This mainly applies to the right of participants to cancel a trip for free or against office expenses. Clauses 5 apply to all cancellations.
-            </p>
-          </div>
-
-          <div className="p-5 border border-[var(--ink)]">
-            <h4 className="font-bold text-sm uppercase mb-2">Exclusions & Personal Documentation</h4>
-            <p className="mb-3">
-              <strong>Exclusions:</strong> Visas, airport taxes, entry/exit taxes, vaccination certificates, parking expenses, extras (coffees, wines, spirits, mineral waters), special dietary regimes, laundry and ironing, optional hotel services.
-            </p>
-            <p>
-              <strong>User Responsibility:</strong> All users (including children) must keep in order their personal, family, visa and sanitary documents (passport or ID). The agency declines responsibility for document compliance issues.
-            </p>
-          </div>
-
-          <div className="p-5 border border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]">
-            <h4 className="font-bold text-sm uppercase mb-2 text-[var(--coral)]">Recommended Travel Insurance</h4>
-            <p>
-              We strongly recommend that all clients and participants purchase comprehensive travel insurance covering cancellation fees, medical emergencies, and trip interruptions prior to departure.
-            </p>
-          </div>
+          {legalCards.map((card, idx) => (
+            <div
+              key={idx}
+              className={`p-5 border border-[var(--ink)] ${
+                idx === legalCards.length - 1 ? "bg-[var(--ink)] text-[var(--paper)]" : idx === 0 ? "bg-[var(--paleblue)]" : ""
+              }`}
+            >
+              <h4 className={`font-bold text-sm uppercase mb-2 ${idx === 0 || idx === legalCards.length - 1 ? "text-[var(--coral)]" : ""}`}>
+                {card.title}
+              </h4>
+              {card.body.split("\n\n").map((p, i) => (
+                <p key={i} className={i > 0 ? "mt-3" : ""}>
+                  {p}
+                </p>
+              ))}
+            </div>
+          ))}
         </div>
       )}
     </section>
