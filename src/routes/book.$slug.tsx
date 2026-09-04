@@ -500,8 +500,9 @@ function BookingForm() {
   // fallback. An empty list means this trip genuinely has no add-ons configured.
   const availableAddonsList = (trip.addonsDetailed ?? []).map((a) => ({
     name: a.name,
+    title: a.name,
     price: a.price,
-    sub: a.description || "Optional trip add-on service",
+    sub: a.description || "",
     limit: a.limit,
   }));
 
@@ -1080,7 +1081,7 @@ function BookingForm() {
                         <div key={i} className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border border-[var(--ink)] p-4 bg-[oklch(0.98_0.002_90)]">
                           <div className="space-y-1 flex-1">
                             <div className="font-bold text-sm md:text-base uppercase tracking-[0.04em]">
-                              {item.title} — {fmt(item.price)}
+                              {item.name || item.title} — {fmt(item.price)}
                             </div>
                             {cleanSub && (
                               <div className="text-xs text-[var(--ink)]/70 leading-relaxed font-normal">{cleanSub}</div>
