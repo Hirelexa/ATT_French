@@ -220,6 +220,28 @@ function PriceTermsPanel({
   );
 }
 
+function cleanAddonText(text: string): string {
+  const cleaned = cleanRawMarkup(text);
+  const colonMatch = cleaned.match(/^(.*?):\s*(€?\s*\d+(?:\.\d+)?)\s*$/i);
+  if (colonMatch) {
+    const mainPart = colonMatch[1].trim();
+    const suffixPriceStr = colonMatch[2].trim();
+    const suffixNum = suffixPriceStr.replace(/\D/g, "");
+    if (suffixNum) {
+      const euroMatch = mainPart.match(/€\s*(\d+(?:\.\d+)?)/i);
+      const mainNum = euroMatch ? euroMatch[1].replace(/\D/g, "") : "";
+      if (
+        (mainNum && (mainNum.startsWith(suffixNum) || suffixNum.startsWith(mainNum))) ||
+        mainPart.includes(suffixPriceStr) ||
+        (mainNum && mainNum === suffixNum)
+      ) {
+        return mainPart;
+      }
+    }
+  }
+  return cleaned;
+}
+
 function AddOnsPanel({ addons }: { addons: string[] }) {
   return (
     <div className="space-y-4">
@@ -232,7 +254,7 @@ function AddOnsPanel({ addons }: { addons: string[] }) {
           {addons.map((a, i) => (
             <li key={i} className="flex items-start gap-2.5 text-sm md:text-base leading-relaxed font-medium text-[var(--ink)]">
               <span className="text-[var(--coral)] font-bold shrink-0 text-base">·</span>
-              <span>{cleanRawMarkup(a)}</span>
+              <span>{cleanAddonText(a)}</span>
             </li>
           ))}
         </ul>
