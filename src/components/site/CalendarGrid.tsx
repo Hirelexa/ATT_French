@@ -7,6 +7,10 @@ import type { Trip } from "./TripCard";
 import type { CmsSectionItem } from "@/lib/api";
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const MONTHS_LONG = [
+  "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE",
+  "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER",
+];
 
 function departureMonths(trip: Trip): { date: Date; year: number; month: number }[] {
   const byMonth = new Map<number, { date: Date; year: number; month: number }>();
@@ -440,6 +444,33 @@ export function CalendarGrid({
     }
   }
 
+  // -------------------------------------------------------------
+  // Dynamic month resolution (Task 1)
+  // -------------------------------------------------------------
+  // A month is only shown if it has at least one real scheduled departure.
+  // Empty months are dropped entirely (no "coming soon" filler), a 6-month
+  // block with nothing in it disappears header and all, and if nothing at all
+  // is scheduled the whole grid is replaced with an empty state.
+  const resolveMonthEntries = (year: number, month: number): MonthEntry[] =>
+    entriesByKey.get(`${year}-${month}`) || entriesByMonth.get(month) || [];
+
+  const buildSectionMonths = (year: number, monthIdxs: number[]) =>
+    monthIdxs
+      .map((month) => ({ name: MONTHS[month], month, year, entries: resolveMonthEntries(year, month) }))
+      .filter((m) => m.entries.length > 0);
+
+  const section1Months = buildSectionMonths(section1Year, [6, 7, 8, 9, 10, 11]);
+  const section2Months = buildSectionMonths(section2Year, [0, 1, 2, 3, 4, 5]);
+  const hasScheduled = section1Months.length > 0 || section2Months.length > 0;
+
+  const rangeLabel = (months: { month: number; year: number }[]) => {
+    const first = months[0];
+    const last = months[months.length - 1];
+    const startLbl = `${MONTHS_LONG[first.month]} ${first.year}`;
+    const endLbl = `${MONTHS_LONG[last.month]} ${last.year}`;
+    return startLbl === endLbl ? startLbl : `${startLbl} — ${endLbl}`;
+  };
+
   return (
     <section className="border-t border-[var(--ink)]">
       {/* Heading */}
@@ -459,66 +490,61 @@ export function CalendarGrid({
         </div>
       </div>
 
-      {/* Chronological Calendar Sections */}
-      <div className="flex flex-col gap-px bg-[var(--ink)] border-b border-[var(--ink)]">
-        {/* Section 1: Late Year (JULY — DECEMBER) */}
-        <div className="bg-[var(--paper)]">
-          <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-3 text-xs md:text-sm font-mono font-bold uppercase tracking-[0.25em] text-center border-b border-[var(--ink)]">
-            JULY {section1Year} — DECEMBER {section1Year}
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--ink)]">
-            {[
-              { name: "JUL", month: 6, year: section1Year },
-              { name: "AUG", month: 7, year: section1Year },
-              { name: "SEP", month: 8, year: section1Year },
-              { name: "OCT", month: 9, year: section1Year },
-              { name: "NOV", month: 10, year: section1Year },
-              { name: "DEC", month: 11, year: section1Year },
-            ].map(({ name, month, year }) => {
-              const entries = entriesByKey.get(`${year}-${month}`) || entriesByMonth.get(month) || [];
-              return (
-                <MonthCard
-                  key={`${name}-${year}`}
-                  monthName={name}
-                  year={year}
-                  entries={entries}
-                  hovered={hovered}
-                  setHovered={setHovered}
-                />
-              );
-            })}
-          </div>
-        </div>
+      {/* Chronological Calendar Sections — only months with real departures */}
+      {hasScheduled ? (
+        <div className="flex flex-col gap-px bg-[var(--ink)] border-b border-[var(--ink)]">
+          {/* Section 1: Late Year (JULY — DECEMBER) */}
+          {section1Months.length > 0 && (
+            <div className="bg-[var(--paper)]">
+              <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-3 text-xs md:text-sm font-mono font-bold uppercase tracking-[0.25em] text-center border-b border-[var(--ink)]">
+                {rangeLabel(section1Months)}
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--ink)]">
+                {section1Months.map(({ name, year, entries }) => (
+                  <MonthCard
+                    key={`${name}-${year}`}
+                    monthName={name}
+                    year={year}
+                    entries={entries}
+                    hovered={hovered}
+                    setHovered={setHovered}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
 
-        {/* Section 2: Early Year (JANUARY — JUNE) */}
-        <div className="bg-[var(--paper)]">
-          <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-3 text-xs md:text-sm font-mono font-bold uppercase tracking-[0.25em] text-center border-b border-[var(--ink)] border-t">
-            JANUARY {section2Year} — JUNE {section2Year}
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--ink)]">
-            {[
-              { name: "JAN", month: 0, year: section2Year },
-              { name: "FEB", month: 1, year: section2Year },
-              { name: "MAR", month: 2, year: section2Year },
-              { name: "APR", month: 3, year: section2Year },
-              { name: "MAY", month: 4, year: section2Year },
-              { name: "JUN", month: 5, year: section2Year },
-            ].map(({ name, month, year }) => {
-              const entries = entriesByKey.get(`${year}-${month}`) || entriesByMonth.get(month) || [];
-              return (
-                <MonthCard
-                  key={`${name}-${year}`}
-                  monthName={name}
-                  year={year}
-                  entries={entries}
-                  hovered={hovered}
-                  setHovered={setHovered}
-                />
-              );
-            })}
-          </div>
+          {/* Section 2: Early Year (JANUARY — JUNE) */}
+          {section2Months.length > 0 && (
+            <div className="bg-[var(--paper)]">
+              <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-3 text-xs md:text-sm font-mono font-bold uppercase tracking-[0.25em] text-center border-b border-[var(--ink)] border-t">
+                {rangeLabel(section2Months)}
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--ink)]">
+                {section2Months.map(({ name, year, entries }) => (
+                  <MonthCard
+                    key={`${name}-${year}`}
+                    monthName={name}
+                    year={year}
+                    entries={entries}
+                    hovered={hovered}
+                    setHovered={setHovered}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
-      </div>
+      ) : (
+        <div className="border-b border-[var(--ink)] px-6 md:px-10 py-16 text-center bg-[var(--paper)]">
+          <p className="text-sm md:text-base uppercase tracking-[0.16em] font-bold">
+            No scheduled departures at the moment
+          </p>
+          <p className="mt-2 text-[11px] tracking-[0.22em] uppercase">
+            <a href="/contact" className="underline">Contact us</a> for information on upcoming trips
+          </p>
+        </div>
+      )}
 
       {/* Spacer band */}
       <div className="h-6 md:h-10 bg-[var(--paper)] border-b border-[var(--ink)]" />
