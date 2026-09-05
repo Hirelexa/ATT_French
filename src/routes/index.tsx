@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import hero from "@/assets/hero-architecture.jpg";
 import { PageFrame } from "@/components/site/PageFrame";
+import { BookingHelpDialog } from "@/components/site/BookingHelpDialog";
 import { MapSection } from "@/components/site/MapSection";
 import { CalendarGrid } from "@/components/site/CalendarGrid";
 import { FaqSection } from "@/components/site/FaqSection";
@@ -13,11 +14,24 @@ const HERO_FALLBACK_TITLE =
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [trips, mapTrips, cmsPage] = await Promise.all([
+    const [trips, cmsPage, wordpressTrips] = await Promise.all([
       fetchTrips(),
-      fetchTrips({ source: "wordpress_import" }),
       fetchCmsPage("home"),
+      fetchTrips({ source: "wordpress_import" }),
     ]);
+    const TEST_SLUGS = new Set([
+      "qa-test",
+      "hello",
+      "hello-2",
+      "deposit-trip",
+      "tour-test",
+    ]);
+    const mapTrips = (wordpressTrips.length > 0 ? wordpressTrips : trips).filter(
+      (t) =>
+        !t.slug.endsWith("-fr") &&
+        !t.slug.endsWith("-es") &&
+        !TEST_SLUGS.has(t.slug)
+    );
     return { trips, mapTrips, cmsPage };
   },
   head: () => ({
@@ -58,6 +72,9 @@ function Index() {
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black/50" />
+        <div className="absolute top-3 right-3 md:top-4 md:right-4 z-20">
+          <BookingHelpDialog trips={trips} />
+        </div>
         <div className="absolute inset-0 flex items-center justify-center">
           <h1 className="text-center text-white uppercase leading-[1.1] tracking-[-0.02em] font-extrabold px-6 max-w-4xl drop-shadow-[0_2px_18px_rgba(0,0,0,0.65)]">
             <span className="text-[24px] sm:text-[32px] md:text-[42px] lg:text-[50px] font-extrabold tracking-tight">
@@ -67,7 +84,11 @@ function Index() {
         </div>
       </section>
       <MapHighlightProvider>
-        <MapSection trips={mapTrips} topMarquee={mapMarqueeTop?.title ?? undefined} bottomMarquee={mapMarqueeBottom?.title ?? undefined} />
+        <MapSection
+          trips={mapTrips}
+          topMarquee={mapMarqueeTop?.title ?? undefined}
+          bottomMarquee={mapMarqueeBottom?.title ?? undefined}
+        />
         <CalendarGrid
           trips={trips}
           scheduledTrips={mapTrips}

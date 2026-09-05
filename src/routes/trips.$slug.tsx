@@ -26,7 +26,7 @@ export const Route = createFileRoute("/trips/$slug")({
     // every trip page (matching the reference site's behavior) rather than a
     // per-page computed list.
     const otherTrips = await fetchTrips({ slugs: MORE_DEPARTURES_SLUGS });
-    return { trip, otherTrips: otherTrips.filter((t) => t.slug !== params.slug) };
+    return { trip, otherTrips: otherTrips.filter((t) => t.slug !== params.slug).slice(0, 4) };
   },
   head: ({ loaderData }) => {
     if (!loaderData) {

@@ -55,7 +55,6 @@ function ProgramPanel({
           >
             <span className="bg-[var(--coral)] text-[var(--paper)] font-mono font-bold text-xs md:text-sm px-3.5 py-1.5 rounded-full uppercase tracking-wider">
               {cleanRawMarkup(dayItem.date) || `Day ${index + 1}`}
-              {hasImages && <span className="ml-1.5 opacity-70">📷</span>}
             </span>
             <div className="pt-1 w-full">
               {cleanTitle && (
@@ -221,23 +220,49 @@ function PriceTermsPanel({
   );
 }
 
-function AddOnsPanel({ addons }: { addons: string[] }) {
-  if (addons.length === 0) {
-    return (
-      <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
-        No add-ons returned from API.
-      </div>
-    );
+function cleanAddonText(text: string): string {
+  const cleaned = cleanRawMarkup(text);
+  const colonMatch = cleaned.match(/^(.*?):\s*(€?\s*\d+(?:\.\d+)?)\s*$/i);
+  if (colonMatch) {
+    const mainPart = colonMatch[1].trim();
+    const suffixPriceStr = colonMatch[2].trim();
+    const suffixNum = suffixPriceStr.replace(/\D/g, "");
+    if (suffixNum) {
+      const euroMatch = mainPart.match(/€\s*(\d+(?:\.\d+)?)/i);
+      const mainNum = euroMatch ? euroMatch[1].replace(/\D/g, "") : "";
+      if (
+        (mainNum && (mainNum.startsWith(suffixNum) || suffixNum.startsWith(mainNum))) ||
+        mainPart.includes(suffixPriceStr) ||
+        (mainNum && mainNum === suffixNum)
+      ) {
+        return mainPart;
+      }
+    }
   }
+  return cleaned;
+}
+
+function AddOnsPanel({ addons }: { addons: string[] }) {
   return (
-    <ul className="space-y-3.5">
-      {addons.map((a, i) => (
-        <li key={i} className="flex items-start gap-2.5 text-sm md:text-base leading-relaxed font-medium text-[var(--ink)]">
-          <span className="text-[var(--coral)] font-bold shrink-0 text-base">·</span>
-          <span>{cleanRawMarkup(a)}</span>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-4">
+      {addons.length === 0 ? (
+        <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
+          No add-ons returned from API.
+        </div>
+      ) : (
+        <ul className="space-y-3.5">
+          {addons.map((a, i) => (
+            <li key={i} className="flex items-start gap-2.5 text-sm md:text-base leading-relaxed font-medium text-[var(--ink)]">
+              <span className="text-[var(--coral)] font-bold shrink-0 text-base">·</span>
+              <span>{cleanAddonText(a)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="pt-2 text-xs font-mono font-bold uppercase tracking-wider text-[var(--coral)] border-t border-[var(--ink)]/20">
+        ℹ Additional add-on details and payment options are also integrated via WeTravel when booking your trip.
+      </div>
+    </div>
   );
 }
 

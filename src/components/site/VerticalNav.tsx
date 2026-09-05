@@ -30,6 +30,9 @@ export const DEFAULT_NAV: NavItem[] = [
     label: "ABOUT US ·",
     to: "/about",
     sub: [
+      { label: "Agency", to: "/about", hash: "agency" },
+      { label: "Client", to: "/about", hash: "client" },
+      { label: "Booking Conditions", to: "/about", hash: "conditions" },
       { label: "Our Mission", to: "/about", hash: "mission" },
       { label: "Global Network", to: "/about", hash: "network" },
       { label: "Reviews", to: "/about", hash: "reviews" },
@@ -127,7 +130,7 @@ export function VerticalNav({
               </Link>
 
               {it.sub && it.sub.length > 0 && (
-                <div className="pointer-events-none absolute right-full top-[290px] z-40 pr-4 flex flex-col items-end gap-2 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100 group-focus-within:opacity-100 group-hover:pointer-events-auto group-focus-within:pointer-events-auto">
+                <div className="pointer-events-none absolute right-0 top-[290px] z-40 pr-2 flex flex-col items-end gap-2 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100 group-focus-within:opacity-100 group-hover:pointer-events-auto group-focus-within:pointer-events-auto">
                   {it.sub.map((s) => (
                     <Link
                       key={s.label}
