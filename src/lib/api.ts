@@ -2,6 +2,7 @@ import type { Trip, TripPackage, TripAddon } from "@/components/site/TripCard";
 import { latLngToMapPercent } from "@/lib/mapCoordinates";
 import { TRIPS } from "@/data/trips";
 import { createServerFn } from "@tanstack/react-start";
+import { getSiteLang } from "@/lib/i18n";
 
 if (typeof process !== "undefined" && process.env) {
   process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
@@ -634,6 +635,26 @@ function toTripDetail(item: PublicTourDetail): Trip {
   };
 }
 
+const apiMemoryCache = new Map<string, { data: any; timestamp: number }>();
+const CACHE_TTL = 2000;
+
+async function fetchWithMemoryCache<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
+  const cached = apiMemoryCache.get(key);
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+    return cached.data;
+  }
+  try {
+    const data = await fetcher();
+    if (data !== undefined && data !== null) {
+      apiMemoryCache.set(key, { data, timestamp: Date.now() });
+    }
+    return data;
+  } catch (err) {
+    if (cached) return cached.data;
+    throw err;
+  }
+}
+
 async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> {
   const search = new URLSearchParams();
   search.set("limit", params.limit ? String(params.limit) : "2000");
@@ -693,11 +714,14 @@ export async function fetchTripInternal(slug: string): Promise<Trip | undefined>
 }
 
 async function fetchDestinationsInternal(): Promise<Destination[]> {
-  const res = await apiFetch<DestinationListResponse>("/destinations");
-  return res.data.map((d) => ({
-    ...d,
-    image: fixImageUrl(d.image),
-  }));
+  const key = `destinations_${getSiteLang()}`;
+  return fetchWithMemoryCache(key, async () => {
+    const res = await apiFetch<DestinationListResponse>(`/destinations?lang=${getSiteLang()}`);
+    return res.data.map((d) => ({
+      ...d,
+      image: fixImageUrl(d.image),
+    }));
+  });
 }
 
 export type SiteStats = {
@@ -1209,12 +1233,12 @@ export function getLanguageFromCookie(): string {
 }
 
 export async function fetchCmsPage(slug: string, lang?: string): Promise<CmsPage | undefined> {
-  const resolvedLang = lang || getLanguageFromCookie();
+  const resolvedLang = lang || getSiteLang();
   return getCmsPageServer({ data: { slug, lang: resolvedLang } });
 }
 
 export async function fetchCmsForm(formKey: string, lang?: string): Promise<CmsForm | undefined> {
-  const resolvedLang = lang || getLanguageFromCookie();
+  const resolvedLang = lang || getSiteLang();
   return getCmsFormServer({ data: { formKey, lang: resolvedLang } });
 }
 

@@ -5,6 +5,7 @@ import { BookingHelpDialog } from "@/components/site/BookingHelpDialog";
 import { MapSection } from "@/components/site/MapSection";
 import { CalendarGrid } from "@/components/site/CalendarGrid";
 import { FaqSection } from "@/components/site/FaqSection";
+import { HomeChatbot } from "@/components/site/HomeChatbot";
 import { MapHighlightProvider } from "@/components/site/MapHighlightContext";
 import { fetchTrips, fetchCmsPage, getCmsSection } from "@/lib/api";
 import { usePageZoom } from "@/lib/usePageZoom";
@@ -105,6 +106,7 @@ function Index() {
         />
       </MapHighlightProvider>
       <FaqSection />
+      <HomeChatbot trips={trips} />
     </PageFrame>
   );
 }
