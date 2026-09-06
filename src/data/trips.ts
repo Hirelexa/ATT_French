@@ -1354,9 +1354,9 @@ export const TRIPS: Trip[] = [
     image: marrakech,
     month: "December",
     dates: "5 — 10 December 2026",
-    price: "€ 1.650",
+    price: "€ 1.900",
     status: "Open",
-    duration: "5 days",
+    duration: "6 days",
     departures: [
       { tourId: "mor-01", date: "2026-12-05T00:00:00Z", returnDate: "2026-12-10T00:00:00Z", availableSlots: 16 }
     ],

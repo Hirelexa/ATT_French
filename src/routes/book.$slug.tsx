@@ -500,8 +500,9 @@ function BookingForm() {
   // fallback. An empty list means this trip genuinely has no add-ons configured.
   const availableAddonsList = (trip.addonsDetailed ?? []).map((a) => ({
     name: a.name,
+    title: a.name,
     price: a.price,
-    sub: a.description || "Optional trip add-on service",
+    sub: a.description || "",
     limit: a.limit,
   }));
 
@@ -513,10 +514,12 @@ function BookingForm() {
   const rawTotalEUR = basePriceEUR * travelers + addonsTotalEUR;
   const tripTotalEUR = Math.max(0, rawTotalEUR - discountApplied);
 
-  // Dynamic deposit calculation — defaults to €300 per traveler (or 25% of base price)
-  const depositPerPerson = selectedPackage?.depositAmount && selectedPackage.depositAmount > 0
-    ? selectedPackage.depositAmount
-    : Math.min(300, Math.max(100, Math.round(basePriceEUR * 0.25)));
+  // Dynamic deposit calculation — uses paymentPlan.depositAmount if configured by admin, or depositAmount
+  const depositPerPerson = selectedPackage?.paymentPlan?.depositAmount != null && selectedPackage.paymentPlan.depositAmount > 0
+    ? selectedPackage.paymentPlan.depositAmount
+    : (selectedPackage?.depositAmount && selectedPackage.depositAmount > 0
+        ? selectedPackage.depositAmount
+        : Math.min(300, Math.max(100, Math.round(basePriceEUR * 0.25))));
 
   const depositAmountEUR = Math.min(depositPerPerson * travelers, tripTotalEUR);
   const hasDepositPlan = depositAmountEUR > 0;
@@ -850,18 +853,35 @@ function BookingForm() {
                           <div className="flex-1 text-xs uppercase tracking-[0.05em]">
                             <div className="font-bold text-sm md:text-base">{t.payAmountDue} — {fmt(depositAmountEUR)}</div>
                             <div className="mt-2 space-y-1.5 text-xs md:text-sm text-[var(--ink)]/90 font-medium border-t border-[var(--ink)]/15 pt-2">
-                              <div className="flex justify-between items-center font-bold">
-                                <span>• {fmt(depositAmountEUR)}</span>
-                                <span className="text-[var(--coral)]">Deposit due at booking</span>
-                              </div>
-                              <div className="flex justify-between items-center">
-                                <span>• {fmt(firstInstallmentEUR)}</span>
-                                <span className="opacity-80">1st payment due 60 days before trip</span>
-                              </div>
-                              <div className="flex justify-between items-center">
-                                <span>• {fmt(finalInstallmentEUR)}</span>
-                                <span className="opacity-80">Final payment due 30 days before trip</span>
-                              </div>
+                              {selectedPackage?.paymentPlan?.schedule?.length ? (
+                                selectedPackage.paymentPlan.schedule.map((item, idx) => {
+                                  const isDeposit = idx === 0 || item.name.toLowerCase().includes("deposit");
+                                  const itemAmount = (item.amount || 0) * travelers;
+                                  return (
+                                    <div key={idx} className={`flex justify-between items-center ${isDeposit ? "font-bold" : ""}`}>
+                                      <span>• {fmt(itemAmount)}</span>
+                                      <span className={isDeposit ? "text-[var(--coral)]" : "opacity-80"}>
+                                        {item.name} {item.dueDate ? `(${item.dueDate})` : ""}
+                                      </span>
+                                    </div>
+                                  );
+                                })
+                              ) : (
+                                <>
+                                  <div className="flex justify-between items-center font-bold">
+                                    <span>• {fmt(depositAmountEUR)}</span>
+                                    <span className="text-[var(--coral)]">Deposit due at booking</span>
+                                  </div>
+                                  <div className="flex justify-between items-center">
+                                    <span>• {fmt(firstInstallmentEUR)}</span>
+                                    <span className="opacity-80">1st payment due 60 days before trip</span>
+                                  </div>
+                                  <div className="flex justify-between items-center">
+                                    <span>• {fmt(finalInstallmentEUR)}</span>
+                                    <span className="opacity-80">Final payment due 30 days before trip</span>
+                                  </div>
+                                </>
+                              )}
                               <div className="italic text-[10px] text-[var(--muted-foreground)] pt-1">{t.autoChargeNotice}</div>
                             </div>
                           </div>
@@ -1061,7 +1081,7 @@ function BookingForm() {
                         <div key={i} className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border border-[var(--ink)] p-4 bg-[oklch(0.98_0.002_90)]">
                           <div className="space-y-1 flex-1">
                             <div className="font-bold text-sm md:text-base uppercase tracking-[0.04em]">
-                              {item.title} — {fmt(item.price)}
+                              {item.name || item.title} — {fmt(item.price)}
                             </div>
                             {cleanSub && (
                               <div className="text-xs text-[var(--ink)]/70 leading-relaxed font-normal">{cleanSub}</div>

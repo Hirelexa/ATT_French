@@ -5,6 +5,7 @@ import { BookingHelpDialog } from "@/components/site/BookingHelpDialog";
 import { MapSection } from "@/components/site/MapSection";
 import { CalendarGrid } from "@/components/site/CalendarGrid";
 import { FaqSection } from "@/components/site/FaqSection";
+import { HomeChatbot } from "@/components/site/HomeChatbot";
 import { MapHighlightProvider } from "@/components/site/MapHighlightContext";
 import { fetchTrips, fetchCmsPage, getCmsSection } from "@/lib/api";
 import { usePageZoom } from "@/lib/usePageZoom";
@@ -14,11 +15,24 @@ const HERO_FALLBACK_TITLE =
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [trips, mapTrips, cmsPage] = await Promise.all([
+    const [trips, cmsPage, wordpressTrips] = await Promise.all([
       fetchTrips(),
-      fetchTrips({ source: "wordpress_import" }),
       fetchCmsPage("home"),
+      fetchTrips({ source: "wordpress_import" }),
     ]);
+    const TEST_SLUGS = new Set([
+      "qa-test",
+      "hello",
+      "hello-2",
+      "deposit-trip",
+      "tour-test",
+    ]);
+    const mapTrips = (wordpressTrips.length > 0 ? wordpressTrips : trips).filter(
+      (t) =>
+        !t.slug.endsWith("-fr") &&
+        !t.slug.endsWith("-es") &&
+        !TEST_SLUGS.has(t.slug)
+    );
     return { trips, mapTrips, cmsPage };
   },
   head: () => ({
@@ -92,6 +106,7 @@ function Index() {
         />
       </MapHighlightProvider>
       <FaqSection />
+      <HomeChatbot trips={trips} />
     </PageFrame>
   );
 }

@@ -16,6 +16,21 @@ export type TransportOption = {
   price?: string | null;
 };
 
+export type PaymentPlanItem = {
+  name: string;
+  dueDate: string;
+  amount: number;
+};
+
+export type PaymentPlan = {
+  depositAmount: number;
+  numberOfPayments: number;
+  allowPartialPayment?: boolean;
+  enableAutoBilling?: boolean;
+  autoAdjustLateBookings?: boolean;
+  schedule: PaymentPlanItem[];
+};
+
 export type TripPackage = {
   id: string;
   name: string;
@@ -27,6 +42,7 @@ export type TripPackage = {
   description?: string | null;
   depositAmount?: number | null;
   installmentCount?: number | null;
+  paymentPlan?: PaymentPlan | null;
 };
 
 export type TripAddon = {
@@ -38,6 +54,7 @@ export type TripAddon = {
   depositAmount?: number | null;
   installmentCount?: number | null;
   limit?: number | null;
+  paymentPlan?: PaymentPlan | null;
 };
 
 export type Trip = {
