@@ -25,6 +25,7 @@ const TRIP_RELATED_EVENTS = new Set([
   "destination.created", "destination.updated", "destination.deleted",
   "review.created", "review.updated", "review.deleted",
   "availability.updated",
+  "mot.updated", "mot_trip.updated", "mot_booking.created",
 ]);
 
 function NotFoundComponent() {

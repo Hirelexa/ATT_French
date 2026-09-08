@@ -713,6 +713,405 @@ export async function fetchTripInternal(slug: string): Promise<Trip | undefined>
   }
 }
 
+// ── Make Your Own Trip (MOT) — standalone product in we_travel_service ──
+// MOT is its own catalogue / booking / payment entity: nothing here touches the
+// regular trip or booking flow. Reads go through a server function (SSR proxy);
+// quote / checkout / confirm are browser-direct so the customer bearer token
+// reaches the backend.
+const MOT_API_URL = import.meta.env.VITE_API_BASE_URL
+  ? `${import.meta.env.VITE_API_BASE_URL}/mot/public`
+  : "http://localhost:8000/we-travel/api/v1/mot/public";
+
+export interface MotAddon {
+  id: string;
+  config_id: string;
+  title: string;
+  description?: string | null;
+  image_url?: string | null;
+  price: number;
+  currency: string;
+  pricing_type: "PER_PERSON" | "PER_BOOKING" | "PER_ROOM" | "PER_NIGHT";
+  category: string;
+  is_default: boolean;
+  max_quantity: number;
+  is_active: boolean;
+}
+
+export interface MotCityNight {
+  city: string;
+  country?: string | null;
+  nights: number;
+}
+export interface MotItineraryDay {
+  id: string;
+  day_number: number;
+  title?: string | null;
+  body?: string | null;
+  image_url?: string | null;
+}
+export interface MotHighlight {
+  id: string;
+  sort_order: number;
+  title?: string | null;
+  description?: string | null;
+  image_url?: string | null;
+}
+
+export interface MotTripListItem {
+  id: string;
+  slug: string;
+  title: string;
+  destination?: string | null;
+  status: string;
+  currency: string;
+  starting_price: number;
+  min_days: number;
+  hero_image?: string | null;
+  gallery?: string[];
+}
+
+export interface MotTrip {
+  id: string;
+  slug: string;
+  title: string;
+  destination?: string | null;
+  country?: string | null;
+  summary?: string | null;
+  hero_image?: string | null;
+  gallery: string[];
+  currency: string;
+  min_days: number;
+  starting_price: number;
+  season_months: string[];
+  start_weekdays: string[];
+  booking_lead_days: number;
+  min_pax: number;
+  max_pax: number;
+  activity_level: string;
+  city_nights: MotCityNight[];
+  deposit_per_person: number;
+  pre_night_price_per_person: number;
+  booking_conditions: string[];
+  cancellation_terms: string[];
+  addons: MotAddon[];
+  itinerary: MotItineraryDay[];
+  highlights: MotHighlight[];
+}
+
+export interface MotAvailableDates {
+  slug: string;
+  year: number;
+  allowed_months: string[];
+  allowed_weekdays: string[];
+  min_lead_days: number;
+  available_dates: string[];
+}
+export interface MotQuoteBreakdown {
+  currency: string;
+  land: number;
+  hotels: number;
+  flights: number;
+  addons: number;
+  pre_night: number;
+  discount: number;
+  deposit: number;
+  grand_total: number;
+  due_now: number;
+  pending_balance: number;
+}
+export interface MotScheduleRow {
+  name: string;
+  kind: string;
+  due_date?: string | null;
+  amount: number;
+  currency: string;
+}
+export interface MotQuoteResponse {
+  quote_id: string;
+  expires_at: string;
+  breakdown: MotQuoteBreakdown;
+  schedule: MotScheduleRow[];
+  warnings: string[];
+}
+export interface MotScheduleOut {
+  id: string;
+  sort_order: number;
+  name?: string | null;
+  kind: string;
+  due_date?: string | null;
+  amount: number;
+  currency: string;
+  status: string;
+  paid_at?: string | null;
+}
+export interface MotCheckoutResponse {
+  id: string;
+  reference?: string | null;
+  status: string;
+  payment_status: string;
+  currency: string;
+  grand_total: number;
+  due_now: number;
+  pending_balance: number;
+  client_secret?: string | null;
+  payment_intent_id?: string | null;
+  schedule: MotScheduleOut[];
+}
+export interface MotHotelResult {
+  hotel_id: string;
+  name: string;
+  stars?: number;
+  rating?: number;
+  address?: string;
+  image_url?: string;
+  room_type?: string;
+  price_per_night: number;
+  total_price?: number;
+  currency?: string;
+  cancellation_policy?: string;
+}
+export interface MotFlightResult {
+  offer_id?: string;
+  flight_ref?: string;
+  search_id?: string;
+  provider?: string;
+  airline?: string;
+  flight_number?: string;
+  origin?: string;
+  destination?: string;
+  departure_time?: string;
+  arrival_time?: string;
+  return_departure_time?: string | null;
+  return_arrival_time?: string | null;
+  duration?: string;
+  stops?: number;
+  cabin_class?: string;
+  baggage_included?: string;
+  is_fare_families?: boolean;
+  ticket_issue_date_limit?: string | null;
+  price_per_passenger?: number;
+  total_price?: number;
+  price?: number;
+  currency?: string;
+  summary?: string;
+  [k: string]: unknown;
+}
+export interface MotFlightSearchResult {
+  flights: MotFlightResult[];
+  alternatives: MotFlightResult[];
+  message: string | null;
+  search_id: string | null;
+}
+export interface MotAirport {
+  iata: string;
+  name?: string | null;
+  country?: string | null;
+  is_city?: boolean;
+  is_train_or_bus?: boolean;
+}
+export interface MotFlightLeg {
+  origin: string;
+  destination: string;
+  departure_date: string;
+}
+export interface MotFlightPaxInput {
+  adults: number;
+  children?: number;
+  youths?: number;
+  infants?: number;
+  adult_residents?: number;
+  child_residents?: number;
+  youth_residents?: number;
+  infant_residents?: number;
+}
+
+async function motFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${MOT_API_URL}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers },
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    const detail = Array.isArray(body?.detail)
+      ? body.detail.map((d: { msg?: string }) => d?.msg ?? "").join("; ")
+      : body?.detail;
+    throw new Error(detail || body?.error || `Request failed with status ${res.status}`);
+  }
+  if (res.status === 204) return undefined as T;
+  return res.json() as Promise<T>;
+}
+
+async function fetchMotTripsInternal(): Promise<MotTripListItem[]> {
+  try {
+    const rows = await apiFetch<MotTripListItem[]>(
+      "/mot/public/trips",
+      undefined,
+      WE_TRAVEL_API_ROOT_URL,
+    );
+    return rows.map((r) => ({
+      ...r,
+      hero_image: r.hero_image ? fixImageUrl(r.hero_image) : r.hero_image,
+      gallery: (r.gallery ?? []).map((u) => fixImageUrl(u)),
+    }));
+  } catch (error) {
+    console.warn("[fetchMotTripsInternal] failed:", error);
+    return [];
+  }
+}
+
+async function fetchMotTripInternal(slug: string): Promise<MotTrip | undefined> {
+  if (!slug) return undefined;
+  try {
+    const t = await apiFetch<MotTrip>(
+      `/mot/public/trips/${encodeURIComponent(slug)}`,
+      undefined,
+      WE_TRAVEL_API_ROOT_URL,
+    );
+    // Uploaded images come back as raw (often http://localhost:8000/...) — rewrite
+    // them to the site origin so they load on the trip website.
+    return {
+      ...t,
+      hero_image: t.hero_image ? fixImageUrl(t.hero_image) : t.hero_image,
+      gallery: (t.gallery ?? []).map((u) => fixImageUrl(u)),
+      itinerary: (t.itinerary ?? []).map((d) => ({
+        ...d,
+        image_url: d.image_url ? fixImageUrl(d.image_url) : d.image_url,
+      })),
+      highlights: (t.highlights ?? []).map((h) => ({
+        ...h,
+        image_url: h.image_url ? fixImageUrl(h.image_url) : h.image_url,
+      })),
+      addons: (t.addons ?? []).map((a) => ({
+        ...a,
+        image_url: a.image_url ? fixImageUrl(a.image_url) : a.image_url,
+      })),
+    };
+  } catch (error) {
+    console.warn(`[fetchMotTripInternal] no MOT trip "${slug}":`, error);
+    return undefined;
+  }
+}
+
+export interface MotQuotePayload {
+  slug: string;
+  start_date: string;
+  num_pax: number;
+  room_selection?: { single: number; double: number; twin: number };
+  wants_pre_night?: boolean;
+  pre_night_date?: string;
+  selected_addons?: Array<{ addon_id: string; quantity: number }>;
+  selected_hotels?: Array<{
+    city: string;
+    hotel_id?: string;
+    name?: string;
+    nights: number;
+    price_per_night: number;
+    image_url?: string;
+    stars?: number;
+    board?: string;
+  }>;
+  selected_flight?: {
+    offer_id?: string;
+    provider?: string;
+    total_price: number;
+    summary?: string;
+  } | null;
+  flight_needed?: boolean;
+  discount_code?: string;
+}
+
+export interface MotCheckoutPayload {
+  quote_id: string;
+  buyer_name: string;
+  buyer_email: string;
+  buyer_phone?: string;
+  passengers: Array<{
+    first_name: string;
+    last_name: string;
+    email?: string;
+    phone?: string;
+    passport_number?: string;
+    nationality?: string;
+    date_of_birth?: string;
+    address?: string;
+  }>;
+  flight_notes?: string;
+  payment_method: "card" | "bank";
+  authToken?: string;
+}
+
+export async function fetchMotAvailableDates(
+  slug: string,
+  year?: number,
+): Promise<MotAvailableDates> {
+  return motFetch<MotAvailableDates>(
+    `/trips/${encodeURIComponent(slug)}/available-dates${year ? `?year=${year}` : ""}`,
+  );
+}
+
+export async function searchMotHotels(payload: {
+  city: string;
+  checkin: string;
+  checkout: string;
+  guests: number;
+  rooms: number;
+}): Promise<MotHotelResult[]> {
+  const r = await motFetch<{ hotels: MotHotelResult[] }>("/hotels/search", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return r.hotels || [];
+}
+
+export async function searchMotFlights(payload: {
+  legs: MotFlightLeg[];
+  pax: MotFlightPaxInput;
+  return_date?: string;
+  one_way?: boolean;
+  direct_only?: boolean;
+  low_cost?: boolean;
+  multi_destination?: boolean;
+}): Promise<MotFlightSearchResult> {
+  const r = await motFetch<MotFlightSearchResult>("/flights/search", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return {
+    flights: r.flights || [],
+    alternatives: r.alternatives || [],
+    message: r.message ?? null,
+    search_id: r.search_id ?? null,
+  };
+}
+
+export async function searchMotAirports(q: string): Promise<MotAirport[]> {
+  if (!q || q.trim().length < 2) return [];
+  return motFetch<MotAirport[]>(`/flights/airports?q=${encodeURIComponent(q.trim())}&limit=20`);
+}
+
+export async function requestMotQuote(payload: MotQuotePayload): Promise<MotQuoteResponse> {
+  return motFetch<MotQuoteResponse>("/quote", { method: "POST", body: JSON.stringify(payload) });
+}
+
+export async function createMotBooking(payload: MotCheckoutPayload): Promise<MotCheckoutResponse> {
+  const { authToken, ...body } = payload;
+  return motFetch<MotCheckoutResponse>("/checkout", {
+    method: "POST",
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
+    body: JSON.stringify(body),
+  });
+}
+
+export async function confirmMotPayment(
+  bookingId: string,
+  paymentIntentId: string,
+): Promise<MotCheckoutResponse> {
+  return motFetch<MotCheckoutResponse>("/checkout/confirm", {
+    method: "POST",
+    body: JSON.stringify({ booking_id: bookingId, payment_intent_id: paymentIntentId }),
+  });
+}
+
 async function fetchDestinationsInternal(): Promise<Destination[]> {
   const key = `destinations_${getSiteLang()}`;
   return fetchWithMemoryCache(key, async () => {
@@ -1140,6 +1539,16 @@ const getTripServer = createServerFn({ method: "GET" })
     return fetchTripInternal(data);
   });
 
+const getMotTripsServer = createServerFn({ method: "GET" }).handler(async () => {
+  return fetchMotTripsInternal();
+});
+
+const getMotTripServer = createServerFn({ method: "GET" })
+  .validator((slug: string) => slug)
+  .handler(async ({ data }) => {
+    return fetchMotTripInternal(data);
+  });
+
 const getDestinationsServer = createServerFn({ method: "GET" }).handler(async () => {
   return fetchDestinationsInternal();
 });
@@ -1210,6 +1619,14 @@ export async function fetchTrips(params: TripListParams = {}): Promise<Trip[]> {
 
 export async function fetchTrip(slug: string): Promise<Trip | undefined> {
   return getTripServer({ data: slug });
+}
+
+export async function fetchMotTrips(): Promise<MotTripListItem[]> {
+  return getMotTripsServer();
+}
+
+export async function fetchMotTrip(slug: string): Promise<MotTrip | undefined> {
+  return getMotTripServer({ data: slug });
 }
 
 export async function fetchDestinations(): Promise<Destination[]> {
