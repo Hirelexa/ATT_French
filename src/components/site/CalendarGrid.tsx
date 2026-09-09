@@ -341,12 +341,17 @@ export function CalendarGrid({
     copy.proposedFooter ||
     "Your perspective is unique. Our tours are too · Travel with those who share your passion for lines, shapes, and spaces · Exclusive itineraries and technical access to the world's architectural masterpieces.";
 
-  // User requirement: In the calendar, place ONLY the two trips:
-  // 1. Architecture trip to Finland: Aino, Alvar and Elissa Aalto (architecture-trip-to-helsinki-alvar-aalto)
-  // 2. Architecture trip to Japan: Tradition + Contemporary (Copy) (architecture-trip-to-japan-tradition-contemporary-copy)
+  // Curated 7 scheduled trips for the calendar:
+  // 5 original trips (Argentina, Morocco, Brazil, South of France, Chicago)
+  // + 2 added trips (Helsinki [Completed tag in B&W] and Japan [Copy])
   const CALENDAR_FEATURED_SLUGS = [
     "architecture-trip-to-helsinki-alvar-aalto",
+    "architecture-trip-to-argentinauruguay",
+    "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech",
+    "architectural-trip-to-brazil",
     "architecture-trip-to-japan-tradition-contemporary-copy",
+    "trip-architecture-south-of-france",
+    "architecture-trip-to-chicago",
   ];
 
   const sourceTrips = [...(scheduledTrips ?? []), ...trips];
@@ -354,9 +359,15 @@ export function CalendarGrid({
   const seenSlugs = new Set<string>();
 
   for (const slug of CALENDAR_FEATURED_SLUGS) {
-    const found = sourceTrips.find((t) => t.slug === slug);
+    let found = sourceTrips.find((t) => t.slug === slug) ?? TRIPS.find((t) => t.slug === slug);
     if (found && !seenSlugs.has(found.slug)) {
       seenSlugs.add(found.slug);
+      if ((!found.departures || found.departures.length === 0) && found.departureDate) {
+        found = {
+          ...found,
+          departures: [{ tourId: found.slug, date: found.departureDate, availableSlots: 10 }],
+        };
+      }
       calendarTrips.push(found);
     }
   }
@@ -491,14 +502,6 @@ export function CalendarGrid({
     return startLbl === endLbl ? startLbl : `${startLbl} — ${endLbl}`;
   };
 
-  const getGridClass = (count: number) => {
-    if (count === 1) return "grid grid-cols-1 max-w-sm sm:max-w-md mx-auto gap-px bg-[var(--ink)] w-full";
-    if (count === 2) return "grid grid-cols-1 sm:grid-cols-2 max-w-2xl mx-auto gap-px bg-[var(--ink)] w-full";
-    if (count === 3) return "grid grid-cols-1 sm:grid-cols-3 max-w-4xl mx-auto gap-px bg-[var(--ink)] w-full";
-    if (count === 4) return "grid grid-cols-2 sm:grid-cols-4 max-w-5xl mx-auto gap-px bg-[var(--ink)] w-full";
-    return "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--ink)] w-full";
-  };
-
   return (
     <section className="border-t border-[var(--ink)]">
       {/* Heading */}
@@ -527,7 +530,7 @@ export function CalendarGrid({
               <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-3 text-xs md:text-sm font-mono font-bold uppercase tracking-[0.25em] text-center border-b border-[var(--ink)]">
                 {rangeLabel(section1Months)}
               </div>
-              <div className={getGridClass(section1Months.length)}>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--ink)]">
                 {section1Months.map(({ name, year, entries }) => (
                   <MonthCard
                     key={`${name}-${year}`}
@@ -548,7 +551,7 @@ export function CalendarGrid({
               <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-3 text-xs md:text-sm font-mono font-bold uppercase tracking-[0.25em] text-center border-b border-[var(--ink)] border-t">
                 {rangeLabel(section2Months)}
               </div>
-              <div className={getGridClass(section2Months.length)}>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--ink)]">
                 {section2Months.map(({ name, year, entries }) => (
                   <MonthCard
                     key={`${name}-${year}`}
