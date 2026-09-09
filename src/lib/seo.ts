@@ -31,7 +31,6 @@ export const ORGANIZATION_SCHEMA = {
     "https://www.facebook.com/artchitectourstravel",
     "https://www.instagram.com/artchitectours/",
     "https://www.youtube.com/user/artchitectoursEsp",
-    "https://www.tripadvisor.es/Attraction_Review-g187497-d3916526-Reviews-Artchitectours-Barcelona_Catalonia.html",
   ],
 };
 
