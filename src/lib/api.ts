@@ -693,6 +693,74 @@ async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> 
   return params.exclude ? fetchedTrips.filter((t) => t.slug !== params.exclude) : fetchedTrips;
 }
 
+// Explicit, hand-maintained set of WordPress trips the homepage world map is
+// allowed to show: the 7 "Upcoming" trips (future departure dates in the
+// WordPress data) + the 12 "Under Request" trips (published, last scheduled
+// edition already passed but still offered on request). Keyed by current slug
+// because the public tours API does not expose the WordPress post id.
+// wp_id is noted alongside each slug so the list stays traceable to the source.
+// The 7 trips with a real upcoming edition — coral "OPEN TRIP" pins.
+const MAP_UPCOMING_SLUGS: readonly string[] = [
+  "architecture-trip-to-chicago", // 7236 — Chicago: FLW & Mies (8–15 May 2027)
+  "architecture-trip-to-helsinki-alvar-aalto", // 7445 — Finland: Aalto (June 2027)
+  "architecture-trip-to-japan-2", // 7970 — Japan: Tradition + Contemporary (to 28 Mar 2027)
+  "architectural-trip-to-brazil", // 8589 — Brazil, Inhotim Edition (to 30 Jan 2027)
+  "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech", // 9591 — Morocco (5–10 Dec 2026)
+  "trip-architecture-south-of-france", // 11780 — South of France (to 24 Apr 2027)
+  "architecture-trip-to-argentinauruguay", // 12517 — Argentina + Uruguay (to 29 Nov 2026)
+];
+
+// Trips whose last real edition is already over. Forced to "Completed" on the
+// map — greyed-out dot, B&W hover card, "COMPLETED" tag — regardless of the
+// status the backend derives (some still carry a stale future Tour row).
+const MAP_COMPLETED_SLUGS: readonly string[] = [
+  "architecture-trip-to-dubai-and-abu-dhabi", // 7114 — 14–20 Jan 2024
+  "architecture-trip-andalusia", // 7603 — 28 Dec 2024 – 5 Jan 2025
+  "trip-of-architecture-and-design-milan", // 7781 — 31 Oct – 3 Nov 2024
+  "venice-art-biennale-architecture-2024", // 7888 — 2024 season
+  "study-trip-to-copenhagen-2023", // 8093 — 3–8 Jul 2023
+  "workshop-for-architectours-in-venice-2023", // 8417 — 11–17 Sep 2023
+  "architecture-trip-to-oslo-norway", // 9575 — 18 Jun – 1 Jul 2024
+  "architectural-trip-to-seattle-and-vancouver", // 9582 — 1–9 Sep 2025
+  "architecture-trip-to-andalusia-an-architecture-of-the-senses", // 9875 — 28 Dec 2023 – 3 Jan 2024
+  "milan-salone-del-mobile", // 9938 — 22–26 Apr 2026
+  "venice-biennale-architecture-2025", // 10823 — Sep 2025
+  "professional-architectural-trip-to-barcelona-uia-congress-special-architectural-tours", // 12022 — ends 2 Jul 2026
+];
+
+const MAP_TRIP_SLUGS: readonly string[] = [...MAP_UPCOMING_SLUGS, ...MAP_COMPLETED_SLUGS];
+
+// Homepage world-map dataset. Unlike fetchTripsInternal(), this returns ONLY the
+// curated MAP_TRIP_SLUGS trips, and pins each one to one of two presentation
+// states: the MAP_COMPLETED_SLUGS trips are forced to "Completed" (grey pin,
+// B&W card); the rest take their status from the backend (which now derives
+// Upcoming vs Completed from real start/end dates). We deliberately do NOT use
+// toTrip()'s findStaticTrip() status here — src/data/trips.ts is stale.
+async function fetchMapTripsInternal(): Promise<Trip[]> {
+  const allow = new Set(MAP_TRIP_SLUGS);
+  const completed = new Set(MAP_COMPLETED_SLUGS);
+  try {
+    const res = await apiFetch<PublicTourListResponse>(
+      `/tours?site=trip&source=wordpress_import&limit=2000`,
+    );
+    return res.data
+      .filter((item) => allow.has(item.slug))
+      .map((item) => ({
+        ...toTrip(item),
+        status: completed.has(item.slug)
+          ? ("Completed" as const)
+          : normalizeTripStatus(item.status, item.returnDate ?? item.departureDate),
+      }));
+  } catch {
+    // API unreachable — fall back to any matching static trips so the map still
+    // renders the curated set rather than collapsing to empty.
+    return TRIPS.filter((t) => allow.has(t.slug)).map((t) => ({
+      ...t,
+      status: completed.has(t.slug) ? ("Completed" as const) : t.status,
+    }));
+  }
+}
+
 export async function fetchTripInternal(slug: string): Promise<Trip | undefined> {
   if (!slug) return undefined;
   try {
@@ -711,6 +779,405 @@ export async function fetchTripInternal(slug: string): Promise<Trip | undefined>
     );
     return findStaticTrip(slug);
   }
+}
+
+// ── Make Your Own Trip (MOT) — standalone product in we_travel_service ──
+// MOT is its own catalogue / booking / payment entity: nothing here touches the
+// regular trip or booking flow. Reads go through a server function (SSR proxy);
+// quote / checkout / confirm are browser-direct so the customer bearer token
+// reaches the backend.
+const MOT_API_URL = import.meta.env.VITE_API_BASE_URL
+  ? `${import.meta.env.VITE_API_BASE_URL}/mot/public`
+  : "http://localhost:8000/we-travel/api/v1/mot/public";
+
+export interface MotAddon {
+  id: string;
+  config_id: string;
+  title: string;
+  description?: string | null;
+  image_url?: string | null;
+  price: number;
+  currency: string;
+  pricing_type: "PER_PERSON" | "PER_BOOKING" | "PER_ROOM" | "PER_NIGHT";
+  category: string;
+  is_default: boolean;
+  max_quantity: number;
+  is_active: boolean;
+}
+
+export interface MotCityNight {
+  city: string;
+  country?: string | null;
+  nights: number;
+}
+export interface MotItineraryDay {
+  id: string;
+  day_number: number;
+  title?: string | null;
+  body?: string | null;
+  image_url?: string | null;
+}
+export interface MotHighlight {
+  id: string;
+  sort_order: number;
+  title?: string | null;
+  description?: string | null;
+  image_url?: string | null;
+}
+
+export interface MotTripListItem {
+  id: string;
+  slug: string;
+  title: string;
+  destination?: string | null;
+  status: string;
+  currency: string;
+  starting_price: number;
+  min_days: number;
+  hero_image?: string | null;
+  gallery?: string[];
+}
+
+export interface MotTrip {
+  id: string;
+  slug: string;
+  title: string;
+  destination?: string | null;
+  country?: string | null;
+  summary?: string | null;
+  hero_image?: string | null;
+  gallery: string[];
+  currency: string;
+  min_days: number;
+  starting_price: number;
+  season_months: string[];
+  start_weekdays: string[];
+  booking_lead_days: number;
+  min_pax: number;
+  max_pax: number;
+  activity_level: string;
+  city_nights: MotCityNight[];
+  deposit_per_person: number;
+  pre_night_price_per_person: number;
+  booking_conditions: string[];
+  cancellation_terms: string[];
+  addons: MotAddon[];
+  itinerary: MotItineraryDay[];
+  highlights: MotHighlight[];
+}
+
+export interface MotAvailableDates {
+  slug: string;
+  year: number;
+  allowed_months: string[];
+  allowed_weekdays: string[];
+  min_lead_days: number;
+  available_dates: string[];
+}
+export interface MotQuoteBreakdown {
+  currency: string;
+  land: number;
+  hotels: number;
+  flights: number;
+  addons: number;
+  pre_night: number;
+  discount: number;
+  deposit: number;
+  grand_total: number;
+  due_now: number;
+  pending_balance: number;
+}
+export interface MotScheduleRow {
+  name: string;
+  kind: string;
+  due_date?: string | null;
+  amount: number;
+  currency: string;
+}
+export interface MotQuoteResponse {
+  quote_id: string;
+  expires_at: string;
+  breakdown: MotQuoteBreakdown;
+  schedule: MotScheduleRow[];
+  warnings: string[];
+}
+export interface MotScheduleOut {
+  id: string;
+  sort_order: number;
+  name?: string | null;
+  kind: string;
+  due_date?: string | null;
+  amount: number;
+  currency: string;
+  status: string;
+  paid_at?: string | null;
+}
+export interface MotCheckoutResponse {
+  id: string;
+  reference?: string | null;
+  status: string;
+  payment_status: string;
+  currency: string;
+  grand_total: number;
+  due_now: number;
+  pending_balance: number;
+  client_secret?: string | null;
+  payment_intent_id?: string | null;
+  schedule: MotScheduleOut[];
+}
+export interface MotHotelResult {
+  hotel_id: string;
+  name: string;
+  stars?: number;
+  rating?: number;
+  address?: string;
+  image_url?: string;
+  room_type?: string;
+  price_per_night: number;
+  total_price?: number;
+  currency?: string;
+  cancellation_policy?: string;
+}
+export interface MotFlightResult {
+  offer_id?: string;
+  flight_ref?: string;
+  search_id?: string;
+  provider?: string;
+  airline?: string;
+  flight_number?: string;
+  origin?: string;
+  destination?: string;
+  departure_time?: string;
+  arrival_time?: string;
+  return_departure_time?: string | null;
+  return_arrival_time?: string | null;
+  duration?: string;
+  stops?: number;
+  cabin_class?: string;
+  baggage_included?: string;
+  is_fare_families?: boolean;
+  ticket_issue_date_limit?: string | null;
+  price_per_passenger?: number;
+  total_price?: number;
+  price?: number;
+  currency?: string;
+  summary?: string;
+  [k: string]: unknown;
+}
+export interface MotFlightSearchResult {
+  flights: MotFlightResult[];
+  alternatives: MotFlightResult[];
+  message: string | null;
+  search_id: string | null;
+}
+export interface MotAirport {
+  iata: string;
+  name?: string | null;
+  country?: string | null;
+  is_city?: boolean;
+  is_train_or_bus?: boolean;
+}
+export interface MotFlightLeg {
+  origin: string;
+  destination: string;
+  departure_date: string;
+}
+export interface MotFlightPaxInput {
+  adults: number;
+  children?: number;
+  youths?: number;
+  infants?: number;
+  adult_residents?: number;
+  child_residents?: number;
+  youth_residents?: number;
+  infant_residents?: number;
+}
+
+async function motFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${MOT_API_URL}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers },
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    const detail = Array.isArray(body?.detail)
+      ? body.detail.map((d: { msg?: string }) => d?.msg ?? "").join("; ")
+      : body?.detail;
+    throw new Error(detail || body?.error || `Request failed with status ${res.status}`);
+  }
+  if (res.status === 204) return undefined as T;
+  return res.json() as Promise<T>;
+}
+
+async function fetchMotTripsInternal(): Promise<MotTripListItem[]> {
+  try {
+    const rows = await apiFetch<MotTripListItem[]>(
+      "/mot/public/trips",
+      undefined,
+      WE_TRAVEL_API_ROOT_URL,
+    );
+    return rows.map((r) => ({
+      ...r,
+      hero_image: r.hero_image ? fixImageUrl(r.hero_image) : r.hero_image,
+      gallery: (r.gallery ?? []).map((u) => fixImageUrl(u)),
+    }));
+  } catch (error) {
+    console.warn("[fetchMotTripsInternal] failed:", error);
+    return [];
+  }
+}
+
+async function fetchMotTripInternal(slug: string): Promise<MotTrip | undefined> {
+  if (!slug) return undefined;
+  try {
+    const t = await apiFetch<MotTrip>(
+      `/mot/public/trips/${encodeURIComponent(slug)}`,
+      undefined,
+      WE_TRAVEL_API_ROOT_URL,
+    );
+    // Uploaded images come back as raw (often http://localhost:8000/...) — rewrite
+    // them to the site origin so they load on the trip website.
+    return {
+      ...t,
+      hero_image: t.hero_image ? fixImageUrl(t.hero_image) : t.hero_image,
+      gallery: (t.gallery ?? []).map((u) => fixImageUrl(u)),
+      itinerary: (t.itinerary ?? []).map((d) => ({
+        ...d,
+        image_url: d.image_url ? fixImageUrl(d.image_url) : d.image_url,
+      })),
+      highlights: (t.highlights ?? []).map((h) => ({
+        ...h,
+        image_url: h.image_url ? fixImageUrl(h.image_url) : h.image_url,
+      })),
+      addons: (t.addons ?? []).map((a) => ({
+        ...a,
+        image_url: a.image_url ? fixImageUrl(a.image_url) : a.image_url,
+      })),
+    };
+  } catch (error) {
+    console.warn(`[fetchMotTripInternal] no MOT trip "${slug}":`, error);
+    return undefined;
+  }
+}
+
+export interface MotQuotePayload {
+  slug: string;
+  start_date: string;
+  num_pax: number;
+  room_selection?: { single: number; double: number; twin: number };
+  wants_pre_night?: boolean;
+  pre_night_date?: string;
+  selected_addons?: Array<{ addon_id: string; quantity: number }>;
+  selected_hotels?: Array<{
+    city: string;
+    hotel_id?: string;
+    name?: string;
+    nights: number;
+    price_per_night: number;
+    image_url?: string;
+    stars?: number;
+    board?: string;
+  }>;
+  selected_flight?: {
+    offer_id?: string;
+    provider?: string;
+    total_price: number;
+    summary?: string;
+  } | null;
+  flight_needed?: boolean;
+  discount_code?: string;
+}
+
+export interface MotCheckoutPayload {
+  quote_id: string;
+  buyer_name: string;
+  buyer_email: string;
+  buyer_phone?: string;
+  passengers: Array<{
+    first_name: string;
+    last_name: string;
+    email?: string;
+    phone?: string;
+    passport_number?: string;
+    nationality?: string;
+    date_of_birth?: string;
+    address?: string;
+  }>;
+  flight_notes?: string;
+  payment_method: "card" | "bank";
+  authToken?: string;
+}
+
+export async function fetchMotAvailableDates(
+  slug: string,
+  year?: number,
+): Promise<MotAvailableDates> {
+  return motFetch<MotAvailableDates>(
+    `/trips/${encodeURIComponent(slug)}/available-dates${year ? `?year=${year}` : ""}`,
+  );
+}
+
+export async function searchMotHotels(payload: {
+  city: string;
+  checkin: string;
+  checkout: string;
+  guests: number;
+  rooms: number;
+}): Promise<MotHotelResult[]> {
+  const r = await motFetch<{ hotels: MotHotelResult[] }>("/hotels/search", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return r.hotels || [];
+}
+
+export async function searchMotFlights(payload: {
+  legs: MotFlightLeg[];
+  pax: MotFlightPaxInput;
+  return_date?: string;
+  one_way?: boolean;
+  direct_only?: boolean;
+  low_cost?: boolean;
+  multi_destination?: boolean;
+}): Promise<MotFlightSearchResult> {
+  const r = await motFetch<MotFlightSearchResult>("/flights/search", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return {
+    flights: r.flights || [],
+    alternatives: r.alternatives || [],
+    message: r.message ?? null,
+    search_id: r.search_id ?? null,
+  };
+}
+
+export async function searchMotAirports(q: string): Promise<MotAirport[]> {
+  if (!q || q.trim().length < 2) return [];
+  return motFetch<MotAirport[]>(`/flights/airports?q=${encodeURIComponent(q.trim())}&limit=20`);
+}
+
+export async function requestMotQuote(payload: MotQuotePayload): Promise<MotQuoteResponse> {
+  return motFetch<MotQuoteResponse>("/quote", { method: "POST", body: JSON.stringify(payload) });
+}
+
+export async function createMotBooking(payload: MotCheckoutPayload): Promise<MotCheckoutResponse> {
+  const { authToken, ...body } = payload;
+  return motFetch<MotCheckoutResponse>("/checkout", {
+    method: "POST",
+    headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
+    body: JSON.stringify(body),
+  });
+}
+
+export async function confirmMotPayment(
+  bookingId: string,
+  paymentIntentId: string,
+): Promise<MotCheckoutResponse> {
+  return motFetch<MotCheckoutResponse>("/checkout/confirm", {
+    method: "POST",
+    body: JSON.stringify({ booking_id: bookingId, payment_intent_id: paymentIntentId }),
+  });
 }
 
 async function fetchDestinationsInternal(): Promise<Destination[]> {
@@ -802,8 +1269,43 @@ export type CmsSection = {
   subtitle?: string | null;
   body?: string | null;
   imageUrl?: string | null;
+  /** Raw JSON string of language-independent structured media config (see HeroMedia). */
+  mediaJson?: string | null;
   items: CmsSectionItem[];
 };
+
+/** Parsed shape of CmsSection.mediaJson for the home hero. */
+export type HeroMedia = {
+  mode: "image" | "video" | "videos";
+  /** Resolved media URLs. "image"/"video" use items[0]; "videos" uses items[0..2]. */
+  items: string[];
+};
+
+/**
+ * Parse CmsSection.mediaJson into a normalized HeroMedia. Falls back to a single
+ * image built from `imageUrl` when no valid media_json is present, so heroes
+ * seeded before this feature keep working unchanged.
+ */
+export function parseHeroMedia(section: CmsSection | undefined): HeroMedia {
+  const fallback: HeroMedia = {
+    mode: "image",
+    items: section?.imageUrl ? [section.imageUrl] : [],
+  };
+  if (!section?.mediaJson) return fallback;
+  try {
+    const raw = JSON.parse(section.mediaJson) as { mode?: string; items?: unknown };
+    const mode = raw.mode === "video" || raw.mode === "videos" ? raw.mode : "image";
+    const urls = Array.isArray(raw.items)
+      ? raw.items
+          .filter((u): u is string => typeof u === "string" && u.trim().length > 0)
+          .map((u) => fixImageUrl(u) as string)
+      : [];
+    if (urls.length === 0) return fallback;
+    return { mode, items: mode === "videos" ? urls.slice(0, 3) : urls.slice(0, 1) };
+  } catch {
+    return fallback;
+  }
+}
 
 export type CmsPage = {
   slug: string;
@@ -823,6 +1325,7 @@ async function fetchCmsPageInternal(slug: string, lang?: string): Promise<CmsPag
         subtitle?: string | null;
         body?: string | null;
         image_url?: string | null;
+        media_json?: string | null;
         items?: {
           id: string;
           title?: string | null;
@@ -842,6 +1345,7 @@ async function fetchCmsPageInternal(slug: string, lang?: string): Promise<CmsPag
         subtitle: sec.subtitle,
         body: sec.body,
         imageUrl: fixImageUrl(sec.image_url),
+        mediaJson: sec.media_json ?? null,
         items: (sec.items || []).map((item) => ({
           id: item.id,
           title: item.title,
@@ -1140,8 +1644,22 @@ const getTripServer = createServerFn({ method: "GET" })
     return fetchTripInternal(data);
   });
 
+const getMotTripsServer = createServerFn({ method: "GET" }).handler(async () => {
+  return fetchMotTripsInternal();
+});
+
+const getMotTripServer = createServerFn({ method: "GET" })
+  .validator((slug: string) => slug)
+  .handler(async ({ data }) => {
+    return fetchMotTripInternal(data);
+  });
+
 const getDestinationsServer = createServerFn({ method: "GET" }).handler(async () => {
   return fetchDestinationsInternal();
+});
+
+const getMapTripsServer = createServerFn({ method: "GET" }).handler(async () => {
+  return fetchMapTripsInternal();
 });
 
 const getSiteStatsServer = createServerFn({ method: "GET" }).handler(async () => {
@@ -1210,6 +1728,19 @@ export async function fetchTrips(params: TripListParams = {}): Promise<Trip[]> {
 
 export async function fetchTrip(slug: string): Promise<Trip | undefined> {
   return getTripServer({ data: slug });
+}
+
+// Curated WordPress trips for the homepage world map (see MAP_TRIP_SLUGS).
+export async function fetchMapTrips(): Promise<Trip[]> {
+  return getMapTripsServer();
+}
+
+export async function fetchMotTrips(): Promise<MotTripListItem[]> {
+  return getMotTripsServer();
+}
+
+export async function fetchMotTrip(slug: string): Promise<MotTrip | undefined> {
+  return getMotTripServer({ data: slug });
 }
 
 export async function fetchDestinations(): Promise<Destination[]> {

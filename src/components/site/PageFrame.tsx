@@ -1,8 +1,9 @@
-import { useRouter } from "@tanstack/react-router";
+import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { HeaderMarquee } from "./HeaderMarquee";
 import { VerticalNav, MobileNav, DEFAULT_NAV, type NavItem } from "./VerticalNav";
 import { Footer } from "./Footer";
+import { BackButton } from "./BackButton";
 
 export function LanguageSelector({
   value,
@@ -40,6 +41,8 @@ export function PageFrame({
   navCollapsible = true,
   navClassName,
   showLanguageSelector = false,
+  showBackButton,
+  backButtonFallback = "/",
 }: {
   children: ReactNode;
   nav?: NavItem[];
@@ -48,9 +51,15 @@ export function PageFrame({
   navCollapsible?: boolean;
   navClassName?: string;
   showLanguageSelector?: boolean;
+  showBackButton?: boolean;
+  backButtonFallback?: string;
 }) {
   const router = useRouter();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [lang, setLang] = useState("ENG");
+
+  const isHome = pathname === "/";
+  const shouldShowBack = showBackButton !== undefined ? showBackButton : !isHome;
 
   useEffect(() => {
     // Read from cookie
@@ -74,6 +83,7 @@ export function PageFrame({
         {showLanguageSelector && <LanguageSelector value={lang} onChange={handleLangChange} />}
         <HeaderMarquee variant={marquee} message={marqueeMessage} lang={lang} />
         <MobileNav items={nav} />
+        {shouldShowBack && <BackButton variant="floating" fallbackTo={backButtonFallback} />}
         <div className="flex-1 flex">
           <main className="flex-1 min-w-0 flex flex-col">{children}</main>
           <VerticalNav items={nav} collapsible={navCollapsible} className={navClassName ?? ""} />

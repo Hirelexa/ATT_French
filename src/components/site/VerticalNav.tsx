@@ -14,7 +14,7 @@ export const DEFAULT_NAV: NavItem[] = [
     sub: [
       { label: "Next Departures", to: "/trips/next-departures" },
       { label: "Destinations", to: "/destinations" },
-      { label: "Create Your Trip", to: "/contact", hash: "form" },
+      { label: "Make Your Own Trip", to: "/make-your-own-trip" },
     ],
   },
   {

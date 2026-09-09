@@ -80,7 +80,41 @@ function ProgramPanel({
   );
 }
 
-function HighlightsPanel({ highlights }: { highlights: string[] }) {
+export type DetailedItem = { text: string; image?: string | null };
+
+function HighlightsPanel({
+  highlights,
+  detailed,
+  onHover,
+}: {
+  highlights: string[];
+  detailed?: DetailedItem[];
+  onHover?: (images: string[] | undefined) => void;
+}) {
+  // When the caller supplies per-item images (e.g. Make Your Own Trip),
+  // hovering a highlight swaps the hero image, matching the itinerary panel.
+  if (detailed && detailed.length > 0) {
+    return (
+      <ul className="space-y-3.5">
+        {detailed.map((h, i) => {
+          const hasImg = !!h.image;
+          return (
+            <li
+              key={i}
+              onMouseEnter={() => hasImg && onHover?.([h.image as string])}
+              onMouseLeave={() => hasImg && onHover?.(undefined)}
+              className={`flex items-start gap-2.5 text-sm md:text-base leading-relaxed font-medium text-[var(--ink)] -mx-2 px-2.5 py-2 rounded-lg transition-colors ${
+                hasImg ? "cursor-pointer hover:bg-[var(--paleblue)]/40" : ""
+              }`}
+            >
+              <span className="text-[var(--coral)] font-bold shrink-0 text-base">·</span>
+              <span>{cleanRawMarkup(h.text)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
   if (highlights.length === 0) {
     return (
       <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
@@ -242,10 +276,38 @@ function cleanAddonText(text: string): string {
   return cleaned;
 }
 
-function AddOnsPanel({ addons }: { addons: string[] }) {
+function AddOnsPanel({
+  addons,
+  detailed,
+  onHover,
+}: {
+  addons: string[];
+  detailed?: DetailedItem[];
+  onHover?: (images: string[] | undefined) => void;
+}) {
+  const useDetailed = detailed && detailed.length > 0;
   return (
     <div className="space-y-4">
-      {addons.length === 0 ? (
+      {useDetailed ? (
+        <ul className="space-y-3.5">
+          {detailed!.map((a, i) => {
+            const hasImg = !!a.image;
+            return (
+              <li
+                key={i}
+                onMouseEnter={() => hasImg && onHover?.([a.image as string])}
+                onMouseLeave={() => hasImg && onHover?.(undefined)}
+                className={`flex items-start gap-2.5 text-sm md:text-base leading-relaxed font-medium text-[var(--ink)] -mx-2 px-2.5 py-2 rounded-lg transition-colors ${
+                  hasImg ? "cursor-pointer hover:bg-[var(--paleblue)]/40" : ""
+                }`}
+              >
+                <span className="text-[var(--coral)] font-bold shrink-0 text-base">·</span>
+                <span>{cleanAddonText(a.text)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : addons.length === 0 ? (
         <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
           No add-ons returned from API.
         </div>
@@ -272,6 +334,13 @@ interface TripGridDetailProps {
   isError?: boolean;
   error?: string | null;
   onRetry?: () => void;
+  /** Override the "GET MY BUDGET" / departure CTA target (e.g. the Make Your
+   *  Own Trip flow uses this to route to its own wizard instead of /book). */
+  onProceedToBudget?: (date?: string) => void;
+  /** Optional per-item images for the HIGHLIGHTS / ADD ONS tabs — when present,
+   *  hovering an item swaps the hero image (same behaviour as the itinerary). */
+  highlightsDetailed?: DetailedItem[];
+  addonsDetailed?: DetailedItem[];
 }
 
 export function TripGridDetail({
@@ -280,6 +349,9 @@ export function TripGridDetail({
   isError = false,
   error = null,
   onRetry,
+  onProceedToBudget,
+  highlightsDetailed,
+  addonsDetailed,
 }: TripGridDetailProps) {
   const navigate = useNavigate();
   // No panel is pre-opened — every tab, including Program, only expands
@@ -328,6 +400,10 @@ export function TripGridDetail({
   const departures = trip.departures ?? [];
 
   const handleProceedToBudget = (date?: string) => {
+    if (onProceedToBudget) {
+      onProceedToBudget(date);
+      return;
+    }
     navigate({
       to: "/book/$slug",
       params: { slug: trip.slug },
@@ -343,13 +419,21 @@ export function TripGridDetail({
       case "program":
         return <ProgramPanel programDays={programDays} onDayHover={setHoveredDayImages} />;
       case "highlights":
-        return <HighlightsPanel highlights={highlights} />;
+        return (
+          <HighlightsPanel
+            highlights={highlights}
+            detailed={highlightsDetailed}
+            onHover={setHoveredDayImages}
+          />
+        );
       case "hotels":
         return <HotelsPanel hotels={hotels} />;
       case "price":
         return <PriceTermsPanel trip={safeTrip} departures={departures} onProceedToBudget={handleProceedToBudget} />;
       case "addons":
-        return <AddOnsPanel addons={addons} />;
+        return (
+          <AddOnsPanel addons={addons} detailed={addonsDetailed} onHover={setHoveredDayImages} />
+        );
     }
   }
 
