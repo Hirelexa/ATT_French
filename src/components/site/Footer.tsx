@@ -397,10 +397,10 @@ export function Footer({ lang }: { lang?: string }) {
       )}
 
       {/* 5. PERSISTENT FIXED FOOTER BAR */}
-      <div className="bg-[var(--ink)] text-[var(--paper)] h-[80px] md:h-[92px] px-6 md:px-12 flex items-center justify-between relative">
+      <div className="bg-[var(--ink)] text-[var(--paper)] h-[84px] md:h-[96px] px-6 md:px-12 flex items-center justify-between relative border-t border-neutral-800">
         {/* Left: Sole Brand Logo */}
         <Link to="/" className="flex items-center" aria-label="Artchitectours Home">
-          <Logo className="h-9 md:h-11 w-auto" />
+          <Logo className="h-11 md:h-14 w-auto text-white" />
         </Link>
 
         {/* Center: Expand/Collapse Toggle Button */}
@@ -408,20 +408,20 @@ export function Footer({ lang }: { lang?: string }) {
           onClick={() => setIsExpanded(!isExpanded)}
           type="button"
           aria-label={isExpanded ? "Collapse footer details" : "Expand footer details"}
-          className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2.5 px-4 md:px-5 py-2 rounded-full border border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-[#f05d3b] hover:text-[#f05d3b] transition-all cursor-pointer shadow-md group"
+          className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2.5 px-5 sm:px-6 py-2.5 md:py-3 rounded-full border-2 border-[#f05d3b] bg-black text-[#f05d3b] hover:bg-[#f05d3b] hover:text-white transition-all duration-200 cursor-pointer shadow-lg group"
         >
-          <span className="text-xs font-semibold uppercase tracking-widest hidden sm:inline">
+          <span className="text-xs sm:text-sm font-bold uppercase tracking-wider">
             {isExpanded ? "Less Info" : "More Info"}
           </span>
           {isExpanded ? (
-            <ChevronDown className="w-4 h-4 text-[#f05d3b] transition-transform group-hover:translate-y-0.5" />
+            <ChevronDown className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-y-0.5" />
           ) : (
-            <ChevronUp className="w-4 h-4 text-[#f05d3b] transition-transform group-hover:-translate-y-0.5" />
+            <ChevronUp className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:-translate-y-0.5" />
           )}
         </button>
 
         {/* Right: Copyright */}
-        <div className="text-xs md:text-sm font-normal uppercase text-neutral-400 text-right">
+        <div className="text-xs sm:text-sm md:text-base font-medium uppercase tracking-tight text-neutral-200 text-right">
           {copyright || DEFAULT_COPYRIGHT}
         </div>
       </div>
