@@ -20,7 +20,6 @@ const SOCIAL_ICONS: Record<string, typeof Facebook> = {
   instagram: Instagram,
   youtube: Youtube,
   email: Mail,
-  tripadvisor: Star,
 };
 
 const DEFAULT_CONTACT_INFO = [
@@ -42,7 +41,6 @@ const DEFAULT_SOCIAL = [
   { label: "Instagram", href: "https://www.instagram.com/artchitectours/" },
   { label: "Youtube", href: "https://www.youtube.com/user/artchitectoursEsp" },
   { label: "Email", href: "mailto:info@artchitectours.com" },
-  { label: "TripAdvisor", href: "https://www.tripadvisor.es/Attraction_Review-g187497-d3916526-Reviews-Artchitectours-Barcelona_Catalonia.html" },
 ];
 const DEFAULT_WORLDWIDE_LINKS = [
   { label: "Spain", href: "https://artchitectours.es" },
@@ -148,7 +146,7 @@ function ContactPage() {
   const contactInfoLines = infoCms?.subtitle ? infoCms.subtitle.split("\n") : DEFAULT_CONTACT_INFO;
 
   const socialCms = getCmsSection(cmsPage, "social");
-  const socialLinks = socialCms?.items?.length ? socialCms.items.map((i) => ({ label: i.title || "", href: i.linkUrl || "#" })) : DEFAULT_SOCIAL;
+  const socialLinks = (socialCms?.items?.length ? socialCms.items.map((i) => ({ label: i.title || "", href: i.linkUrl || "#" })) : DEFAULT_SOCIAL).filter((s) => !/tripadvisor/i.test(s.label));
 
   const worldwideCms = getCmsSection(cmsPage, "worldwide");
   const worldwideCaption = worldwideCms?.subtitle || "Also on the ground in Brazil";
@@ -385,10 +383,6 @@ function ContactPage() {
 
   return (
     <PageFrame>
-      <HeroLayout image={heroImage} eyebrow="Contact" title={<>{heroTitleText.split("\n").map((line, i, arr) => (
-        <span key={i}>{line}{i < arr.length - 1 && <br />}</span>
-      ))}</>} />
-
       <section id="form" className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] border-b border-[var(--ink)]">
         <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)]">
           <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">Get in touch</div>
@@ -487,7 +481,7 @@ function ContactPage() {
           <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">Follow along</div>
           <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95]">Find us everywhere</h2>
         </div>
-        <div className="grid grid-cols-3 sm:grid-cols-6 border-t border-[var(--ink)] mt-6">
+        <div className="grid grid-cols-2 sm:grid-cols-5 border-t border-[var(--ink)] mt-6">
           {socialLinks.map((s) => {
             const Icon = SOCIAL_ICONS[s.label.toLowerCase()] || Mail;
             return (
@@ -496,7 +490,7 @@ function ContactPage() {
                 href={s.href}
                 target="_blank"
                 rel="noreferrer"
-                className="group flex flex-col items-center justify-center gap-3 p-6 md:p-8 border-[var(--ink)] border-r border-b sm:border-b-0 [&:nth-child(3n)]:border-r-0 sm:[&:nth-child(3n)]:border-r sm:last:border-r-0 hover:bg-[var(--ink)] transition-colors"
+                className="group flex flex-col items-center justify-center gap-3 p-6 md:p-8 border-[var(--ink)] border-r border-b sm:border-b-0 sm:last:border-r-0 hover:bg-[var(--ink)] transition-colors"
               >
                 <Icon className="w-6 h-6 md:w-7 md:h-7 text-[var(--ink)] group-hover:text-[var(--paper)] transition-colors" strokeWidth={1.75} />
                 <span className="text-xs tracking-[0.14em] uppercase font-bold text-[var(--ink)] group-hover:text-[var(--paper)] transition-colors">
