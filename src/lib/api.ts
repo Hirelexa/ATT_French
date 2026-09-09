@@ -910,7 +910,15 @@ async function fetchMapTripsInternal(): Promise<Trip[]> {
     }
   }
 
-  const motMapTrips = motList.map(motTripToMapTrip);
+  // Deduplicate: remove any MOT trip that duplicates a standard tour already on the map
+  const standardSlugs = new Set(standardTrips.map((t) => t.slug.toLowerCase()));
+  const uniqueMotList = motList.filter((m) => {
+    const raw = m.slug.toLowerCase();
+    const clean = raw.replace(/^(mot-|make-your-own-trip-)/, "");
+    return !standardSlugs.has(clean) && !standardSlugs.has(raw);
+  });
+
+  const motMapTrips = uniqueMotList.map(motTripToMapTrip);
 
   return [...standardTrips, ...motMapTrips];
 }
