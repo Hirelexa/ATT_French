@@ -41,11 +41,11 @@ export function BackButton({
         aria-label="Go back to previous page"
         title="Go back"
         className={
-          "fixed top-[58px] left-4 md:top-[84px] md:left-8 z-50 inline-flex items-center gap-2 px-3 py-1.5 md:px-4 md:py-2 rounded-md bg-[var(--paper)] text-[var(--ink)] border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] hover:bg-[var(--coral)] hover:text-white hover:shadow-[3px_3px_0_0_var(--ink)] active:translate-x-[1px] active:translate-y-[1px] transition-all duration-150 cursor-pointer font-extrabold uppercase text-xs md:text-sm tracking-wider group " +
+          "fixed top-[62px] left-[12px] sm:top-[68px] sm:left-[16px] md:top-[76px] md:left-[20px] z-[1000] inline-flex items-center justify-center gap-2 md:gap-2.5 h-[44px] md:h-[48px] px-4 md:px-5 rounded-md bg-[var(--paper)] text-[var(--ink)] border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] hover:bg-[var(--coral)] hover:text-white hover:shadow-[3px_3px_0_0_var(--ink)] active:translate-x-[1px] active:translate-y-[1px] transition-all duration-150 cursor-pointer font-mono font-extrabold uppercase text-xs md:text-sm tracking-wider group " +
           className
         }
       >
-        <ArrowLeft className="w-4 h-4 stroke-[3] transition-transform duration-150 group-hover:-translate-x-0.5" />
+        <ArrowLeft className="w-4 h-4 md:w-[18px] md:h-[18px] stroke-[2.5] transition-transform duration-150 group-hover:-translate-x-0.5" />
         <span>{label}</span>
       </button>
     );
@@ -58,11 +58,11 @@ export function BackButton({
         onClick={handleBack}
         aria-label="Go back"
         className={
-          "inline-flex items-center gap-1.5 text-xs md:text-sm font-bold uppercase tracking-wider text-[var(--ink)] hover:text-[var(--coral)] transition-colors cursor-pointer group " +
+          "inline-flex items-center gap-2 text-sm md:text-base font-bold uppercase tracking-wider text-[var(--ink)] hover:text-[var(--coral)] transition-colors cursor-pointer group " +
           className
         }
       >
-        <ArrowLeft className="w-4 h-4 stroke-[3] transition-transform duration-150 group-hover:-translate-x-1" />
+        <ArrowLeft className="w-[18px] h-[18px] md:w-5 md:h-5 stroke-[3] transition-transform duration-150 group-hover:-translate-x-1" />
         <span>{label}</span>
       </button>
     );
@@ -74,11 +74,11 @@ export function BackButton({
       onClick={handleBack}
       aria-label="Go back to previous page"
       className={
-        "inline-flex items-center gap-2 px-3 py-1.5 md:px-4 md:py-2 text-xs md:text-sm font-extrabold uppercase tracking-wider bg-[var(--paper)] text-[var(--ink)] border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] hover:bg-[var(--coral)] hover:text-white hover:shadow-[3px_3px_0_0_var(--ink)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0_0_var(--ink)] transition-all duration-150 cursor-pointer group rounded-md " +
+        "inline-flex items-center gap-2 md:gap-2.5 px-4 py-2 md:px-5 md:py-2.5 text-sm md:text-base font-extrabold uppercase tracking-wider bg-[var(--paper)] text-[var(--ink)] border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] hover:bg-[var(--coral)] hover:text-white hover:shadow-[3px_3px_0_0_var(--ink)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0_0_var(--ink)] transition-all duration-150 cursor-pointer group rounded-md " +
         className
       }
     >
-      <ArrowLeft className="w-4 h-4 stroke-[3] transition-transform duration-150 group-hover:-translate-x-1" />
+      <ArrowLeft className="w-[18px] h-[18px] md:w-5 md:h-5 stroke-[3] transition-transform duration-150 group-hover:-translate-x-1" />
       <span>{label}</span>
     </button>
   );

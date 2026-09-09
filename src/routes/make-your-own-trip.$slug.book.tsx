@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, notFound, useNavigate, useRouter } from "@tanstack/react-router";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { PageFrame } from "@/components/site/PageFrame";
@@ -48,7 +48,7 @@ export const Route = createFileRoute("/make-your-own-trip/$slug/book")({
 });
 
 const STEPS = [
-  "Dates & group",
+  "Package & dates",
   "Travellers",
   "Hotels",
   "Add-ons",
@@ -83,16 +83,30 @@ function BookInner() {
     availableDates: string[];
   };
   const navigate = useNavigate();
+  const router = useRouter();
   const stripe = useStripe();
   const elements = useElements();
   const currentUser = getUser();
 
+  const packages = trip.packages ?? [];
   const [step, setStep] = useState(0);
   const [startDate, setStartDate] = useState("");
   const [numPax, setNumPax] = useState(trip.min_pax || 2);
   const [rooms, setRooms] = useState({ single: 0, double: 0, twin: 0 });
   const [wantsPreNight, setWantsPreNight] = useState(false);
   const [preNightDate, setPreNightDate] = useState("");
+  // Package-level selection: the chosen package's price becomes the per-person
+  // land base. Auto-selects the only/first package so pricing is never ambiguous.
+  const [packageId, setPackageId] = useState<string>(packages[0]?.id ?? "");
+  const selectedPackage = packages.find((p) => p.id === packageId) ?? null;
+  // Full payment now, or deposit-per-person now + the rest on the schedule.
+  const [paymentPlan, setPaymentPlan] = useState<"deposit" | "full">("deposit");
+  const depositPerPerson =
+    selectedPackage?.deposit_amount ?? trip.deposit_per_person ?? 0;
+  // Extend / reduce the trip by up to `duration_flex_days` nights.
+  const flexNights = trip.duration_flex_days ?? 0;
+  const [durationAdjust, setDurationAdjust] = useState(0);
+  const perNightRate = trip.extra_night_land_price_per_person ?? 0;
 
   const [travellers, setTravellers] = useState<Traveller[]>(
     Array.from({ length: trip.min_pax || 2 }, () => ({ first_name: "", last_name: "" })),
@@ -113,9 +127,13 @@ function BookInner() {
     Object.fromEntries(trip.addons.filter((a) => a.is_default).map((a) => [a.id, 1])),
   );
 
-  const [flightNeeded, setFlightNeeded] = useState(false);
+  // How the customer wants flights handled:
+  //  own         – books their own, nothing to do here
+  //  recommended – picks a live offer we book (adds the €80 + 2.5% fee)
+  //  arrange     – sends requirements to our team to arrange manually
+  const [flightMode, setFlightMode] = useState<"own" | "recommended" | "arrange">("own");
+  const flightNeeded = flightMode !== "own";
   const [flightNotes, setFlightNotes] = useState("");
-  const [flightTab, setFlightTab] = useState<"single" | "multi">("single");
   const [flightFrom, setFlightFrom] = useState<MotAirport | null>(null);
   const [flightTo, setFlightTo] = useState<MotAirport | null>(null);
   const [flightDepart, setFlightDepart] = useState("");
@@ -138,18 +156,6 @@ function BookInner() {
   // a bare 3-letter code is accepted as-is, a city name is resolved on submit.
   const [flightFromDraft, setFlightFromDraft] = useState("");
   const [flightToDraft, setFlightToDraft] = useState("");
-  const [multiLegs, setMultiLegs] = useState<
-    {
-      from: MotAirport | null;
-      to: MotAirport | null;
-      date: string;
-      fromDraft: string;
-      toDraft: string;
-    }[]
-  >([
-    { from: null, to: null, date: "", fromDraft: "", toDraft: "" },
-    { from: null, to: null, date: "", fromDraft: "", toDraft: "" },
-  ]);
   const [flightSearch, setFlightSearch] = useState<MotFlightSearchResult | null>(null);
   const [selectedFlight, setSelectedFlight] = useState<MotFlightResult | null>(null);
   const [flightLoading, setFlightLoading] = useState(false);
@@ -219,6 +225,8 @@ function BookInner() {
   const [quoteError, setQuoteError] = useState<string | null>(null);
 
   const [paymentMethod, setPaymentMethod] = useState<"card" | "bank">("card");
+  // Consent to auto-charge the card for the scheduled installments.
+  const [agreeAutoCharge, setAgreeAutoCharge] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<MotCheckoutResponse | null>(null);
@@ -233,9 +241,18 @@ function BookInner() {
     });
   }, [numPax]);
 
+  // The extend/reduce-trip delta is applied to the LAST city's stay so the
+  // hotel search and the quote agree on how many nights to price there.
+  const lastCity = trip.city_nights[trip.city_nights.length - 1]?.city;
   const nightsByCity = useMemo(
-    () => Object.fromEntries(trip.city_nights.map((c) => [c.city, c.nights])),
-    [trip.city_nights],
+    () =>
+      Object.fromEntries(
+        trip.city_nights.map((c) => [
+          c.city,
+          Math.max(1, c.nights + (c.city === lastCity ? durationAdjust : 0)),
+        ]),
+      ),
+    [trip.city_nights, lastCity, durationAdjust],
   );
 
   // live server quote
@@ -277,6 +294,10 @@ function BookInner() {
               }
             : null,
           flight_needed: flightNeeded,
+          flight_mode: flightMode,
+          selected_package_id: packageId || undefined,
+          duration_adjust_nights: durationAdjust || undefined,
+          payment_plan: paymentPlan,
           discount_code: discountCode || undefined,
         });
         setQuote(q);
@@ -299,6 +320,10 @@ function BookInner() {
     selectedHotels,
     selectedFlight,
     flightNeeded,
+    flightMode,
+    packageId,
+    durationAdjust,
+    paymentPlan,
     discountCode,
     nightsByCity,
   ]);
@@ -330,57 +355,31 @@ function BookInner() {
     setFlightError(null);
     setSelectedFlight(null);
 
-    let legs: { origin: string; destination: string; departure_date: string }[] = [];
-    let multi = false;
-
-    if (flightTab === "single") {
-      const from = await resolveAirport(flightFrom, flightFromDraft);
-      const to = await resolveAirport(flightTo, flightToDraft);
-      if (!from || !to || !flightDepart) {
-        setFlightError(
-          !flightDepart
-            ? "Pick a departure date."
-            : !from
-              ? "Enter a valid From airport (city name or 3-letter code)."
-              : "Enter a valid To airport (city name or 3-letter code).",
-        );
-        return;
-      }
-      if (from !== flightFrom) setFlightFrom(from);
-      if (to !== flightTo) setFlightTo(to);
-      legs = [{ origin: from.iata, destination: to.iata, departure_date: flightDepart }];
-    } else {
-      const resolved = await Promise.all(
-        multiLegs.map(async (l) => ({
-          from: await resolveAirport(l.from, l.fromDraft),
-          to: await resolveAirport(l.to, l.toDraft),
-          date: l.date,
-        })),
+    const from = await resolveAirport(flightFrom, flightFromDraft);
+    const to = await resolveAirport(flightTo, flightToDraft);
+    if (!from || !to || !flightDepart) {
+      setFlightError(
+        !flightDepart
+          ? "Pick a departure date."
+          : !from
+            ? "Enter a valid From airport (city name or 3-letter code)."
+            : "Enter a valid To airport (city name or 3-letter code).",
       );
-      const done = resolved.filter((l) => l.from && l.to && l.date);
-      if (done.length < 2) {
-        setFlightError("Add at least two complete legs (From, To and a date each).");
-        return;
-      }
-      legs = done.map((l) => ({
-        origin: l.from!.iata,
-        destination: l.to!.iata,
-        departure_date: l.date,
-      }));
-      multi = true;
+      return;
     }
+    if (from !== flightFrom) setFlightFrom(from);
+    if (to !== flightTo) setFlightTo(to);
+    const legs = [{ origin: from.iata, destination: to.iata, departure_date: flightDepart }];
 
     setFlightLoading(true);
     try {
       const res = await searchMotFlights({
         legs,
         pax: flightPax,
-        return_date:
-          flightTab === "single" && !flightOneWay && flightReturn ? flightReturn : undefined,
-        one_way: flightTab === "single" ? flightOneWay : false,
+        return_date: !flightOneWay && flightReturn ? flightReturn : undefined,
+        one_way: flightOneWay,
         direct_only: flightDirectOnly,
         low_cost: flightLowCost,
-        multi_destination: multi,
       });
       setFlightSearch(res);
     } catch (e) {
@@ -404,10 +403,74 @@ function BookInner() {
     });
 
   const canNext = () => {
-    if (step === 0) return !!startDate && numPax >= trip.min_pax && numPax <= trip.max_pax;
+    if (step === 0)
+      return (
+        !!startDate &&
+        numPax >= trip.min_pax &&
+        numPax <= trip.max_pax &&
+        (packages.length === 0 || !!packageId)
+      );
     if (step === 1) return travellers.every((t) => t.first_name.trim() && t.last_name.trim());
     if (step === 2) return trip.city_nights.every((c) => selectedHotels[c.city]);
+    // "Please arrange flights for me" — the team needs at least a route and a
+    // departure date to work from; everything else (return, notes) is optional.
+    if (step === 4 && flightMode === "arrange") {
+      const fromOk = !!(flightFrom?.iata || flightFromDraft.trim());
+      const toOk = !!(flightTo?.iata || flightToDraft.trim());
+      return fromOk && toOk && !!flightDepart;
+    }
     return true;
+  };
+
+  // "Please arrange flights for me" — turn everything the customer entered on the
+  // form into a single tidy request the ops team receives on the booking.
+  const composeFlightNotes = () => {
+    if (flightMode === "recommended" && !selectedFlight) return flightNotes.trim() || undefined;
+    if (flightMode !== "arrange") return undefined;
+
+    const from = flightFrom
+      ? `${flightFrom.iata}${flightFrom.name && flightFrom.name !== flightFrom.iata ? ` (${flightFrom.name})` : ""}`
+      : flightFromDraft.trim();
+    const to = flightTo
+      ? `${flightTo.iata}${flightTo.name && flightTo.name !== flightTo.iata ? ` (${flightTo.name})` : ""}`
+      : flightToDraft.trim();
+
+    const paxBits = [
+      `${flightPax.adults} adult${flightPax.adults === 1 ? "" : "s"}${
+        flightPax.adult_residents ? ` (${flightPax.adult_residents} resident)` : ""
+      }`,
+      flightPax.youths
+        ? `${flightPax.youths} youth${flightPax.youth_residents ? ` (${flightPax.youth_residents} resident)` : ""}`
+        : "",
+      flightPax.children
+        ? `${flightPax.children} child${flightPax.children === 1 ? "" : "ren"}${
+            flightPax.child_residents ? ` (${flightPax.child_residents} resident)` : ""
+          }`
+        : "",
+      flightPax.infants
+        ? `${flightPax.infants} infant${flightPax.infants === 1 ? "" : "s"}${
+            flightPax.infant_residents ? ` (${flightPax.infant_residents} resident)` : ""
+          }`
+        : "",
+    ].filter(Boolean);
+
+    const prefs = [
+      flightOneWay ? "one way" : "return",
+      flightDirectOnly ? "direct flights only" : "",
+      flightLowCost ? "low-cost OK" : "full-service preferred",
+    ].filter(Boolean);
+
+    const lines = [
+      "FLIGHT REQUEST — please arrange manually",
+      `Route: ${from || "—"} → ${to || "—"}`,
+      `Depart: ${flightDepart || "—"}`,
+      flightOneWay ? "" : `Return: ${flightReturn || "—"}`,
+      `Travellers: ${paxBits.join(", ")}`,
+      `Preferences: ${prefs.join(", ")}`,
+      flightNotes.trim() ? `Notes: ${flightNotes.trim()}` : "",
+    ].filter(Boolean);
+
+    return lines.join("\n");
   };
 
   const submit = async () => {
@@ -427,8 +490,11 @@ function BookInner() {
           phone: t.phone || undefined,
           passport_number: t.passport_number || undefined,
         })),
-        flight_notes: flightNeeded && !selectedFlight ? flightNotes || undefined : undefined,
+        flight_notes: composeFlightNotes(),
+        flight_mode: flightMode,
         payment_method: paymentMethod,
+        agree_auto_charge:
+          paymentMethod === "card" && paymentPlan === "deposit" ? agreeAutoCharge : false,
         authToken: getToken() ?? undefined,
       });
 
@@ -461,7 +527,7 @@ function BookInner() {
   if (result) {
     const paidNow = (result.grand_total || 0) - (result.pending_balance || 0);
     return (
-      <PageFrame showBackButton backButtonFallback="/make-your-own-trip">
+      <PageFrame showBackButton={false} backButtonFallback="/make-your-own-trip">
         <div className="max-w-2xl mx-auto px-6 py-16 md:py-20 font-mono text-center">
           <h1 className="text-4xl md:text-5xl font-bold uppercase mb-4">Thank you</h1>
           <p className="text-base text-[var(--ink)]/70 mb-8">
@@ -501,7 +567,7 @@ function BookInner() {
   }
 
   return (
-    <PageFrame showBackButton backButtonFallback={`/make-your-own-trip/${trip.slug}`}>
+    <PageFrame showBackButton={false} backButtonFallback={`/make-your-own-trip/${trip.slug}`}>
       <div className="w-full max-w-screen-2xl mx-auto px-5 md:px-10 lg:px-14 py-10 md:py-14 flex flex-col lg:flex-row gap-10 lg:gap-14 font-mono">
         {/* main column — min-w-0 so the calendar can shrink instead of pushing
             the summary panel below it */}
@@ -528,12 +594,119 @@ function BookInner() {
 
           {step === 0 && (
             <div className="space-y-6">
+              {packages.length > 0 && (
+                <div className="border-2 border-[var(--ink)] p-5 shadow-[4px_4px_0_0_var(--ink)]">
+                  <label className="block text-base font-bold uppercase mb-3">Choose a package</label>
+                  <div className="space-y-3">
+                    {packages.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => setPackageId(p.id)}
+                        className={`w-full text-left border-2 p-4 ${
+                          packageId === p.id
+                            ? "border-[var(--coral)] bg-[var(--paleblue)] shadow-[2px_2px_0_0_var(--ink)]"
+                            : "border-[var(--ink)]/40"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-base font-bold uppercase">{p.name}</span>
+                          <span className="text-base font-bold text-[var(--coral)]">
+                            {money(p.price, p.currency ?? trip.currency)} pp
+                          </span>
+                        </div>
+                        {p.description && (
+                          <div className="text-sm text-[var(--ink)]/60 mt-1">{p.description}</div>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Payment option — Full payment or Deposit per person */}
+              <div className="border-2 border-[var(--ink)] p-5 shadow-[4px_4px_0_0_var(--ink)]">
+                <label className="block text-base font-bold uppercase mb-3">Payment option</label>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentPlan("deposit")}
+                    className={`text-left border-2 p-4 ${
+                      paymentPlan === "deposit"
+                        ? "border-[var(--coral)] bg-[var(--paleblue)] shadow-[2px_2px_0_0_var(--ink)]"
+                        : "border-[var(--ink)]/40"
+                    }`}
+                  >
+                    <div className="text-base font-bold uppercase">Deposit per person</div>
+                    <div className="text-sm text-[var(--ink)]/60 mt-1">
+                      {depositPerPerson > 0
+                        ? `${money(depositPerPerson, trip.currency)} pp now`
+                        : "Pay a deposit now"}
+                      , balance on the schedule.
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentPlan("full")}
+                    className={`text-left border-2 p-4 ${
+                      paymentPlan === "full"
+                        ? "border-[var(--coral)] bg-[var(--paleblue)] shadow-[2px_2px_0_0_var(--ink)]"
+                        : "border-[var(--ink)]/40"
+                    }`}
+                  >
+                    <div className="text-base font-bold uppercase">Full payment</div>
+                    <div className="text-sm text-[var(--ink)]/60 mt-1">
+                      Pay 100% of the trip now — nothing left to pay later.
+                    </div>
+                  </button>
+                </div>
+              </div>
+
               <MotCalendarPicker
                 availableDates={availableDates}
                 selectedDate={startDate}
                 onSelectDate={setStartDate}
-                startingPrice={Math.round(trip.starting_price)}
+                startingPrice={Math.round(selectedPackage?.price ?? trip.starting_price)}
               />
+              {flexNights > 0 && (
+                <div className="border-2 border-[var(--ink)] p-5 shadow-[4px_4px_0_0_var(--ink)]">
+                  <label className="block text-base font-bold uppercase mb-2">
+                    Extend or reduce the trip
+                  </label>
+                  <p className="text-sm text-[var(--ink)]/60 mb-3">
+                    Up to {flexNights} night{flexNights > 1 ? "s" : ""} either way
+                    {perNightRate > 0
+                      ? ` · ${money(perNightRate, trip.currency)} per night per person`
+                      : ""}
+                    .
+                  </p>
+                  <div className="flex items-center gap-4">
+                    <button
+                      type="button"
+                      onClick={() => setDurationAdjust((v) => Math.max(-flexNights, v - 1))}
+                      disabled={durationAdjust <= -flexNights}
+                      className="w-11 h-11 border-2 border-[var(--ink)] text-xl font-bold disabled:opacity-30"
+                    >
+                      −
+                    </button>
+                    <span className="text-base font-bold uppercase min-w-[9rem] text-center">
+                      {durationAdjust === 0
+                        ? "Standard length"
+                        : `${durationAdjust > 0 ? "+" : ""}${durationAdjust} night${
+                            Math.abs(durationAdjust) > 1 ? "s" : ""
+                          }`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setDurationAdjust((v) => Math.min(flexNights, v + 1))}
+                      disabled={durationAdjust >= flexNights}
+                      className="w-11 h-11 border-2 border-[var(--ink)] text-xl font-bold disabled:opacity-30"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              )}
               <div className="border-2 border-[var(--ink)] p-5 shadow-[4px_4px_0_0_var(--ink)] space-y-5">
                 <div>
                   <label className="block text-base font-bold uppercase mb-2">
@@ -766,166 +939,89 @@ function BookInner() {
 
           {step === 4 && (
             <div className="space-y-4">
-              <label className="flex items-center gap-3 text-base font-bold uppercase">
-                <input
-                  type="checkbox"
-                  className="w-5 h-5"
-                  checked={flightNeeded}
-                  onChange={(e) => setFlightNeeded(e.target.checked)}
-                />
-                I need a flight
-              </label>
+              <div className="space-y-3">
+                {(
+                  [
+                    ["own", "I'll arrange my own flights", "Skip this step and continue."],
+                    [
+                      "recommended",
+                      "Select from recommended flights",
+                      `Live fares for your dates. A ${money(
+                        trip.flight_service_fee ?? 80,
+                        trip.currency,
+                      )} processing fee + ${trip.flight_card_fee_percent ?? 2.5}% card commission applies to flights booked through us.`,
+                    ],
+                    [
+                      "arrange",
+                      "Please arrange flights for me",
+                      "Tell us your requirements and our team will send options.",
+                    ],
+                  ] as const
+                ).map(([mode, title, desc]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => {
+                      setFlightMode(mode);
+                      if (mode !== "recommended") {
+                        setSelectedFlight(null);
+                        setFlightSearch(null);
+                      }
+                    }}
+                    className={`w-full text-left border-2 p-4 ${
+                      flightMode === mode
+                        ? "border-[var(--coral)] bg-[var(--paleblue)] shadow-[2px_2px_0_0_var(--ink)]"
+                        : "border-[var(--ink)]/40"
+                    }`}
+                  >
+                    <div className="text-base font-bold uppercase">{title}</div>
+                    <div className="text-sm text-[var(--ink)]/60 mt-1">{desc}</div>
+                  </button>
+                ))}
+              </div>
 
               {flightNeeded && (
                 <div className="border-2 border-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)]">
-                  {/* tabs */}
-                  <div className="flex border-b-2 border-[var(--ink)]">
-                    {(["single", "multi"] as const).map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => setFlightTab(t)}
-                        className={`flex-1 px-4 py-3 text-sm md:text-base uppercase font-bold tracking-[0.1em] ${
-                          flightTab === t
-                            ? "bg-[var(--coral)] text-white"
-                            : "bg-white text-[var(--ink)]/60"
-                        }`}
-                      >
-                        {t === "single" ? "Single flight" : "Multi-destination"}
-                      </button>
-                    ))}
-                  </div>
-
                   <div className="p-5 space-y-5">
-                    {flightTab === "single" ? (
-                      <div className="grid sm:grid-cols-2 gap-4">
-                        <AirportPicker
-                          label="From"
-                          value={flightFrom}
-                          onChange={setFlightFrom}
-                          onDraft={setFlightFromDraft}
-                          placeholder="City or 3-letter code"
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <AirportPicker
+                        label="From"
+                        value={flightFrom}
+                        onChange={setFlightFrom}
+                        onDraft={setFlightFromDraft}
+                        placeholder="City or 3-letter code"
+                      />
+                      <AirportPicker
+                        label={`To — ${trip.destination ?? trip.country ?? "destination"}`}
+                        value={flightTo}
+                        onChange={setFlightTo}
+                        onDraft={setFlightToDraft}
+                        placeholder="Destination airport"
+                      />
+                      <div>
+                        <label className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70">
+                          Departure date
+                        </label>
+                        <input
+                          type="date"
+                          value={flightDepart}
+                          onChange={(e) => setFlightDepart(e.target.value)}
+                          className={FIELD + " w-full"}
                         />
-                        <AirportPicker
-                          label={`To — ${trip.destination ?? trip.country ?? "destination"}`}
-                          value={flightTo}
-                          onChange={setFlightTo}
-                          onDraft={setFlightToDraft}
-                          placeholder="Destination airport"
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70">
+                          Return date
+                        </label>
+                        <input
+                          type="date"
+                          value={flightReturn}
+                          disabled={flightOneWay}
+                          onChange={(e) => setFlightReturn(e.target.value)}
+                          className={FIELD + " w-full disabled:opacity-40"}
                         />
-                        <div>
-                          <label className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70">
-                            Departure date
-                          </label>
-                          <input
-                            type="date"
-                            value={flightDepart}
-                            onChange={(e) => setFlightDepart(e.target.value)}
-                            className={FIELD + " w-full"}
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70">
-                            Return date
-                          </label>
-                          <input
-                            type="date"
-                            value={flightReturn}
-                            disabled={flightOneWay}
-                            onChange={(e) => setFlightReturn(e.target.value)}
-                            className={FIELD + " w-full disabled:opacity-40"}
-                          />
-                        </div>
                       </div>
-                    ) : (
-                      <div className="space-y-3">
-                        {multiLegs.map((leg, i) => (
-                          <div
-                            key={i}
-                            className="grid sm:grid-cols-[1fr_1fr_auto_auto] gap-3 items-end"
-                          >
-                            <AirportPicker
-                              label={`Leg ${i + 1} — from`}
-                              value={leg.from}
-                              onChange={(a) =>
-                                setMultiLegs((p) =>
-                                  p.map((l, j) => (j === i ? { ...l, from: a } : l)),
-                                )
-                              }
-                              onDraft={(s) =>
-                                setMultiLegs((p) =>
-                                  p.map((l, j) => (j === i ? { ...l, fromDraft: s } : l)),
-                                )
-                              }
-                              placeholder="From"
-                            />
-                            <AirportPicker
-                              label="To"
-                              value={leg.to}
-                              onChange={(a) =>
-                                setMultiLegs((p) =>
-                                  p.map((l, j) => (j === i ? { ...l, to: a } : l)),
-                                )
-                              }
-                              onDraft={(s) =>
-                                setMultiLegs((p) =>
-                                  p.map((l, j) => (j === i ? { ...l, toDraft: s } : l)),
-                                )
-                              }
-                              placeholder="To"
-                            />
-                            <div>
-                              <label className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70">
-                                Date
-                              </label>
-                              <input
-                                type="date"
-                                value={leg.date}
-                                onChange={(e) =>
-                                  setMultiLegs((p) =>
-                                    p.map((l, j) => (j === i ? { ...l, date: e.target.value } : l)),
-                                  )
-                                }
-                                className={FIELD}
-                              />
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setMultiLegs((p) =>
-                                  p.length > 2 ? p.filter((_, j) => j !== i) : p,
-                                )
-                              }
-                              disabled={multiLegs.length <= 2}
-                              className="h-12 px-3 border-2 border-[var(--ink)] font-bold disabled:opacity-30"
-                              title="Remove leg"
-                            >
-                              ✕
-                            </button>
-                          </div>
-                        ))}
-                        {multiLegs.length < 6 && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setMultiLegs((p) => [
-                                ...p,
-                                {
-                                  from: p[p.length - 1]?.to ?? null,
-                                  to: null,
-                                  date: "",
-                                  fromDraft: "",
-                                  toDraft: "",
-                                },
-                              ])
-                            }
-                            className="text-base underline font-bold"
-                          >
-                            + Add another destination
-                          </button>
-                        )}
-                      </div>
-                    )}
+                    </div>
 
                     {/* passengers */}
                     <div>
@@ -971,17 +1067,15 @@ function BookInner() {
 
                     {/* characteristics + rates */}
                     <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold uppercase">
-                      {flightTab === "single" && (
-                        <label className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            className="w-4 h-4"
-                            checked={flightOneWay}
-                            onChange={(e) => setFlightOneWay(e.target.checked)}
-                          />
-                          One way
-                        </label>
-                      )}
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          className="w-4 h-4"
+                          checked={flightOneWay}
+                          onChange={(e) => setFlightOneWay(e.target.checked)}
+                        />
+                        One way
+                      </label>
                       <label className="flex items-center gap-2">
                         <input
                           type="checkbox"
@@ -1002,21 +1096,34 @@ function BookInner() {
                       </label>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={runFlightSearch}
-                      disabled={flightLoading}
-                      className="bg-[var(--coral)] text-white border-2 border-[var(--ink)] px-6 py-3 text-base uppercase font-bold shadow-[3px_3px_0_0_var(--ink)] disabled:opacity-50"
-                    >
-                      {flightLoading ? "Searching…" : "Search flights"}
-                    </button>
+                    {flightMode === "recommended" && (
+                      <button
+                        type="button"
+                        onClick={runFlightSearch}
+                        disabled={flightLoading}
+                        className="bg-[var(--coral)] text-white border-2 border-[var(--ink)] px-6 py-3 text-base uppercase font-bold shadow-[3px_3px_0_0_var(--ink)] disabled:opacity-50"
+                      >
+                        {flightLoading ? "Searching…" : "Search flights"}
+                      </button>
+                    )}
 
                     {flightError && (
                       <div className="text-sm text-[var(--coral)] font-bold">{flightError}</div>
                     )}
 
+                    {flightMode === "recommended" && selectedFlight && (
+                      <div className="border-2 border-[var(--ink)]/30 p-3 text-sm">
+                        Selected flight {money(
+                          Number(selectedFlight.total_price ?? selectedFlight.price ?? 0),
+                          selectedFlight.currency ?? trip.currency,
+                        )}{" "}
+                        + {money(trip.flight_service_fee ?? 80, trip.currency)} fee +{" "}
+                        {trip.flight_card_fee_percent ?? 2.5}% card commission (shown in the summary).
+                      </div>
+                    )}
+
                     {/* results */}
-                    {flightSearch && !flightLoading && (
+                    {flightMode === "recommended" && flightSearch && !flightLoading && (
                       <div className="space-y-4 pt-1">
                         {flightSearch.flights.length > 0 && (
                           <div className="space-y-2">
@@ -1076,11 +1183,21 @@ function BookInner() {
 
                     <textarea
                       rows={2}
-                      placeholder="Prefer to have us book it? Tell us your ideal times / airports and we'll send options."
+                      placeholder={
+                        flightMode === "arrange"
+                          ? "Tell us your ideal times, airports, airline preferences, baggage needs…"
+                          : "Prefer to have us book it? Tell us your ideal times / airports and we'll send options."
+                      }
                       value={flightNotes}
                       onChange={(e) => setFlightNotes(e.target.value)}
                       className={FIELD + " w-full h-auto py-2"}
                     />
+                    {flightMode === "arrange" && (
+                      <p className="text-xs text-[var(--ink)]/50">
+                        Your flight isn't priced now — our team will confirm options and cost
+                        separately after your reservation.
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
@@ -1104,6 +1221,22 @@ function BookInner() {
                   ⚠ {w}
                 </div>
               ))}
+
+              {flightMode === "arrange" && (
+                <div className="border-2 border-[var(--ink)] p-5 shadow-[4px_4px_0_0_var(--ink)]">
+                  <div className="text-base font-bold uppercase mb-2 tracking-[0.12em]">
+                    Flight request — arranged by our team
+                  </div>
+                  <pre className="text-sm text-[var(--ink)]/70 whitespace-pre-wrap font-mono">
+                    {composeFlightNotes() ?? "—"}
+                  </pre>
+                  <p className="text-xs text-[var(--ink)]/50 mt-2">
+                    This is sent to our team with your reservation. Flights are quoted and confirmed
+                    separately — not included in the price below.
+                  </p>
+                </div>
+              )}
+
               <p className="text-base text-[var(--ink)]/60">
                 Review the price breakdown and payment schedule in the panel, then continue to
                 payment.
@@ -1133,16 +1266,44 @@ function BookInner() {
                 </div>
               ) : (
                 <p className="text-base text-[var(--ink)]/70">
-                  We'll email bank-transfer instructions for the amount due now once your request is
-                  registered.
+                  {paymentPlan === "full"
+                    ? "We'll email bank-transfer instructions for the full amount once your request is registered."
+                    : "We'll email bank-transfer instructions for the deposit now, and a reminder before each installment."}
                 </p>
               )}
+
+              {/* Auto-charge consent — only for card + deposit plan with a balance left */}
+              {paymentMethod === "card" &&
+                paymentPlan === "deposit" &&
+                (quote?.breakdown.pending_balance ?? 0) > 0 && (
+                  <label className="flex items-start gap-3 text-sm border-2 border-[var(--ink)] p-4 bg-[var(--paleblue)]">
+                    <input
+                      type="checkbox"
+                      className="w-5 h-5 mt-0.5 shrink-0"
+                      checked={agreeAutoCharge}
+                      onChange={(e) => setAgreeAutoCharge(e.target.checked)}
+                    />
+                    <span>
+                      I authorise Artchitectours to automatically charge this card for the remaining
+                      payments shown in the schedule, on their due dates. I can cancel or change this
+                      by contacting Artchitectours before a payment is due.
+                    </span>
+                  </label>
+                )}
+
               {submitError && (
                 <div className="text-sm text-[var(--coral)] font-bold">{submitError}</div>
               )}
               <button
                 type="button"
-                disabled={submitting || !quote}
+                disabled={
+                  submitting ||
+                  !quote ||
+                  (paymentMethod === "card" &&
+                    paymentPlan === "deposit" &&
+                    (quote?.breakdown.pending_balance ?? 0) > 0 &&
+                    !agreeAutoCharge)
+                }
                 onClick={submit}
                 className="bg-[var(--coral)] text-white border-2 border-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)] px-8 py-4 text-base uppercase font-bold tracking-[0.16em] disabled:opacity-50 hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0_0_var(--ink)] transition-all"
               >
@@ -1159,9 +1320,18 @@ function BookInner() {
           <div className="flex justify-between mt-10">
             <button
               type="button"
-              disabled={step === 0}
-              onClick={() => setStep((s) => Math.max(0, s - 1))}
-              className="border-2 border-[var(--ink)] px-6 py-3 uppercase text-base font-bold disabled:opacity-30"
+              onClick={() => {
+                if (step > 0) {
+                  setStep((s) => Math.max(0, s - 1));
+                } else {
+                  if (typeof window !== "undefined" && window.history.state?.idx > 0) {
+                    router.history.back();
+                  } else {
+                    navigate({ to: `/make-your-own-trip/${trip.slug}` });
+                  }
+                }
+              }}
+              className="border-2 border-[var(--ink)] px-6 py-3 uppercase text-base font-bold shadow-[3px_3px_0_0_var(--ink)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_0_var(--ink)] transition-all cursor-pointer"
             >
               Back
             </button>
@@ -1193,19 +1363,25 @@ function BookInner() {
             <>
               {(
                 [
-                  ["Land", quote.breakdown.land],
+                  [selectedPackage ? `Land — ${selectedPackage.name}` : "Land", quote.breakdown.land],
+                  ["Duration change", quote.breakdown.duration_adjust],
                   ["Hotels", quote.breakdown.hotels],
                   ["Flights", quote.breakdown.flights],
+                  ["Flight fees", quote.breakdown.flight_fees],
                   ["Add-ons", quote.breakdown.addons],
                   ["Extra night", quote.breakdown.pre_night],
                   ["Discount", -quote.breakdown.discount],
                 ] as const
-              ).map(([k, v]) => (
-                <div key={k} className="flex justify-between py-1">
-                  <span className="text-[var(--ink)]/60">{k}</span>
-                  <span>{money(v, quote.breakdown.currency)}</span>
-                </div>
-              ))}
+              )
+                .filter(([k, v]) =>
+                  k === "Duration change" || k === "Flight fees" ? Number(v || 0) !== 0 : true,
+                )
+                .map(([k, v]) => (
+                  <div key={k} className="flex justify-between py-1">
+                    <span className="text-[var(--ink)]/60">{k}</span>
+                    <span>{money(v, quote.breakdown.currency)}</span>
+                  </div>
+                ))}
               <div className="flex justify-between font-bold border-t-2 border-[var(--ink)] mt-2 pt-2 text-base">
                 <span>Grand total</span>
                 <span>{money(quote.breakdown.grand_total, quote.breakdown.currency)}</span>
