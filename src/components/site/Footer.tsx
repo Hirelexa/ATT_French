@@ -63,45 +63,45 @@ export function Footer({ lang }: { lang?: string }) {
   }, [lang]);
 
   return (
-    <footer className="fixed bottom-0 left-0 right-0 z-50 bg-[var(--ink)] text-[var(--paper)] border-t border-neutral-800 font-sans text-sm max-h-[85vh] overflow-y-auto shadow-2xl transition-all duration-300">
+    <footer className="fixed bottom-0 left-0 right-0 z-50 bg-[var(--ink)] text-[var(--paper)] border-t border-neutral-800 font-['Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe_UI',Roboto,sans-serif] text-base max-h-[85vh] overflow-y-auto shadow-2xl transition-all duration-300">
       {/* EXPANDABLE PANEL */}
       {isExpanded && (
         <div className="border-b border-neutral-800 divide-y divide-neutral-800/80">
           {/* 1. ASSISTANCE & INQUIRIES HERO STRIP */}
-          <div className="bg-neutral-950/90 px-4 sm:px-6 md:px-8 py-5 md:py-6">
-            <div className="w-full flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 md:gap-6">
-              <div className="space-y-1.5 max-w-2xl">
-                <span className="text-xs font-semibold uppercase tracking-widest text-[#f05d3b]">
+          <div className="bg-neutral-950/90 px-4 sm:px-6 md:px-8 py-6 md:py-8">
+            <div className="w-full flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 md:gap-8">
+              <div className="space-y-2 max-w-3xl">
+                <span className="text-xs md:text-sm font-bold uppercase tracking-wider text-[#f05d3b]">
                   Bespoke Architectural Journeys
                 </span>
-                <h3 className="text-base md:text-xl font-bold text-white tracking-tight">
+                <h3 className="text-lg md:text-2xl font-bold text-white tracking-tight leading-snug">
                   Planning a group, corporate study, or custom itinerary?
                 </h3>
-                <p className="text-sm text-neutral-300 font-normal leading-relaxed">
+                <p className="text-sm md:text-base text-neutral-200 font-normal leading-relaxed">
                   Our practicing architect travel advisors assist with private study trips, university groups, and tailored route planning.
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto flex-shrink-0">
+              <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto flex-shrink-0">
                 <a
                   href="https://wa.me/34934141572"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2 rounded-md bg-[#f05d3b] hover:bg-[#f05d3b]/90 text-white font-medium text-xs tracking-wider uppercase transition-colors flex items-center gap-2 shadow-sm"
+                  className="px-5 py-2.5 rounded-lg bg-[#f05d3b] hover:bg-[#f05d3b]/90 text-white font-bold text-sm tracking-wide uppercase transition-all flex items-center gap-2 shadow-md hover:shadow-lg"
                 >
                   <MessageSquare className="w-4 h-4" />
                   <span>WhatsApp Chat</span>
                 </a>
                 <Link
                   to="/contact"
-                  className="px-4 py-2 rounded-md border border-neutral-700 hover:border-white text-white font-medium text-xs tracking-wider uppercase transition-colors flex items-center gap-2"
+                  className="px-5 py-2.5 rounded-lg border-2 border-neutral-600 hover:border-white text-white font-bold text-sm tracking-wide uppercase transition-all flex items-center gap-2 shadow-sm"
                 >
                   <Mail className="w-4 h-4" />
                   <span>Inquire Now</span>
                 </Link>
                 <a
                   href="tel:+34934141572"
-                  className="px-4 py-2 rounded-md border border-neutral-800 hover:border-neutral-600 text-neutral-200 hover:text-white font-medium text-xs tracking-wider transition-colors flex items-center gap-2"
+                  className="px-5 py-2.5 rounded-lg border-2 border-neutral-800 hover:border-neutral-600 text-neutral-100 hover:text-white font-bold text-sm tracking-wide transition-all flex items-center gap-2 shadow-sm"
                 >
                   <Phone className="w-4 h-4 text-[#f05d3b]" />
                   <span>+34 934 141 572</span>
@@ -111,11 +111,11 @@ export function Footer({ lang }: { lang?: string }) {
           </div>
 
           {/* 2. CREDIBILITY & TRUST DATA BAR */}
-          <div className="bg-neutral-900/40 px-4 sm:px-6 md:px-8 py-3.5 md:py-4">
+          <div className="bg-neutral-900/40 px-4 sm:px-6 md:px-8 py-4 md:py-5">
             <div className="w-full grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 items-center">
               {/* Google Reviews with Real Multi-color Google Icon */}
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center p-1.5 shadow-sm flex-shrink-0">
+              <div className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center p-2 shadow-md flex-shrink-0">
                   <svg className="w-full h-full" viewBox="0 0 24 24">
                     <path
                       fill="#4285F4"
@@ -136,58 +136,58 @@ export function Footer({ lang }: { lang?: string }) {
                   </svg>
                 </div>
                 <div>
-                  <div className="flex items-center gap-1">
-                    <span className="font-bold text-white text-sm mr-0.5">4.9</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-extrabold text-white text-base mr-0.5">4.9</span>
                     {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5 fill-[#f05d3b] stroke-none" />
+                      <Star key={i} className="w-4 h-4 fill-[#f05d3b] stroke-none" />
                     ))}
                   </div>
-                  <p className="text-xs text-neutral-300 font-medium">
+                  <p className="text-xs md:text-sm text-neutral-200 font-semibold">
                     250+ Verified Google Reviews
                   </p>
                 </div>
               </div>
 
               {/* Official License */}
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-neutral-800 text-[#f05d3b] flex items-center justify-center flex-shrink-0">
-                  <ShieldCheck className="w-4 h-4" />
+              <div className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-full bg-neutral-800 text-[#f05d3b] flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-white tracking-wide">
+                  <p className="text-sm font-bold text-white tracking-wide">
                     License GC-002148
                   </p>
-                  <p className="text-xs text-neutral-400">
-                    Official Travel Agency
+                  <p className="text-xs text-neutral-300">
+                    Official Registered Agency
                   </p>
                 </div>
               </div>
 
               {/* Security & SSL */}
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-neutral-800 text-[#f05d3b] flex items-center justify-center flex-shrink-0">
-                  <Lock className="w-4 h-4" />
+              <div className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-full bg-neutral-800 text-[#f05d3b] flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <Lock className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-white tracking-wide">
+                  <p className="text-sm font-bold text-white tracking-wide">
                     256-Bit SSL Secured
                   </p>
-                  <p className="text-xs text-neutral-400">
+                  <p className="text-xs text-neutral-300">
                     PCI-DSS Level 1 Safe
                   </p>
                 </div>
               </div>
 
               {/* Sustainability */}
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-neutral-800 text-[#f05d3b] flex items-center justify-center flex-shrink-0">
-                  <Leaf className="w-4 h-4" />
+              <div className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-full bg-neutral-800 text-[#f05d3b] flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <Leaf className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-white tracking-wide">
+                  <p className="text-sm font-bold text-white tracking-wide">
                     100% Carbon Neutral
                   </p>
-                  <p className="text-xs text-neutral-400">
+                  <p className="text-xs text-neutral-300">
                     Verified Reforestation
                   </p>
                 </div>
@@ -196,74 +196,74 @@ export function Footer({ lang }: { lang?: string }) {
           </div>
 
           {/* 3. MAIN MULTI-COLUMN ARCHITECTURAL NAVIGATION */}
-          <div className="px-4 sm:px-6 md:px-8 py-7 md:py-9 w-full">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
+          <div className="px-4 sm:px-6 md:px-8 py-8 md:py-10 w-full">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
               {/* Column 1: Headquarters & Info */}
-              <div className="space-y-3.5">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#f05d3b]">
+              <div className="space-y-4">
+                <h4 className="text-sm md:text-base font-extrabold uppercase tracking-wider text-[#f05d3b] border-b border-neutral-800 pb-2">
                   Headquarters
                 </h4>
-                <p className="text-neutral-300 text-sm leading-relaxed">
+                <p className="text-neutral-200 text-sm md:text-base leading-relaxed">
                   Artchitectours is a licensed international travel agency curating specialized architecture tours and study trips led by practicing architects worldwide.
                 </p>
-                <div className="space-y-2.5 pt-1 text-sm text-neutral-200">
-                  <div className="flex items-start gap-2.5">
-                    <MapPin className="w-4 h-4 text-[#f05d3b] flex-shrink-0 mt-0.5" />
+                <div className="space-y-3 pt-1 text-sm md:text-base text-neutral-100">
+                  <div className="flex items-start gap-3">
+                    <MapPin className="w-4.5 h-4.5 text-[#f05d3b] flex-shrink-0 mt-1" />
                     <span>Calle Aribau 240, 7º 2ª, 08006 Barcelona, Spain</span>
                   </div>
-                  <div className="flex items-center gap-2.5">
-                    <Phone className="w-4 h-4 text-[#f05d3b] flex-shrink-0" />
-                    <a href="tel:+34934141572" className="hover:text-[#f05d3b] transition-colors">
+                  <div className="flex items-center gap-3">
+                    <Phone className="w-4.5 h-4.5 text-[#f05d3b] flex-shrink-0" />
+                    <a href="tel:+34934141572" className="hover:text-[#f05d3b] font-medium transition-colors">
                       +34 934 141 572
                     </a>
                   </div>
-                  <div className="flex items-center gap-2.5">
-                    <Mail className="w-4 h-4 text-[#f05d3b] flex-shrink-0" />
-                    <a href="mailto:info@artchitectours.com" className="hover:text-[#f05d3b] transition-colors">
+                  <div className="flex items-center gap-3">
+                    <Mail className="w-4.5 h-4.5 text-[#f05d3b] flex-shrink-0" />
+                    <a href="mailto:info@artchitectours.com" className="hover:text-[#f05d3b] font-medium transition-colors">
                       info@artchitectours.com
                     </a>
                   </div>
-                  <div className="flex items-center gap-2.5">
-                    <Clock className="w-4 h-4 text-[#f05d3b] flex-shrink-0" />
+                  <div className="flex items-center gap-3">
+                    <Clock className="w-4.5 h-4.5 text-[#f05d3b] flex-shrink-0" />
                     <span>Mon – Fri: 09:00 – 19:00 CET</span>
                   </div>
                 </div>
               </div>
 
               {/* Column 2: Architectural Tours */}
-              <div className="space-y-3.5">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#f05d3b]">
+              <div className="space-y-4">
+                <h4 className="text-sm md:text-base font-extrabold uppercase tracking-wider text-[#f05d3b] border-b border-neutral-800 pb-2">
                   Curated Tours
                 </h4>
-                <ul className="space-y-2 text-sm text-neutral-300">
+                <ul className="space-y-2.5 text-sm md:text-base text-neutral-200 font-medium">
                   <li>
-                    <Link to="/trips" className="hover:text-[#f05d3b] transition-colors flex items-center justify-between group py-0.5">
-                      <span className="font-medium text-white group-hover:text-[#f05d3b]">All Scheduled Tours</span>
-                      <ArrowRight className="w-4 h-4 text-neutral-500 group-hover:text-[#f05d3b] transition-colors" />
+                    <Link to="/trips" className="hover:text-[#f05d3b] transition-colors flex items-center justify-between group py-1">
+                      <span className="font-bold text-white group-hover:text-[#f05d3b]">All Scheduled Tours</span>
+                      <ArrowRight className="w-4 h-4 text-neutral-400 group-hover:text-[#f05d3b] transition-colors" />
                     </Link>
                   </li>
                   <li>
-                    <Link to="/make-your-own-trip/southern-france" className="hover:text-[#f05d3b] transition-colors block py-0.5">
+                    <Link to="/make-your-own-trip/southern-france" className="hover:text-[#f05d3b] transition-colors block py-1">
                       Southern France — Marseille to Firminy
                     </Link>
                   </li>
                   <li>
-                    <Link to="/make-your-own-trip/lyon-and-basel" className="hover:text-[#f05d3b] transition-colors block py-0.5">
+                    <Link to="/make-your-own-trip/lyon-and-basel" className="hover:text-[#f05d3b] transition-colors block py-1">
                       Lyon & Basel — Le Corbusier & Rhine
                     </Link>
                   </li>
                   <li>
-                    <Link to="/trips/$slug" params={{ slug: "architecture-trip-to-chicago" }} className="hover:text-[#f05d3b] transition-colors block py-0.5">
+                    <Link to="/trips/$slug" params={{ slug: "architecture-trip-to-chicago" }} className="hover:text-[#f05d3b] transition-colors block py-1">
                       Chicago — FLW & Modernism
                     </Link>
                   </li>
                   <li>
-                    <Link to="/trips/$slug" params={{ slug: "architecture-trip-to-helsinki-alvar-aalto" }} className="hover:text-[#f05d3b] transition-colors block py-0.5">
+                    <Link to="/trips/$slug" params={{ slug: "architecture-trip-to-helsinki-alvar-aalto" }} className="hover:text-[#f05d3b] transition-colors block py-1">
                       Finland — Alvar Aalto Architecture
                     </Link>
                   </li>
                   <li>
-                    <Link to="/trips/$slug" params={{ slug: "architectural-trip-to-brazil" }} className="hover:text-[#f05d3b] transition-colors block py-0.5">
+                    <Link to="/trips/$slug" params={{ slug: "architectural-trip-to-brazil" }} className="hover:text-[#f05d3b] transition-colors block py-1">
                       Brazil — Inhotim & Oscar Niemeyer
                     </Link>
                   </li>
@@ -271,34 +271,34 @@ export function Footer({ lang }: { lang?: string }) {
               </div>
 
               {/* Column 3: Custom Travel & Services */}
-              <div className="space-y-3.5">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#f05d3b]">
+              <div className="space-y-4">
+                <h4 className="text-sm md:text-base font-extrabold uppercase tracking-wider text-[#f05d3b] border-b border-neutral-800 pb-2">
                   Services & Planning
                 </h4>
-                <ul className="space-y-2 text-sm text-neutral-300">
+                <ul className="space-y-2.5 text-sm md:text-base text-neutral-200 font-medium">
                   <li>
-                    <Link to="/make-your-own-trip" className="hover:text-[#f05d3b] transition-colors flex items-center justify-between group py-0.5">
-                      <span className="font-medium text-white group-hover:text-[#f05d3b]">Make Your Own Trip Builder</span>
-                      <ArrowRight className="w-4 h-4 text-neutral-500 group-hover:text-[#f05d3b] transition-colors" />
+                    <Link to="/make-your-own-trip" className="hover:text-[#f05d3b] transition-colors flex items-center justify-between group py-1">
+                      <span className="font-bold text-white group-hover:text-[#f05d3b]">Make Your Own Trip Builder</span>
+                      <ArrowRight className="w-4 h-4 text-neutral-400 group-hover:text-[#f05d3b] transition-colors" />
                     </Link>
                   </li>
                   <li>
-                    <Link to="/services" className="hover:text-[#f05d3b] transition-colors block py-0.5">
+                    <Link to="/services" className="hover:text-[#f05d3b] transition-colors block py-1">
                       Private Groups & Architectural Firms
                     </Link>
                   </li>
                   <li>
-                    <Link to="/services" className="hover:text-[#f05d3b] transition-colors block py-0.5">
+                    <Link to="/services" className="hover:text-[#f05d3b] transition-colors block py-1">
                       University & Academic Study Programs
                     </Link>
                   </li>
                   <li>
-                    <Link to="/about" className="hover:text-[#f05d3b] transition-colors block py-0.5">
+                    <Link to="/about" className="hover:text-[#f05d3b] transition-colors block py-1">
                       About Artchitectours
                     </Link>
                   </li>
                   <li>
-                    <Link to="/contact" className="hover:text-[#f05d3b] transition-colors block py-0.5">
+                    <Link to="/contact" className="hover:text-[#f05d3b] transition-colors block py-1">
                       Contact & Booking Inquiries
                     </Link>
                   </li>
@@ -306,22 +306,22 @@ export function Footer({ lang }: { lang?: string }) {
               </div>
 
               {/* Column 4: Global Impact & Partnerships */}
-              <div className="space-y-3.5">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#f05d3b]">
+              <div className="space-y-4">
+                <h4 className="text-sm md:text-base font-extrabold uppercase tracking-wider text-[#f05d3b] border-b border-neutral-800 pb-2">
                   Global Impact
                 </h4>
-                <div className="p-3.5 rounded-lg bg-neutral-900/60 border border-neutral-800 space-y-1.5">
-                  <div className="flex items-center gap-2 text-white font-semibold text-sm">
-                    <Heart className="w-4 h-4 text-[#f05d3b]" />
+                <div className="p-4 rounded-lg bg-neutral-900/70 border border-neutral-800 space-y-2">
+                  <div className="flex items-center gap-2 text-white font-bold text-sm md:text-base">
+                    <Heart className="w-4.5 h-4.5 text-[#f05d3b]" />
                     <span>UNICEF Corporate Partner</span>
                   </div>
-                  <p className="text-xs text-neutral-300 leading-relaxed">
+                  <p className="text-xs md:text-sm text-neutral-200 leading-relaxed">
                     Supporting child welfare and sustainable educational travel initiatives internationally.
                   </p>
                 </div>
-                <div className="p-3.5 rounded-lg bg-neutral-900/60 border border-neutral-800 space-y-1">
-                  <span className="text-xs font-semibold text-white block">Payment Flexibility</span>
-                  <p className="text-xs text-neutral-300 leading-relaxed">
+                <div className="p-4 rounded-lg bg-neutral-900/70 border border-neutral-800 space-y-1.5">
+                  <span className="text-sm md:text-base font-bold text-white block">Payment Flexibility</span>
+                  <p className="text-xs md:text-sm text-neutral-200 leading-relaxed">
                     Structured installment plans, bank transfers, and corporate invoicing available upon request.
                   </p>
                 </div>
@@ -329,16 +329,16 @@ export function Footer({ lang }: { lang?: string }) {
             </div>
 
             {/* 4. BASELINE UTILITY STRIP: PAYMENT & SOCIAL */}
-            <div className="mt-8 pt-5 border-t border-neutral-800 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="mt-8 pt-6 border-t border-neutral-800 flex flex-col md:flex-row items-center justify-between gap-5">
               {/* Payment Methods */}
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-neutral-400 mr-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-xs md:text-sm font-bold uppercase tracking-wider text-neutral-200 mr-1">
                   Accepted Payments:
                 </span>
                 {["Visa", "Mastercard", "Amex", "Stripe", "Bank Wire"].map((method) => (
                   <span
                     key={method}
-                    className="px-2.5 py-1 rounded bg-neutral-900 border border-neutral-800 text-xs font-medium text-neutral-300"
+                    className="px-3 py-1 rounded-md bg-neutral-900 border border-neutral-700 text-xs md:text-sm font-bold text-neutral-100 shadow-sm"
                   >
                     {method}
                   </span>
@@ -346,8 +346,8 @@ export function Footer({ lang }: { lang?: string }) {
               </div>
 
               {/* Social Channels */}
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-semibold uppercase tracking-wider text-neutral-200 mr-1">
+              <div className="flex items-center gap-3.5">
+                <span className="text-sm md:text-base font-bold uppercase tracking-wider text-neutral-100 mr-1">
                   Follow Us:
                 </span>
                 {[
@@ -384,9 +384,9 @@ export function Footer({ lang }: { lang?: string }) {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={social.name}
-                      className={`w-10 h-10 md:w-11 md:h-11 rounded-full bg-neutral-900 border border-neutral-700 text-neutral-200 ${social.hoverClass} flex items-center justify-center transition-all duration-200 shadow-md hover:scale-105`}
+                      className={`w-11 h-11 md:w-12 md:h-12 rounded-full bg-neutral-900 border border-neutral-700 text-neutral-100 ${social.hoverClass} flex items-center justify-center transition-all duration-200 shadow-md hover:scale-110`}
                     >
-                      <Icon className="w-5 h-5" />
+                      <Icon className="w-5.5 h-5.5 md:w-6 md:h-6" />
                     </a>
                   );
                 })}
