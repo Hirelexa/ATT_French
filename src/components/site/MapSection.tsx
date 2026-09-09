@@ -161,7 +161,24 @@ export function MapSection({
   const bottom = bottomMarquee || FOOT;
 
   const plottedTrips = useMemo<TripWithCoords[]>(() => {
-    const withPercent = trips
+    // Prevent duplicate "customize" (green) pins from overlapping standard tour pins
+    const standardSlugs = new Set(
+      trips
+        .filter((t) => getTripStatusCategory(t) !== "customize")
+        .map((t) => t.slug.toLowerCase().replace(/^(mot-|make-your-own-trip-)/, ""))
+    );
+
+    const dedupedTrips = trips.filter((t) => {
+      if (getTripStatusCategory(t) === "customize") {
+        const cleanSlug = t.slug.toLowerCase().replace(/^(mot-|make-your-own-trip-)/, "");
+        if (standardSlugs.has(cleanSlug)) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    const withPercent = dedupedTrips
       .filter((t) => t.lat != null && t.lng != null)
       .map((t) => {
         const coords: LatLng = { lat: t.lat as number, lng: t.lng as number };

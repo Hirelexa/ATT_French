@@ -23,6 +23,13 @@ function departureMonths(trip: Trip): { date: Date; year: number; month: number 
       byMonth.set(month, { date, year: date.getUTCFullYear(), month });
     }
   }
+  if (byMonth.size === 0 && trip.departureDate) {
+    const date = new Date(trip.departureDate);
+    if (!Number.isNaN(date.getTime())) {
+      const month = date.getUTCMonth();
+      byMonth.set(month, { date, year: date.getUTCFullYear(), month });
+    }
+  }
   return Array.from(byMonth.values());
 }
 
@@ -188,7 +195,10 @@ function MonthCard({
         >
           {entries.map((entry, idx) => {
             const isCurrent = idx === (currentIndex % entries.length);
-            const isPast = entry.date.getTime() < Date.now() || entry.trip.status === "Completed";
+            const isPast =
+              entry.trip.status === "Completed" ||
+              entry.trip.status === "past" ||
+              entry.date.getTime() < Date.now();
             return (
               <div
                 key={entry.trip.slug}
@@ -210,8 +220,8 @@ function MonthCard({
                   }
                 />
                 {isPast && (
-                  <span className="absolute top-2 left-2 z-30 bg-black text-white text-[10px] font-extrabold uppercase px-2 py-1 tracking-wider shadow-md">
-                    Completed!
+                  <span className="absolute top-2.5 left-2.5 z-30 bg-black text-white border border-white/80 text-[10px] md:text-[11px] font-mono font-bold tracking-[0.18em] uppercase px-2.5 py-1 shadow-lg">
+                    COMPLETED
                   </span>
                 )}
                 <div
@@ -331,19 +341,40 @@ export function CalendarGrid({
     copy.proposedFooter ||
     "Your perspective is unique. Our tours are too · Travel with those who share your passion for lines, shapes, and spaces · Exclusive itineraries and technical access to the world's architectural masterpieces.";
 
-  // Every trip with at least one real scheduled departure gets a slot on this
-  // calendar — not just trips whose overall status is "Open". `status` is a
-  // whole-trip label that flips to "Completed" once ALL of a trip's departures
-  // have passed (see normalizeTripStatus), which used to make an entire trip
-  // (and its month) vanish from this grid the moment its only departure date
-  // was in the past, even though that month's data is still real and worth
-  // showing here.
-  const rawTrips = scheduledTrips ?? trips;
-  const openTrips = rawTrips.filter((t) => {
+  // Curated 7 scheduled trips for the calendar:
+  // 5 original trips (Argentina, Morocco, Brazil, South of France, Chicago)
+  // + 2 added trips (Helsinki [Completed tag in B&W] and Japan [Copy])
+  const CALENDAR_FEATURED_SLUGS = [
+    "architecture-trip-to-helsinki-alvar-aalto",
+    "architecture-trip-to-argentinauruguay",
+    "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech",
+    "architectural-trip-to-brazil",
+    "architecture-trip-to-japan-tradition-contemporary-copy",
+    "trip-architecture-south-of-france",
+    "architecture-trip-to-chicago",
+  ];
+
+  const sourceTrips = [...(scheduledTrips ?? []), ...trips];
+  const calendarTrips: Trip[] = [];
+  const seenSlugs = new Set<string>();
+
+  for (const slug of CALENDAR_FEATURED_SLUGS) {
+    let found = sourceTrips.find((t) => t.slug === slug) ?? TRIPS.find((t) => t.slug === slug);
+    if (found && !seenSlugs.has(found.slug)) {
+      seenSlugs.add(found.slug);
+      if ((!found.departures || found.departures.length === 0) && found.departureDate) {
+        found = {
+          ...found,
+          departures: [{ tourId: found.slug, date: found.departureDate, availableSlots: 10 }],
+        };
+      }
+      calendarTrips.push(found);
+    }
+  }
+
+  const openTrips = calendarTrips.filter((t) => {
     const hasDepartures = (t.departures?.length ?? 0) > 0 || Boolean(t.departureDate);
-    if (!hasDepartures) return false;
-    if (t.status === "Completed") return false;
-    return true;
+    return hasDepartures;
   });
 
   // Group departures by year-month key ("2026-6", "2027-0", etc) as well as month index
