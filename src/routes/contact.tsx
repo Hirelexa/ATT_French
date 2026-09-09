@@ -45,11 +45,26 @@ const DEFAULT_SOCIAL = [
   { label: "TripAdvisor", href: "https://www.tripadvisor.es/Attraction_Review-g187497-d3916526-Reviews-Artchitectours-Barcelona_Catalonia.html" },
 ];
 const DEFAULT_WORLDWIDE_LINKS = [
-  { label: "Spain", href: "https://viajesarquitectura.com" },
-  { label: "France", href: "https://voyagesarchitecture.fr" },
+  { label: "Spain", href: "https://artchitectours.es" },
+  { label: "France", href: "https://artchitectours.fr" },
   { label: "Catalonia", href: "https://artchitectours.cat" },
   { label: "Brazil", href: "https://artchitectours.com.br" },
 ];
+
+// Flag for a localised-site link, matched loosely on the label text.
+const SITE_FLAGS: [RegExp, string][] = [
+  [/engl|global/i, "🌐"],
+  [/spa|españa|espana/i, "🇪🇸"],
+  [/fran/i, "🇫🇷"],
+  [/catal/i, "🔶"],
+  [/bra[sz]il/i, "🇧🇷"],
+  [/ital/i, "🇮🇹"],
+  [/portug/i, "🇵🇹"],
+];
+function siteFlag(label: string): string {
+  for (const [re, flag] of SITE_FLAGS) if (re.test(label)) return flag;
+  return "🌐";
+}
 const DEFAULT_PASSPORT_TRIPS: [string, string][] = [
   ["From 2 trips", "5% off"],
   ["From 3–4 trips", "10% off"],
@@ -510,7 +525,10 @@ function ContactPage() {
         </div>
         <div className="p-6 md:p-10">
           <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">Worldwide</div>
-          <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-6">{worldwideHeading}</h2>
+          <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-2">{worldwideHeading}</h2>
+          <p className="text-[11px] tracking-[0.12em] uppercase text-[var(--ink)]/50 mb-6">
+            Dedicated localized Artchitectours websites — each opens in a new tab
+          </p>
           <div className="grid gap-0 divide-y divide-[var(--ink)] border-t border-[var(--ink)]">
             {worldwideLinks.map((r) => (
               <a
@@ -518,10 +536,14 @@ function ContactPage() {
                 href={r.href}
                 target="_blank"
                 rel="noreferrer"
+                title={`Opens the ${r.label} Artchitectours website`}
                 className="group flex items-center justify-between py-3.5 text-sm md:text-base uppercase tracking-[0.12em] font-bold hover:text-[var(--coral)] transition-colors"
               >
-                <span>{r.label}</span>
-                <span aria-hidden className="transition-transform duration-300 ease-out group-hover:translate-x-1">→</span>
+                <span className="flex items-center gap-2.5">
+                  <span aria-hidden className="text-lg leading-none">{siteFlag(r.label)}</span>
+                  <span>{r.label}</span>
+                </span>
+                <span aria-hidden className="text-[var(--ink)]/40 group-hover:text-[var(--coral)] transition-transform duration-300 ease-out group-hover:translate-x-1">↗</span>
               </a>
             ))}
           </div>
