@@ -1425,15 +1425,30 @@ export const TRIPS: Trip[] = [
     destination: "Finland · Aalto",
     country: "Finland",
     image: copenhagen,
-    month: "June",
-    dates: "5 — 13 June 2027",
-    price: "€ 2.450",
-    status: "Open",
-    duration: "8 days",
+    month: "August",
+    dates: "22 — 30 August 2026",
+    price: "€ 2.650",
+    status: "Completed",
+    duration: "9 days",
     departures: [
-      { tourId: "fin-01", date: "2027-06-05T00:00:00Z", returnDate: "2027-06-13T00:00:00Z", availableSlots: 16 }
+      { tourId: "bf0ea578-8b65-45df-8d54-06fd0c667659", date: "2026-08-22T00:00:00Z", returnDate: "2026-08-30T00:00:00Z", availableSlots: 11 }
     ],
     ...FINLAND_DETAIL
+  },
+  {
+    slug: "architecture-trip-to-japan-tradition-contemporary-copy",
+    destination: "Japan · Tradition & Contemporary",
+    country: "Japan",
+    image: tokyo,
+    month: "March",
+    dates: "17 — 28 March 2027",
+    price: "€ 3.850",
+    status: "Open",
+    duration: "12 days",
+    departures: [
+      { tourId: "a9a91735-a2e3-4fe7-9199-b73964559054", date: "2027-03-17T00:00:00Z", returnDate: "2027-03-28T00:00:00Z", availableSlots: 25 }
+    ],
+    ...JAPAN_DETAIL
   },
 
   // Non-scheduled legacy catalog trips

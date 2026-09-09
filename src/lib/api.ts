@@ -265,7 +265,8 @@ export function findStaticTrip(slug: string): Trip | undefined {
     );
   if (target.includes("brazil") || target.includes("inhotim"))
     return TRIPS.find((t) => t.slug === "architectural-trip-to-brazil");
-  if (target.includes("japan")) return TRIPS.find((t) => t.slug === "japan");
+  if (target.includes("japan"))
+    return TRIPS.find((t) => t.slug === "architecture-trip-to-japan-tradition-contemporary-copy") || TRIPS.find((t) => t.slug === "japan");
   if (target.includes("oslo")) return TRIPS.find((t) => t.slug === "oslo");
 
   return TRIPS.find(
@@ -733,6 +734,8 @@ async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> 
     "trip-architecture-south-of-france",
     "architecture-trip-to-chicago",
     "architecture-trip-to-helsinki-alvar-aalto",
+    "architecture-trip-to-japan-tradition-contemporary-copy",
+    "architecture-trip-to-japan-2",
   ]);
 
   const fetchedSlugs = new Set(fetchedTrips.map((t) => t.slug));
@@ -755,6 +758,7 @@ async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> 
 const MAP_UPCOMING_SLUGS: readonly string[] = [
   "architecture-trip-to-chicago", // 7236 — Chicago: FLW & Mies (8–15 May 2027)
   "architecture-trip-to-helsinki-alvar-aalto", // 7445 — Finland: Aalto (June 2027)
+  "architecture-trip-to-japan-tradition-contemporary-copy", // Japan: Tradition + Contemporary (Copy) (to 28 Mar 2027)
   "architecture-trip-to-japan-2", // 7970 — Japan: Tradition + Contemporary (to 28 Mar 2027)
   "architectural-trip-to-brazil", // 8589 — Brazil, Inhotim Edition (to 30 Jan 2027)
   "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech", // 9591 — Morocco (5–10 Dec 2026)

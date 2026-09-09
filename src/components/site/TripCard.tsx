@@ -214,7 +214,7 @@ export function TripCard({ trip }: { trip: Trip }) {
               trip.status === "Open"
                 ? "bg-[var(--coral)] text-white"
                 : trip.status === "Completed"
-                ? "bg-neutral-600 text-neutral-200"
+                ? "bg-black text-white border border-white/60 font-mono font-bold"
                 : "bg-neutral-800 text-neutral-300"
             }`}
           >

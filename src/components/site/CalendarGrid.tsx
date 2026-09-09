@@ -23,6 +23,13 @@ function departureMonths(trip: Trip): { date: Date; year: number; month: number 
       byMonth.set(month, { date, year: date.getUTCFullYear(), month });
     }
   }
+  if (byMonth.size === 0 && trip.departureDate) {
+    const date = new Date(trip.departureDate);
+    if (!Number.isNaN(date.getTime())) {
+      const month = date.getUTCMonth();
+      byMonth.set(month, { date, year: date.getUTCFullYear(), month });
+    }
+  }
   return Array.from(byMonth.values());
 }
 
@@ -188,7 +195,10 @@ function MonthCard({
         >
           {entries.map((entry, idx) => {
             const isCurrent = idx === (currentIndex % entries.length);
-            const isPast = entry.date.getTime() < Date.now() || entry.trip.status === "Completed";
+            const isPast =
+              entry.trip.status === "Completed" ||
+              entry.trip.status === "past" ||
+              entry.date.getTime() < Date.now();
             return (
               <div
                 key={entry.trip.slug}
@@ -210,8 +220,8 @@ function MonthCard({
                   }
                 />
                 {isPast && (
-                  <span className="absolute top-2 left-2 z-30 bg-black text-white text-[10px] font-extrabold uppercase px-2 py-1 tracking-wider shadow-md">
-                    Completed!
+                  <span className="absolute top-2.5 left-2.5 z-30 bg-black text-white border border-white/80 text-[10px] md:text-[11px] font-mono font-bold tracking-[0.18em] uppercase px-2.5 py-1 shadow-lg">
+                    COMPLETED
                   </span>
                 )}
                 <div
@@ -331,19 +341,29 @@ export function CalendarGrid({
     copy.proposedFooter ||
     "Your perspective is unique. Our tours are too · Travel with those who share your passion for lines, shapes, and spaces · Exclusive itineraries and technical access to the world's architectural masterpieces.";
 
-  // Every trip with at least one real scheduled departure gets a slot on this
-  // calendar — not just trips whose overall status is "Open". `status` is a
-  // whole-trip label that flips to "Completed" once ALL of a trip's departures
-  // have passed (see normalizeTripStatus), which used to make an entire trip
-  // (and its month) vanish from this grid the moment its only departure date
-  // was in the past, even though that month's data is still real and worth
-  // showing here.
-  const rawTrips = scheduledTrips ?? trips;
-  const openTrips = rawTrips.filter((t) => {
+  // User requirement: In the calendar, place ONLY the two trips:
+  // 1. Architecture trip to Finland: Aino, Alvar and Elissa Aalto (architecture-trip-to-helsinki-alvar-aalto)
+  // 2. Architecture trip to Japan: Tradition + Contemporary (Copy) (architecture-trip-to-japan-tradition-contemporary-copy)
+  const CALENDAR_FEATURED_SLUGS = [
+    "architecture-trip-to-helsinki-alvar-aalto",
+    "architecture-trip-to-japan-tradition-contemporary-copy",
+  ];
+
+  const sourceTrips = [...(scheduledTrips ?? []), ...trips];
+  const calendarTrips: Trip[] = [];
+  const seenSlugs = new Set<string>();
+
+  for (const slug of CALENDAR_FEATURED_SLUGS) {
+    const found = sourceTrips.find((t) => t.slug === slug);
+    if (found && !seenSlugs.has(found.slug)) {
+      seenSlugs.add(found.slug);
+      calendarTrips.push(found);
+    }
+  }
+
+  const openTrips = calendarTrips.filter((t) => {
     const hasDepartures = (t.departures?.length ?? 0) > 0 || Boolean(t.departureDate);
-    if (!hasDepartures) return false;
-    if (t.status === "Completed") return false;
-    return true;
+    return hasDepartures;
   });
 
   // Group departures by year-month key ("2026-6", "2027-0", etc) as well as month index
@@ -471,6 +491,14 @@ export function CalendarGrid({
     return startLbl === endLbl ? startLbl : `${startLbl} — ${endLbl}`;
   };
 
+  const getGridClass = (count: number) => {
+    if (count === 1) return "grid grid-cols-1 max-w-sm sm:max-w-md mx-auto gap-px bg-[var(--ink)] w-full";
+    if (count === 2) return "grid grid-cols-1 sm:grid-cols-2 max-w-2xl mx-auto gap-px bg-[var(--ink)] w-full";
+    if (count === 3) return "grid grid-cols-1 sm:grid-cols-3 max-w-4xl mx-auto gap-px bg-[var(--ink)] w-full";
+    if (count === 4) return "grid grid-cols-2 sm:grid-cols-4 max-w-5xl mx-auto gap-px bg-[var(--ink)] w-full";
+    return "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--ink)] w-full";
+  };
+
   return (
     <section className="border-t border-[var(--ink)]">
       {/* Heading */}
@@ -499,7 +527,7 @@ export function CalendarGrid({
               <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-3 text-xs md:text-sm font-mono font-bold uppercase tracking-[0.25em] text-center border-b border-[var(--ink)]">
                 {rangeLabel(section1Months)}
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--ink)]">
+              <div className={getGridClass(section1Months.length)}>
                 {section1Months.map(({ name, year, entries }) => (
                   <MonthCard
                     key={`${name}-${year}`}
@@ -520,7 +548,7 @@ export function CalendarGrid({
               <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-3 text-xs md:text-sm font-mono font-bold uppercase tracking-[0.25em] text-center border-b border-[var(--ink)] border-t">
                 {rangeLabel(section2Months)}
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--ink)]">
+              <div className={getGridClass(section2Months.length)}>
                 {section2Months.map(({ name, year, entries }) => (
                   <MonthCard
                     key={`${name}-${year}`}
