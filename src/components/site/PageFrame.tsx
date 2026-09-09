@@ -4,7 +4,6 @@ import { HeaderMarquee } from "./HeaderMarquee";
 import { VerticalNav, MobileNav, DEFAULT_NAV, type NavItem } from "./VerticalNav";
 import { Footer } from "./Footer";
 import { BackButton } from "./BackButton";
-import { ScrollToTopButton } from "./ScrollToTopButton";
 
 export function PageFrame({
   children,
@@ -50,7 +49,6 @@ export function PageFrame({
         </div>
       </div>
       <Footer lang={lang} />
-      <ScrollToTopButton />
     </div>
   );
 }
