@@ -44,7 +44,11 @@ function seasonLabel(months: string[]): string {
 // Map the standalone MOT trip onto the same shape a regular trip uses, so the
 // exact same 3-column detail UI renders.
 function toTripShape(m: MotTrip): Trip {
-  const price = m.starting_price > 0 ? `${m.currency} ${Math.round(m.starting_price)}` : "On request";
+  const pkgs = m.packages ?? [];
+  const cheapest = pkgs.length
+    ? Math.min(...pkgs.map((p) => p.price).filter((n) => n > 0))
+    : m.starting_price;
+  const price = cheapest > 0 ? `${m.currency} ${Math.round(cheapest)}` : "On request";
   return {
     slug: m.slug,
     destination: m.title,
@@ -73,6 +77,16 @@ function toTripShape(m: MotTrip): Trip {
     bookingConditions: m.booking_conditions ?? [],
     cancellation: m.cancellation_terms ?? [],
     addons: m.addons.map((a) => `${a.title}: ${m.currency} ${Math.round(a.price)}`),
+    packages: pkgs.map((p) => ({
+      id: p.id,
+      name: p.name,
+      price: p.price,
+      currency: p.currency ?? m.currency,
+      description: p.description ?? null,
+      depositAmount: p.deposit_amount ?? null,
+      min_pax: p.min_pax ?? null,
+      max_pax: p.max_pax ?? null,
+    })),
     departures: [],
     bookingCtaLabel: "Customize & Book",
   } as Trip;
@@ -85,6 +99,8 @@ function MotLanding() {
     navigate({ to: "/make-your-own-trip/$slug/book", params: { slug: trip.slug } });
 
   const mapped = toTripShape(trip);
+  const pkgPrices = (trip.packages ?? []).map((p) => p.price).filter((n) => n > 0);
+  const headerStartingPrice = pkgPrices.length ? Math.min(...pkgPrices) : trip.starting_price;
   const highlightsDetailed: DetailedItem[] = trip.highlights.map((h) => ({
     text: [h.title, h.description].filter(Boolean).join(" — "),
     image: h.image_url ?? null,
@@ -105,7 +121,7 @@ function MotLanding() {
 
       <MotTripHeader
         minDays={trip.min_days}
-        startingPrice={trip.starting_price}
+        startingPrice={headerStartingPrice}
         seasonMonths={trip.season_months}
         startWeekdays={trip.start_weekdays}
         minPax={trip.min_pax}

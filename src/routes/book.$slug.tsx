@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { createFileRoute, notFound, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, notFound, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { PageFrame } from "@/components/site/PageFrame";
@@ -412,6 +412,7 @@ function BookingForm() {
   const { trip, bankSettings } = Route.useLoaderData();
   const { date: selectedDate, tourId: selectedTourId } = Route.useSearch();
   const navigate = useNavigate();
+  const router = useRouter();
   const stripe = useStripe();
   const elements = useElements();
 
@@ -646,6 +647,7 @@ function BookingForm() {
 
   return (
     <PageFrame
+      showBackButton={false}
       marquee="coral"
       marqueeMessage={`BOOK ${trip.destination.toUpperCase()} · ${trip.dates.toUpperCase()} · SECURE YOUR SPOT · LIMITED GROUP SIZE`}
     >
@@ -1234,15 +1236,24 @@ function BookingForm() {
               )}
 
               <div className="flex gap-4 items-center">
-                {step > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => { setError(null); setStep((s) => (s - 1) as 1 | 2 | 3 | 4); }}
-                    className="border border-[var(--ink)] px-6 py-3 uppercase tracking-[0.05em] text-sm font-bold hover:bg-[oklch(0.97_0.008_235)] transition-colors"
-                  >
-                    {t.back}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    if (step > 1) {
+                      setStep((s) => (s - 1) as 1 | 2 | 3 | 4);
+                    } else {
+                      if (typeof window !== "undefined" && window.history.state?.idx > 0) {
+                        router.history.back();
+                      } else {
+                        navigate({ to: "/trips/$slug", params: { slug: trip.slug } });
+                      }
+                    }
+                  }}
+                  className="border border-[var(--ink)] px-6 py-3 uppercase tracking-[0.05em] text-sm font-bold hover:bg-[oklch(0.97_0.008_235)] transition-colors cursor-pointer"
+                >
+                  {t.back}
+                </button>
                 <button
                   type="submit"
                   disabled={submitting}

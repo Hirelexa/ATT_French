@@ -810,6 +810,16 @@ export interface MotCityNight {
   country?: string | null;
   nights: number;
 }
+export interface MotPackage {
+  id: string;
+  name: string;
+  price: number;
+  description?: string | null;
+  deposit_amount?: number | null;
+  currency?: string;
+  min_pax?: number | null;
+  max_pax?: number | null;
+}
 export interface MotItineraryDay {
   id: string;
   day_number: number;
@@ -861,6 +871,11 @@ export interface MotTrip {
   pre_night_price_per_person: number;
   booking_conditions: string[];
   cancellation_terms: string[];
+  packages?: MotPackage[];
+  duration_flex_days?: number;
+  extra_night_land_price_per_person?: number;
+  flight_service_fee?: number;
+  flight_card_fee_percent?: number;
   addons: MotAddon[];
   itinerary: MotItineraryDay[];
   highlights: MotHighlight[];
@@ -879,8 +894,10 @@ export interface MotQuoteBreakdown {
   land: number;
   hotels: number;
   flights: number;
+  flight_fees: number;
   addons: number;
   pre_night: number;
+  duration_adjust: number;
   discount: number;
   deposit: number;
   grand_total: number;
@@ -1085,6 +1102,10 @@ export interface MotQuotePayload {
     summary?: string;
   } | null;
   flight_needed?: boolean;
+  flight_mode?: "own" | "recommended" | "arrange";
+  selected_package_id?: string;
+  duration_adjust_nights?: number;
+  payment_plan?: "full" | "deposit";
   discount_code?: string;
 }
 
@@ -1104,7 +1125,9 @@ export interface MotCheckoutPayload {
     address?: string;
   }>;
   flight_notes?: string;
+  flight_mode?: "own" | "recommended" | "arrange";
   payment_method: "card" | "bank";
+  agree_auto_charge?: boolean;
   authToken?: string;
 }
 

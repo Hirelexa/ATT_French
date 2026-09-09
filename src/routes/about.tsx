@@ -59,6 +59,21 @@ const DEFAULT_NETWORK_LINKS = [
   { l: "Catalonia", href: "https://artchitectours.cat" },
   { l: "Brazil", href: "https://artchitectours.com.br" },
 ];
+
+// Flag for a localised-site link, matched loosely on the label text.
+const SITE_FLAGS: [RegExp, string][] = [
+  [/engl|global|\.com\b/i, "🌐"],
+  [/spa|españa|espana|\bes\b/i, "🇪🇸"],
+  [/fran|\bfr\b/i, "🇫🇷"],
+  [/catal|\bcat\b/i, "🔶"],
+  [/bra[sz]il|\bbr\b/i, "🇧🇷"],
+  [/ital/i, "🇮🇹"],
+  [/portug/i, "🇵🇹"],
+];
+function siteFlag(label: string): string {
+  for (const [re, flag] of SITE_FLAGS) if (re.test(label)) return flag;
+  return "🌐";
+}
 const DEFAULT_CSR_PRINCIPLES = [
   { t: "Sustainable travel", body: "We prioritize eco-friendly travel options and support local businesses to minimize our carbon footprint." },
   { t: "Community connection", body: "Our tours are designed to respect local cultures and foster genuine engagement with the communities we visit." },
@@ -256,13 +271,18 @@ function AboutPage() {
                 href={r.href}
                 target="_blank"
                 rel="noreferrer"
+                title={`Opens the ${r.l} Artchitectours website`}
                 className="group inline-flex items-center gap-2 border border-[var(--ink)] px-3 py-2 text-xs md:text-sm tracking-[0.14em] uppercase font-bold hover:bg-[var(--ink)] hover:text-[var(--paper)] transition-colors"
               >
+                <span aria-hidden className="text-base leading-none">{siteFlag(r.l)}</span>
                 <span>{r.l}</span>
-                <span aria-hidden className="transition-transform duration-300 ease-out group-hover:translate-x-0.5">↗</span>
+                <span aria-hidden className="text-[var(--ink)]/50 group-hover:text-[var(--paper)]/70 transition-transform duration-300 ease-out group-hover:translate-x-0.5">↗</span>
               </a>
             ))}
           </div>
+          <p className="mt-2 text-[11px] tracking-[0.12em] uppercase text-[var(--ink)]/50">
+            ↗ Each link opens a separate localized Artchitectours website
+          </p>
         </div>
       </section>
 
