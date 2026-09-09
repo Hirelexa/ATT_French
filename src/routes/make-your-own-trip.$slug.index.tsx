@@ -1,0 +1,130 @@
+import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
+import { PageFrame } from "@/components/site/PageFrame";
+import { MotTripHeader } from "@/components/site/MotTripHeader";
+import { TripGridDetail, type DetailedItem } from "@/components/site/TripGridDetail";
+import type { Trip } from "@/components/site/TripCard";
+import { fetchMotTrip, type MotTrip } from "@/lib/api";
+
+export const Route = createFileRoute("/make-your-own-trip/$slug/")({
+  staleTime: 0,
+  loader: async ({ params }) => {
+    const trip = await fetchMotTrip(params.slug);
+    if (!trip) throw notFound();
+    return { trip };
+  },
+  head: ({ loaderData }) => {
+    if (!loaderData) return { meta: [{ title: "Trip not found — Artchitectours" }] };
+    const { trip } = loaderData;
+    return {
+      meta: [
+        { title: `${trip.title} — Make Your Own Trip — Artchitectours` },
+        { name: "description", content: trip.summary?.slice(0, 160) ?? `Customise and book ${trip.title}.` },
+      ],
+    };
+  },
+  component: MotLanding,
+  notFoundComponent: () => (
+    <PageFrame>
+      <div className="p-10 uppercase tracking-[0.22em] font-mono">Trip not found</div>
+    </PageFrame>
+  ),
+});
+
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function seasonLabel(months: string[]): string {
+  if (!months.length) return "Year round";
+  const idx = (m: string) => MON.indexOf(m.slice(0, 3));
+  const sorted = [...months].sort((a, b) => idx(a) - idx(b));
+  return sorted.length === 1
+    ? sorted[0].slice(0, 3)
+    : `${sorted[0].slice(0, 3)} – ${sorted[sorted.length - 1].slice(0, 3)}`;
+}
+
+// Map the standalone MOT trip onto the same shape a regular trip uses, so the
+// exact same 3-column detail UI renders.
+function toTripShape(m: MotTrip): Trip {
+  const price = m.starting_price > 0 ? `${m.currency} ${Math.round(m.starting_price)}` : "On request";
+  return {
+    slug: m.slug,
+    destination: m.title,
+    country: m.country ?? m.destination ?? "",
+    image: m.hero_image ?? m.gallery[0] ?? "",
+    gallery: m.gallery ?? [],
+    month: "",
+    dates: seasonLabel(m.season_months),
+    price,
+    status: "Open",
+    duration: `${m.min_days}+ days`,
+    participants: `${m.min_pax}-${m.max_pax}`,
+    intro: m.summary ?? undefined,
+    program: m.itinerary.map((d) => ({
+      date: `Day ${d.day_number}`,
+      title: d.title ?? "",
+      body: d.body ?? "",
+      images: d.image_url ? [d.image_url] : undefined,
+    })),
+    highlights: m.highlights.map((h) =>
+      [h.title, h.description].filter(Boolean).join(" — "),
+    ),
+    hotels: m.city_nights.map((c) => `${c.nights} night${c.nights === 1 ? "" : "s"} in ${c.city}`),
+    included: [],
+    notIncluded: [],
+    bookingConditions: m.booking_conditions ?? [],
+    cancellation: m.cancellation_terms ?? [],
+    addons: m.addons.map((a) => `${a.title}: ${m.currency} ${Math.round(a.price)}`),
+    departures: [],
+    bookingCtaLabel: "Customize & Book",
+  } as Trip;
+}
+
+function MotLanding() {
+  const { trip } = Route.useLoaderData();
+  const navigate = useNavigate();
+  const goBook = () =>
+    navigate({ to: "/make-your-own-trip/$slug/book", params: { slug: trip.slug } });
+
+  const mapped = toTripShape(trip);
+  const highlightsDetailed: DetailedItem[] = trip.highlights.map((h) => ({
+    text: [h.title, h.description].filter(Boolean).join(" — "),
+    image: h.image_url ?? null,
+  }));
+  const addonsDetailed: DetailedItem[] = trip.addons.map((a) => ({
+    text: `${a.title}: ${trip.currency} ${Math.round(a.price)}`,
+    image: a.image_url ?? null,
+  }));
+
+  return (
+    <PageFrame showBackButton backButtonFallback="/make-your-own-trip">
+      <div className="bg-[var(--coral)] text-[var(--paper)] border-b border-[var(--ink)] overflow-hidden h-[36px] md:h-[42px] flex items-center">
+        <div className="marquee-fast text-[12px] md:text-[13px] tracking-[0.22em] uppercase font-bold px-3">
+          <span>{trip.title.toUpperCase()} · MAKE YOUR OWN TRIP · CHOOSE YOUR DATES · SELECT HOTELS · </span>
+          <span aria-hidden>{trip.title.toUpperCase()} · MAKE YOUR OWN TRIP · CHOOSE YOUR DATES · SELECT HOTELS · </span>
+        </div>
+      </div>
+
+      <MotTripHeader
+        minDays={trip.min_days}
+        startingPrice={trip.starting_price}
+        seasonMonths={trip.season_months}
+        startWeekdays={trip.start_weekdays}
+        minPax={trip.min_pax}
+        maxPax={trip.max_pax}
+        activityLevel={trip.activity_level}
+        cityNights={trip.city_nights}
+        onCustomizeClick={goBook}
+      />
+
+      {/* Same 3-column detail UI as every regular trip */}
+      <div className="p-4 md:p-8 bg-[var(--paper)] border-b border-[var(--ink)]">
+        <TripGridDetail
+          key={trip.slug}
+          trip={mapped}
+          onProceedToBudget={goBook}
+          highlightsDetailed={highlightsDetailed}
+          addonsDetailed={addonsDetailed}
+        />
+      </div>
+    </PageFrame>
+  );
+}
