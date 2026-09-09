@@ -470,11 +470,24 @@ export function MapSection({
         {/* Hover Preview Card (Rendered at root container level for fixed crisp size) */}
         <AnimatePresence>
           {active && (() => {
-            const isCompleted = active.status === "Completed";
-            const isOpen = active.status === "Open";
-            const statusLabel = isCompleted ? "COMPLETED" : isOpen ? "OPEN TRIP" : "DATES ON REQUEST";
-            const statusBg = isCompleted ? "bg-neutral-800" : isOpen ? "bg-[var(--coral)]" : "bg-neutral-900";
-            const btnLabel = isCompleted ? "VIEW TRIP" : isOpen ? "BOOK TRIP" : "ENQUIRE";
+            // Single source of truth for this card's status wording. Everything
+            // below (badge, header pill, colour, CTA, price line) is derived
+            // from this one label so the card can never show e.g. "COMPLETED"
+            // and "OPEN TRIP" at the same time.
+            const statusLabel_ = getTripStatusLabel(active); // "Open" | "On Request" | "Completed" | "Sold out"
+            const isCompleted = statusLabel_ === "Completed";
+            const isSoldOut = statusLabel_ === "Sold out";
+            const isOnRequest = statusLabel_ === "On Request";
+            const statusLabel = isCompleted
+              ? "COMPLETED"
+              : isSoldOut
+                ? "SOLD OUT"
+                : isOnRequest
+                  ? "ON REQUEST"
+                  : "OPEN TRIP";
+            const statusBg =
+              isCompleted || isSoldOut || isOnRequest ? "bg-neutral-900" : "bg-[var(--coral)]";
+            const btnLabel = isCompleted || isSoldOut ? "VIEW TRIP" : isOnRequest ? "ENQUIRE" : "BOOK TRIP";
 
             const width = containerRef.current?.clientWidth || 800;
             const height = containerRef.current?.clientHeight || 500;
@@ -560,7 +573,10 @@ export function MapSection({
                         </div>
                       ) : (
                         <div className="text-[10px] font-bold uppercase text-[var(--muted-foreground)]">
-                          Dates on request
+                          {/* "Price on request" — never "Dates on request" here: this
+                              row is the price slot, and the trip may well have fixed
+                              dates shown just above it. */}
+                          Price on request
                         </div>
                       )}
 

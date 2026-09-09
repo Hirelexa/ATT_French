@@ -693,6 +693,74 @@ async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> 
   return params.exclude ? fetchedTrips.filter((t) => t.slug !== params.exclude) : fetchedTrips;
 }
 
+// Explicit, hand-maintained set of WordPress trips the homepage world map is
+// allowed to show: the 7 "Upcoming" trips (future departure dates in the
+// WordPress data) + the 12 "Under Request" trips (published, last scheduled
+// edition already passed but still offered on request). Keyed by current slug
+// because the public tours API does not expose the WordPress post id.
+// wp_id is noted alongside each slug so the list stays traceable to the source.
+// The 7 trips with a real upcoming edition — coral "OPEN TRIP" pins.
+const MAP_UPCOMING_SLUGS: readonly string[] = [
+  "architecture-trip-to-chicago", // 7236 — Chicago: FLW & Mies (8–15 May 2027)
+  "architecture-trip-to-helsinki-alvar-aalto", // 7445 — Finland: Aalto (June 2027)
+  "architecture-trip-to-japan-2", // 7970 — Japan: Tradition + Contemporary (to 28 Mar 2027)
+  "architectural-trip-to-brazil", // 8589 — Brazil, Inhotim Edition (to 30 Jan 2027)
+  "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech", // 9591 — Morocco (5–10 Dec 2026)
+  "trip-architecture-south-of-france", // 11780 — South of France (to 24 Apr 2027)
+  "architecture-trip-to-argentinauruguay", // 12517 — Argentina + Uruguay (to 29 Nov 2026)
+];
+
+// Trips whose last real edition is already over. Forced to "Completed" on the
+// map — greyed-out dot, B&W hover card, "COMPLETED" tag — regardless of the
+// status the backend derives (some still carry a stale future Tour row).
+const MAP_COMPLETED_SLUGS: readonly string[] = [
+  "architecture-trip-to-dubai-and-abu-dhabi", // 7114 — 14–20 Jan 2024
+  "architecture-trip-andalusia", // 7603 — 28 Dec 2024 – 5 Jan 2025
+  "trip-of-architecture-and-design-milan", // 7781 — 31 Oct – 3 Nov 2024
+  "venice-art-biennale-architecture-2024", // 7888 — 2024 season
+  "study-trip-to-copenhagen-2023", // 8093 — 3–8 Jul 2023
+  "workshop-for-architectours-in-venice-2023", // 8417 — 11–17 Sep 2023
+  "architecture-trip-to-oslo-norway", // 9575 — 18 Jun – 1 Jul 2024
+  "architectural-trip-to-seattle-and-vancouver", // 9582 — 1–9 Sep 2025
+  "architecture-trip-to-andalusia-an-architecture-of-the-senses", // 9875 — 28 Dec 2023 – 3 Jan 2024
+  "milan-salone-del-mobile", // 9938 — 22–26 Apr 2026
+  "venice-biennale-architecture-2025", // 10823 — Sep 2025
+  "professional-architectural-trip-to-barcelona-uia-congress-special-architectural-tours", // 12022 — ends 2 Jul 2026
+];
+
+const MAP_TRIP_SLUGS: readonly string[] = [...MAP_UPCOMING_SLUGS, ...MAP_COMPLETED_SLUGS];
+
+// Homepage world-map dataset. Unlike fetchTripsInternal(), this returns ONLY the
+// curated MAP_TRIP_SLUGS trips, and pins each one to one of two presentation
+// states: the MAP_COMPLETED_SLUGS trips are forced to "Completed" (grey pin,
+// B&W card); the rest take their status from the backend (which now derives
+// Upcoming vs Completed from real start/end dates). We deliberately do NOT use
+// toTrip()'s findStaticTrip() status here — src/data/trips.ts is stale.
+async function fetchMapTripsInternal(): Promise<Trip[]> {
+  const allow = new Set(MAP_TRIP_SLUGS);
+  const completed = new Set(MAP_COMPLETED_SLUGS);
+  try {
+    const res = await apiFetch<PublicTourListResponse>(
+      `/tours?site=trip&source=wordpress_import&limit=2000`,
+    );
+    return res.data
+      .filter((item) => allow.has(item.slug))
+      .map((item) => ({
+        ...toTrip(item),
+        status: completed.has(item.slug)
+          ? ("Completed" as const)
+          : normalizeTripStatus(item.status, item.returnDate ?? item.departureDate),
+      }));
+  } catch {
+    // API unreachable — fall back to any matching static trips so the map still
+    // renders the curated set rather than collapsing to empty.
+    return TRIPS.filter((t) => allow.has(t.slug)).map((t) => ({
+      ...t,
+      status: completed.has(t.slug) ? ("Completed" as const) : t.status,
+    }));
+  }
+}
+
 export async function fetchTripInternal(slug: string): Promise<Trip | undefined> {
   if (!slug) return undefined;
   try {
@@ -1201,8 +1269,43 @@ export type CmsSection = {
   subtitle?: string | null;
   body?: string | null;
   imageUrl?: string | null;
+  /** Raw JSON string of language-independent structured media config (see HeroMedia). */
+  mediaJson?: string | null;
   items: CmsSectionItem[];
 };
+
+/** Parsed shape of CmsSection.mediaJson for the home hero. */
+export type HeroMedia = {
+  mode: "image" | "video" | "videos";
+  /** Resolved media URLs. "image"/"video" use items[0]; "videos" uses items[0..2]. */
+  items: string[];
+};
+
+/**
+ * Parse CmsSection.mediaJson into a normalized HeroMedia. Falls back to a single
+ * image built from `imageUrl` when no valid media_json is present, so heroes
+ * seeded before this feature keep working unchanged.
+ */
+export function parseHeroMedia(section: CmsSection | undefined): HeroMedia {
+  const fallback: HeroMedia = {
+    mode: "image",
+    items: section?.imageUrl ? [section.imageUrl] : [],
+  };
+  if (!section?.mediaJson) return fallback;
+  try {
+    const raw = JSON.parse(section.mediaJson) as { mode?: string; items?: unknown };
+    const mode = raw.mode === "video" || raw.mode === "videos" ? raw.mode : "image";
+    const urls = Array.isArray(raw.items)
+      ? raw.items
+          .filter((u): u is string => typeof u === "string" && u.trim().length > 0)
+          .map((u) => fixImageUrl(u) as string)
+      : [];
+    if (urls.length === 0) return fallback;
+    return { mode, items: mode === "videos" ? urls.slice(0, 3) : urls.slice(0, 1) };
+  } catch {
+    return fallback;
+  }
+}
 
 export type CmsPage = {
   slug: string;
@@ -1222,6 +1325,7 @@ async function fetchCmsPageInternal(slug: string, lang?: string): Promise<CmsPag
         subtitle?: string | null;
         body?: string | null;
         image_url?: string | null;
+        media_json?: string | null;
         items?: {
           id: string;
           title?: string | null;
@@ -1241,6 +1345,7 @@ async function fetchCmsPageInternal(slug: string, lang?: string): Promise<CmsPag
         subtitle: sec.subtitle,
         body: sec.body,
         imageUrl: fixImageUrl(sec.image_url),
+        mediaJson: sec.media_json ?? null,
         items: (sec.items || []).map((item) => ({
           id: item.id,
           title: item.title,
@@ -1553,6 +1658,10 @@ const getDestinationsServer = createServerFn({ method: "GET" }).handler(async ()
   return fetchDestinationsInternal();
 });
 
+const getMapTripsServer = createServerFn({ method: "GET" }).handler(async () => {
+  return fetchMapTripsInternal();
+});
+
 const getSiteStatsServer = createServerFn({ method: "GET" }).handler(async () => {
   return fetchSiteStatsInternal();
 });
@@ -1619,6 +1728,11 @@ export async function fetchTrips(params: TripListParams = {}): Promise<Trip[]> {
 
 export async function fetchTrip(slug: string): Promise<Trip | undefined> {
   return getTripServer({ data: slug });
+}
+
+// Curated WordPress trips for the homepage world map (see MAP_TRIP_SLUGS).
+export async function fetchMapTrips(): Promise<Trip[]> {
+  return getMapTripsServer();
 }
 
 export async function fetchMotTrips(): Promise<MotTripListItem[]> {
