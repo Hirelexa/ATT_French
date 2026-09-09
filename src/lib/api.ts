@@ -3,6 +3,10 @@ import { latLngToMapPercent } from "@/lib/mapCoordinates";
 import { TRIPS } from "@/data/trips";
 import { createServerFn } from "@tanstack/react-start";
 import { getSiteLang } from "@/lib/i18n";
+import hero from "@/assets/hero-architecture.jpg";
+import barcelona from "@/assets/trip-barcelona.jpg";
+import chicago from "@/assets/trip-chicago.jpg";
+import tokyo from "@/assets/trip-tokyo.jpg";
 
 if (typeof process !== "undefined" && process.env) {
   process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
@@ -405,47 +409,94 @@ const KNOWN_DESTINATION_COORDS: Record<
   string,
   { lat: number; lng: number; country?: string; continent?: string }
 > = {
-  chicago: { lat: 41.8781, lng: -87.6298, country: "USA", continent: "North America" },
-  helsinki: { lat: 60.1699, lng: 24.9384, country: "Finland", continent: "Europe" },
-  france: { lat: 43.7102, lng: 7.262, country: "France", continent: "Europe" },
-  nice: { lat: 43.7102, lng: 7.262, country: "France", continent: "Europe" },
-  argentina: { lat: -34.6037, lng: -58.3816, country: "Argentina", continent: "South America" },
-  uruguay: { lat: -34.8833, lng: -56.1667, country: "Uruguay", continent: "South America" },
-  morocco: { lat: 31.6295, lng: -7.9811, country: "Morocco", continent: "Africa" },
-  rabat: { lat: 34.0209, lng: -6.8416, country: "Morocco", continent: "Africa" },
-  casablanca: { lat: 33.5731, lng: -7.5898, country: "Morocco", continent: "Africa" },
-  brazil: { lat: -19.9678, lng: -44.2017, country: "Brazil", continent: "South America" },
-  inhotim: { lat: -20.1244, lng: -44.2206, country: "Brazil", continent: "South America" },
-  japan: { lat: 35.6762, lng: 139.6503, country: "Japan", continent: "Asia" },
-  tokyo: { lat: 35.6762, lng: 139.6503, country: "Japan", continent: "Asia" },
-  barcelona: { lat: 41.3851, lng: 2.1734, country: "Spain", continent: "Europe" },
-  spain: { lat: 40.4168, lng: -3.7038, country: "Spain", continent: "Europe" },
-  paris: { lat: 48.8566, lng: 2.3522, country: "France", continent: "Europe" },
-  london: { lat: 51.5074, lng: -0.1278, country: "United Kingdom", continent: "Europe" },
-  rome: { lat: 41.9028, lng: 12.4964, country: "Italy", continent: "Europe" },
-  italy: { lat: 41.9028, lng: 12.4964, country: "Italy", continent: "Europe" },
+  // North America
+  "los angeles": { lat: 34.0522, lng: -118.2437, country: "USA", continent: "North America" },
+  "los-angeles": { lat: 34.0522, lng: -118.2437, country: "USA", continent: "North America" },
+  "california": { lat: 36.7783, lng: -119.4179, country: "USA", continent: "North America" },
+  "san francisco": { lat: 37.7749, lng: -122.4194, country: "USA", continent: "North America" },
+  "seattle": { lat: 47.6062, lng: -122.3321, country: "USA", continent: "North America" },
+  "vancouver": { lat: 49.2827, lng: -123.1207, country: "Canada", continent: "North America" },
+  "chicago": { lat: 41.8781, lng: -87.6298, country: "USA", continent: "North America" },
   "new york": { lat: 40.7128, lng: -74.006, country: "USA", continent: "North America" },
-  berlin: { lat: 52.52, lng: 13.405, country: "Germany", continent: "Europe" },
-  germany: { lat: 52.52, lng: 13.405, country: "Germany", continent: "Europe" },
-  amsterdam: { lat: 52.3676, lng: 4.9041, country: "Netherlands", continent: "Europe" },
-  vienna: { lat: 48.2082, lng: 16.3738, country: "Austria", continent: "Europe" },
-  copenhagen: { lat: 55.6761, lng: 12.5683, country: "Denmark", continent: "Europe" },
-  oslo: { lat: 59.9139, lng: 10.7522, country: "Norway", continent: "Europe" },
-  stockholm: { lat: 59.3293, lng: 18.0686, country: "Sweden", continent: "Europe" },
-  zurich: { lat: 47.3769, lng: 8.5417, country: "Switzerland", continent: "Europe" },
-  venice: { lat: 45.4408, lng: 12.3155, country: "Italy", continent: "Europe" },
-  milan: { lat: 45.4642, lng: 9.19, country: "Italy", continent: "Europe" },
-  madrid: { lat: 40.4168, lng: -3.7038, country: "Spain", continent: "Europe" },
-  lisbon: { lat: 38.7223, lng: -9.1393, country: "Portugal", continent: "Europe" },
-  portugal: { lat: 38.7223, lng: -9.1393, country: "Portugal", continent: "Europe" },
-  athens: { lat: 37.9838, lng: 23.7275, country: "Greece", continent: "Europe" },
-  greece: { lat: 37.9838, lng: 23.7275, country: "Greece", continent: "Europe" },
-  istanbul: { lat: 41.0082, lng: 28.9784, country: "Turkey", continent: "Europe" },
-  turkey: { lat: 41.0082, lng: 28.9784, country: "Turkey", continent: "Europe" },
-  dubai: { lat: 25.2048, lng: 55.2708, country: "UAE", continent: "Asia" },
-  singapore: { lat: 1.3521, lng: 103.8198, country: "Singapore", continent: "Asia" },
-  sydney: { lat: -33.8688, lng: 151.2093, country: "Australia", continent: "Oceania" },
-  mexico: { lat: 19.4326, lng: -99.1332, country: "Mexico", continent: "North America" },
+  "miami": { lat: 25.7617, lng: -80.1918, country: "USA", continent: "North America" },
+  "boston": { lat: 42.3601, lng: -71.0589, country: "USA", continent: "North America" },
+  "washington": { lat: 38.9072, lng: -77.0369, country: "USA", continent: "North America" },
+  "mexico": { lat: 19.4326, lng: -99.1332, country: "Mexico", continent: "North America" },
+  "mexico city": { lat: 19.4326, lng: -99.1332, country: "Mexico", continent: "North America" },
+
+  // South America
+  "buenos aires": { lat: -34.6037, lng: -58.3816, country: "Argentina", continent: "South America" },
+  "argentina": { lat: -34.6037, lng: -58.3816, country: "Argentina", continent: "South America" },
+  "uruguay": { lat: -34.8833, lng: -56.1667, country: "Uruguay", continent: "South America" },
+  "montevideo": { lat: -34.9011, lng: -56.1645, country: "Uruguay", continent: "South America" },
+  "brazil": { lat: -15.7975, lng: -47.8919, country: "Brazil", continent: "South America" },
+  "brasilia": { lat: -15.7975, lng: -47.8919, country: "Brazil", continent: "South America" },
+  "rio de janeiro": { lat: -22.9068, lng: -43.1729, country: "Brazil", continent: "South America" },
+  "sao paulo": { lat: -23.5505, lng: -46.6333, country: "Brazil", continent: "South America" },
+  "inhotim": { lat: -20.1244, lng: -44.2206, country: "Brazil", continent: "South America" },
+
+  // Europe
+  "helsinki": { lat: 60.1699, lng: 24.9384, country: "Finland", continent: "Europe" },
+  "finland": { lat: 60.1699, lng: 24.9384, country: "Finland", continent: "Europe" },
+  "aalto": { lat: 60.1699, lng: 24.9384, country: "Finland", continent: "Europe" },
+  "france": { lat: 43.7102, lng: 7.262, country: "France", continent: "Europe" },
+  "south of france": { lat: 43.7102, lng: 7.262, country: "France", continent: "Europe" },
+  "nice": { lat: 43.7102, lng: 7.262, country: "France", continent: "Europe" },
+  "marseille": { lat: 43.2965, lng: 5.3698, country: "France", continent: "Europe" },
+  "paris": { lat: 48.8566, lng: 2.3522, country: "France", continent: "Europe" },
+  "barcelona": { lat: 41.3851, lng: 2.1734, country: "Spain", continent: "Europe" },
+  "madrid": { lat: 40.4168, lng: -3.7038, country: "Spain", continent: "Europe" },
+  "spain": { lat: 40.4168, lng: -3.7038, country: "Spain", continent: "Europe" },
+  "andalusia": { lat: 37.3891, lng: -5.9845, country: "Spain", continent: "Europe" },
+  "seville": { lat: 37.3891, lng: -5.9845, country: "Spain", continent: "Europe" },
+  "porto": { lat: 41.1579, lng: -8.6291, country: "Portugal", continent: "Europe" },
+  "lisbon": { lat: 38.7223, lng: -9.1393, country: "Portugal", continent: "Europe" },
+  "portugal": { lat: 38.7223, lng: -9.1393, country: "Portugal", continent: "Europe" },
+  "london": { lat: 51.5074, lng: -0.1278, country: "United Kingdom", continent: "Europe" },
+  "rome": { lat: 41.9028, lng: 12.4964, country: "Italy", continent: "Europe" },
+  "milan": { lat: 45.4642, lng: 9.19, country: "Italy", continent: "Europe" },
+  "venice": { lat: 45.4408, lng: 12.3155, country: "Italy", continent: "Europe" },
+  "italy": { lat: 41.9028, lng: 12.4964, country: "Italy", continent: "Europe" },
+  "berlin": { lat: 52.52, lng: 13.405, country: "Germany", continent: "Europe" },
+  "germany": { lat: 52.52, lng: 13.405, country: "Germany", continent: "Europe" },
+  "amsterdam": { lat: 52.3676, lng: 4.9041, country: "Netherlands", continent: "Europe" },
+  "rotterdam": { lat: 51.9244, lng: 4.4777, country: "Netherlands", continent: "Europe" },
+  "vienna": { lat: 48.2082, lng: 16.3738, country: "Austria", continent: "Europe" },
+  "copenhagen": { lat: 55.6761, lng: 12.5683, country: "Denmark", continent: "Europe" },
+  "denmark": { lat: 55.6761, lng: 12.5683, country: "Denmark", continent: "Europe" },
+  "oslo": { lat: 59.9139, lng: 10.7522, country: "Norway", continent: "Europe" },
+  "norway": { lat: 59.9139, lng: 10.7522, country: "Norway", continent: "Europe" },
+  "stockholm": { lat: 59.3293, lng: 18.0686, country: "Sweden", continent: "Europe" },
+  "zurich": { lat: 47.3769, lng: 8.5417, country: "Switzerland", continent: "Europe" },
+  "athens": { lat: 37.9838, lng: 23.7275, country: "Greece", continent: "Europe" },
+  "greece": { lat: 37.9838, lng: 23.7275, country: "Greece", continent: "Europe" },
+  "istanbul": { lat: 41.0082, lng: 28.9784, country: "Turkey", continent: "Europe" },
+  "turkey": { lat: 41.0082, lng: 28.9784, country: "Turkey", continent: "Europe" },
+
+  // Africa & Middle East
+  "morocco": { lat: 31.6295, lng: -7.9811, country: "Morocco", continent: "Africa" },
+  "marrakech": { lat: 31.6295, lng: -7.9811, country: "Morocco", continent: "Africa" },
+  "rabat": { lat: 34.0209, lng: -6.8416, country: "Morocco", continent: "Africa" },
+  "casablanca": { lat: 33.5731, lng: -7.5898, country: "Morocco", continent: "Africa" },
+  "dubai": { lat: 25.2048, lng: 55.2708, country: "UAE", continent: "Asia" },
+  "qatar": { lat: 25.2854, lng: 51.531, country: "Qatar", continent: "Asia" },
+  "doha": { lat: 25.2854, lng: 51.531, country: "Qatar", continent: "Asia" },
+  "abu dhabi": { lat: 24.4539, lng: 54.3773, country: "UAE", continent: "Asia" },
+  "emirates": { lat: 25.2048, lng: 55.2708, country: "UAE", continent: "Asia" },
+
+  // Asia & Oceania
+  "japan": { lat: 35.6762, lng: 139.6503, country: "Japan", continent: "Asia" },
+  "tokyo": { lat: 35.6762, lng: 139.6503, country: "Japan", continent: "Asia" },
+  "kyoto": { lat: 35.0116, lng: 135.7681, country: "Japan", continent: "Asia" },
+  "osaka": { lat: 34.6937, lng: 135.5023, country: "Japan", continent: "Asia" },
+  "china": { lat: 39.9042, lng: 116.4074, country: "China", continent: "Asia" },
+  "beijing": { lat: 39.9042, lng: 116.4074, country: "China", continent: "Asia" },
+  "shanghai": { lat: 31.2304, lng: 121.4737, country: "China", continent: "Asia" },
+  "shenzhen": { lat: 22.5431, lng: 114.0579, country: "China", continent: "Asia" },
+  "hong kong": { lat: 22.3193, lng: 114.1694, country: "Hong Kong", continent: "Asia" },
+  "singapore": { lat: 1.3521, lng: 103.8198, country: "Singapore", continent: "Asia" },
+  "sydney": { lat: -33.8688, lng: 151.2093, country: "Australia", continent: "Oceania" },
+  "melbourne": { lat: -37.8136, lng: 144.9631, country: "Australia", continent: "Oceania" },
 };
 
 function resolveTripCoords(
@@ -453,7 +504,7 @@ function resolveTripCoords(
   staticMatch?: Trip,
 ): { lat: number | null; lng: number | null; country?: string; continent?: string } {
   if (item.lat != null && item.lng != null) {
-    return { lat: item.lat, lng: item.lng, country: item.country, continent: item.continent };
+    return { lat: item.lat, lng: item.lng, country: item.country ?? undefined, continent: item.continent ?? undefined };
   }
   if (staticMatch?.lat != null && staticMatch?.lng != null) {
     return {
@@ -465,7 +516,8 @@ function resolveTripCoords(
   }
   const text =
     `${item.title || ""} ${item.city || ""} ${item.country || ""} ${item.slug || ""}`.toLowerCase();
-  for (const [key, coords] of Object.entries(KNOWN_DESTINATION_COORDS)) {
+  const sortedCoords = Object.entries(KNOWN_DESTINATION_COORDS).sort((a, b) => b[0].length - a[0].length);
+  for (const [key, coords] of sortedCoords) {
     if (text.includes(key)) {
       return {
         lat: coords.lat,
@@ -730,20 +782,98 @@ const MAP_COMPLETED_SLUGS: readonly string[] = [
 
 const MAP_TRIP_SLUGS: readonly string[] = [...MAP_UPCOMING_SLUGS, ...MAP_COMPLETED_SLUGS];
 
-// Homepage world-map dataset. Unlike fetchTripsInternal(), this returns ONLY the
-// curated MAP_TRIP_SLUGS trips, and pins each one to one of two presentation
-// states: the MAP_COMPLETED_SLUGS trips are forced to "Completed" (grey pin,
-// B&W card); the rest take their status from the backend (which now derives
-// Upcoming vs Completed from real start/end dates). We deliberately do NOT use
-// toTrip()'s findStaticTrip() status here — src/data/trips.ts is stale.
+function getMotFallbackImage(mot: MotTripListItem): string {
+  if (mot.hero_image && mot.hero_image.trim().length > 0) {
+    const fixed = fixImageUrl(mot.hero_image);
+    if (fixed && fixed.trim().length > 0) return fixed;
+  }
+  const text = `${mot.destination || ""} ${mot.title || ""} ${mot.slug || ""}`.toLowerCase();
+  if (text.includes("southern-france") || text.includes("marseille") || text.includes("firminy")) {
+    return "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=80";
+  }
+  if (text.includes("lyon") || text.includes("basel") || text.includes("rhine")) {
+    return "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1200&q=80";
+  }
+  if (text.includes("barcelona")) return barcelona;
+  if (text.includes("chicago") || text.includes("los angeles") || text.includes("california")) return chicago;
+  if (text.includes("japan") || text.includes("tokyo")) return tokyo;
+  return hero;
+}
+
+export const DEFAULT_MOT_TRIPS: MotTripListItem[] = [
+  {
+    id: "mot-southern-france",
+    slug: "southern-france",
+    title: "Southern France — Marseille to Firminy",
+    destination: "Marseille, Firminy & Ronchamp",
+    status: "active",
+    currency: "EUR",
+    starting_price: 1490,
+    min_days: 4,
+    hero_image: "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=80",
+  },
+  {
+    id: "mot-lyon-and-basel",
+    slug: "lyon-and-basel",
+    title: "Lyon & Basel — Le Corbusier and the Rhine",
+    destination: "Lyon, La Tourette & Basel",
+    status: "active",
+    currency: "EUR",
+    starting_price: 1850,
+    min_days: 5,
+    hero_image: "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1200&q=80",
+  },
+];
+
+export function motTripToMapTrip(mot: MotTripListItem): Trip {
+  const destination = mot.destination || mot.title || "Custom Architecture Trip";
+  const coords = resolveTripCoords({
+    slug: mot.slug,
+    title: mot.title,
+    city: mot.destination || "",
+    country: "",
+    heroImage: mot.hero_image || "",
+    gallery: mot.gallery || [],
+    meta: [],
+    relatedSlugs: [],
+    departures: [],
+  });
+
+  return {
+    slug: mot.slug.startsWith("make-your-own-trip") || mot.slug.startsWith("mot")
+      ? mot.slug
+      : `mot-${mot.slug}`,
+    destination: mot.title || destination,
+    country: coords.country || mot.destination || "Worldwide",
+    continent: coords.continent,
+    image: getMotFallbackImage(mot),
+    month: "Flexible Dates",
+    dates: "Choose your dates",
+    price: mot.starting_price
+      ? `From ${mot.currency === "USD" ? "$" : "€"}${Math.round(mot.starting_price)}`
+      : "On request",
+    status: "Open",
+    bookingCtaLabel: "Customize & Book",
+    duration: `${mot.min_days || 3}+ days`,
+    lat: coords.lat,
+    lng: coords.lng,
+    map:
+      coords.lat != null && coords.lng != null
+        ? latLngToMapPercent(coords.lat, coords.lng)
+        : undefined,
+    departures: [],
+  };
+}
+
 async function fetchMapTripsInternal(): Promise<Trip[]> {
   const allow = new Set(MAP_TRIP_SLUGS);
   const completed = new Set(MAP_COMPLETED_SLUGS);
+  let standardTrips: Trip[] = [];
   try {
     const res = await apiFetch<PublicTourListResponse>(
       `/tours?site=trip&source=wordpress_import&limit=2000`,
     );
-    return res.data
+    standardTrips = res.data
       .filter((item) => allow.has(item.slug))
       .map((item) => ({
         ...toTrip(item),
@@ -752,13 +882,33 @@ async function fetchMapTripsInternal(): Promise<Trip[]> {
           : normalizeTripStatus(item.status, item.returnDate ?? item.departureDate),
       }));
   } catch {
-    // API unreachable — fall back to any matching static trips so the map still
-    // renders the curated set rather than collapsing to empty.
-    return TRIPS.filter((t) => allow.has(t.slug)).map((t) => ({
+    standardTrips = TRIPS.filter((t) => allow.has(t.slug)).map((t) => ({
       ...t,
       status: completed.has(t.slug) ? ("Completed" as const) : t.status,
     }));
   }
+
+  // Fetch Make Your Own Trips (Customize & Book) to include on the world map
+  let motTrips: MotTripListItem[] = [];
+  try {
+    motTrips = await fetchMotTripsInternal();
+  } catch {
+    motTrips = [];
+  }
+
+  // Ensure both canonical Make Your Own Trips (Southern France & Lyon/Basel) are present
+  const motList = [...(motTrips || [])];
+  const existingSlugs = new Set(motList.map((m) => m.slug.toLowerCase()));
+
+  for (const defMot of DEFAULT_MOT_TRIPS) {
+    if (!existingSlugs.has(defMot.slug.toLowerCase())) {
+      motList.push(defMot);
+    }
+  }
+
+  const motMapTrips = motList.map(motTripToMapTrip);
+
+  return [...standardTrips, ...motMapTrips];
 }
 
 export async function fetchTripInternal(slug: string): Promise<Trip | undefined> {
