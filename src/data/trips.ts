@@ -1235,31 +1235,254 @@ const COPENHAGEN_STUDY_DETAIL = {
   addons: ["Single supplement · € 370", "Travel & medical insurance · € 95"],
 };
 
+// 19. ARGENTINE ET URUGUAY (12 Jours)
+const ARGENTINA_PROGRAM = [
+  {
+    date: "Jour 1",
+    title: "Arrivée à Buenos Aires et promenade à Recoleta",
+    body: "Arrivée à l'aéroport international d'Ezeiza à Buenos Aires et transfert privé vers notre hôtel.\n\nPromenade d'orientation dans Recoleta l'après-midi, à la découverte de l'architecture d'influence française, del cimetière de Recoleta et du Musée National des Beaux-Arts.",
+  },
+  {
+    date: "Jour 2",
+    title: "Buenos Aires moderniste: Clorindo Testa et Banco de Londres",
+    body: "Visite approfondie des chefs-d'œuvre brutalistes de Clorindo Testa : le Banco de Londres y América del Sur (1966) avec son exosquelette monumental en béton, et la Bibliothèque Nationale.\n\nL'après-midi, visite du Teatro Colón et du bâtiment Kavanagh (1936), premier gratte-ciel en béton armé d'Amérique latine.",
+  },
+  {
+    date: "Jour 3",
+    title: "Le Corbusier: Excursion à la Casa Curutchet",
+    body: "Excursion en autocar privé à La Plata pour visiter la Casa Curutchet de Le Corbusier (1953), classée au patrimoine mondial de l'UNESCO et seule réalisation résidentielle construite par Le Corbusier en Amérique du Sud.\n\nÉtude des brise-soleil, de la rampa d'accès, de l'arbre intérieur intégré et de la géométrie du plan libre.",
+  },
+  {
+    date: "Jour 4",
+    title: "Régénération de Puerto Madero et Collection Amalia Lacroze de Fortabat",
+    body: "Matinée d'étude sur la régénération urbaine des docks de Puerto Madero, avec le Puente de la Mujer de Santiago Calatrava.\n\nVisite de la Colección de Arte Amalia Lacroze de Fortabat de Rafael Viñoly, aux lattes orientables en verre courbé.",
+  },
+  {
+    date: "Jour 5",
+    title: "Traversée en hydroglisseur du Río de la Plata vers Colonia del Sacramento",
+    body: "Embarquement sur le ferry Buquebus à travers le Río de la Plata vers Colonia del Sacramento, en Uruguay.\n\nVisite architecturale guidée du quartier historique classé au patrimoine mondial de l'UNESCO, en examinant les fortifications coloniales portugaises et espagnoles.",
+  },
+  {
+    date: "Jour 6",
+    title: "Route côtière panoramique vers Montevideo",
+    body: "Trajet en autocar privé le long de la côte uruguayenne jusqu'à Montevideo.\n\nInstallation à l'hôtel et visite d'introduction le long de la promenade de la Rambla jusqu'à la Plaza Independencia et le Palacio Salvo.",
+  },
+  {
+    date: "Jour 7",
+    title: "Chefs-d'œuvre d'Eladio Dieste: Voûtes Gaussianes et Brique Armée",
+    body: "Journée complète consacrée à l'étude de l'ingénierie de la brique structurale d'Eladio Dieste : l'église du Christ-Ouvrier à Atlántida (UNESCO) avec ses murs ondulés en brique et ses voûtes gaussianes.\n\nL'après-midi, visite des silos et de la gare routière de Dieste à Durazno.",
+  },
+  {
+    date: "Jour 8",
+    title: "Modernisme à Montevideo: Julio Vilamajó et Faculté d'Architecture",
+    body: "Visite matinale de la Maison-Musée Julio Vilamajó, résidence personnelle du maître du modernisme uruguayen.\n\nVisite de la Faculté d'Architecture de l'Université de la République et des ensembles résidentiels modernes de Román Fresnedo Siri.",
+  },
+  {
+    date: "Jour 9",
+    title: "Punta del Este et Casapueblo",
+    body: "Excursion sur la péninsule côtière de Punta del Este. Visite de Casapueblo, la citadelle sculpturale extravagante de Carlos Páez Vilaró surplombant l'océan Atlantique.\n\nL'après-midi, découverte de résidences balnéaires contemporaines par des architectes uruguayens tels que Diego Montero et Martin Gomez.",
+  },
+  {
+    date: "Jour 10",
+    title: "MACA: Musée d'Art Contemporain Atchugarry",
+    body: "Visite approfondie du MACA (Musée d'Art Contemporain Atchugarry) conçu par Carlos Ott à Manantiales, remarquable par sa toiture en bois élancée et son parc de sculptures international.\n\nDécouverte l'après-midi de domaines viticoles à l'architecture contemporaine dans la région de Maldonado.",
+  },
+  {
+    date: "Jour 11",
+    title: "Retour à Buenos Aires et Dîner de Adieu",
+    body: "Retour en ferry ou vol vers Buenos Aires le matin. Après-midi libre pour explorer San Telmo ou Palermo Soho.\n\nLe soir, dîner de clôture dans un asado argentin avec spectacle de tango en direct.",
+  },
+  {
+    date: "Jour 12",
+    title: "Départ de Buenos Aires",
+    body: "Visite matinale du MALBA (Musée d'Art Latino-américain de Buenos Aires) conçu par AFT Arquitectos.\n\nTransfert à l'aéroport international d'Ezeiza pour les vols de retour.",
+  },
+];
+
+const ARGENTINA_DETAIL = {
+  intro:
+    "Un voyage architectural de 12 jours sur les deux rives du Río de la Plata. Découvrez les icônes brutalistes de Buenos Aires par Clorindo Testa, la Casa Curutchet de Le Corbusier (UNESCO), les voûtes en brique armée d'Eladio Dieste en Uruguay et le musée MACA de Carlos Ott.",
+  participants: "16 max",
+  highlightsTag: "Le Corbusier · Clorindo Testa · Eladio Dieste · Rafael Viñoly · Carlos Ott",
+  program: ARGENTINA_PROGRAM,
+  highlights: [
+    "Visite privée de la Casa Curutchet de Le Corbusier à La Plata (UNESCO)",
+    "Banco de Londres et Bibliothèque Nationale de Clorindo Testa à Buenos Aires",
+    "Église du Christ-Ouvrier d'Eladio Dieste à Atlántida et voûtes gaussianes",
+    "Traversée en ferry rapide du Río de la Plata vers Colonia del Sacramento et Montevideo",
+    "MACA (Musée d'Art Contemporain Atchugarry) de Carlos Ott à Manantiales",
+  ],
+  hotels: [
+    "Buenos Aires · 4 nuits · Mio Buenos Aires / Hôtel CasaSur Recoleta (4★) ou similaire",
+    "Montevideo · 4 nuits · Hyatt Centric Montevideo (5★) ou similaire",
+    "Punta del Este · 3 nuits · The Grand Hotel Punta del Este (5★) ou similaire",
+  ],
+  bookingConditions: ["Acompte de réservation : € 550", "Solde 60 jours avant le départ"],
+  cancellation: ["Conditions d'annulation standards pour les circuits en Amérique du Sud."],
+  included: [
+    "11 nuits en hôtel 4/5 étoiles avec petit-déjeuner quotidien",
+    "Billet hydroglisseur Buquebus Buenos Aires–Colonia–Montevideo",
+    "Guide architecte durant toutes les excursions et entrées de musées",
+    "Permis pour Casa Curutchet et monuments de Dieste",
+    "Dîner de clôture asado argentin et soirée tango",
+  ],
+  notIncluded: ["Vols internationaux vers Buenos Aires", "Dépenses personnelles"],
+  addons: ["Supplément chambre individuelle · € 780", "Assurance voyage & médicale · € 140"],
+};
+
 // Real scheduled open travel packages — source: artchitectourstravel.com
 export const TRIPS: Trip[] = [
-  { slug: "china", destination: "China", country: "China", image: tokyo, month: "October", dates: "10 — 23 October 2026", price: "€ 4.750", status: "Open", duration: "14 days", ...CHINA_DETAIL },
-  { slug: "japan", destination: "Japan", country: "Japan", image: tokyo, month: "February", dates: "Tradition + Contemporary", price: "€ 4.580", status: "Completed", duration: "12 days", ...JAPAN_DETAIL },
-  { slug: "barcelona-uia", destination: "Barcelona · UIA", country: "Spain", image: barcelona, month: "June", dates: "UIA Congress 2026", price: "€ 1.900", status: "Sold out", duration: "6 days", ...BARCELONA_DETAIL },
-  { slug: "milan-salone", destination: "Milan · Salone", country: "Italy", image: porto, month: "April", dates: "Salone del Mobile 2026", price: "€ 850", status: "Completed", duration: "4 days", ...MILAN_DETAIL },
-  { slug: "south-france", destination: "South of France", country: "France", image: mexico, month: "November", dates: "27 — 31 October 2026", price: "€ 1.400", status: "Open", duration: "5 days", ...SOUTH_FRANCE_DETAIL },
-  { slug: "finland-alvar-aalto-architecture", destination: "Finland · Aalto", country: "Finland", image: copenhagen, month: "September", dates: "Dates on request", price: "On request", status: "Open", duration: "8 days", ...FINLAND_DETAIL },
-  { slug: "finland", destination: "Finland · Aalto", country: "Finland", image: copenhagen, month: "September", dates: "Dates on request", price: "On request", status: "Open", duration: "8 days", ...FINLAND_DETAIL },
-  { slug: "brazil-nye", destination: "Brazil · NYE", country: "Brazil", image: brasilia, month: "January", dates: "New Year's Eve Edition", price: "On request", status: "Completed", duration: "9 days", ...BRAZIL_DETAIL },
-  { slug: "chicago", destination: "Chicago", country: "USA", image: chicago, month: "July", dates: "11 — 18 July 2026", price: "On request", status: "Open", duration: "8 days", ...CHICAGO_DETAIL },
-  { slug: "morocco", destination: "Casablanca & Rabat", country: "Morocco", image: marrakech, month: "December", dates: "Moroccan Architecture", price: "On request", status: "Completed", duration: "5 days", ...MOROCCO_DETAIL },
-  { slug: "seattle-vancouver", destination: "Seattle & Vancouver", country: "USA · Canada", image: chicago, month: "August", dates: "Pacific Northwest", price: "On request", status: "Completed", duration: "9 days", ...SEATTLE_VANCOUVER_DETAIL },
-  { slug: "andalusia", destination: "Andalusia", country: "Spain", image: barcelona, month: "March", dates: "Seville · Cordoba · Granada", price: "On request", status: "Completed", duration: "6 days", ...ANDALUSIA_DETAIL },
-  { slug: "venice-2025", destination: "Venice Biennale", country: "Italy", image: porto, month: "May", dates: "Biennale 2025", price: "On request", status: "Completed", duration: "4 days", ...VENICE_BIENNALE_DETAIL },
-  { slug: "venice-2024", destination: "Venice · Arte", country: "Italy", image: porto, month: "—", dates: "Biennale Arte 2024", price: "On request", status: "Completed", duration: "4 days", ...VENICE_ARTE_DETAIL },
-  { slug: "milan-2024", destination: "Milan · Design", country: "Italy", image: tokyo, month: "—", dates: "Architecture & Design 2024", price: "On request", status: "Completed", duration: "4 days", ...MILAN_DESIGN_DETAIL },
-  { slug: "oslo", destination: "Oslo", country: "Norway", image: copenhagen, month: "—", dates: "Norwegian Architecture", price: "On request", status: "Completed", duration: "5 days", ...OSLO_DETAIL },
-  { slug: "qatar-emirates", destination: "Qatar & Emirates", country: "Middle East", image: marrakech, month: "—", dates: "Doha · Dubai · Abu Dhabi", price: "On request", status: "Completed", duration: "7 days", ...QATAR_EMIRATES_DETAIL },
-  { slug: "venice-workshop", destination: "Venice · Workshop", country: "Italy", image: mexico, month: "—", dates: "Urban Workshop 2023", price: "On request", status: "Completed", duration: "5 days", ...VENICE_WORKSHOP_DETAIL },
-  { slug: "copenhagen-study", destination: "Copenhagen · Study", country: "Denmark", image: chicago, month: "—", dates: "Study Trip 2023", price: "On request", status: "Completed", duration: "5 days", ...COPENHAGEN_STUDY_DETAIL },
+  {
+    slug: "architecture-trip-to-argentinauruguay",
+    destination: "Argentine + Uruguay",
+    country: "Argentine · Uruguay",
+    image: brasilia,
+    month: "Novembre",
+    dates: "18 — 29 novembre 2026",
+    price: "€ 3.850",
+    status: "Open",
+    duration: "12 jours",
+    departures: [
+      { tourId: "arg-01", date: "2026-11-18T00:00:00Z", returnDate: "2026-11-29T00:00:00Z", availableSlots: 16 },
+    ],
+    ...ARGENTINA_DETAIL,
+  },
+  {
+    slug: "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech",
+    destination: "Casablanca & Rabat",
+    country: "Maroc",
+    image: marrakech,
+    month: "Décembre",
+    dates: "5 — 10 décembre 2026",
+    price: "€ 1.900",
+    status: "Open",
+    duration: "6 jours",
+    departures: [
+      { tourId: "mor-01", date: "2026-12-05T00:00:00Z", returnDate: "2026-12-10T00:00:00Z", availableSlots: 16 },
+    ],
+    ...MOROCCO_DETAIL,
+  },
+  {
+    slug: "architectural-trip-to-brazil",
+    destination: "Brésil · Inhotim",
+    country: "Brésil",
+    image: brasilia,
+    month: "Janvier",
+    dates: "21 — 30 janvier 2027",
+    price: "€ 3.950",
+    status: "Open",
+    duration: "9 jours",
+    departures: [
+      { tourId: "brz-01", date: "2027-01-21T00:00:00Z", returnDate: "2027-01-30T00:00:00Z", availableSlots: 18 },
+    ],
+    ...BRAZIL_DETAIL,
+  },
+  {
+    slug: "japan",
+    destination: "Japon",
+    country: "Japon",
+    image: tokyo,
+    month: "Dates sur demande",
+    dates: "Dates sur demande",
+    price: "Sur demande",
+    status: "Dates sur demande",
+    duration: "12 jours",
+    departures: [],
+    ...JAPAN_DETAIL,
+  },
+  {
+    slug: "trip-architecture-south-of-france",
+    destination: "Sud de la France",
+    country: "France",
+    image: mexico,
+    month: "Avril",
+    dates: "20 — 24 avril 2027",
+    price: "€ 1.400",
+    status: "Open",
+    duration: "5 jours",
+    departures: [
+      { tourId: "fra-01", date: "2027-04-20T00:00:00Z", returnDate: "2027-04-24T00:00:00Z", availableSlots: 15 },
+    ],
+    ...SOUTH_FRANCE_DETAIL,
+  },
+  {
+    slug: "architecture-trip-to-chicago",
+    destination: "Chicago",
+    country: "USA",
+    image: chicago,
+    month: "Mai",
+    dates: "8 — 15 mai 2027",
+    price: "€ 2.850",
+    status: "Open",
+    duration: "8 jours",
+    departures: [
+      { tourId: "chi-01", date: "2027-05-08T00:00:00Z", returnDate: "2027-05-15T00:00:00Z", availableSlots: 20 },
+    ],
+    ...CHICAGO_DETAIL,
+  },
+  {
+    slug: "architecture-trip-to-helsinki-alvar-aalto",
+    destination: "Finlande · Aalto",
+    country: "Finlande",
+    image: copenhagen,
+    month: "Août",
+    dates: "22 — 30 août 2026",
+    price: "€ 2.650",
+    status: "Completed",
+    duration: "9 jours",
+    departures: [
+      { tourId: "bf0ea578-8b65-45df-8d54-06fd0c667659", date: "2026-08-22T00:00:00Z", returnDate: "2026-08-30T00:00:00Z", availableSlots: 11 },
+    ],
+    ...FINLAND_DETAIL,
+  },
+  {
+    slug: "architecture-trip-to-japan-tradition-contemporary-copy",
+    destination: "Japon · Tradition & Contemporain",
+    country: "Japon",
+    image: tokyo,
+    month: "Mars",
+    dates: "17 — 28 mars 2027",
+    price: "€ 3.850",
+    status: "Open",
+    duration: "12 jours",
+    departures: [
+      { tourId: "a9a91735-a2e3-4fe7-9199-b73964559054", date: "2027-03-17T00:00:00Z", returnDate: "2027-03-28T00:00:00Z", availableSlots: 25 },
+    ],
+    ...JAPAN_DETAIL,
+  },
+
+  // Non-scheduled legacy catalog trips
+  { slug: "chicago", destination: "Chicago", country: "USA", image: chicago, month: "—", dates: "Dates sur demande", price: "Sur demande", status: "Completed", duration: "8 jours", departures: [], ...CHICAGO_DETAIL },
+  { slug: "china", destination: "Chine", country: "Chine", image: tokyo, month: "—", dates: "Dates sur demande", price: "€ 4.750", status: "Completed", duration: "14 jours", departures: [], ...CHINA_DETAIL },
+  { slug: "barcelona-uia", destination: "Barcelone · UIA", country: "Espagne", image: barcelona, month: "—", dates: "Dates sur demande", price: "€ 1.900", status: "Completed", duration: "6 jours", departures: [], ...BARCELONA_DETAIL },
+  { slug: "milan-salone", destination: "Milan · Salone", country: "Italie", image: porto, month: "—", dates: "Dates sur demande", price: "€ 850", status: "Completed", duration: "4 jours", departures: [], ...MILAN_DETAIL },
+  { slug: "seattle-vancouver", destination: "Seattle & Vancouver", country: "USA · Canada", image: chicago, month: "—", dates: "Dates sur demande", price: "Sur demande", status: "Completed", duration: "9 jours", departures: [], ...SEATTLE_VANCOUVER_DETAIL },
+  { slug: "andalusia", destination: "Andalousie", country: "Espagne", image: barcelona, month: "—", dates: "Dates sur demande", price: "Sur demande", status: "Completed", duration: "6 jours", departures: [], ...ANDALUSIA_DETAIL },
+  { slug: "venice-2025", destination: "Venise Biennale", country: "Italie", image: porto, month: "—", dates: "Dates sur demande", price: "Sur demande", status: "Completed", duration: "4 jours", departures: [], ...VENICE_BIENNALE_DETAIL },
+  { slug: "venice-2024", destination: "Venise · Arte", country: "Italie", image: porto, month: "—", dates: "Dates sur demande", price: "Sur demande", status: "Completed", duration: "4 jours", departures: [], ...VENICE_ARTE_DETAIL },
+  { slug: "milan-2024", destination: "Milan · Design", country: "Italie", image: tokyo, month: "—", dates: "Dates sur demande", price: "Sur demande", status: "Completed", duration: "4 jours", departures: [], ...MILAN_DESIGN_DETAIL },
+  { slug: "oslo", destination: "Oslo", country: "Norvège", image: copenhagen, month: "—", dates: "Dates sur demande", price: "Sur demande", status: "Completed", duration: "5 jours", departures: [], ...OSLO_DETAIL },
+  { slug: "qatar-emirates", destination: "Qatar & Émirats", country: "Moyen-Orient", image: marrakech, month: "—", dates: "Dates sur demande", price: "Sur demande", status: "Completed", duration: "7 jours", departures: [], ...QATAR_EMIRATES_DETAIL },
+  { slug: "venice-workshop", destination: "Venise · Atelier", country: "Italie", image: mexico, month: "—", dates: "Dates sur demande", price: "Sur demande", status: "Completed", duration: "5 jours", departures: [], ...VENICE_WORKSHOP_DETAIL },
+  { slug: "copenhagen-study", destination: "Copenhague · Étude", country: "Danemark", image: chicago, month: "—", dates: "Dates sur demande", price: "Sur demande", status: "Completed", duration: "5 jours", departures: [], ...COPENHAGEN_STUDY_DETAIL },
 ];
 
 export function getTrip(slug: string) {
+  if (!slug) return undefined;
+  const s = slug.toLowerCase().trim();
   return TRIPS.find(
-    (t) => t.slug === slug || slug.startsWith(t.slug) || t.slug.startsWith(slug) || t.slug.split("-")[0] === slug.split("-")[0]
+    (t) =>
+      t.slug === s ||
+      s.startsWith(t.slug) ||
+      t.slug.startsWith(s) ||
+      s.includes(t.slug) ||
+      t.slug.includes(s) ||
+      (t.slug.includes("argentina") && s.includes("argentina")) ||
+      (t.slug.includes("moroc") && s.includes("moroc")) ||
+      (t.slug.includes("brazil") && s.includes("brazil")) ||
+      (t.slug.includes("japan") && s.includes("japan")) ||
+      (t.slug.includes("france") && s.includes("france")) ||
+      (t.slug.includes("chicago") && s.includes("chicago")) ||
+      (t.slug.includes("aalto") && s.includes("aalto"))
   );
 }

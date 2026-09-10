@@ -8,10 +8,7 @@ import tokyo from "@/assets/trip-tokyo.jpg";
 import marrakech from "@/assets/trip-marrakech.jpg";
 
 export const Route = createFileRoute("/destinations")({
-  // Trip/destination content is edited live from the CRM, so cached loader
-  // data must not be reused — otherwise live-sync updates never show up
-  // (see the identical comment on routes/trips.index.tsx).
-  staleTime: 0,
+  staleTime: 30000,
   loader: async () => {
     const [trips, destinations] = await Promise.all([fetchTrips(), fetchDestinations()]);
     return { trips, destinations };
@@ -21,10 +18,10 @@ export const Route = createFileRoute("/destinations")({
       { title: "Destinations — Artchitectours" },
       {
         name: "description",
-        content: "Explore architectural trips by region — Europe, the Americas, Asia and the Middle East.",
+        content: "Explorez les voyages d'architecture par région : Europe, Amériques, Asie et Moyen-Orient.",
       },
       { property: "og:title", content: "Destinations — Artchitectours" },
-      { property: "og:description", content: "Explore architectural trips by region." },
+      { property: "og:description", content: "Explorez les voyages d'architecture par région." },
     ],
   }),
   component: DestinationsPage,
@@ -49,13 +46,12 @@ function DestinationsPage() {
   return (
     <PageFrame marquee="coral" marqueeMessage={M}>
       <section className="px-6 md:px-10 py-10 border-b border-[var(--ink)]">
-        <div className={KICKER}>Trips / Destinations</div>
+        <div className={KICKER}>Voyages / Destinations</div>
         <h1 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] mt-2">
-          Explore by region
+          Explorez par région
         </h1>
         <p className="mt-3 text-sm md:text-base leading-relaxed max-w-2xl text-[var(--ink)] font-medium">
-          Architecture doesn't sit still. Pick a region below to jump straight into the departures,
-          landmarks and studios curated there.
+          L'architecture ne s'arrête jamais. Choisissez une région ci-dessous pour découvrir les départs, monuments et agences sélectionnés.
         </p>
       </section>
 

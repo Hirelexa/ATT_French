@@ -1,28 +1,28 @@
 const FAQS = [
   {
-    question: "What is Artchitectours?",
+    question: "Qu'est-ce qu'Artchitectours ?",
     answer:
-      "Artchitectours is a travel agency specialized in architectural trips. Every itinerary is curated by architects and focuses on architecture, urbanism and design.",
+      "Artchitectours est une agence de voyages spécialisée dans les voyages d'architecture. Chaque itinéraire est conçu par des architectes et axé sur l'architecture, l'urbanisme et le design.",
   },
   {
-    question: "How are the trips curated?",
+    question: "Comment les voyages sont-ils organisés ?",
     answer:
-      "Trips are designed and led by architects who select buildings, studios and city routes with genuine architectural or urban-planning significance, rather than standard tourist stops.",
+      "Les voyages sont conçus et guidés par des architectes experts qui sélectionnent des bâtiments, des studios et des parcours urbains d'une réelle importance architecturale.",
   },
   {
-    question: "Can I join a scheduled group trip or book a custom itinerary?",
+    question: "Puis-je rejoindre un voyage de groupe ou réserver un voyage sur mesure ?",
     answer:
-      "Both are available. You can book a spot on a scheduled open departure, or contact Artchitectours to plan a custom architectural trip for your group.",
+      "Les deux options sont disponibles. Vous pouvez réserver votre place sur un départ programmé ou nous contacter pour organiser un voyage sur mesure pour votre groupe.",
   },
   {
-    question: "Which destinations does Artchitectours cover?",
+    question: "Quelles sont les destinations couvertes par Artchitectours ?",
     answer:
-      "Artchitectours runs architectural trips across Europe, the Americas and Asia, including destinations such as Brazil, Japan, Spain, and the United States.",
+      "Artchitectours propose des voyages d'architecture en Europe, aux Amériques et en Asie, notamment au Brésil, au Japon, en Espagne et aux États-Unis.",
   },
   {
-    question: "How do I book a trip?",
+    question: "Comment réserver un voyage ?",
     answer:
-      "Open the Trips page, choose a scheduled or proposed trip, and follow the booking flow. For custom requests, use the Contact page to reach the team directly.",
+      "Consultez la page Voyages, choisissez un départ programmé et suivez le processus de réservation. Pour les demandes personnalisées, utilisez la page Contact.",
   },
 ];
 
@@ -43,9 +43,9 @@ export function FaqSection() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_SCHEMA) }}
       />
-      <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">FAQ</div>
+      <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">Faq</div>
       <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-6">
-        Frequently asked questions
+        Foire aux questions
       </h2>
       <div className="grid gap-0 divide-y divide-[var(--ink)] border-t border-[var(--ink)] max-w-3xl">
         {FAQS.map((f) => (

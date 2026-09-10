@@ -2,27 +2,75 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { fetchTrips } from "@/lib/api";
 
+const MONTH_MAP: Record<string, number> = {
+  JANV: 1, JANVIER: 1, JAN: 1, JANUARY: 1,
+  FÉVR: 2, FÉVRIER: 2, FEB: 2, FEBRUARY: 2,
+  MARS: 3, MAR: 3, MARCH: 3,
+  AVR: 4, AVRIL: 4, APR: 4, APRIL: 4,
+  MAI: 5, MAY: 5,
+  JUIN: 6, JUN: 6, JUNE: 6,
+  JUIL: 7, JUILLET: 7, JUL: 7, JULY: 7,
+  AOÛT: 8, AUG: 8, AUGUST: 8,
+  SEPT: 9, SEPTEMBRE: 9, SEP: 9, SEPTEMBER: 9, OCT: 10, OCTOBRE: 10, OCTOBER: 10,
+  NOV: 11, NOVEMBRE: 11, NOVEMBER: 11,
+  DÉC: 12, DÉCEMBRE: 12, DEC: 12, DECEMBER: 12,
+};
+
+function parseTripStartDate(trip: { dates?: string; month?: string; departures?: Array<{ date: string }> }): number {
+  if (trip.departures && trip.departures.length > 0) {
+    const validTimes = trip.departures.map((d) => new Date(d.date).getTime()).filter((t) => !isNaN(t));
+    if (validTimes.length > 0) return Math.min(...validTimes);
+  }
+  const text = `${trip.dates || ""} ${trip.month || ""}`.toUpperCase();
+  const yearMatch = text.match(/202\d/);
+  const year = yearMatch ? parseInt(yearMatch[0], 10) : 2026;
+
+  let monthNum = 12;
+  for (const [mName, mVal] of Object.entries(MONTH_MAP)) {
+    if (text.includes(mName)) {
+      monthNum = mVal;
+      break;
+    }
+  }
+  const dayMatch = text.match(/\b([1-3]?[0-9])\b/);
+  const day = dayMatch ? parseInt(dayMatch[1], 10) : 1;
+  return new Date(year, monthNum - 1, day).getTime();
+}
+
 export const Route = createFileRoute("/trips/next-departures")({
+  staleTime: 0,
   loader: async () => {
-    const allOpen = await fetchTrips({ status: "Open" });
-    return allOpen.filter((t) => {
-      const hasPrice = Boolean(t.price && t.price.trim() !== "" && !t.price.toLowerCase().includes("on request"));
-      const hasDates = Boolean(t.dates && t.dates.trim() !== "" && !t.dates.toLowerCase().includes("on request"));
-      return hasPrice && hasDates;
+    const allTrips = await fetchTrips({});
+    const EXCLUDED_NEXT_DEPARTURES_SLUGS = new Set([
+      "brazilian-architecture-niemeyer",
+      "architecture-of-france",
+    ]);
+
+    const filtered = allTrips.filter((t) => {
+      if (EXCLUDED_NEXT_DEPARTURES_SLUGS.has(t.slug)) return false;
+      const hasDepartures =
+        (t.departures && t.departures.length > 0) ||
+        Boolean(t.departureDate) ||
+        Boolean(t.dates && t.dates.trim() !== "" && !t.dates.toLowerCase().includes("on request") && !t.dates.toLowerCase().includes("demande"));
+      const hasPrice = Boolean(t.price && t.price.trim() !== "" && !t.price.toLowerCase().includes("on request") && !t.price.toLowerCase().includes("demande"));
+      const isOpen = t.status !== "Completed" && t.status !== "terminé" && t.status !== "Archived";
+      return hasDepartures && hasPrice && isOpen;
     });
+
+    return filtered.sort((a, b) => parseTripStartDate(a) - parseTripStartDate(b));
   },
   head: () => ({
     meta: [
-      { title: "Next Departures — Artchitectours" },
-      { name: "description", content: "Upcoming architectural trip departures. Book your next journey." },
-      { property: "og:title", content: "Next Departures — Artchitectours" },
-      { property: "og:description", content: "Upcoming architectural trip departures." },
+      { title: "Prochains Départs — Artchitectours" },
+      { name: "description", content: "Prochains départs de voyages d'architecture. Réservez votre prochain voyage." },
+      { property: "og:title", content: "Prochains Départs — Artchitectours" },
+      { property: "og:description", content: "Prochains départs de voyages d'architecture." },
     ],
   }),
   component: NextDepartures,
 });
 
-const M = "NEXT DEPARTURES · NEXT DEPARTURES · NEXT DEPARTURES · NEXT DEPARTURES · NEXT DEPARTURES";
+const M = "PROCHAINS DÉPARTS · PROCHAINS DÉPARTS · PROCHAINS DÉPARTS · PROCHAINS DÉPARTS · PROCHAINS DÉPARTS";
 
 const BADGE_TOPS = ["22%", "58%", "38%", "66%"];
 
@@ -31,7 +79,6 @@ function NextDepartures() {
 
   return (
     <PageFrame marquee="coral" marqueeMessage={M}>
-
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-10 px-6 md:px-10 py-8 md:py-10">
         {open.map((t, i) => {
           const side = i % 2 === 0 ? "right" : "left";
@@ -66,7 +113,7 @@ function NextDepartures() {
                   }
                   style={{ top }}
                 >
-                  {`price ${t.price}`}
+                  {`Prix ${t.price}`}
                 </span>
               </div>
               <div className="bg-[var(--ink)] text-[var(--paper)] px-3 py-3 text-sm md:text-base font-bold uppercase tracking-wide text-center mt-auto">
