@@ -32,9 +32,16 @@ export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
       { title: "À Propos — Artchitectours" },
-      { name: "description", content: "Agence de voyages spécialisée conçue par des architectes. Notre mission, nos avis et notre RSE." },
+      {
+        name: "description",
+        content:
+          "Agence de voyages spécialisée conçue par des architectes. Notre mission, nos avis et notre RSE.",
+      },
       { property: "og:title", content: "À Propos — Artchitectours" },
-      { property: "og:description", content: "Agence de voyages spécialisée conçue par des architectes." },
+      {
+        property: "og:description",
+        content: "Agence de voyages spécialisée conçue par des architectes.",
+      },
     ],
   }),
   component: AboutPage,
@@ -48,9 +55,16 @@ const DEFAULT_MISSION_PARAGRAPHS = [
   "Aujourd'hui, cela signifie un réseau permanent de collaborateurs locaux sur le terrain en Europe, aux Amériques et au-delà, pour que chaque voyage que nous organisons vous ouvre les portes qu'une visite purement commerciale ne pourrait jamais vous ouvrir.",
 ];
 const DEFAULT_LOGO_MARQUEE = [
-  "COAC · Catalogne", "CTAV · Valence", "ETSAB Barcelone", "UPC", "UIC Barcelone",
-  "Université Mackenzie", "American Institute of Architects", "Fondation Mies van der Rohe",
-  "Boscolo Travel Inside", "American Express",
+  "COAC · Catalogne",
+  "CTAV · Valence",
+  "ETSAB Barcelone",
+  "UPC",
+  "UIC Barcelone",
+  "Université Mackenzie",
+  "American Institute of Architects",
+  "Fondation Mies van der Rohe",
+  "Boscolo Travel Inside",
+  "American Express",
 ];
 const DEFAULT_NETWORK_LINKS = [
   { l: "Anglais", href: "https://www.artchitectours.com/" },
@@ -60,11 +74,26 @@ const DEFAULT_NETWORK_LINKS = [
   { l: "Brésil", href: "https://artchitectours.com.br" },
 ];
 const DEFAULT_CSR_PRINCIPLES = [
-  { t: "Voyage durable", body: "Nous privilégions des options de voyage respectueuses de l'environnement et soutenons les entreprises locales pour réduire notre empreinte carbone." },
-  { t: "Connexion communautaire", body: "Nos circuits sont conçus pour respecter les cultures locales et favoriser un engagement sincère auprès des communautés." },
-  { t: "Éducation et sensibilisation", body: "Nous sensibilisons à la conservation architecturale et au design durable grâce à nos programmes de voyage." },
-  { t: "Partenariats locaux", body: "Une partie de nos bénéfices est allouée à des organisations locales axées sur la conservation, l'éducation et le développement communautaire." },
-  { t: "Développement des employés", body: "Nous investissons dans la formation de notre propre équipe, de sorte qu'une pratique socialement responsable anime chaque voyage que nous concevons." },
+  {
+    t: "Voyage durable",
+    body: "Nous privilégions des options de voyage respectueuses de l'environnement et soutenons les entreprises locales pour réduire notre empreinte carbone.",
+  },
+  {
+    t: "Connexion communautaire",
+    body: "Nos circuits sont conçus pour respecter les cultures locales et favoriser un engagement sincère auprès des communautés.",
+  },
+  {
+    t: "Éducation et sensibilisation",
+    body: "Nous sensibilisons à la conservation architecturale et au design durable grâce à nos programmes de voyage.",
+  },
+  {
+    t: "Partenariats locaux",
+    body: "Une partie de nos bénéfices est allouée à des organisations locales axées sur la conservation, l'éducation et le développement communautaire.",
+  },
+  {
+    t: "Développement des employés",
+    body: "Nous investissons dans la formation de notre propre équipe, de sorte qu'une pratique socialement responsable anime chaque voyage que nous concevons.",
+  },
 ];
 
 function AboutPage() {
@@ -78,12 +107,19 @@ function AboutPage() {
   const heroImage = heroCms?.imageUrl || img;
 
   const missionCms = getCmsSection(cmsPage, "mission");
-  const missionHeading = missionCms?.title || "Votre partenaire pour voyages et événements à travers le monde";
-  const missionParagraphs = missionCms?.body ? missionCms.body.split("\n\n") : DEFAULT_MISSION_PARAGRAPHS;
+  const missionHeading =
+    missionCms?.title || "Votre partenaire pour voyages et événements à travers le monde";
+  const missionParagraphs = missionCms?.body
+    ? missionCms.body.split("\n\n")
+    : DEFAULT_MISSION_PARAGRAPHS;
 
   const logoMarqueeCms = getCmsSection(cmsPage, "logo_marquee");
-  const logoMarqueeCaption = logoMarqueeCms?.subtitle || "Reconnu par les écoles d'architecture, agences et institutions du monde entier";
-  const logoMarqueeItems = logoMarqueeCms?.title ? logoMarqueeCms.title.split(" · ") : DEFAULT_LOGO_MARQUEE;
+  const logoMarqueeCaption =
+    logoMarqueeCms?.subtitle ||
+    "Reconnu par les écoles d'architecture, agences et institutions du monde entier";
+  const logoMarqueeItems = logoMarqueeCms?.title
+    ? logoMarqueeCms.title.split(" · ")
+    : DEFAULT_LOGO_MARQUEE;
 
   const networkCms = getCmsSection(cmsPage, "network");
   const networkHeading = networkCms?.title || "Des architectes locaux à chaque destination";
@@ -98,7 +134,8 @@ function AboutPage() {
 
   const networkLinksCms = getCmsSection(cmsPage, "network_links");
   const networkLinksCaption =
-    networkLinksCms?.subtitle || "Nous gérons également des sites dédiés en langues locales — chaque lien ouvre un site Artchitectours indépendant";
+    networkLinksCms?.subtitle ||
+    "Nous gérons également des sites dédiés en langues locales — chaque lien ouvre un site Artchitectours indépendant";
   const networkLinks = networkLinksCms?.items?.length
     ? networkLinksCms.items.map((i) => ({ l: i.title || "", href: i.linkUrl || "#" }))
     : DEFAULT_NETWORK_LINKS;
@@ -142,11 +179,25 @@ function AboutPage() {
   const csrCo2ImagesCms = getCmsSection(cmsPage, "csr_co2_images");
   const csrCo2Images = csrCo2ImagesCms?.items?.length
     ? csrCo2ImagesCms.items.map((i) => i.imageUrl || "").filter(Boolean)
-    : [co2Img, co2Badge, copenhagen, partnerAmazon, partnerWind, partnerMacaws, partnerCoffee, partnerGorilla, partnerLake];
+    : [
+        co2Img,
+        co2Badge,
+        copenhagen,
+        partnerAmazon,
+        partnerWind,
+        partnerMacaws,
+        partnerCoffee,
+        partnerGorilla,
+        partnerLake,
+      ];
 
   const csrCo2TableCms = getCmsSection(cmsPage, "csr_co2_table");
   const csrCo2TableRows = csrCo2TableCms?.items?.length
-    ? csrCo2TableCms.items.map((i) => ({ trip: i.title || "", days: i.subtitle || "", offset: i.body || "" }))
+    ? csrCo2TableCms.items.map((i) => ({
+        trip: i.title || "",
+        days: i.subtitle || "",
+        offset: i.body || "",
+      }))
     : [
         { trip: "Finlande · Alvar Aalto", days: "8", offset: "15.625 t" },
         { trip: "Barcelone · Architecture de l'Héritage", days: "7", offset: "26.25 t" },
@@ -160,19 +211,31 @@ function AboutPage() {
 
   return (
     <PageFrame>
-      <section id="agency" id-alias="mission" className="grid grid-cols-1 lg:grid-cols-2 border-b border-[var(--ink)]">
+      <section
+        id="agency"
+        id-alias="mission"
+        className="grid grid-cols-1 lg:grid-cols-2 border-b border-[var(--ink)]"
+      >
         <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)] flex flex-col justify-between gap-10">
           <div>
-            <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">01 / Mission</div>
-            <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{missionHeading}</h2>
+            <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">
+              01 / Mission
+            </div>
+            <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">
+              {missionHeading}
+            </h2>
           </div>
           <div className="border-t border-[var(--ink)] pt-4">
             <div className="text-4xl md:text-5xl font-bold leading-none">2005</div>
-            <div className="mt-2 text-xs md:text-sm font-semibold tracking-[0.14em] uppercase text-[var(--ink)]/80">Founded in Barcelona, still headquartered there today</div>
+            <div className="mt-2 text-xs md:text-sm font-semibold tracking-[0.14em] uppercase text-[var(--ink)]/80">
+              Fondée à Barcelone, toujours basée là aujourd'hui
+            </div>
           </div>
         </div>
         <div className="p-6 md:p-10 text-sm md:text-base uppercase tracking-[0.05em] leading-relaxed flex flex-col gap-4 font-medium">
-          {missionParagraphs.map((p, i) => <p key={i}>{p}</p>)}
+          {missionParagraphs.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
         </div>
       </section>
 
@@ -183,9 +246,14 @@ function AboutPage() {
         <div className="marquee-viewport relative overflow-hidden">
           <div className="marquee-track items-center pl-4">
             {[...logoMarqueeItems, ...logoMarqueeItems].map((c, i) => (
-              <span key={i} className="inline-flex items-center gap-6 text-lg md:text-2xl font-bold uppercase tracking-[0.02em] text-[var(--ink)]">
+              <span
+                key={i}
+                className="inline-flex items-center gap-6 text-lg md:text-2xl font-bold uppercase tracking-[0.02em] text-[var(--ink)]"
+              >
                 {c}
-                <span aria-hidden className="text-[var(--coral)]">·</span>
+                <span aria-hidden className="text-[var(--coral)]">
+                  ·
+                </span>
               </span>
             ))}
           </div>
@@ -194,27 +262,34 @@ function AboutPage() {
 
       <section className="grid grid-cols-3 border-b border-[var(--ink)] text-center">
         {[
-          { n: siteStats.countriesVisited, l: "Countries visited" },
-          { n: siteStats.clientsPerYear, l: "Clients per year" },
-          { n: "2005", l: "Founded in Barcelona" },
+          { n: siteStats.countriesVisited, l: "Pays visités" },
+          { n: siteStats.clientsPerYear, l: "Clients par an" },
+          { n: "2005", l: "Fondée à Barcelone" },
         ].map((s, i) => (
           <div key={s.l} className={"p-6 md:p-10 " + (i < 2 ? "border-r border-[var(--ink)]" : "")}>
             <div className="text-4xl md:text-6xl font-bold tabular-nums leading-none">{s.n}</div>
-            <div className="mt-3 text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80">{s.l}</div>
+            <div className="mt-3 text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80">
+              {s.l}
+            </div>
           </div>
         ))}
       </section>
 
       <section id="network" className="border-b border-[var(--ink)]">
         <div className="p-6 md:p-10 pb-0 md:pb-0">
-          <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">02 / Global Network</div>
+          <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">
+            02 / Réseau Mondial
+          </div>
           <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] max-w-3xl">
             {networkHeading}
           </h2>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 mt-8">
           {networkTiles.map((g) => (
-            <div key={g.c} className="group relative aspect-square overflow-hidden border-t border-[var(--ink)] border-r even:border-r-0 md:border-r md:last:border-r-0">
+            <div
+              key={g.c}
+              className="group relative aspect-square overflow-hidden border-t border-[var(--ink)] border-r even:border-r-0 md:border-r md:last:border-r-0"
+            >
               <img
                 src={g.img}
                 alt={g.c}
@@ -244,7 +319,12 @@ function AboutPage() {
                 className="group inline-flex items-center gap-2 border border-[var(--ink)] px-3 py-2 text-xs md:text-sm tracking-[0.14em] uppercase font-bold hover:bg-[var(--ink)] hover:text-[var(--paper)] transition-colors"
               >
                 <span>{r.l}</span>
-                <span aria-hidden className="transition-transform duration-300 ease-out group-hover:translate-x-0.5">↗</span>
+                <span
+                  aria-hidden
+                  className="transition-transform duration-300 ease-out group-hover:translate-x-0.5"
+                >
+                  ↗
+                </span>
               </a>
             ))}
           </div>
@@ -254,16 +334,16 @@ function AboutPage() {
       <ReviewsSection />
 
       <section id="csr" className="p-6 md:p-10 flex flex-col gap-6">
-        <div className="text-[11px] tracking-[0.22em] uppercase">04 / CSR</div>
+        <div className="text-[11px] tracking-[0.22em] uppercase">04 / RSE</div>
         <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] max-w-4xl">
           {csrHeading}
         </h2>
         {csrIntroCms?.subtitle && (
-          <div className="text-[11px] tracking-[0.22em] uppercase text-[var(--muted-foreground)]">{csrIntroCms.subtitle}</div>
+          <div className="text-[11px] tracking-[0.22em] uppercase text-[var(--muted-foreground)]">
+            {csrIntroCms.subtitle}
+          </div>
         )}
-        <p className="text-sm uppercase tracking-[0.05em] leading-relaxed max-w-3xl">
-          {csrIntro}
-        </p>
+        <p className="text-sm uppercase tracking-[0.05em] leading-relaxed max-w-3xl">{csrIntro}</p>
 
         <div className="flex flex-col">
           {/* Tabs Row */}
@@ -275,8 +355,12 @@ function AboutPage() {
               }`}
             >
               <span>
-                <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.05em]">{csrUnicefHeading}</span>
-                <span className="block mt-1.5 text-xs md:text-sm tracking-[0.22em] uppercase text-[var(--muted-foreground)]">{csrUnicefTag}</span>
+                <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.05em]">
+                  {csrUnicefHeading}
+                </span>
+                <span className="block mt-1.5 text-xs md:text-sm tracking-[0.22em] uppercase text-[var(--muted-foreground)]">
+                  {csrUnicefTag}
+                </span>
               </span>
               <span
                 className={`text-4xl font-light leading-none shrink-0 transition-transform duration-300 ease-out ${
@@ -293,8 +377,12 @@ function AboutPage() {
               }`}
             >
               <span>
-                <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.05em]">{csrCo2Heading}</span>
-                <span className="block mt-1.5 text-xs md:text-sm tracking-[0.22em] uppercase text-[var(--muted-foreground)]">{csrCo2Tag}</span>
+                <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.05em]">
+                  {csrCo2Heading}
+                </span>
+                <span className="block mt-1.5 text-xs md:text-sm tracking-[0.22em] uppercase text-[var(--muted-foreground)]">
+                  {csrCo2Tag}
+                </span>
               </span>
               <span
                 className={`text-4xl font-light leading-none shrink-0 transition-transform duration-300 ease-out ${
@@ -336,14 +424,20 @@ function AboutPage() {
                       {/* Right: Content */}
                       <div className="lg:col-span-2 xl:col-span-3 flex flex-col gap-8">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm normal-case tracking-normal leading-relaxed">
-                          {csrUnicefParagraphs.map((p, i) => <p key={i}>{p}</p>)}
+                          {csrUnicefParagraphs.map((p, i) => (
+                            <p key={i}>{p}</p>
+                          ))}
                         </div>
 
                         <div className="grid grid-cols-2 divide-x divide-[var(--ink)] border border-[var(--ink)]">
                           {csrUnicefStats.map((stat, i) => (
                             <div key={i} className="p-4 md:p-6">
-                              <div className="text-3xl md:text-5xl font-bold leading-none">{stat.n}</div>
-                              <div className="mt-2 text-[10px] md:text-xs tracking-[0.15em] uppercase text-[var(--muted-foreground)]">{stat.l}</div>
+                              <div className="text-3xl md:text-5xl font-bold leading-none">
+                                {stat.n}
+                              </div>
+                              <div className="mt-2 text-[10px] md:text-xs tracking-[0.15em] uppercase text-[var(--muted-foreground)]">
+                                {stat.l}
+                              </div>
                             </div>
                           ))}
                         </div>
@@ -368,7 +462,8 @@ function AboutPage() {
                             </div>
                           </div>
                           <p className="mt-3 text-[11px] italic text-[var(--muted-foreground)]">
-                            Le PDG d'Artchitectours, M. Jordi Puig, avec la membre du conseil d'administration du Comité espagnol d'UNICEF, Mme Anna Folch.
+                            Le PDG d'Artchitectours, M. Jordi Puig, avec la membre du conseil
+                            d'administration du Comité espagnol d'UNICEF, Mme Anna Folch.
                           </p>
                         </div>
                       </div>
@@ -416,14 +511,22 @@ function AboutPage() {
                                   >
                                     <td className="px-3 py-2">{row.trip}</td>
                                     <td className="px-3 py-2">{row.days}</td>
-                                    <td className="px-3 py-2 text-right font-bold text-[var(--coral)]">{row.offset}</td>
+                                    <td className="px-3 py-2 text-right font-bold text-[var(--coral)]">
+                                      {row.offset}
+                                    </td>
                                   </tr>
                                 ))}
                               </tbody>
                             </table>
                           </div>
                           <p>
-                            Au-delà de la compensation, nous choisissons des hôtels, des restaurants et des transporteurs aux pratiques responsables, privilégions les itinéraires pédestres et la documentation sans papier, et intégrons la visite de bâtiments certifiés <strong>LEED</strong> ou <strong>BREEAM</strong> — pour explorer directement l'architecture verte et la régénération urbaine dans des villes comme Copenhague, Vienne et Medellín.
+                            Au-delà de la compensation, nous choisissons des hôtels, des restaurants
+                            et des transporteurs aux pratiques responsables, privilégions les
+                            itinéraires pédestres et la documentation sans papier, et intégrons la
+                            visite de bâtiments certifiés <strong>LEED</strong> ou{" "}
+                            <strong>BREEAM</strong> — pour explorer directement l'architecture verte
+                            et la régénération urbaine dans des villes comme Copenhague, Vienne et
+                            Medellín.
                           </p>
                         </div>
 
@@ -433,13 +536,41 @@ function AboutPage() {
                           </div>
                           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2">
                             {[
-                              { src: csrCo2Images[2], alt: "Architecture verte à Copenhague", label: "Copenhague" },
-                              { src: csrCo2Images[3], alt: "Conservation communautaire en Amazonie", label: "Amazonie" },
-                              { src: csrCo2Images[4], alt: "Énergie éolienne renouvelable", label: "Parc éolien" },
-                              { src: csrCo2Images[5], alt: "Protection de l'habitat des ara", label: "Ara" },
-                              { src: csrCo2Images[6], alt: "Culture durable de café", label: "Café" },
-                              { src: csrCo2Images[7], alt: "Protection de l'habitat des gorilles", label: "Gorilles" },
-                              { src: csrCo2Images[8], alt: "Protection des zones humides", label: "Zones humides" },
+                              {
+                                src: csrCo2Images[2],
+                                alt: "Architecture verte à Copenhague",
+                                label: "Copenhague",
+                              },
+                              {
+                                src: csrCo2Images[3],
+                                alt: "Conservation communautaire en Amazonie",
+                                label: "Amazonie",
+                              },
+                              {
+                                src: csrCo2Images[4],
+                                alt: "Énergie éolienne renouvelable",
+                                label: "Parc éolien",
+                              },
+                              {
+                                src: csrCo2Images[5],
+                                alt: "Protection de l'habitat des ara",
+                                label: "Ara",
+                              },
+                              {
+                                src: csrCo2Images[6],
+                                alt: "Culture durable de café",
+                                label: "Café",
+                              },
+                              {
+                                src: csrCo2Images[7],
+                                alt: "Protection de l'habitat des gorilles",
+                                label: "Gorilles",
+                              },
+                              {
+                                src: csrCo2Images[8],
+                                alt: "Protection des zones humides",
+                                label: "Zones humides",
+                              },
                             ].map((p) => (
                               <div
                                 key={p.alt}
@@ -471,7 +602,9 @@ function AboutPage() {
           {csrPrinciples.map((c) => (
             <div key={c.t} className="border-t border-[var(--ink)] pt-4">
               <div className="text-sm font-bold uppercase tracking-[0.05em]">{c.t}</div>
-              <p className="mt-2 text-sm normal-case tracking-normal leading-relaxed text-[var(--muted-foreground)]">{c.body}</p>
+              <p className="mt-2 text-sm normal-case tracking-normal leading-relaxed text-[var(--muted-foreground)]">
+                {c.body}
+              </p>
             </div>
           ))}
         </div>
