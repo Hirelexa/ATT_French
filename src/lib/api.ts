@@ -171,6 +171,16 @@ function metaValue(meta: PublicTourMeta[] | undefined, label: string): string | 
   return meta.find((m) => m.label.toLowerCase() === label.toLowerCase())?.value;
 }
 
+// Backend derives bookingCtaLabel (crud._booking_cta_label) in English only --
+// "Book This Tour" for a completed trip re-bookable for a future departure. We
+// want "Book This Trip" on-site; other explicit WordPress-sourced labels
+// (e.g. "Customize & Book") pass through unchanged.
+function normalizeBookingCtaLabel(label?: string | null): string | null {
+  if (!label) return label ?? null;
+  if (label.trim().toLowerCase() === "book this tour") return "Book This Trip";
+  return label;
+}
+
 export function normalizeTripStatus(
   rawStatus?: string | null,
   returnOrDepartureDate?: string | null,
@@ -266,7 +276,10 @@ export function findStaticTrip(slug: string): Trip | undefined {
   if (target.includes("brazil") || target.includes("inhotim"))
     return TRIPS.find((t) => t.slug === "architectural-trip-to-brazil");
   if (target.includes("japan"))
-    return TRIPS.find((t) => t.slug === "architecture-trip-to-japan-tradition-contemporary-copy") || TRIPS.find((t) => t.slug === "japan");
+    return (
+      TRIPS.find((t) => t.slug === "architecture-trip-to-japan-tradition-contemporary-copy") ||
+      TRIPS.find((t) => t.slug === "japan")
+    );
   if (target.includes("oslo")) return TRIPS.find((t) => t.slug === "oslo");
 
   return TRIPS.find(
@@ -411,107 +424,127 @@ const KNOWN_DESTINATION_COORDS: Record<
   { lat: number; lng: number; country?: string; continent?: string }
 > = {
   // North America
+  "united states": { lat: 37.0902, lng: -95.7129, country: "USA", continent: "North America" },
+  usa: { lat: 37.0902, lng: -95.7129, country: "USA", continent: "North America" },
   "los angeles": { lat: 34.0522, lng: -118.2437, country: "USA", continent: "North America" },
   "los-angeles": { lat: 34.0522, lng: -118.2437, country: "USA", continent: "North America" },
-  "california": { lat: 36.7783, lng: -119.4179, country: "USA", continent: "North America" },
+  california: { lat: 36.7783, lng: -119.4179, country: "USA", continent: "North America" },
   "san francisco": { lat: 37.7749, lng: -122.4194, country: "USA", continent: "North America" },
-  "seattle": { lat: 47.6062, lng: -122.3321, country: "USA", continent: "North America" },
-  "vancouver": { lat: 49.2827, lng: -123.1207, country: "Canada", continent: "North America" },
-  "chicago": { lat: 41.8781, lng: -87.6298, country: "USA", continent: "North America" },
+  seattle: { lat: 47.6062, lng: -122.3321, country: "USA", continent: "North America" },
+  vancouver: { lat: 49.2827, lng: -123.1207, country: "Canada", continent: "North America" },
+  chicago: { lat: 41.8781, lng: -87.6298, country: "USA", continent: "North America" },
   "new york": { lat: 40.7128, lng: -74.006, country: "USA", continent: "North America" },
-  "miami": { lat: 25.7617, lng: -80.1918, country: "USA", continent: "North America" },
-  "boston": { lat: 42.3601, lng: -71.0589, country: "USA", continent: "North America" },
-  "washington": { lat: 38.9072, lng: -77.0369, country: "USA", continent: "North America" },
-  "mexico": { lat: 19.4326, lng: -99.1332, country: "Mexico", continent: "North America" },
+  miami: { lat: 25.7617, lng: -80.1918, country: "USA", continent: "North America" },
+  boston: { lat: 42.3601, lng: -71.0589, country: "USA", continent: "North America" },
+  washington: { lat: 38.9072, lng: -77.0369, country: "USA", continent: "North America" },
+  mexico: { lat: 19.4326, lng: -99.1332, country: "Mexico", continent: "North America" },
   "mexico city": { lat: 19.4326, lng: -99.1332, country: "Mexico", continent: "North America" },
-  "brazil": { lat: -15.7975, lng: -47.8919, country: "Brazil", continent: "South America" },
-  "brasil": { lat: -15.7975, lng: -47.8919, country: "Brazil", continent: "South America" },
-  "india": { lat: 20.5937, lng: 78.9629, country: "India", continent: "Asia" },
-  "mumbai": { lat: 19.076, lng: 72.8777, country: "India", continent: "Asia" },
-  "delhi": { lat: 28.6139, lng: 77.209, country: "India", continent: "Asia" },
-  "jaipur": { lat: 26.9124, lng: 75.7873, country: "India", continent: "Asia" },
+  brazil: { lat: -15.7975, lng: -47.8919, country: "Brazil", continent: "South America" },
+  brasil: { lat: -15.7975, lng: -47.8919, country: "Brazil", continent: "South America" },
+  india: { lat: 20.5937, lng: 78.9629, country: "India", continent: "Asia" },
+  mumbai: { lat: 19.076, lng: 72.8777, country: "India", continent: "Asia" },
+  delhi: { lat: 28.6139, lng: 77.209, country: "India", continent: "Asia" },
+  jaipur: { lat: 26.9124, lng: 75.7873, country: "India", continent: "Asia" },
 
   // South America
-  "buenos aires": { lat: -34.6037, lng: -58.3816, country: "Argentina", continent: "South America" },
-  "argentina": { lat: -34.6037, lng: -58.3816, country: "Argentina", continent: "South America" },
-  "uruguay": { lat: -34.8833, lng: -56.1667, country: "Uruguay", continent: "South America" },
-  "montevideo": { lat: -34.9011, lng: -56.1645, country: "Uruguay", continent: "South America" },
-  "brazil": { lat: -15.7975, lng: -47.8919, country: "Brazil", continent: "South America" },
-  "brasilia": { lat: -15.7975, lng: -47.8919, country: "Brazil", continent: "South America" },
+  "buenos aires": {
+    lat: -34.6037,
+    lng: -58.3816,
+    country: "Argentina",
+    continent: "South America",
+  },
+  argentina: { lat: -34.6037, lng: -58.3816, country: "Argentina", continent: "South America" },
+  uruguay: { lat: -34.8833, lng: -56.1667, country: "Uruguay", continent: "South America" },
+  montevideo: { lat: -34.9011, lng: -56.1645, country: "Uruguay", continent: "South America" },
+  brazil: { lat: -15.7975, lng: -47.8919, country: "Brazil", continent: "South America" },
+  brasilia: { lat: -15.7975, lng: -47.8919, country: "Brazil", continent: "South America" },
   "rio de janeiro": { lat: -22.9068, lng: -43.1729, country: "Brazil", continent: "South America" },
   "sao paulo": { lat: -23.5505, lng: -46.6333, country: "Brazil", continent: "South America" },
-  "inhotim": { lat: -20.1244, lng: -44.2206, country: "Brazil", continent: "South America" },
+  inhotim: { lat: -20.1244, lng: -44.2206, country: "Brazil", continent: "South America" },
 
   // Europe
-  "helsinki": { lat: 60.1699, lng: 24.9384, country: "Finland", continent: "Europe" },
-  "finland": { lat: 60.1699, lng: 24.9384, country: "Finland", continent: "Europe" },
-  "aalto": { lat: 60.1699, lng: 24.9384, country: "Finland", continent: "Europe" },
-  "france": { lat: 43.7102, lng: 7.262, country: "France", continent: "Europe" },
+  helsinki: { lat: 60.1699, lng: 24.9384, country: "Finland", continent: "Europe" },
+  finland: { lat: 60.1699, lng: 24.9384, country: "Finland", continent: "Europe" },
+  aalto: { lat: 60.1699, lng: 24.9384, country: "Finland", continent: "Europe" },
+  france: { lat: 43.7102, lng: 7.262, country: "France", continent: "Europe" },
   "south of france": { lat: 43.7102, lng: 7.262, country: "France", continent: "Europe" },
-  "nice": { lat: 43.7102, lng: 7.262, country: "France", continent: "Europe" },
-  "marseille": { lat: 43.2965, lng: 5.3698, country: "France", continent: "Europe" },
-  "paris": { lat: 48.8566, lng: 2.3522, country: "France", continent: "Europe" },
-  "barcelona": { lat: 41.3851, lng: 2.1734, country: "Spain", continent: "Europe" },
-  "madrid": { lat: 40.4168, lng: -3.7038, country: "Spain", continent: "Europe" },
-  "spain": { lat: 40.4168, lng: -3.7038, country: "Spain", continent: "Europe" },
-  "andalusia": { lat: 37.3891, lng: -5.9845, country: "Spain", continent: "Europe" },
-  "seville": { lat: 37.3891, lng: -5.9845, country: "Spain", continent: "Europe" },
-  "porto": { lat: 41.1579, lng: -8.6291, country: "Portugal", continent: "Europe" },
-  "lisbon": { lat: 38.7223, lng: -9.1393, country: "Portugal", continent: "Europe" },
-  "portugal": { lat: 38.7223, lng: -9.1393, country: "Portugal", continent: "Europe" },
-  "london": { lat: 51.5074, lng: -0.1278, country: "United Kingdom", continent: "Europe" },
-  "rome": { lat: 41.9028, lng: 12.4964, country: "Italy", continent: "Europe" },
-  "milan": { lat: 45.4642, lng: 9.19, country: "Italy", continent: "Europe" },
-  "venice": { lat: 45.4408, lng: 12.3155, country: "Italy", continent: "Europe" },
-  "italy": { lat: 41.9028, lng: 12.4964, country: "Italy", continent: "Europe" },
-  "berlin": { lat: 52.52, lng: 13.405, country: "Germany", continent: "Europe" },
-  "germany": { lat: 52.52, lng: 13.405, country: "Germany", continent: "Europe" },
-  "amsterdam": { lat: 52.3676, lng: 4.9041, country: "Netherlands", continent: "Europe" },
-  "rotterdam": { lat: 51.9244, lng: 4.4777, country: "Netherlands", continent: "Europe" },
-  "vienna": { lat: 48.2082, lng: 16.3738, country: "Austria", continent: "Europe" },
-  "copenhagen": { lat: 55.6761, lng: 12.5683, country: "Denmark", continent: "Europe" },
-  "denmark": { lat: 55.6761, lng: 12.5683, country: "Denmark", continent: "Europe" },
-  "oslo": { lat: 59.9139, lng: 10.7522, country: "Norway", continent: "Europe" },
-  "norway": { lat: 59.9139, lng: 10.7522, country: "Norway", continent: "Europe" },
-  "stockholm": { lat: 59.3293, lng: 18.0686, country: "Sweden", continent: "Europe" },
-  "zurich": { lat: 47.3769, lng: 8.5417, country: "Switzerland", continent: "Europe" },
-  "athens": { lat: 37.9838, lng: 23.7275, country: "Greece", continent: "Europe" },
-  "greece": { lat: 37.9838, lng: 23.7275, country: "Greece", continent: "Europe" },
-  "istanbul": { lat: 41.0082, lng: 28.9784, country: "Turkey", continent: "Europe" },
-  "turkey": { lat: 41.0082, lng: 28.9784, country: "Turkey", continent: "Europe" },
+  nice: { lat: 43.7102, lng: 7.262, country: "France", continent: "Europe" },
+  marseille: { lat: 43.2965, lng: 5.3698, country: "France", continent: "Europe" },
+  paris: { lat: 48.8566, lng: 2.3522, country: "France", continent: "Europe" },
+  barcelona: { lat: 41.3851, lng: 2.1734, country: "Spain", continent: "Europe" },
+  madrid: { lat: 40.4168, lng: -3.7038, country: "Spain", continent: "Europe" },
+  spain: { lat: 40.4168, lng: -3.7038, country: "Spain", continent: "Europe" },
+  andalusia: { lat: 37.3891, lng: -5.9845, country: "Spain", continent: "Europe" },
+  seville: { lat: 37.3891, lng: -5.9845, country: "Spain", continent: "Europe" },
+  porto: { lat: 41.1579, lng: -8.6291, country: "Portugal", continent: "Europe" },
+  lisbon: { lat: 38.7223, lng: -9.1393, country: "Portugal", continent: "Europe" },
+  portugal: { lat: 38.7223, lng: -9.1393, country: "Portugal", continent: "Europe" },
+  london: { lat: 51.5074, lng: -0.1278, country: "United Kingdom", continent: "Europe" },
+  rome: { lat: 41.9028, lng: 12.4964, country: "Italy", continent: "Europe" },
+  milan: { lat: 45.4642, lng: 9.19, country: "Italy", continent: "Europe" },
+  venice: { lat: 45.4408, lng: 12.3155, country: "Italy", continent: "Europe" },
+  italy: { lat: 41.9028, lng: 12.4964, country: "Italy", continent: "Europe" },
+  berlin: { lat: 52.52, lng: 13.405, country: "Germany", continent: "Europe" },
+  germany: { lat: 52.52, lng: 13.405, country: "Germany", continent: "Europe" },
+  amsterdam: { lat: 52.3676, lng: 4.9041, country: "Netherlands", continent: "Europe" },
+  rotterdam: { lat: 51.9244, lng: 4.4777, country: "Netherlands", continent: "Europe" },
+  vienna: { lat: 48.2082, lng: 16.3738, country: "Austria", continent: "Europe" },
+  copenhagen: { lat: 55.6761, lng: 12.5683, country: "Denmark", continent: "Europe" },
+  denmark: { lat: 55.6761, lng: 12.5683, country: "Denmark", continent: "Europe" },
+  oslo: { lat: 59.9139, lng: 10.7522, country: "Norway", continent: "Europe" },
+  norway: { lat: 59.9139, lng: 10.7522, country: "Norway", continent: "Europe" },
+  stockholm: { lat: 59.3293, lng: 18.0686, country: "Sweden", continent: "Europe" },
+  zurich: { lat: 47.3769, lng: 8.5417, country: "Switzerland", continent: "Europe" },
+  athens: { lat: 37.9838, lng: 23.7275, country: "Greece", continent: "Europe" },
+  greece: { lat: 37.9838, lng: 23.7275, country: "Greece", continent: "Europe" },
+  istanbul: { lat: 41.0082, lng: 28.9784, country: "Turkey", continent: "Europe" },
+  turkey: { lat: 41.0082, lng: 28.9784, country: "Turkey", continent: "Europe" },
 
   // Africa & Middle East
-  "morocco": { lat: 31.6295, lng: -7.9811, country: "Morocco", continent: "Africa" },
-  "marrakech": { lat: 31.6295, lng: -7.9811, country: "Morocco", continent: "Africa" },
-  "rabat": { lat: 34.0209, lng: -6.8416, country: "Morocco", continent: "Africa" },
-  "casablanca": { lat: 33.5731, lng: -7.5898, country: "Morocco", continent: "Africa" },
-  "dubai": { lat: 25.2048, lng: 55.2708, country: "UAE", continent: "Asia" },
-  "qatar": { lat: 25.2854, lng: 51.531, country: "Qatar", continent: "Asia" },
-  "doha": { lat: 25.2854, lng: 51.531, country: "Qatar", continent: "Asia" },
+  morocco: { lat: 31.6295, lng: -7.9811, country: "Morocco", continent: "Africa" },
+  marrakech: { lat: 31.6295, lng: -7.9811, country: "Morocco", continent: "Africa" },
+  rabat: { lat: 34.0209, lng: -6.8416, country: "Morocco", continent: "Africa" },
+  casablanca: { lat: 33.5731, lng: -7.5898, country: "Morocco", continent: "Africa" },
+  dubai: { lat: 25.2048, lng: 55.2708, country: "UAE", continent: "Asia" },
+  qatar: { lat: 25.2854, lng: 51.531, country: "Qatar", continent: "Asia" },
+  doha: { lat: 25.2854, lng: 51.531, country: "Qatar", continent: "Asia" },
   "abu dhabi": { lat: 24.4539, lng: 54.3773, country: "UAE", continent: "Asia" },
-  "emirates": { lat: 25.2048, lng: 55.2708, country: "UAE", continent: "Asia" },
+  emirates: { lat: 25.2048, lng: 55.2708, country: "UAE", continent: "Asia" },
 
   // Asia & Oceania
-  "japan": { lat: 35.6762, lng: 139.6503, country: "Japan", continent: "Asia" },
-  "tokyo": { lat: 35.6762, lng: 139.6503, country: "Japan", continent: "Asia" },
-  "kyoto": { lat: 35.0116, lng: 135.7681, country: "Japan", continent: "Asia" },
-  "osaka": { lat: 34.6937, lng: 135.5023, country: "Japan", continent: "Asia" },
-  "china": { lat: 39.9042, lng: 116.4074, country: "China", continent: "Asia" },
-  "beijing": { lat: 39.9042, lng: 116.4074, country: "China", continent: "Asia" },
-  "shanghai": { lat: 31.2304, lng: 121.4737, country: "China", continent: "Asia" },
-  "shenzhen": { lat: 22.5431, lng: 114.0579, country: "China", continent: "Asia" },
+  japan: { lat: 35.6762, lng: 139.6503, country: "Japan", continent: "Asia" },
+  tokyo: { lat: 35.6762, lng: 139.6503, country: "Japan", continent: "Asia" },
+  kyoto: { lat: 35.0116, lng: 135.7681, country: "Japan", continent: "Asia" },
+  osaka: { lat: 34.6937, lng: 135.5023, country: "Japan", continent: "Asia" },
+  china: { lat: 39.9042, lng: 116.4074, country: "China", continent: "Asia" },
+  beijing: { lat: 39.9042, lng: 116.4074, country: "China", continent: "Asia" },
+  shanghai: { lat: 31.2304, lng: 121.4737, country: "China", continent: "Asia" },
+  shenzhen: { lat: 22.5431, lng: 114.0579, country: "China", continent: "Asia" },
   "hong kong": { lat: 22.3193, lng: 114.1694, country: "Hong Kong", continent: "Asia" },
-  "singapore": { lat: 1.3521, lng: 103.8198, country: "Singapore", continent: "Asia" },
-  "sydney": { lat: -33.8688, lng: 151.2093, country: "Australia", continent: "Oceania" },
-  "melbourne": { lat: -37.8136, lng: 144.9631, country: "Australia", continent: "Oceania" },
+  singapore: { lat: 1.3521, lng: 103.8198, country: "Singapore", continent: "Asia" },
+  sydney: { lat: -33.8688, lng: 151.2093, country: "Australia", continent: "Oceania" },
+  melbourne: { lat: -37.8136, lng: 144.9631, country: "Australia", continent: "Oceania" },
 };
 
 function resolveTripCoords(
   item: PublicTourListItem,
   staticMatch?: Trip,
+  // Untranslated (English) version of `item`, when available. The name-matching
+  // lookup below is keyed in English ("spain", "morocco", ...) — on the ES/FR
+  // sites `item.title`/`city`/`country` come back translated ("España",
+  // "Marruecos"), which never matches, so a trip with no explicit lat/lng
+  // silently loses its map pin. Pass the untranslated fetch of the same trip
+  // here so the match still works; omit it (e.g. on the English site, or any
+  // other caller) and behaviour is unchanged — it falls back to `item` itself.
+  textSource?: PublicTourListItem,
 ): { lat: number | null; lng: number | null; country?: string; continent?: string } {
   if (item.lat != null && item.lng != null) {
-    return { lat: item.lat, lng: item.lng, country: item.country ?? undefined, continent: item.continent ?? undefined };
+    return {
+      lat: item.lat,
+      lng: item.lng,
+      country: item.country ?? undefined,
+      continent: item.continent ?? undefined,
+    };
   }
   if (staticMatch?.lat != null && staticMatch?.lng != null) {
     return {
@@ -521,9 +554,12 @@ function resolveTripCoords(
       continent: staticMatch.continent,
     };
   }
+  const src = textSource ?? item;
   const text =
-    `${item.title || ""} ${item.city || ""} ${item.country || ""} ${item.slug || ""}`.toLowerCase();
-  const sortedCoords = Object.entries(KNOWN_DESTINATION_COORDS).sort((a, b) => b[0].length - a[0].length);
+    `${src.title || ""} ${src.city || ""} ${src.country || ""} ${item.slug || ""}`.toLowerCase();
+  const sortedCoords = Object.entries(KNOWN_DESTINATION_COORDS).sort(
+    (a, b) => b[0].length - a[0].length,
+  );
   for (const [key, coords] of sortedCoords) {
     if (text.includes(key)) {
       return {
@@ -540,7 +576,7 @@ function resolveTripCoords(
 // The map pin is derived from the trip's destination country (approximate centroid).
 // month/dates come straight from the backend (crud._trip_calendar_info), which
 // derives them from the trip's real Tour departures — never hardcoded here.
-function toTrip(item: PublicTourListItem): Trip {
+function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip {
   const staticMatch = findStaticTrip(item.slug);
 
   const rawDepartures =
@@ -574,7 +610,7 @@ function toTrip(item: PublicTourListItem): Trip {
 
   const status =
     staticMatch?.status ?? normalizeTripStatus(item.status, returnDate ?? departureDate);
-  const resolvedCoords = resolveTripCoords(item, staticMatch);
+  const resolvedCoords = resolveTripCoords(item, staticMatch, textSource);
   const resolvedLat = resolvedCoords.lat;
   const resolvedLng = resolvedCoords.lng;
   const resolvedCountry =
@@ -618,7 +654,7 @@ function toTrip(item: PublicTourListItem): Trip {
         : undefined,
     departures,
     estimatedNextDate: item.estimatedNextDate ?? null,
-    bookingCtaLabel: item.bookingCtaLabel ?? null,
+    bookingCtaLabel: normalizeBookingCtaLabel(item.bookingCtaLabel),
   };
 }
 
@@ -805,7 +841,8 @@ function getMotFallbackImage(mot: MotTripListItem): string {
     return "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1200&q=80";
   }
   if (text.includes("barcelona")) return barcelona;
-  if (text.includes("chicago") || text.includes("los angeles") || text.includes("california")) return chicago;
+  if (text.includes("chicago") || text.includes("los angeles") || text.includes("california"))
+    return chicago;
   if (text.includes("japan") || text.includes("tokyo")) return tokyo;
   return hero;
 }
@@ -820,7 +857,8 @@ export const DEFAULT_MOT_TRIPS: MotTripListItem[] = [
     currency: "EUR",
     starting_price: 1490,
     min_days: 4,
-    hero_image: "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=80",
+    hero_image:
+      "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=80",
   },
   {
     id: "mot-lyon-and-basel",
@@ -831,7 +869,8 @@ export const DEFAULT_MOT_TRIPS: MotTripListItem[] = [
     currency: "EUR",
     starting_price: 1850,
     min_days: 5,
-    hero_image: "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1200&q=80",
+    hero_image:
+      "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1200&q=80",
   },
 ];
 
@@ -842,8 +881,10 @@ export const DEFAULT_MOT_TRIP_DETAILS: Record<string, MotTrip> = {
     title: "Southern France — Marseille to Firminy",
     destination: "Marseille, Firminy & Ronchamp",
     country: "France",
-    summary: "Discover iconic masterpieces by Le Corbusier and modern French masters along the Mediterranean coast through Provence and Firminy.",
-    hero_image: "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=80",
+    summary:
+      "Discover iconic masterpieces by Le Corbusier and modern French masters along the Mediterranean coast through Provence and Firminy.",
+    hero_image:
+      "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=80",
     gallery: [
       "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1200&q=80",
@@ -866,18 +907,53 @@ export const DEFAULT_MOT_TRIP_DETAILS: Record<string, MotTrip> = {
     booking_conditions: ["Flexible cancellation up to 30 days prior to departure."],
     cancellation_terms: ["Full refund minus deposit up to 30 days before start date."],
     packages: [
-      { id: "pkg-std", name: "Standard Package", description: "4-star hotels & guided architectural visits", price: 1490 },
+      {
+        id: "pkg-std",
+        name: "Standard Package",
+        description: "4-star hotels & guided architectural visits",
+        price: 1490,
+      },
     ],
     addons: [],
     itinerary: [
-      { id: "day-1", day_number: 1, title: "Arrival in Marseille & Unité d'Habitation", body: "Check into your hotel and explore Le Corbusier's famous Cité Radieuse." },
-      { id: "day-2", day_number: 2, title: "Marseille Architecture & MuCEM", body: "Guided tour of MuCEM and old port architectural interventions." },
-      { id: "day-3", day_number: 3, title: "Travel to Firminy & Site Le Corbusier", body: "Discover the largest Le Corbusier architectural ensemble in Europe." },
-      { id: "day-4", day_number: 4, title: "Ronchamp Chapel Excursion & Departure", body: "Visit Notre Dame du Haut in Ronchamp before farewell transfer." },
+      {
+        id: "day-1",
+        day_number: 1,
+        title: "Arrival in Marseille & Unité d'Habitation",
+        body: "Check into your hotel and explore Le Corbusier's famous Cité Radieuse.",
+      },
+      {
+        id: "day-2",
+        day_number: 2,
+        title: "Marseille Architecture & MuCEM",
+        body: "Guided tour of MuCEM and old port architectural interventions.",
+      },
+      {
+        id: "day-3",
+        day_number: 3,
+        title: "Travel to Firminy & Site Le Corbusier",
+        body: "Discover the largest Le Corbusier architectural ensemble in Europe.",
+      },
+      {
+        id: "day-4",
+        day_number: 4,
+        title: "Ronchamp Chapel Excursion & Departure",
+        body: "Visit Notre Dame du Haut in Ronchamp before farewell transfer.",
+      },
     ],
     highlights: [
-      { id: "h-1", sort_order: 1, title: "Unité d'Habitation Marseille", description: "Le Corbusier's pioneering modern living vertical city." },
-      { id: "h-2", sort_order: 2, title: "Firminy-Vert Complex", description: "Europe's largest Le Corbusier urban site including Church of Saint-Pierre." },
+      {
+        id: "h-1",
+        sort_order: 1,
+        title: "Unité d'Habitation Marseille",
+        description: "Le Corbusier's pioneering modern living vertical city.",
+      },
+      {
+        id: "h-2",
+        sort_order: 2,
+        title: "Firminy-Vert Complex",
+        description: "Europe's largest Le Corbusier urban site including Church of Saint-Pierre.",
+      },
     ],
   },
   "lyon-and-basel": {
@@ -886,8 +962,10 @@ export const DEFAULT_MOT_TRIP_DETAILS: Record<string, MotTrip> = {
     title: "Lyon & Basel — Le Corbusier and the Rhine",
     destination: "Lyon, La Tourette & Basel",
     country: "France / Switzerland",
-    summary: "Explore Couvent Sainte Marie de La Tourette, Vitra Design Campus in Weil am Rhein, and contemporary architectural highlights of Basel.",
-    hero_image: "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1200&q=80",
+    summary:
+      "Explore Couvent Sainte Marie de La Tourette, Vitra Design Campus in Weil am Rhein, and contemporary architectural highlights of Basel.",
+    hero_image:
+      "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1200&q=80",
     gallery: [
       "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1200&q=80",
     ],
@@ -909,19 +987,59 @@ export const DEFAULT_MOT_TRIP_DETAILS: Record<string, MotTrip> = {
     booking_conditions: ["Flexible cancellation up to 30 days prior to departure."],
     cancellation_terms: ["Full refund minus deposit up to 30 days before start date."],
     packages: [
-      { id: "pkg-std", name: "Standard Package", description: "4-star hotels, Vitra Campus entry & guided tours", price: 1850 },
+      {
+        id: "pkg-std",
+        name: "Standard Package",
+        description: "4-star hotels, Vitra Campus entry & guided tours",
+        price: 1850,
+      },
     ],
     addons: [],
     itinerary: [
-      { id: "day-1", day_number: 1, title: "Arrival in Lyon & Historic Old Town", body: "Check into Lyon hotel and orientation walk." },
-      { id: "day-2", day_number: 2, title: "Sainte Marie de La Tourette Convent", body: "Full day excursion to Le Corbusier's monastery masterpiece in Éveux." },
-      { id: "day-3", day_number: 3, title: "Transfer to Basel & Rhine Promenade", body: "Scenic train journey across the border into Basel, Switzerland." },
-      { id: "day-4", day_number: 4, title: "Vitra Design Campus & Weil am Rhein", body: "Explore buildings by Frank Gehry, Zaha Hadid, Herzog & de Meuron, and Tadao Ando." },
-      { id: "day-5", day_number: 5, title: "Basel Contemporary Architecture & Departure", body: "Visit Fondation Beyeler and Kunstmuseum Basel before departure." },
+      {
+        id: "day-1",
+        day_number: 1,
+        title: "Arrival in Lyon & Historic Old Town",
+        body: "Check into Lyon hotel and orientation walk.",
+      },
+      {
+        id: "day-2",
+        day_number: 2,
+        title: "Sainte Marie de La Tourette Convent",
+        body: "Full day excursion to Le Corbusier's monastery masterpiece in Éveux.",
+      },
+      {
+        id: "day-3",
+        day_number: 3,
+        title: "Transfer to Basel & Rhine Promenade",
+        body: "Scenic train journey across the border into Basel, Switzerland.",
+      },
+      {
+        id: "day-4",
+        day_number: 4,
+        title: "Vitra Design Campus & Weil am Rhein",
+        body: "Explore buildings by Frank Gehry, Zaha Hadid, Herzog & de Meuron, and Tadao Ando.",
+      },
+      {
+        id: "day-5",
+        day_number: 5,
+        title: "Basel Contemporary Architecture & Departure",
+        body: "Visit Fondation Beyeler and Kunstmuseum Basel before departure.",
+      },
     ],
     highlights: [
-      { id: "h-1", sort_order: 1, title: "Couvent de La Tourette", description: "Le Corbusier's brutalist Dominican monastery." },
-      { id: "h-2", sort_order: 2, title: "Vitra Campus", description: "World-class architectural park showcasing world-renowned architects." },
+      {
+        id: "h-1",
+        sort_order: 1,
+        title: "Couvent de La Tourette",
+        description: "Le Corbusier's brutalist Dominican monastery.",
+      },
+      {
+        id: "h-2",
+        sort_order: 2,
+        title: "Vitra Campus",
+        description: "World-class architectural park showcasing world-renowned architects.",
+      },
     ],
   },
 };
@@ -929,31 +1047,39 @@ export const DEFAULT_MOT_TRIP_DETAILS: Record<string, MotTrip> = {
 // Approximate map coordinates for the canonical Make-Your-Own-Trip routes, so
 // they always get a pin on the homepage world map even when the text-based
 // geocoder (resolveTripCoords) can't place them (e.g. "lyon-and-basel").
-const MOT_MAP_COORDS: Record<string, { lat: number; lng: number; country: string; continent: string }> = {
+const MOT_MAP_COORDS: Record<
+  string,
+  { lat: number; lng: number; country: string; continent: string }
+> = {
   "southern-france": { lat: 43.2965, lng: 5.3698, country: "France", continent: "Europe" }, // Marseille
-  "lyon-and-basel": { lat: 45.764, lng: 4.8357, country: "France", continent: "Europe" },   // Lyon
+  "lyon-and-basel": { lat: 45.764, lng: 4.8357, country: "France", continent: "Europe" }, // Lyon
 };
 
 export function motTripToMapTrip(mot: MotTripListItem): Trip {
   const destination = mot.destination || mot.title || "Custom Architecture Trip";
-  const cleanSlug = mot.slug.toLowerCase().replace(/^(mot-|make-your-own-trip-|make-your-own-trip\/)/, "");
+  const cleanSlug = mot.slug
+    .toLowerCase()
+    .replace(/^(mot-|make-your-own-trip-|make-your-own-trip\/)/, "");
   const forced = MOT_MAP_COORDS[normalizeMotSlug(cleanSlug)] ?? MOT_MAP_COORDS[cleanSlug];
-  const coords = forced ?? resolveTripCoords({
-    slug: mot.slug,
-    title: mot.title,
-    city: mot.destination || "",
-    country: "",
-    heroImage: mot.hero_image || "",
-    gallery: mot.gallery || [],
-    meta: [],
-    relatedSlugs: [],
-    departures: [],
-  });
+  const coords =
+    forced ??
+    resolveTripCoords({
+      slug: mot.slug,
+      title: mot.title,
+      city: mot.destination || "",
+      country: "",
+      heroImage: mot.hero_image || "",
+      gallery: mot.gallery || [],
+      meta: [],
+      relatedSlugs: [],
+      departures: [],
+    });
 
   return {
-    slug: mot.slug.startsWith("make-your-own-trip") || mot.slug.startsWith("mot")
-      ? mot.slug
-      : `mot-${mot.slug}`,
+    slug:
+      mot.slug.startsWith("make-your-own-trip") || mot.slug.startsWith("mot")
+        ? mot.slug
+        : `mot-${mot.slug}`,
     destination: mot.title || destination,
     country: coords.country || mot.destination || "Worldwide",
     continent: coords.continent,
@@ -983,13 +1109,30 @@ async function fetchMapTripsInternal(): Promise<Trip[]> {
   const completed = new Set(MAP_COMPLETED_SLUGS);
   let standardTrips: Trip[] = [];
   try {
+    const lang = getSiteLang();
     const res = await apiFetch<PublicTourListResponse>(
-      `/tours?site=trip&limit=2000`,
+      `/tours?site=trip&limit=2000${lang !== "en" ? `&lang=${lang}` : ""}`,
     );
+
+    // Map-pin resolution (below) matches against English place names and must
+    // never run on translated text. On a localized site, fetch the same trips
+    // untranslated once, purely for that lookup; the English site never
+    // translates in the first place so this is skipped there.
+    let enBySlug: Map<string, PublicTourListItem> | null = null;
+    if (lang !== "en") {
+      try {
+        const enRes = await apiFetch<PublicTourListResponse>(`/tours?site=trip&limit=2000`);
+        enBySlug = new Map(enRes.data.map((it) => [it.slug, it]));
+      } catch {
+        enBySlug = null; // best effort — falls back to (possibly translated) item text
+      }
+    }
+    const textFor = (item: PublicTourListItem) => enBySlug?.get(item.slug);
+
     standardTrips = res.data
       .filter((item) => allow.has(item.slug))
       .map((item) => ({
-        ...toTrip(item),
+        ...toTrip(item, textFor(item)),
         status: completed.has(item.slug)
           ? ("Completed" as const)
           : normalizeTripStatus(item.status, item.returnDate ?? item.departureDate),
@@ -1004,12 +1147,14 @@ async function fetchMapTripsInternal(): Promise<Trip[]> {
         if (allow.has(item.slug)) return false;
         const hasDestination = !!(item.city || item.country || item.title);
         const hasPrice = !!item.price && !/on request|a petici[oó]n|sur demande/i.test(item.price);
-        const hasDate = (item.departures && item.departures.length > 0) || !!item.departureDate || !!item.dates;
-        const resolved = resolveTripCoords(item);
-        const hasCoords = (item.lat != null && item.lng != null) || (resolved.lat != null && resolved.lng != null);
+        const hasDate =
+          (item.departures && item.departures.length > 0) || !!item.departureDate || !!item.dates;
+        const resolved = resolveTripCoords(item, undefined, textFor(item));
+        const hasCoords =
+          (item.lat != null && item.lng != null) || (resolved.lat != null && resolved.lng != null);
         return hasDestination && hasPrice && hasDate && hasCoords;
       })
-      .map((item) => ({ ...toTrip(item), status: "Open" as const }));
+      .map((item) => ({ ...toTrip(item, textFor(item)), status: "Open" as const }));
 
     standardTrips = [...standardTrips, ...extraOpenTrips];
   } catch {
@@ -1317,39 +1462,130 @@ async function motFetch<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function normalizeMotSlug(slug: string): string {
   if (!slug) return "";
-  const s = slug.toLowerCase().replace(/^(mot-|make-your-own-trip-|make-your-own-trip\/)/, "").trim();
-  if (s === "sur-de-francia" || s === "sud-de-la-france" || s === "trip-architecture-south-of-france" || s === "southern-france") {
+  const s = slug
+    .toLowerCase()
+    .replace(/^(mot-|make-your-own-trip-|make-your-own-trip\/)/, "")
+    .trim();
+  if (
+    s === "sur-de-francia" ||
+    s === "sud-de-la-france" ||
+    s === "trip-architecture-south-of-france" ||
+    s === "southern-france"
+  ) {
     return "southern-france";
   }
-  if (s === "lyon-y-basilea" || s === "lyon-et-bale" || s === "lyon-et-bâle" || s === "lyon-and-basel") {
+  if (
+    s === "lyon-y-basilea" ||
+    s === "lyon-et-bale" ||
+    s === "lyon-et-bâle" ||
+    s === "lyon-and-basel"
+  ) {
     return "lyon-and-basel";
   }
   return s;
 }
 
 const MOT_MONTH_MAP: Record<string, number> = {
-  jan: 0, january: 0, ene: 0, enero: 0, janv: 0, janvier: 0,
-  feb: 1, february: 1, febr: 1, febrero: 1, fevr: 1, fevrier: 1,
-  mar: 2, march: 2, marzo: 2, mars: 2,
-  apr: 3, april: 3, abr: 3, abril: 3, avr: 3, avril: 3,
-  may: 4, mayo: 4, mai: 4,
-  jun: 5, june: 5, junio: 5, juin: 5,
-  jul: 6, july: 6, julio: 6, juil: 6, juillet: 6,
-  aug: 7, august: 7, ago: 7, agosto: 7, aout: 7,
-  sep: 8, september: 8, septiembre: 8, sept: 8, septembre: 8,
-  oct: 9, october: 9, octubre: 9, octobre: 9,
-  nov: 10, november: 10, noviembre: 10, novembre: 10,
-  dec: 11, december: 11, dic: 11, diciembre: 11, decembre: 11,
+  jan: 0,
+  january: 0,
+  ene: 0,
+  enero: 0,
+  janv: 0,
+  janvier: 0,
+  feb: 1,
+  february: 1,
+  febr: 1,
+  febrero: 1,
+  fevr: 1,
+  fevrier: 1,
+  mar: 2,
+  march: 2,
+  marzo: 2,
+  mars: 2,
+  apr: 3,
+  april: 3,
+  abr: 3,
+  abril: 3,
+  avr: 3,
+  avril: 3,
+  may: 4,
+  mayo: 4,
+  mai: 4,
+  jun: 5,
+  june: 5,
+  junio: 5,
+  juin: 5,
+  jul: 6,
+  july: 6,
+  julio: 6,
+  juil: 6,
+  juillet: 6,
+  aug: 7,
+  august: 7,
+  ago: 7,
+  agosto: 7,
+  aout: 7,
+  sep: 8,
+  september: 8,
+  septiembre: 8,
+  sept: 8,
+  septembre: 8,
+  oct: 9,
+  october: 9,
+  octubre: 9,
+  octobre: 9,
+  nov: 10,
+  november: 10,
+  noviembre: 10,
+  novembre: 10,
+  dec: 11,
+  december: 11,
+  dic: 11,
+  diciembre: 11,
+  decembre: 11,
 };
 
 const MOT_WEEKDAY_MAP: Record<string, number> = {
-  sun: 0, sunday: 0, dom: 0, domingo: 0, dim: 0, dimanche: 0,
-  mon: 1, monday: 1, lun: 1, lunes: 1, lundi: 1,
-  tue: 2, tuesday: 2, mar: 2, martes: 2, mardi: 2,
-  wed: 3, wednesday: 3, mie: 3, miercoles: 3, mer: 3, mercredi: 3,
-  thu: 4, thursday: 4, jue: 4, jueves: 4, jeu: 4, jeudi: 4,
-  fri: 5, friday: 5, vie: 5, viernes: 5, ven: 5, vendredi: 5,
-  sat: 6, saturday: 6, sab: 6, sabado: 6, sam: 6, samedi: 6,
+  sun: 0,
+  sunday: 0,
+  dom: 0,
+  domingo: 0,
+  dim: 0,
+  dimanche: 0,
+  mon: 1,
+  monday: 1,
+  lun: 1,
+  lunes: 1,
+  lundi: 1,
+  tue: 2,
+  tuesday: 2,
+  mar: 2,
+  martes: 2,
+  mardi: 2,
+  wed: 3,
+  wednesday: 3,
+  mie: 3,
+  miercoles: 3,
+  mer: 3,
+  mercredi: 3,
+  thu: 4,
+  thursday: 4,
+  jue: 4,
+  jueves: 4,
+  jeu: 4,
+  jeudi: 4,
+  fri: 5,
+  friday: 5,
+  vie: 5,
+  viernes: 5,
+  ven: 5,
+  vendredi: 5,
+  sat: 6,
+  saturday: 6,
+  sab: 6,
+  sabado: 6,
+  sam: 6,
+  samedi: 6,
 };
 
 export function computeAvailableDatesForTrip(trip: MotTrip, targetYear?: number): string[] {
@@ -1379,7 +1615,7 @@ export function computeAvailableDatesForTrip(trip: MotTrip, targetYear?: number)
   const leadDays = trip.booking_lead_days ?? 14;
   const now = new Date();
   const earliestDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + leadDays);
-  
+
   const currentYear = now.getFullYear();
   const years = targetYear ? [targetYear] : [currentYear, currentYear + 1];
 
@@ -1437,15 +1673,21 @@ async function fetchMotTripInternal(slug: string): Promise<MotTrip | undefined> 
         `/mot/public/trips/${encodeURIComponent(normalizedSlug)}?lang=${lang}`,
         undefined,
         WE_TRAVEL_API_ROOT_URL,
-      ).catch(() => apiFetch<MotTrip>(
-        `/mot/public/trips/${encodeURIComponent(cleanSlug)}?lang=${lang}`,
-        undefined,
-        WE_TRAVEL_API_ROOT_URL,
-      )).catch(() => apiFetch<MotTrip>(
-        `/mot/public/trips/${encodeURIComponent(slug)}?lang=${lang}`,
-        undefined,
-        WE_TRAVEL_API_ROOT_URL,
-      ));
+      )
+        .catch(() =>
+          apiFetch<MotTrip>(
+            `/mot/public/trips/${encodeURIComponent(cleanSlug)}?lang=${lang}`,
+            undefined,
+            WE_TRAVEL_API_ROOT_URL,
+          ),
+        )
+        .catch(() =>
+          apiFetch<MotTrip>(
+            `/mot/public/trips/${encodeURIComponent(slug)}?lang=${lang}`,
+            undefined,
+            WE_TRAVEL_API_ROOT_URL,
+          ),
+        );
       if (t) {
         return {
           ...t,
@@ -1468,7 +1710,11 @@ async function fetchMotTripInternal(slug: string): Promise<MotTrip | undefined> 
     } catch (error) {
       console.warn(`[fetchMotTripInternal] no MOT trip "${slug}":`, error);
     }
-    return DEFAULT_MOT_TRIP_DETAILS[normalizedSlug] ?? DEFAULT_MOT_TRIP_DETAILS[cleanSlug] ?? DEFAULT_MOT_TRIP_DETAILS[slug];
+    return (
+      DEFAULT_MOT_TRIP_DETAILS[normalizedSlug] ??
+      DEFAULT_MOT_TRIP_DETAILS[cleanSlug] ??
+      DEFAULT_MOT_TRIP_DETAILS[slug]
+    );
   });
 }
 
