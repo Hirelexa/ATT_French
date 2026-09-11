@@ -6,5 +6,11 @@ import { createFileRoute, Outlet } from "@tanstack/react-router";
 // "/book" child route matched but never rendered, so "Customize & Book" did
 // nothing.
 export const Route = createFileRoute("/make-your-own-trip/$slug")({
-  component: Outlet,
+  component: MotSlugLayout,
 });
+
+function MotSlugLayout() {
+  const params = Route.useParams();
+  return <Outlet key={params.slug} />;
+}
+

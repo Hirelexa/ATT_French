@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Check, Calendar as CalendarIcon } from "lucide-react";
 
 export interface MotCalendarPickerProps {
@@ -21,18 +21,36 @@ export function MotCalendarPicker({
   onSelectDate,
   startingPrice = 1250,
 }: MotCalendarPickerProps) {
-  const initialDateObj = selectedDate
-    ? new Date(selectedDate)
-    : availableDates.length > 0
-    ? new Date(availableDates[0])
-    : new Date(2027, 3, 1);
+  const getInitialDate = () => {
+    if (selectedDate) {
+      const d = new Date(selectedDate);
+      if (!isNaN(d.getFullYear())) return d;
+    }
+    if (availableDates && availableDates.length > 0) {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const upcoming = availableDates.find((d) => d >= todayIso) || availableDates[0];
+      const d = new Date(upcoming);
+      if (!isNaN(d.getFullYear())) return d;
+    }
+    return new Date();
+  };
+
+  const initialDateObj = getInitialDate();
 
   const [currentYear, setCurrentYear] = useState<number>(
-    isNaN(initialDateObj.getFullYear()) ? 2027 : initialDateObj.getFullYear()
+    isNaN(initialDateObj.getFullYear()) ? new Date().getFullYear() : initialDateObj.getFullYear()
   );
   const [currentMonth, setCurrentMonth] = useState<number>(
-    isNaN(initialDateObj.getMonth()) ? 3 : initialDateObj.getMonth()
+    isNaN(initialDateObj.getMonth()) ? new Date().getMonth() : initialDateObj.getMonth()
   );
+
+  useEffect(() => {
+    const d = getInitialDate();
+    if (!isNaN(d.getFullYear())) {
+      setCurrentYear(d.getFullYear());
+      setCurrentMonth(d.getMonth());
+    }
+  }, [selectedDate, availableDates]);
 
   const handlePrevMonth = () => {
     if (currentMonth === 0) {

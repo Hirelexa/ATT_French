@@ -8,6 +8,7 @@ import { getToken, getUser } from "@/lib/auth";
 import {
   fetchMotTrip,
   fetchMotAvailableDates,
+  computeAvailableDatesForTrip,
   searchMotHotels,
   searchMotFlights,
   searchMotAirports,
@@ -28,12 +29,17 @@ const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as 
 
 export const Route = createFileRoute("/make-your-own-trip/$slug/book")({
   staleTime: 0,
+  gcTime: 0,
   loader: async ({ params }) => {
     const trip = await fetchMotTrip(params.slug);
     if (!trip) throw notFound();
-    const year = new Date().getFullYear() + 1;
-    const dates = await fetchMotAvailableDates(params.slug, year).catch(() => null);
-    return { trip, availableDates: dates?.available_dates ?? [] };
+    const currentYear = new Date().getFullYear();
+    const dates = await fetchMotAvailableDates(params.slug, currentYear).catch(() => null);
+    let availableDates = dates?.available_dates ?? [];
+    if (!availableDates.length) {
+      availableDates = computeAvailableDatesForTrip(trip);
+    }
+    return { trip, availableDates };
   },
   head: ({ loaderData }) => ({
     meta: [
@@ -108,9 +114,17 @@ function BookInner() {
   const [durationAdjust, setDurationAdjust] = useState(0);
   const perNightRate = trip.extra_night_land_price_per_person ?? 0;
 
-  const [travellers, setTravellers] = useState<Traveller[]>(
-    Array.from({ length: trip.min_pax || 2 }, () => ({ first_name: "", last_name: "" })),
-  );
+  const [travellers, setTravellers] = useState<Traveller[]>(() => {
+    const list: Traveller[] = Array.from({ length: trip.min_pax || 2 }, () => ({ first_name: "", last_name: "" }));
+    if (currentUser) {
+      list[0] = {
+        first_name: currentUser.first_name ?? "",
+        last_name: currentUser.last_name ?? "",
+        email: currentUser.email ?? "",
+      };
+    }
+    return list;
+  });
   const [buyer, setBuyer] = useState({
     name: currentUser
       ? `${currentUser.first_name ?? ""} ${currentUser.last_name ?? ""}`.trim()
@@ -410,7 +424,16 @@ function BookInner() {
         numPax <= trip.max_pax &&
         (packages.length === 0 || !!packageId)
       );
-    if (step === 1) return travellers.every((t) => t.first_name.trim() && t.last_name.trim());
+    if (step === 1) {
+      const bName = (buyer.name.trim() || `${travellers[0]?.first_name || ""} ${travellers[0]?.last_name || ""}`).trim();
+      const bEmail = (buyer.email.trim() || travellers[0]?.email?.trim() || "").trim();
+      return (
+        bName.length >= 2 &&
+        bEmail.length >= 3 &&
+        bEmail.includes("@") &&
+        travellers.every((t, i) => (t.first_name.trim().length >= 1 || (i === 0 && !!bName)) && (t.last_name.trim().length >= 1 || (i === 0 && !!bName)))
+      );
+    }
     if (step === 2) return trip.city_nights.every((c) => selectedHotels[c.city]);
     // "Please arrange flights for me" — the team needs at least a route and a
     // departure date to work from; everything else (return, notes) is optional.
@@ -478,17 +501,39 @@ function BookInner() {
     setSubmitting(true);
     setSubmitError(null);
     try {
+      const effectiveBuyerName = (
+        buyer.name.trim() ||
+        `${travellers[0]?.first_name || ""} ${travellers[0]?.last_name || ""}`.trim()
+      ).trim();
+      const effectiveBuyerEmail = (
+        buyer.email.trim() ||
+        travellers[0]?.email?.trim() ||
+        currentUser?.email ||
+        ""
+      ).trim();
+
+      if (effectiveBuyerName.length < 2) {
+        throw new Error("Please provide the full name (at least 2 characters) of the lead traveller on the Travellers step.");
+      }
+      if (!effectiveBuyerEmail || !effectiveBuyerEmail.includes("@")) {
+        throw new Error("Please provide a valid email address for the lead traveller on the Travellers step.");
+      }
+
+      const nameParts = effectiveBuyerName.split(" ");
+      const fallbackFirst = nameParts[0] || "Traveler";
+      const fallbackLast = nameParts.slice(1).join(" ") || "Lead";
+
       const booking = await createMotBooking({
         quote_id: quote.quote_id,
-        buyer_name: buyer.name,
-        buyer_email: buyer.email,
-        buyer_phone: buyer.phone || undefined,
-        passengers: travellers.map((t) => ({
-          first_name: t.first_name,
-          last_name: t.last_name,
-          email: t.email || undefined,
-          phone: t.phone || undefined,
-          passport_number: t.passport_number || undefined,
+        buyer_name: effectiveBuyerName,
+        buyer_email: effectiveBuyerEmail,
+        buyer_phone: buyer.phone?.trim() || travellers[0]?.phone?.trim() || undefined,
+        passengers: travellers.map((t, idx) => ({
+          first_name: t.first_name.trim() || (idx === 0 ? fallbackFirst : `Guest ${idx + 1}`),
+          last_name: t.last_name.trim() || (idx === 0 ? fallbackLast : "Traveler"),
+          email: t.email?.trim() || (idx === 0 ? effectiveBuyerEmail : undefined),
+          phone: t.phone?.trim() || (idx === 0 ? buyer.phone?.trim() || undefined : undefined),
+          passport_number: t.passport_number?.trim() || undefined,
         })),
         flight_notes: composeFlightNotes(),
         flight_mode: flightMode,
@@ -503,7 +548,7 @@ function BookInner() {
         const card = elements.getElement(CardElement);
         if (!card) throw new Error("Card details missing.");
         const { error, paymentIntent } = await stripe.confirmCardPayment(booking.client_secret, {
-          payment_method: { card, billing_details: { name: buyer.name, email: buyer.email } },
+          payment_method: { card, billing_details: { name: effectiveBuyerName, email: effectiveBuyerEmail } },
         });
         if (error) throw new Error(error.message ?? "Card payment failed.");
         if (paymentIntent?.status === "succeeded") {
@@ -782,15 +827,40 @@ function BookInner() {
                 </h3>
                 <div className="grid sm:grid-cols-3 gap-3">
                   <input
-                    placeholder="Full name"
+                    placeholder="Full name *"
                     value={buyer.name}
-                    onChange={(e) => setBuyer({ ...buyer, name: e.target.value })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setBuyer((b) => ({ ...b, name: val }));
+                      if (val.trim()) {
+                        const parts = val.trim().split(" ");
+                        const first = parts[0] || "";
+                        const last = parts.slice(1).join(" ") || "";
+                        setTravellers((prev) => {
+                          const next = [...prev];
+                          if (next.length > 0) {
+                            next[0] = { ...next[0], first_name: next[0].first_name || first, last_name: next[0].last_name || last };
+                          }
+                          return next;
+                        });
+                      }
+                    }}
                     className={FIELD}
                   />
                   <input
-                    placeholder="Email"
+                    placeholder="Email *"
                     value={buyer.email}
-                    onChange={(e) => setBuyer({ ...buyer, email: e.target.value })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setBuyer((b) => ({ ...b, email: val }));
+                      setTravellers((prev) => {
+                        const next = [...prev];
+                        if (next.length > 0 && !next[0].email) {
+                          next[0] = { ...next[0], email: val };
+                        }
+                        return next;
+                      });
+                    }}
                     className={FIELD}
                   />
                   <input
@@ -1416,7 +1486,22 @@ function BookInner() {
   );
 
   function updTrav(i: number, patch: Partial<Traveller>) {
-    setTravellers((prev) => prev.map((t, j) => (j === i ? { ...t, ...patch } : t)));
+    setTravellers((prev) => {
+      const next = prev.map((t, j) => (j === i ? { ...t, ...patch } : t));
+      if (i === 0) {
+        const t0 = next[0];
+        setBuyer((b) => {
+          const fullName = `${t0.first_name || ""} ${t0.last_name || ""}`.trim();
+          return {
+            ...b,
+            name: fullName || b.name,
+            email: t0.email || b.email,
+            phone: t0.phone || b.phone,
+          };
+        });
+      }
+      return next;
+    });
   }
 }
 
