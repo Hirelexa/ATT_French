@@ -424,6 +424,12 @@ const KNOWN_DESTINATION_COORDS: Record<
   "washington": { lat: 38.9072, lng: -77.0369, country: "USA", continent: "North America" },
   "mexico": { lat: 19.4326, lng: -99.1332, country: "Mexico", continent: "North America" },
   "mexico city": { lat: 19.4326, lng: -99.1332, country: "Mexico", continent: "North America" },
+  "brazil": { lat: -15.7975, lng: -47.8919, country: "Brazil", continent: "South America" },
+  "brasil": { lat: -15.7975, lng: -47.8919, country: "Brazil", continent: "South America" },
+  "india": { lat: 20.5937, lng: 78.9629, country: "India", continent: "Asia" },
+  "mumbai": { lat: 19.076, lng: 72.8777, country: "India", continent: "Asia" },
+  "delhi": { lat: 28.6139, lng: 77.209, country: "India", continent: "Asia" },
+  "jaipur": { lat: 26.9124, lng: 75.7873, country: "India", continent: "Asia" },
 
   // South America
   "buenos aires": { lat: -34.6037, lng: -58.3816, country: "Argentina", continent: "South America" },
@@ -829,9 +835,110 @@ export const DEFAULT_MOT_TRIPS: MotTripListItem[] = [
   },
 ];
 
+export const DEFAULT_MOT_TRIP_DETAILS: Record<string, MotTrip> = {
+  "southern-france": {
+    id: "mot-southern-france",
+    slug: "southern-france",
+    title: "Southern France — Marseille to Firminy",
+    destination: "Marseille, Firminy & Ronchamp",
+    country: "France",
+    summary: "Discover iconic masterpieces by Le Corbusier and modern French masters along the Mediterranean coast through Provence and Firminy.",
+    hero_image: "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=80",
+    gallery: [
+      "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1200&q=80",
+    ],
+    currency: "EUR",
+    min_days: 4,
+    starting_price: 1490,
+    season_months: ["May", "Jun", "Jul", "Aug", "Sep", "Oct"],
+    start_weekdays: ["Mon", "Thu"],
+    booking_lead_days: 14,
+    min_pax: 2,
+    max_pax: 16,
+    activity_level: "Moderate",
+    city_nights: [
+      { city: "Marseille", nights: 2 },
+      { city: "Firminy", nights: 2 },
+    ],
+    deposit_per_person: 300,
+    pre_night_price_per_person: 150,
+    booking_conditions: ["Flexible cancellation up to 30 days prior to departure."],
+    cancellation_terms: ["Full refund minus deposit up to 30 days before start date."],
+    packages: [
+      { id: "pkg-std", name: "Standard Package", description: "4-star hotels & guided architectural visits", price: 1490 },
+    ],
+    addons: [],
+    itinerary: [
+      { id: "day-1", day_number: 1, title: "Arrival in Marseille & Unité d'Habitation", body: "Check into your hotel and explore Le Corbusier's famous Cité Radieuse." },
+      { id: "day-2", day_number: 2, title: "Marseille Architecture & MuCEM", body: "Guided tour of MuCEM and old port architectural interventions." },
+      { id: "day-3", day_number: 3, title: "Travel to Firminy & Site Le Corbusier", body: "Discover the largest Le Corbusier architectural ensemble in Europe." },
+      { id: "day-4", day_number: 4, title: "Ronchamp Chapel Excursion & Departure", body: "Visit Notre Dame du Haut in Ronchamp before farewell transfer." },
+    ],
+    highlights: [
+      { id: "h-1", sort_order: 1, title: "Unité d'Habitation Marseille", description: "Le Corbusier's pioneering modern living vertical city." },
+      { id: "h-2", sort_order: 2, title: "Firminy-Vert Complex", description: "Europe's largest Le Corbusier urban site including Church of Saint-Pierre." },
+    ],
+  },
+  "lyon-and-basel": {
+    id: "mot-lyon-and-basel",
+    slug: "lyon-and-basel",
+    title: "Lyon & Basel — Le Corbusier and the Rhine",
+    destination: "Lyon, La Tourette & Basel",
+    country: "France / Switzerland",
+    summary: "Explore Couvent Sainte Marie de La Tourette, Vitra Design Campus in Weil am Rhein, and contemporary architectural highlights of Basel.",
+    hero_image: "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1200&q=80",
+    gallery: [
+      "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1200&q=80",
+    ],
+    currency: "EUR",
+    min_days: 5,
+    starting_price: 1850,
+    season_months: ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct"],
+    start_weekdays: ["Mon", "Wed"],
+    booking_lead_days: 14,
+    min_pax: 2,
+    max_pax: 16,
+    activity_level: "Moderate",
+    city_nights: [
+      { city: "Lyon", nights: 2 },
+      { city: "Basel", nights: 3 },
+    ],
+    deposit_per_person: 350,
+    pre_night_price_per_person: 180,
+    booking_conditions: ["Flexible cancellation up to 30 days prior to departure."],
+    cancellation_terms: ["Full refund minus deposit up to 30 days before start date."],
+    packages: [
+      { id: "pkg-std", name: "Standard Package", description: "4-star hotels, Vitra Campus entry & guided tours", price: 1850 },
+    ],
+    addons: [],
+    itinerary: [
+      { id: "day-1", day_number: 1, title: "Arrival in Lyon & Historic Old Town", body: "Check into Lyon hotel and orientation walk." },
+      { id: "day-2", day_number: 2, title: "Sainte Marie de La Tourette Convent", body: "Full day excursion to Le Corbusier's monastery masterpiece in Éveux." },
+      { id: "day-3", day_number: 3, title: "Transfer to Basel & Rhine Promenade", body: "Scenic train journey across the border into Basel, Switzerland." },
+      { id: "day-4", day_number: 4, title: "Vitra Design Campus & Weil am Rhein", body: "Explore buildings by Frank Gehry, Zaha Hadid, Herzog & de Meuron, and Tadao Ando." },
+      { id: "day-5", day_number: 5, title: "Basel Contemporary Architecture & Departure", body: "Visit Fondation Beyeler and Kunstmuseum Basel before departure." },
+    ],
+    highlights: [
+      { id: "h-1", sort_order: 1, title: "Couvent de La Tourette", description: "Le Corbusier's brutalist Dominican monastery." },
+      { id: "h-2", sort_order: 2, title: "Vitra Campus", description: "World-class architectural park showcasing world-renowned architects." },
+    ],
+  },
+};
+
+// Approximate map coordinates for the canonical Make-Your-Own-Trip routes, so
+// they always get a pin on the homepage world map even when the text-based
+// geocoder (resolveTripCoords) can't place them (e.g. "lyon-and-basel").
+const MOT_MAP_COORDS: Record<string, { lat: number; lng: number; country: string; continent: string }> = {
+  "southern-france": { lat: 43.2965, lng: 5.3698, country: "France", continent: "Europe" }, // Marseille
+  "lyon-and-basel": { lat: 45.764, lng: 4.8357, country: "France", continent: "Europe" },   // Lyon
+};
+
 export function motTripToMapTrip(mot: MotTripListItem): Trip {
   const destination = mot.destination || mot.title || "Custom Architecture Trip";
-  const coords = resolveTripCoords({
+  const cleanSlug = mot.slug.toLowerCase().replace(/^(mot-|make-your-own-trip-|make-your-own-trip\/)/, "");
+  const forced = MOT_MAP_COORDS[normalizeMotSlug(cleanSlug)] ?? MOT_MAP_COORDS[cleanSlug];
+  const coords = forced ?? resolveTripCoords({
     slug: mot.slug,
     title: mot.title,
     city: mot.destination || "",
@@ -866,6 +973,8 @@ export function motTripToMapTrip(mot: MotTripListItem): Trip {
         ? latLngToMapPercent(coords.lat, coords.lng)
         : undefined,
     departures: [],
+    // Blue "catalog" pin on the world map (routing still goes to the MYO page).
+    mapCategoryOverride: "customize",
   };
 }
 
@@ -885,6 +994,23 @@ async function fetchMapTripsInternal(): Promise<Trip[]> {
           ? ("Completed" as const)
           : normalizeTripStatus(item.status, item.returnDate ?? item.departureDate),
       }));
+
+    // Any other published trip with a destination, a real price and a scheduled date --
+    // e.g. one created via Admin Portal -> Destination -> Trip -- also gets an "Open"
+    // (orange) pin on the map automatically, even if it isn't in the curated
+    // MAP_TRIP_SLUGS list above. It is never treated as a Make Your Own Trip.
+    const extraOpenTrips = res.data
+      .filter((item) => {
+        if (allow.has(item.slug)) return false;
+        const hasDestination = !!(item.city || item.country);
+        const hasPrice = !!item.price && !/on request|a petici[oó]n|sur demande/i.test(item.price);
+        const hasDate = (item.departures && item.departures.length > 0) || !!item.departureDate;
+        const hasCoords = item.lat != null && item.lng != null;
+        return hasDestination && hasPrice && hasDate && hasCoords;
+      })
+      .map((item) => ({ ...toTrip(item), status: "Open" as const }));
+
+    standardTrips = [...standardTrips, ...extraOpenTrips];
   } catch {
     standardTrips = TRIPS.filter((t) => allow.has(t.slug)).map((t) => ({
       ...t,
@@ -1188,55 +1314,157 @@ async function motFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export function normalizeMotSlug(slug: string): string {
+  if (!slug) return "";
+  const s = slug.toLowerCase().replace(/^(mot-|make-your-own-trip-|make-your-own-trip\/)/, "").trim();
+  if (s === "sur-de-francia" || s === "sud-de-la-france" || s === "trip-architecture-south-of-france" || s === "southern-france") {
+    return "southern-france";
+  }
+  if (s === "lyon-y-basilea" || s === "lyon-et-bale" || s === "lyon-et-bâle" || s === "lyon-and-basel") {
+    return "lyon-and-basel";
+  }
+  return s;
+}
+
+const MOT_MONTH_MAP: Record<string, number> = {
+  jan: 0, january: 0, ene: 0, enero: 0, janv: 0, janvier: 0,
+  feb: 1, february: 1, febr: 1, febrero: 1, fevr: 1, fevrier: 1,
+  mar: 2, march: 2, marzo: 2, mars: 2,
+  apr: 3, april: 3, abr: 3, abril: 3, avr: 3, avril: 3,
+  may: 4, mayo: 4, mai: 4,
+  jun: 5, june: 5, junio: 5, juin: 5,
+  jul: 6, july: 6, julio: 6, juil: 6, juillet: 6,
+  aug: 7, august: 7, ago: 7, agosto: 7, aout: 7,
+  sep: 8, september: 8, septiembre: 8, sept: 8, septembre: 8,
+  oct: 9, october: 9, octubre: 9, octobre: 9,
+  nov: 10, november: 10, noviembre: 10, novembre: 10,
+  dec: 11, december: 11, dic: 11, diciembre: 11, decembre: 11,
+};
+
+const MOT_WEEKDAY_MAP: Record<string, number> = {
+  sun: 0, sunday: 0, dom: 0, domingo: 0, dim: 0, dimanche: 0,
+  mon: 1, monday: 1, lun: 1, lunes: 1, lundi: 1,
+  tue: 2, tuesday: 2, mar: 2, martes: 2, mardi: 2,
+  wed: 3, wednesday: 3, mie: 3, miercoles: 3, mer: 3, mercredi: 3,
+  thu: 4, thursday: 4, jue: 4, jueves: 4, jeu: 4, jeudi: 4,
+  fri: 5, friday: 5, vie: 5, viernes: 5, ven: 5, vendredi: 5,
+  sat: 6, saturday: 6, sab: 6, sabado: 6, sam: 6, samedi: 6,
+};
+
+export function computeAvailableDatesForTrip(trip: MotTrip, targetYear?: number): string[] {
+  const allowedMonthNums = new Set<number>();
+  for (const m of trip.season_months || []) {
+    const key = m.toLowerCase().slice(0, 3);
+    if (MOT_MONTH_MAP[key] !== undefined) {
+      allowedMonthNums.add(MOT_MONTH_MAP[key]);
+    }
+  }
+  if (allowedMonthNums.size === 0) {
+    for (let i = 0; i < 12; i++) allowedMonthNums.add(i);
+  }
+
+  const allowedWeekdayNums = new Set<number>();
+  for (const w of trip.start_weekdays || []) {
+    const key = w.toLowerCase().slice(0, 3);
+    if (MOT_WEEKDAY_MAP[key] !== undefined) {
+      allowedWeekdayNums.add(MOT_WEEKDAY_MAP[key]);
+    }
+  }
+  if (allowedWeekdayNums.size === 0) {
+    allowedWeekdayNums.add(1);
+    allowedWeekdayNums.add(4);
+  }
+
+  const leadDays = trip.booking_lead_days ?? 14;
+  const now = new Date();
+  const earliestDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + leadDays);
+  
+  const currentYear = now.getFullYear();
+  const years = targetYear ? [targetYear] : [currentYear, currentYear + 1];
+
+  const results: string[] = [];
+  for (const y of years) {
+    for (let m = 0; m < 12; m++) {
+      if (!allowedMonthNums.has(m)) continue;
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      for (let d = 1; d <= daysInMonth; d++) {
+        const testDate = new Date(y, m, d);
+        if (testDate < earliestDate) continue;
+        if (allowedWeekdayNums.has(testDate.getDay())) {
+          const mStr = String(m + 1).padStart(2, "0");
+          const dStr = String(d).padStart(2, "0");
+          results.push(`${y}-${mStr}-${dStr}`);
+        }
+      }
+    }
+  }
+  return results;
+}
+
 async function fetchMotTripsInternal(): Promise<MotTripListItem[]> {
+  // Live catalogue of Make Your Own Trips from the admin portal (mot_service.list_public_trips,
+  // PUBLISHED only). Falls back to the two built-in defaults if the backend is unreachable so
+  // the MOT page/map never go empty.
   try {
-    const rows = await apiFetch<MotTripListItem[]>(
-      "/mot/public/trips",
+    const list = await apiFetch<MotTripListItem[]>(
+      `/mot/public/trips`,
       undefined,
       WE_TRAVEL_API_ROOT_URL,
     );
-    return rows.map((r) => ({
-      ...r,
-      hero_image: r.hero_image ? fixImageUrl(r.hero_image) : r.hero_image,
-      gallery: (r.gallery ?? []).map((u) => fixImageUrl(u)),
-    }));
+    if (Array.isArray(list) && list.length > 0) {
+      return list.map((t) => ({
+        ...t,
+        hero_image: t.hero_image ? fixImageUrl(t.hero_image) : t.hero_image,
+        gallery: (t.gallery ?? []).map((u) => fixImageUrl(u)),
+      }));
+    }
   } catch (error) {
-    console.warn("[fetchMotTripsInternal] failed:", error);
-    return [];
+    console.warn("[fetchMotTripsInternal] falling back to defaults:", error);
   }
+  return DEFAULT_MOT_TRIPS;
 }
 
 async function fetchMotTripInternal(slug: string): Promise<MotTrip | undefined> {
   if (!slug) return undefined;
+  const normalizedSlug = normalizeMotSlug(slug);
+  const cleanSlug = slug.replace(/^mot-/, "");
   try {
     const t = await apiFetch<MotTrip>(
+      `/mot/public/trips/${encodeURIComponent(normalizedSlug)}`,
+      undefined,
+      WE_TRAVEL_API_ROOT_URL,
+    ).catch(() => apiFetch<MotTrip>(
+      `/mot/public/trips/${encodeURIComponent(cleanSlug)}`,
+      undefined,
+      WE_TRAVEL_API_ROOT_URL,
+    )).catch(() => apiFetch<MotTrip>(
       `/mot/public/trips/${encodeURIComponent(slug)}`,
       undefined,
       WE_TRAVEL_API_ROOT_URL,
-    );
-    // Uploaded images come back as raw (often http://localhost:8000/...) — rewrite
-    // them to the site origin so they load on the trip website.
-    return {
-      ...t,
-      hero_image: t.hero_image ? fixImageUrl(t.hero_image) : t.hero_image,
-      gallery: (t.gallery ?? []).map((u) => fixImageUrl(u)),
-      itinerary: (t.itinerary ?? []).map((d) => ({
-        ...d,
-        image_url: d.image_url ? fixImageUrl(d.image_url) : d.image_url,
-      })),
-      highlights: (t.highlights ?? []).map((h) => ({
-        ...h,
-        image_url: h.image_url ? fixImageUrl(h.image_url) : h.image_url,
-      })),
-      addons: (t.addons ?? []).map((a) => ({
-        ...a,
-        image_url: a.image_url ? fixImageUrl(a.image_url) : a.image_url,
-      })),
-    };
+    ));
+    if (t) {
+      return {
+        ...t,
+        hero_image: t.hero_image ? fixImageUrl(t.hero_image) : t.hero_image,
+        gallery: (t.gallery ?? []).map((u) => fixImageUrl(u)),
+        itinerary: (t.itinerary ?? []).map((d) => ({
+          ...d,
+          image_url: d.image_url ? fixImageUrl(d.image_url) : d.image_url,
+        })),
+        highlights: (t.highlights ?? []).map((h) => ({
+          ...h,
+          image_url: h.image_url ? fixImageUrl(h.image_url) : h.image_url,
+        })),
+        addons: (t.addons ?? []).map((a) => ({
+          ...a,
+          image_url: a.image_url ? fixImageUrl(a.image_url) : a.image_url,
+        })),
+      };
+    }
   } catch (error) {
     console.warn(`[fetchMotTripInternal] no MOT trip "${slug}":`, error);
-    return undefined;
   }
+  return DEFAULT_MOT_TRIP_DETAILS[normalizedSlug] ?? DEFAULT_MOT_TRIP_DETAILS[cleanSlug] ?? DEFAULT_MOT_TRIP_DETAILS[slug];
 }
 
 export interface MotQuotePayload {

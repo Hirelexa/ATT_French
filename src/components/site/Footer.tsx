@@ -243,12 +243,12 @@ export function Footer({ lang }: { lang?: string }) {
                     </Link>
                   </li>
                   <li>
-                    <Link to="/make-your-own-trip/southern-france" className="hover:text-[#f05d3b] transition-colors block py-1">
+                    <Link to="/make-your-own-trip/$slug" params={{ slug: "southern-france" }} className="hover:text-[#f05d3b] transition-colors block py-1">
                       Southern France — Marseille to Firminy
                     </Link>
                   </li>
                   <li>
-                    <Link to="/make-your-own-trip/lyon-and-basel" className="hover:text-[#f05d3b] transition-colors block py-1">
+                    <Link to="/make-your-own-trip/$slug" params={{ slug: "lyon-and-basel" }} className="hover:text-[#f05d3b] transition-colors block py-1">
                       Lyon & Basel — Le Corbusier & Rhine
                     </Link>
                   </li>

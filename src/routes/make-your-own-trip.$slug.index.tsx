@@ -7,6 +7,7 @@ import { fetchMotTrip, type MotTrip } from "@/lib/api";
 
 export const Route = createFileRoute("/make-your-own-trip/$slug/")({
   staleTime: 0,
+  gcTime: 0,
   loader: async ({ params }) => {
     const trip = await fetchMotTrip(params.slug);
     if (!trip) throw notFound();
