@@ -98,6 +98,10 @@ export type Trip = {
   bookingCtaLabel?: string | null;
   checkoutQuestions?: any[];
   tasks?: any[];
+  // Forces the world-map pin colour/category. Make Your Own Trip pins set this to
+  // "catalog" so they render as blue dots; routing still uses the slug (see
+  // MapSection.isMotMapTrip), so the pin still links to the MYO page.
+  mapCategoryOverride?: "open" | "completed" | "catalog" | "customize";
 };
 
 // Trips with no confirmed price yet are still "Open" internally, but the badge should
