@@ -1036,8 +1036,11 @@ async function fetchMapTripsInternal(): Promise<Trip[]> {
   }
 
   let motTrips: MotTripListItem[] = [];
+  let motTripsRawBySlug = new Map<string, MotTripListItem>();
   try {
     motTrips = await fetchMotTrips();
+    const raw = await fetchMotTripsRaw().catch(() => []);
+    motTripsRawBySlug = new Map(raw.map((r) => [r.slug.toLowerCase(), r]));
   } catch {
     motTrips = [];
   }
@@ -1058,7 +1061,9 @@ async function fetchMapTripsInternal(): Promise<Trip[]> {
     return !standardSlugs.has(clean) && !standardSlugs.has(raw);
   });
 
-  const motMapTrips = uniqueMotList.map(motTripToMapTrip);
+  const motMapTrips = uniqueMotList.map((m) =>
+    motTripToMapTrip(m, motTripsRawBySlug.get(m.slug.toLowerCase())),
+  );
 
   return [...standardTrips, ...motMapTrips];
 }
@@ -1765,13 +1770,58 @@ const MOT_KNOWN_DESTINATION_COORDS: Record<
   singapore: { lat: 1.3521, lng: 103.8198, country: "Singapore", continent: "Asia" },
   sydney: { lat: -33.8688, lng: 151.2093, country: "Australia", continent: "Oceania" },
   melbourne: { lat: -37.8136, lng: 144.9631, country: "Australia", continent: "Oceania" },
+  // Broader country-level fallbacks, French spellings. These only help when the
+  // English textSource fetch (below) is unavailable and matching falls back to
+  // the already-translated `mot` fields directly.
+  france: { lat: 43.7102, lng: 7.262, country: "France", continent: "Europe" },
+  espagne: { lat: 40.4168, lng: -3.7038, country: "Spain", continent: "Europe" },
+  italie: { lat: 41.9028, lng: 12.4964, country: "Italy", continent: "Europe" },
+  allemagne: { lat: 52.52, lng: 13.405, country: "Germany", continent: "Europe" },
+  danemark: { lat: 55.6761, lng: 12.5683, country: "Denmark", continent: "Europe" },
+  norvège: { lat: 59.9139, lng: 10.7522, country: "Norway", continent: "Europe" },
+  grèce: { lat: 37.9838, lng: 23.7275, country: "Greece", continent: "Europe" },
+  turquie: { lat: 41.0082, lng: 28.9784, country: "Turkey", continent: "Europe" },
+  maroc: { lat: 31.6295, lng: -7.9811, country: "Morocco", continent: "Africa" },
+  japon: { lat: 35.6762, lng: 139.6503, country: "Japan", continent: "Asia" },
+  chine: { lat: 39.9042, lng: 116.4074, country: "China", continent: "Asia" },
+  finlande: { lat: 60.1699, lng: 24.9384, country: "Finland", continent: "Europe" },
+  // Same fallbacks, English spellings -- this is the set that actually matches,
+  // since resolveMotCoords is always given the untranslated (English) title/
+  // destination as its primary textSource. Mirrors KNOWN_DESTINATION_COORDS
+  // above (used for regular, non-MOT trips).
+  finland: { lat: 60.1699, lng: 24.9384, country: "Finland", continent: "Europe" },
+  aalto: { lat: 60.1699, lng: 24.9384, country: "Finland", continent: "Europe" },
+  "south of france": { lat: 43.7102, lng: 7.262, country: "France", continent: "Europe" },
+  spain: { lat: 40.4168, lng: -3.7038, country: "Spain", continent: "Europe" },
+  andalusia: { lat: 37.3891, lng: -5.9845, country: "Spain", continent: "Europe" },
+  italy: { lat: 41.9028, lng: 12.4964, country: "Italy", continent: "Europe" },
+  germany: { lat: 52.52, lng: 13.405, country: "Germany", continent: "Europe" },
+  denmark: { lat: 55.6761, lng: 12.5683, country: "Denmark", continent: "Europe" },
+  norway: { lat: 59.9139, lng: 10.7522, country: "Norway", continent: "Europe" },
+  greece: { lat: 37.9838, lng: 23.7275, country: "Greece", continent: "Europe" },
+  turkey: { lat: 41.0082, lng: 28.9784, country: "Turkey", continent: "Europe" },
+  morocco: { lat: 31.6295, lng: -7.9811, country: "Morocco", continent: "Africa" },
+  rabat: { lat: 34.0209, lng: -6.8416, country: "Morocco", continent: "Africa" },
+  qatar: { lat: 25.2854, lng: 51.531, country: "Qatar", continent: "Asia" },
+  emirates: { lat: 25.2048, lng: 55.2708, country: "UAE", continent: "Asia" },
+  japan: { lat: 35.6762, lng: 139.6503, country: "Japan", continent: "Asia" },
+  china: { lat: 39.9042, lng: 116.4074, country: "China", continent: "Asia" },
+  shenzhen: { lat: 22.5431, lng: 114.0579, country: "China", continent: "Asia" },
 };
 
 // Resolves a pin position for any Make Your Own Trip -- the two canonical routes
 // (Southern France / Lyon & Basel) use exact coordinates, everything else (including
 // trips created later from the Admin Portal) is matched from its destination/title
 // text against MOT_KNOWN_DESTINATION_COORDS so it still gets plotted automatically.
-function resolveMotCoords(mot: MotTripListItem): {
+function resolveMotCoords(
+  mot: MotTripListItem,
+  // Untranslated (English) title/destination for the same trip, when available --
+  // MOT_KNOWN_DESTINATION_COORDS keys are English/French city+country names, but
+  // once /mot/public/trips is fetched with ?lang=fr the title/destination fields
+  // come back translated ("Japon"), so English-only trip text (e.g. "Japan")
+  // would otherwise never match. Falls back to `mot` itself when omitted.
+  textSource?: { title?: string | null; destination?: string | null },
+): {
   lat: number | null;
   lng: number | null;
   country?: string;
@@ -1782,7 +1832,8 @@ function resolveMotCoords(mot: MotTripListItem): {
     .replace(/^(mot-|make-your-own-trip-|make-your-own-trip\/)/, "");
   const forced = MOT_MAP_COORDS[normalizeMotSlug(cleanSlug)] ?? MOT_MAP_COORDS[cleanSlug];
   if (forced) return forced;
-  const text = `${mot.title || ""} ${mot.destination || ""} ${mot.slug || ""}`.toLowerCase();
+  const src = textSource ?? mot;
+  const text = `${src.title || ""} ${src.destination || ""} ${mot.slug || ""}`.toLowerCase();
   const sorted = Object.entries(MOT_KNOWN_DESTINATION_COORDS).sort(
     (a, b) => b[0].length - a[0].length,
   );
@@ -1792,9 +1843,12 @@ function resolveMotCoords(mot: MotTripListItem): {
   return { lat: null, lng: null };
 }
 
-export function motTripToMapTrip(mot: MotTripListItem): Trip {
+export function motTripToMapTrip(
+  mot: MotTripListItem,
+  textSource?: { title?: string | null; destination?: string | null },
+): Trip {
   const destination = mot.destination || mot.title || "Voyage d'architecture sur mesure";
-  const coords = resolveMotCoords(mot);
+  const coords = resolveMotCoords(mot, textSource);
   return {
     slug:
       mot.slug.startsWith("make-your-own-trip") || mot.slug.startsWith("mot")
@@ -2017,13 +2071,13 @@ export function computeAvailableDatesForTrip(trip: MotTrip, targetYear?: number)
   return results;
 }
 
-async function fetchMotTripsInternal(): Promise<MotTripListItem[]> {
+async function fetchMotTripsInternal(lang?: string): Promise<MotTripListItem[]> {
   // Live catalogue of Make Your Own Trips from the admin portal (mot_service.list_public_trips,
   // PUBLISHED only). Falls back to the two built-in defaults if the backend is unreachable so
   // the MOT page/map never go empty.
   try {
     const list = await apiFetch<MotTripListItem[]>(
-      `/mot/public/trips`,
+      `/mot/public/trips${lang ? `?lang=${lang}` : ""}`,
       undefined,
       WE_TRAVEL_API_ROOT_URL,
     );
@@ -2041,6 +2095,15 @@ async function fetchMotTripsInternal(): Promise<MotTripListItem[]> {
 }
 
 const getMotTripsServer = createServerFn({ method: "GET" }).handler(async () => {
+  return fetchMotTripsInternal(getSiteLang());
+});
+
+// Untranslated (English) MOT list, used only to resolve map-pin coordinates --
+// MOT_KNOWN_DESTINATION_COORDS below is keyed in English, and the public/translated
+// endpoint returns title/destination already translated ("Maroc", "Japon"),
+// which never matches those keys. See resolveTripCoords()'s identical textSource
+// pattern for regular (non-MOT) trips.
+const getMotTripsRawServer = createServerFn({ method: "GET" }).handler(async () => {
   return fetchMotTripsInternal();
 });
 
@@ -2048,26 +2111,31 @@ export async function fetchMotTrips(): Promise<MotTripListItem[]> {
   return getMotTripsServer();
 }
 
+async function fetchMotTripsRaw(): Promise<MotTripListItem[]> {
+  return getMotTripsRawServer();
+}
+
 export async function fetchMotTripDetail(slug: string): Promise<MotTrip | undefined> {
   if (!slug) return undefined;
   const normalizedSlug = normalizeMotSlug(slug);
   const cleanSlug = slug.replace(/^mot-/, "");
+  const lang = getSiteLang();
   try {
     const t = await apiFetch<MotTrip>(
-      `/mot/public/trips/${encodeURIComponent(normalizedSlug)}`,
+      `/mot/public/trips/${encodeURIComponent(normalizedSlug)}?lang=${lang}`,
       undefined,
       WE_TRAVEL_API_ROOT_URL,
     )
       .catch(() =>
         apiFetch<MotTrip>(
-          `/mot/public/trips/${encodeURIComponent(cleanSlug)}`,
+          `/mot/public/trips/${encodeURIComponent(cleanSlug)}?lang=${lang}`,
           undefined,
           WE_TRAVEL_API_ROOT_URL,
         ),
       )
       .catch(() =>
         apiFetch<MotTrip>(
-          `/mot/public/trips/${encodeURIComponent(slug)}`,
+          `/mot/public/trips/${encodeURIComponent(slug)}?lang=${lang}`,
           undefined,
           WE_TRAVEL_API_ROOT_URL,
         ),
