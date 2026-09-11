@@ -984,7 +984,7 @@ async function fetchMapTripsInternal(): Promise<Trip[]> {
   let standardTrips: Trip[] = [];
   try {
     const res = await apiFetch<PublicTourListResponse>(
-      `/tours?site=trip&source=wordpress_import&limit=2000`,
+      `/tours?site=trip&limit=2000`,
     );
     standardTrips = res.data
       .filter((item) => allow.has(item.slug))
@@ -1002,10 +1002,11 @@ async function fetchMapTripsInternal(): Promise<Trip[]> {
     const extraOpenTrips = res.data
       .filter((item) => {
         if (allow.has(item.slug)) return false;
-        const hasDestination = !!(item.city || item.country);
+        const hasDestination = !!(item.city || item.country || item.title);
         const hasPrice = !!item.price && !/on request|a petici[oó]n|sur demande/i.test(item.price);
-        const hasDate = (item.departures && item.departures.length > 0) || !!item.departureDate;
-        const hasCoords = item.lat != null && item.lng != null;
+        const hasDate = (item.departures && item.departures.length > 0) || !!item.departureDate || !!item.dates;
+        const resolved = resolveTripCoords(item);
+        const hasCoords = (item.lat != null && item.lng != null) || (resolved.lat != null && resolved.lng != null);
         return hasDestination && hasPrice && hasDate && hasCoords;
       })
       .map((item) => ({ ...toTrip(item), status: "Open" as const }));
@@ -1402,69 +1403,73 @@ export function computeAvailableDatesForTrip(trip: MotTrip, targetYear?: number)
 }
 
 async function fetchMotTripsInternal(): Promise<MotTripListItem[]> {
-  // Live catalogue of Make Your Own Trips from the admin portal (mot_service.list_public_trips,
-  // PUBLISHED only). Falls back to the two built-in defaults if the backend is unreachable so
-  // the MOT page/map never go empty.
-  try {
-    const list = await apiFetch<MotTripListItem[]>(
-      `/mot/public/trips`,
-      undefined,
-      WE_TRAVEL_API_ROOT_URL,
-    );
-    if (Array.isArray(list) && list.length > 0) {
-      return list.map((t) => ({
-        ...t,
-        hero_image: t.hero_image ? fixImageUrl(t.hero_image) : t.hero_image,
-        gallery: (t.gallery ?? []).map((u) => fixImageUrl(u)),
-      }));
+  const key = `mot_trips_${getSiteLang()}`;
+  return fetchWithMemoryCache(key, async () => {
+    try {
+      const list = await apiFetch<MotTripListItem[]>(
+        `/mot/public/trips?lang=${getSiteLang()}`,
+        undefined,
+        WE_TRAVEL_API_ROOT_URL,
+      );
+      if (Array.isArray(list) && list.length > 0) {
+        return list.map((t) => ({
+          ...t,
+          hero_image: t.hero_image ? fixImageUrl(t.hero_image) : t.hero_image,
+          gallery: (t.gallery ?? []).map((u) => fixImageUrl(u)),
+        }));
+      }
+    } catch (error) {
+      console.warn("[fetchMotTripsInternal] falling back to defaults:", error);
     }
-  } catch (error) {
-    console.warn("[fetchMotTripsInternal] falling back to defaults:", error);
-  }
-  return DEFAULT_MOT_TRIPS;
+    return DEFAULT_MOT_TRIPS;
+  });
 }
 
 async function fetchMotTripInternal(slug: string): Promise<MotTrip | undefined> {
   if (!slug) return undefined;
   const normalizedSlug = normalizeMotSlug(slug);
   const cleanSlug = slug.replace(/^mot-/, "");
-  try {
-    const t = await apiFetch<MotTrip>(
-      `/mot/public/trips/${encodeURIComponent(normalizedSlug)}`,
-      undefined,
-      WE_TRAVEL_API_ROOT_URL,
-    ).catch(() => apiFetch<MotTrip>(
-      `/mot/public/trips/${encodeURIComponent(cleanSlug)}`,
-      undefined,
-      WE_TRAVEL_API_ROOT_URL,
-    )).catch(() => apiFetch<MotTrip>(
-      `/mot/public/trips/${encodeURIComponent(slug)}`,
-      undefined,
-      WE_TRAVEL_API_ROOT_URL,
-    ));
-    if (t) {
-      return {
-        ...t,
-        hero_image: t.hero_image ? fixImageUrl(t.hero_image) : t.hero_image,
-        gallery: (t.gallery ?? []).map((u) => fixImageUrl(u)),
-        itinerary: (t.itinerary ?? []).map((d) => ({
-          ...d,
-          image_url: d.image_url ? fixImageUrl(d.image_url) : d.image_url,
-        })),
-        highlights: (t.highlights ?? []).map((h) => ({
-          ...h,
-          image_url: h.image_url ? fixImageUrl(h.image_url) : h.image_url,
-        })),
-        addons: (t.addons ?? []).map((a) => ({
-          ...a,
-          image_url: a.image_url ? fixImageUrl(a.image_url) : a.image_url,
-        })),
-      };
+  const lang = getSiteLang();
+  const key = `mot_trip_${slug}_${lang}`;
+  return fetchWithMemoryCache(key, async () => {
+    try {
+      const t = await apiFetch<MotTrip>(
+        `/mot/public/trips/${encodeURIComponent(normalizedSlug)}?lang=${lang}`,
+        undefined,
+        WE_TRAVEL_API_ROOT_URL,
+      ).catch(() => apiFetch<MotTrip>(
+        `/mot/public/trips/${encodeURIComponent(cleanSlug)}?lang=${lang}`,
+        undefined,
+        WE_TRAVEL_API_ROOT_URL,
+      )).catch(() => apiFetch<MotTrip>(
+        `/mot/public/trips/${encodeURIComponent(slug)}?lang=${lang}`,
+        undefined,
+        WE_TRAVEL_API_ROOT_URL,
+      ));
+      if (t) {
+        return {
+          ...t,
+          hero_image: t.hero_image ? fixImageUrl(t.hero_image) : t.hero_image,
+          gallery: (t.gallery ?? []).map((u) => fixImageUrl(u)),
+          itinerary: (t.itinerary ?? []).map((d) => ({
+            ...d,
+            image_url: d.image_url ? fixImageUrl(d.image_url) : d.image_url,
+          })),
+          highlights: (t.highlights ?? []).map((h) => ({
+            ...h,
+            image_url: h.image_url ? fixImageUrl(h.image_url) : h.image_url,
+          })),
+          addons: (t.addons ?? []).map((a) => ({
+            ...a,
+            image_url: a.image_url ? fixImageUrl(a.image_url) : a.image_url,
+          })),
+        };
+      }
+    } catch (error) {
+      console.warn(`[fetchMotTripInternal] no MOT trip "${slug}":`, error);
     }
-  } catch (error) {
-    console.warn(`[fetchMotTripInternal] no MOT trip "${slug}":`, error);
-  }
-  return DEFAULT_MOT_TRIP_DETAILS[normalizedSlug] ?? DEFAULT_MOT_TRIP_DETAILS[cleanSlug] ?? DEFAULT_MOT_TRIP_DETAILS[slug];
+    return DEFAULT_MOT_TRIP_DETAILS[normalizedSlug] ?? DEFAULT_MOT_TRIP_DETAILS[cleanSlug] ?? DEFAULT_MOT_TRIP_DETAILS[slug];
+  });
 }
 
 export interface MotQuotePayload {
