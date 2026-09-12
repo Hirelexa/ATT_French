@@ -721,7 +721,11 @@ function toTripDetail(item: PublicTourDetail): Trip {
     notIncluded: item.notIncluded?.length
       ? item.notIncluded.map(cleanRawMarkup)
       : (staticMatch?.notIncluded ?? []),
-    addons: item.addons?.length ? item.addons.map(cleanRawMarkup) : (staticMatch?.addons ?? []),
+    // No static/mock fallback: an empty addons array from a successful API
+    // response means the trip genuinely has none (e.g. WordPress source never
+    // had an add-ons list) — falling back to trips.ts mock data here showed
+    // fake placeholder add-ons (e.g. Morocco's "Single supplement · € 290").
+    addons: item.addons?.map(cleanRawMarkup) ?? [],
     // Structured — no static/mock fallback, only ever real trip_metadata data.
     packages: item.packages ?? [],
     addonsDetailed: item.addonsDetailed ?? [],
@@ -1782,6 +1786,7 @@ export async function fetchMotAvailableDates(
 }
 
 export async function searchMotHotels(payload: {
+  slug: string;
   city: string;
   checkin: string;
   checkout: string;

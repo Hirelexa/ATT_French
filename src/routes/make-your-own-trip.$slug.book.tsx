@@ -107,15 +107,17 @@ function BookInner() {
   const selectedPackage = packages.find((p) => p.id === packageId) ?? null;
   // Full payment now, or deposit-per-person now + the rest on the schedule.
   const [paymentPlan, setPaymentPlan] = useState<"deposit" | "full">("deposit");
-  const depositPerPerson =
-    selectedPackage?.deposit_amount ?? trip.deposit_per_person ?? 0;
+  const depositPerPerson = selectedPackage?.deposit_amount ?? trip.deposit_per_person ?? 0;
   // Extend / reduce the trip by up to `duration_flex_days` nights.
   const flexNights = trip.duration_flex_days ?? 0;
   const [durationAdjust, setDurationAdjust] = useState(0);
   const perNightRate = trip.extra_night_land_price_per_person ?? 0;
 
   const [travellers, setTravellers] = useState<Traveller[]>(() => {
-    const list: Traveller[] = Array.from({ length: trip.min_pax || 2 }, () => ({ first_name: "", last_name: "" }));
+    const list: Traveller[] = Array.from({ length: trip.min_pax || 2 }, () => ({
+      first_name: "",
+      last_name: "",
+    }));
     if (currentUser) {
       list[0] = {
         first_name: currentUser.first_name ?? "",
@@ -351,6 +353,7 @@ function BookInner() {
         .toISOString()
         .slice(0, 10);
       const list = await searchMotHotels({
+        slug: trip.slug,
         city,
         checkin,
         checkout,
@@ -425,13 +428,19 @@ function BookInner() {
         (packages.length === 0 || !!packageId)
       );
     if (step === 1) {
-      const bName = (buyer.name.trim() || `${travellers[0]?.first_name || ""} ${travellers[0]?.last_name || ""}`).trim();
+      const bName = (
+        buyer.name.trim() || `${travellers[0]?.first_name || ""} ${travellers[0]?.last_name || ""}`
+      ).trim();
       const bEmail = (buyer.email.trim() || travellers[0]?.email?.trim() || "").trim();
       return (
         bName.length >= 2 &&
         bEmail.length >= 3 &&
         bEmail.includes("@") &&
-        travellers.every((t, i) => (t.first_name.trim().length >= 1 || (i === 0 && !!bName)) && (t.last_name.trim().length >= 1 || (i === 0 && !!bName)))
+        travellers.every(
+          (t, i) =>
+            (t.first_name.trim().length >= 1 || (i === 0 && !!bName)) &&
+            (t.last_name.trim().length >= 1 || (i === 0 && !!bName)),
+        )
       );
     }
     if (step === 2) return trip.city_nights.every((c) => selectedHotels[c.city]);
@@ -513,10 +522,14 @@ function BookInner() {
       ).trim();
 
       if (effectiveBuyerName.length < 2) {
-        throw new Error("Please provide the full name (at least 2 characters) of the lead traveller on the Travellers step.");
+        throw new Error(
+          "Please provide the full name (at least 2 characters) of the lead traveller on the Travellers step.",
+        );
       }
       if (!effectiveBuyerEmail || !effectiveBuyerEmail.includes("@")) {
-        throw new Error("Please provide a valid email address for the lead traveller on the Travellers step.");
+        throw new Error(
+          "Please provide a valid email address for the lead traveller on the Travellers step.",
+        );
       }
 
       const nameParts = effectiveBuyerName.split(" ");
@@ -548,7 +561,10 @@ function BookInner() {
         const card = elements.getElement(CardElement);
         if (!card) throw new Error("Card details missing.");
         const { error, paymentIntent } = await stripe.confirmCardPayment(booking.client_secret, {
-          payment_method: { card, billing_details: { name: effectiveBuyerName, email: effectiveBuyerEmail } },
+          payment_method: {
+            card,
+            billing_details: { name: effectiveBuyerName, email: effectiveBuyerEmail },
+          },
         });
         if (error) throw new Error(error.message ?? "Card payment failed.");
         if (paymentIntent?.status === "succeeded") {
@@ -641,7 +657,9 @@ function BookInner() {
             <div className="space-y-6">
               {packages.length > 0 && (
                 <div className="border-2 border-[var(--ink)] p-5 shadow-[4px_4px_0_0_var(--ink)]">
-                  <label className="block text-base font-bold uppercase mb-3">Choose a package</label>
+                  <label className="block text-base font-bold uppercase mb-3">
+                    Choose a package
+                  </label>
                   <div className="space-y-3">
                     {packages.map((p) => (
                       <button
@@ -839,7 +857,11 @@ function BookInner() {
                         setTravellers((prev) => {
                           const next = [...prev];
                           if (next.length > 0) {
-                            next[0] = { ...next[0], first_name: next[0].first_name || first, last_name: next[0].last_name || last };
+                            next[0] = {
+                              ...next[0],
+                              first_name: next[0].first_name || first,
+                              last_name: next[0].last_name || last,
+                            };
                           }
                           return next;
                         });
@@ -1183,12 +1205,14 @@ function BookInner() {
 
                     {flightMode === "recommended" && selectedFlight && (
                       <div className="border-2 border-[var(--ink)]/30 p-3 text-sm">
-                        Selected flight {money(
+                        Selected flight{" "}
+                        {money(
                           Number(selectedFlight.total_price ?? selectedFlight.price ?? 0),
                           selectedFlight.currency ?? trip.currency,
                         )}{" "}
                         + {money(trip.flight_service_fee ?? 80, trip.currency)} fee +{" "}
-                        {trip.flight_card_fee_percent ?? 2.5}% card commission (shown in the summary).
+                        {trip.flight_card_fee_percent ?? 2.5}% card commission (shown in the
+                        summary).
                       </div>
                     )}
 
@@ -1355,8 +1379,8 @@ function BookInner() {
                     />
                     <span>
                       I authorise Artchitectours to automatically charge this card for the remaining
-                      payments shown in the schedule, on their due dates. I can cancel or change this
-                      by contacting Artchitectours before a payment is due.
+                      payments shown in the schedule, on their due dates. I can cancel or change
+                      this by contacting Artchitectours before a payment is due.
                     </span>
                   </label>
                 )}
@@ -1433,7 +1457,10 @@ function BookInner() {
             <>
               {(
                 [
-                  [selectedPackage ? `Land — ${selectedPackage.name}` : "Land", quote.breakdown.land],
+                  [
+                    selectedPackage ? `Land — ${selectedPackage.name}` : "Land",
+                    quote.breakdown.land,
+                  ],
                   ["Duration change", quote.breakdown.duration_adjust],
                   ["Hotels", quote.breakdown.hotels],
                   ["Flights", quote.breakdown.flights],
