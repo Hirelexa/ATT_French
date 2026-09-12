@@ -104,14 +104,16 @@ function BookInner() {
   const [packageId, setPackageId] = useState<string>(packages[0]?.id ?? "");
   const selectedPackage = packages.find((p) => p.id === packageId) ?? null;
   const [paymentPlan, setPaymentPlan] = useState<"deposit" | "full">("deposit");
-  const depositPerPerson =
-    selectedPackage?.deposit_amount ?? trip.deposit_per_person ?? 0;
+  const depositPerPerson = selectedPackage?.deposit_amount ?? trip.deposit_per_person ?? 0;
   const flexNights = trip.duration_flex_days ?? 0;
   const [durationAdjust, setDurationAdjust] = useState(0);
   const perNightRate = trip.extra_night_land_price_per_person ?? 0;
 
   const [travellers, setTravellers] = useState<Traveller[]>(() => {
-    const list: Traveller[] = Array.from({ length: trip.min_pax || 2 }, () => ({ first_name: "", last_name: "" }));
+    const list: Traveller[] = Array.from({ length: trip.min_pax || 2 }, () => ({
+      first_name: "",
+      last_name: "",
+    }));
     if (currentUser) {
       list[0] = {
         first_name: currentUser.first_name ?? "",
@@ -297,7 +299,9 @@ function BookInner() {
         setQuote(q);
       } catch (e) {
         setQuote(null);
-        setQuoteError(e instanceof Error ? e.message : "Impossible de calculer le tarif pour ce séjour.");
+        setQuoteError(
+          e instanceof Error ? e.message : "Impossible de calculer le tarif pour ce séjour.",
+        );
       }
     }, 350);
     return () => {
@@ -331,6 +335,7 @@ function BookInner() {
         .toISOString()
         .slice(0, 10);
       const list = await searchMotHotels({
+        slug: trip.slug,
         city,
         checkin,
         checkout,
@@ -404,13 +409,19 @@ function BookInner() {
         (packages.length === 0 || !!packageId)
       );
     if (step === 1) {
-      const bName = (buyer.name.trim() || `${travellers[0]?.first_name || ""} ${travellers[0]?.last_name || ""}`).trim();
+      const bName = (
+        buyer.name.trim() || `${travellers[0]?.first_name || ""} ${travellers[0]?.last_name || ""}`
+      ).trim();
       const bEmail = (buyer.email.trim() || travellers[0]?.email?.trim() || "").trim();
       return (
         bName.length >= 2 &&
         bEmail.length >= 3 &&
         bEmail.includes("@") &&
-        travellers.every((t, i) => (t.first_name.trim().length >= 1 || (i === 0 && !!bName)) && (t.last_name.trim().length >= 1 || (i === 0 && !!bName)))
+        travellers.every(
+          (t, i) =>
+            (t.first_name.trim().length >= 1 || (i === 0 && !!bName)) &&
+            (t.last_name.trim().length >= 1 || (i === 0 && !!bName)),
+        )
       );
     }
     if (step === 2) return trip.city_nights.every((c) => selectedHotels[c.city]);
@@ -488,10 +499,14 @@ function BookInner() {
       ).trim();
 
       if (effectiveBuyerName.length < 2) {
-        throw new Error("Veuillez renseigner le nom complet (au moins 2 caractères) du voyageur principal à l'étape Voyageurs.");
+        throw new Error(
+          "Veuillez renseigner le nom complet (au moins 2 caractères) du voyageur principal à l'étape Voyageurs.",
+        );
       }
       if (!effectiveBuyerEmail || !effectiveBuyerEmail.includes("@")) {
-        throw new Error("Veuillez renseigner une adresse e-mail valide pour le voyageur principal à l'étape Voyageurs.");
+        throw new Error(
+          "Veuillez renseigner une adresse e-mail valide pour le voyageur principal à l'étape Voyageurs.",
+        );
       }
 
       const nameParts = effectiveBuyerName.split(" ");
@@ -523,7 +538,10 @@ function BookInner() {
         const card = elements.getElement(CardElement);
         if (!card) throw new Error("Coordonnées bancaires manquantes.");
         const { error, paymentIntent } = await stripe.confirmCardPayment(booking.client_secret, {
-          payment_method: { card, billing_details: { name: effectiveBuyerName, email: effectiveBuyerEmail } },
+          payment_method: {
+            card,
+            billing_details: { name: effectiveBuyerName, email: effectiveBuyerEmail },
+          },
         });
         if (error) throw new Error(error.message ?? "Le paiement par carte a échoué.");
         if (paymentIntent?.status === "succeeded") {
@@ -549,7 +567,8 @@ function BookInner() {
         <div className="max-w-2xl mx-auto px-6 py-16 md:py-20 font-mono text-center">
           <h1 className="text-4xl md:text-5xl font-bold uppercase mb-4">Merci</h1>
           <p className="text-base text-[var(--ink)]/70 mb-8">
-            Votre demande Make Your Own Trip <strong>{result.reference}</strong> a bien été enregistrée.
+            Votre demande Make Your Own Trip <strong>{result.reference}</strong> a bien été
+            enregistrée.
           </p>
           <div className="border-2 border-[var(--ink)] shadow-[5px_5px_0_0_var(--ink)] p-6 text-left text-base space-y-2">
             <Row k="Total général" v={money(result.grand_total, result.currency)} />
@@ -558,7 +577,9 @@ function BookInner() {
           </div>
           {result.schedule.length > 0 && (
             <div className="mt-6 text-left text-base border-2 border-[var(--ink)] shadow-[5px_5px_0_0_var(--ink)] p-6">
-              <div className="font-bold uppercase mb-3 tracking-[0.14em]">Échéancier de paiement</div>
+              <div className="font-bold uppercase mb-3 tracking-[0.14em]">
+                Échéancier de paiement
+              </div>
               {result.schedule.map((s) => (
                 <div
                   key={s.id}
@@ -612,7 +633,9 @@ function BookInner() {
             <div className="space-y-6">
               {packages.length > 0 && (
                 <div className="border-2 border-[var(--ink)] p-5 shadow-[4px_4px_0_0_var(--ink)]">
-                  <label className="block text-base font-bold uppercase mb-3">Choisissez une formule</label>
+                  <label className="block text-base font-bold uppercase mb-3">
+                    Choisissez une formule
+                  </label>
                   <div className="space-y-3">
                     {packages.map((p) => (
                       <button
@@ -642,7 +665,9 @@ function BookInner() {
 
               {/* Payment option — Full payment or Deposit per person */}
               <div className="border-2 border-[var(--ink)] p-5 shadow-[4px_4px_0_0_var(--ink)]">
-                <label className="block text-base font-bold uppercase mb-3">Option de paiement</label>
+                <label className="block text-base font-bold uppercase mb-3">
+                  Option de paiement
+                </label>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <button
                     type="button"
@@ -745,7 +770,9 @@ function BookInner() {
                   />
                 </div>
                 <div>
-                  <label className="block text-base font-bold uppercase mb-2">Types de chambre</label>
+                  <label className="block text-base font-bold uppercase mb-2">
+                    Types de chambre
+                  </label>
                   <div className="grid grid-cols-3 gap-3">
                     {(["single", "double", "twin"] as const).map((rt) => (
                       <label key={rt} className="text-xs uppercase font-bold text-[var(--ink)]/70">
@@ -810,7 +837,11 @@ function BookInner() {
                         setTravellers((prev) => {
                           const next = [...prev];
                           if (next.length > 0) {
-                            next[0] = { ...next[0], first_name: next[0].first_name || first, last_name: next[0].last_name || last };
+                            next[0] = {
+                              ...next[0],
+                              first_name: next[0].first_name || first,
+                              last_name: next[0].last_name || last,
+                            };
                           }
                           return next;
                         });
@@ -926,7 +957,8 @@ function BookInner() {
                     })}
                     {!hotelResults[c.city] && (
                       <p className="text-base text-[var(--ink)]/50 col-span-full">
-                        Cliquez sur « Rechercher des hôtels » pour afficher les hébergements disponibles.
+                        Cliquez sur « Rechercher des hôtels » pour afficher les hébergements
+                        disponibles.
                       </p>
                     )}
                   </div>
@@ -950,7 +982,10 @@ function BookInner() {
                     <div className="text-base text-[var(--ink)]/60 mt-1">
                       {money(a.price, a.currency)}{" "}
                       <span className="text-[var(--ink)]/45">
-                        /{a.pricing_type.replace("PER_", "").toLowerCase() === "pax" ? "personne" : a.pricing_type.replace("PER_", "").toLowerCase()}
+                        /
+                        {a.pricing_type.replace("PER_", "").toLowerCase() === "pax"
+                          ? "personne"
+                          : a.pricing_type.replace("PER_", "").toLowerCase()}
                       </span>
                     </div>
                     {a.description && (
@@ -983,7 +1018,11 @@ function BookInner() {
               <div className="space-y-3">
                 {(
                   [
-                    ["own", "Je réserve mes propres vols", "Passer cette étape et continuer la réservation."],
+                    [
+                      "own",
+                      "Je réserve mes propres vols",
+                      "Passer cette étape et continuer la réservation.",
+                    ],
                     [
                       "recommended",
                       "Sélectionner parmi les vols recommandés",
@@ -1101,7 +1140,9 @@ function BookInner() {
                         />
                       </div>
                       <p className="text-[11px] text-[var(--ink)]/45 mt-1">
-                        Les réductions résident sont vérifiées lors de la réservation et ne s'appliquent qu'aux liaisons subventionnées (Canaries, Baléares, Ceuta et Melilla).
+                        Les réductions résident sont vérifiées lors de la réservation et ne
+                        s'appliquent qu'aux liaisons subventionnées (Canaries, Baléares, Ceuta et
+                        Melilla).
                       </p>
                     </div>
 
@@ -1153,12 +1194,14 @@ function BookInner() {
 
                     {flightMode === "recommended" && selectedFlight && (
                       <div className="border-2 border-[var(--ink)]/30 p-3 text-sm">
-                        Vol sélectionné {money(
+                        Vol sélectionné{" "}
+                        {money(
                           Number(selectedFlight.total_price ?? selectedFlight.price ?? 0),
                           selectedFlight.currency ?? trip.currency,
                         )}{" "}
                         + {money(trip.flight_service_fee ?? 80, trip.currency)} frais de gestion +{" "}
-                        {trip.flight_card_fee_percent ?? 2.5}% commission bancaire (affiché dans le récapitulatif).
+                        {trip.flight_card_fee_percent ?? 2.5}% commission bancaire (affiché dans le
+                        récapitulatif).
                       </div>
                     )}
 
@@ -1169,7 +1212,8 @@ function BookInner() {
                           <div className="space-y-2">
                             <div className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink)]/70">
                               {flightSearch.flights.length} vol
-                              {flightSearch.flights.length > 1 ? "s" : ""} disponible{flightSearch.flights.length > 1 ? "s" : ""}
+                              {flightSearch.flights.length > 1 ? "s" : ""} disponible
+                              {flightSearch.flights.length > 1 ? "s" : ""}
                             </div>
                             {flightSearch.flights.map((f) => (
                               <FlightCard
@@ -1191,7 +1235,8 @@ function BookInner() {
                           flightSearch.alternatives.length > 0 && (
                             <div className="space-y-2">
                               <div className="text-sm text-[var(--coral)] font-bold">
-                                Aucun vol ne correspond exactement à vos critères. Options alternatives :
+                                Aucun vol ne correspond exactement à vos critères. Options
+                                alternatives :
                               </div>
                               {flightSearch.alternatives.map((f) => (
                                 <FlightCard
@@ -1214,7 +1259,8 @@ function BookInner() {
                             <div className="border-2 border-[var(--ink)]/30 p-4 text-base text-[var(--ink)]/70">
                               {flightSearch.message ??
                                 "Aucun vol disponible pour les critères sélectionnés."}{" "}
-                              Essayez d'autres dates, des aéroports proches ou désactivez « Vols directs uniquement ».
+                              Essayez d'autres dates, des aéroports proches ou désactivez « Vols
+                              directs uniquement ».
                             </div>
                           )}
                       </div>
@@ -1233,7 +1279,8 @@ function BookInner() {
                     />
                     {flightMode === "arrange" && (
                       <p className="text-xs text-[var(--ink)]/50">
-                        Le vol n'est pas facturé maintenant — notre équipe vous confirmera les options et le prix séparément après votre réservation.
+                        Le vol n'est pas facturé maintenant — notre équipe vous confirmera les
+                        options et le prix séparément après votre réservation.
                       </p>
                     )}
                   </div>
@@ -1269,13 +1316,16 @@ function BookInner() {
                     {composeFlightNotes() ?? "—"}
                   </pre>
                   <p className="text-xs text-[var(--ink)]/50 mt-2">
-                    Ces informations sont transmises à notre équipe avec votre réservation. Les vols sont chiffrés et confirmés séparément — ils ne sont pas inclus dans le prix ci-dessous.
+                    Ces informations sont transmises à notre équipe avec votre réservation. Les vols
+                    sont chiffrés et confirmés séparément — ils ne sont pas inclus dans le prix
+                    ci-dessous.
                   </p>
                 </div>
               )}
 
               <p className="text-base text-[var(--ink)]/60">
-                Consultez le détail des tarifs et le calendrier de paiement dans le panneau latéral, puis procédez au paiement.
+                Consultez le détail des tarifs et le calendrier de paiement dans le panneau latéral,
+                puis procédez au paiement.
               </p>
             </div>
           )}
@@ -1320,7 +1370,10 @@ function BookInner() {
                       onChange={(e) => setAgreeAutoCharge(e.target.checked)}
                     />
                     <span>
-                      J'autorise Artchitectours à débiter automatiquement cette carte pour les paiements restants indiqués dans l'échéancier, à leurs dates d'exigibilité. Je peux annuler ou modifier cette autorisation en contactant Artchitectours avant l'échéance.
+                      J'autorise Artchitectours à débiter automatiquement cette carte pour les
+                      paiements restants indiqués dans l'échéancier, à leurs dates d'exigibilité. Je
+                      peux annuler ou modifier cette autorisation en contactant Artchitectours avant
+                      l'échéance.
                     </span>
                   </label>
                 )}
@@ -1390,14 +1443,21 @@ function BookInner() {
               Départ {startDate} · {numPax} pers.
             </div>
           ) : (
-            <div className="text-[var(--ink)]/50 mb-4">Choisissez une date de départ pour afficher les tarifs</div>
+            <div className="text-[var(--ink)]/50 mb-4">
+              Choisissez une date de départ pour afficher les tarifs
+            </div>
           )}
           {quoteError && <div className="text-[var(--coral)] font-bold mb-3">{quoteError}</div>}
           {quote && (
             <>
               {(
                 [
-                  [selectedPackage ? `Prestations terrestres — ${selectedPackage.name}` : "Prestations terrestres", quote.breakdown.land],
+                  [
+                    selectedPackage
+                      ? `Prestations terrestres — ${selectedPackage.name}`
+                      : "Prestations terrestres",
+                    quote.breakdown.land,
+                  ],
                   ["Ajustement de durée", quote.breakdown.duration_adjust],
                   ["Hôtels", quote.breakdown.hotels],
                   ["Vols", quote.breakdown.flights],
@@ -1408,7 +1468,9 @@ function BookInner() {
                 ] as const
               )
                 .filter(([k, v]) =>
-                  k === "Ajustement de durée" || k === "Frais de gestion vols" ? Number(v || 0) !== 0 : true,
+                  k === "Ajustement de durée" || k === "Frais de gestion vols"
+                    ? Number(v || 0) !== 0
+                    : true,
                 )
                 .map(([k, v]) => (
                   <div key={k} className="flex justify-between py-1">
@@ -1639,7 +1701,9 @@ function AirportPicker({
       )}
       {open && q.trim().length >= 2 && (
         <ul className="absolute z-20 left-0 right-0 mt-1 max-h-64 overflow-auto bg-white border-2 border-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)]">
-          {loading && <li className="px-3 py-2 text-sm text-[var(--ink)]/50">Recherche en cours…</li>}
+          {loading && (
+            <li className="px-3 py-2 text-sm text-[var(--ink)]/50">Recherche en cours…</li>
+          )}
           {!loading && opts.length === 0 && (
             <li className="px-3 py-2 text-sm text-[var(--ink)]/50">
               {/^[a-z]{3}$/i.test(q.trim())
