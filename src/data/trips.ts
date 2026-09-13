@@ -215,13 +215,7 @@ const JAPAN_DETAIL = {
   participants: "16 max",
   highlightsTag: "Tadao Ando · SANAA · Toyo Ito · Kengo Kuma · Kenzo Tange · Le Corbusier",
   program: JAPAN_PROGRAM,
-  highlights: [
-    "Comprehensive Omotesando and Ginza contemporary architecture walks",
-    "Le Corbusier's National Museum of Western Art and Kenzo Tange's St. Mary's Cathedral",
-    "Two days on Naoshima & Teshima Art Islands with Chichu Art Museum & Teshima Art Museum",
-    "Curated study of traditional Kyoto Zen rock gardens, timber Machiya and historic temples",
-    "Farewell multi-course Kaiseki dinner in Osaka",
-  ],
+  highlights: [],
   hotels: [
     "Tokyo · 4 nights · Hotel Groove Shinjuku (4★) or similar",
     "Kyoto · 3 nights · The Thousand Kyoto (4★) or similar",
@@ -416,17 +410,8 @@ const SOUTH_FRANCE_DETAIL = {
   participants: "15 max",
   highlightsTag: "Le Corbusier · Eileen Gray · Rudy Ricciotti · Mallet-Stevens · Josep Lluís Sert",
   program: SOUTH_FRANCE_PROGRAM,
-  highlights: [
-    "Private interior and rooftop access at Le Corbusier's Cité Radieuse in Marseille",
-    "Guided tour of Rudy Ricciotti's concrete filigree MuCEM",
-    "Cap Moderne visit: Eileen Gray's Villa E-1027 and Le Corbusier's Cabanon",
-    "Robert Mallet-Stevens' Villa Noailles in Hyères",
-    "Josep Lluís Sert's Fondation Maeght in Saint-Paul de Vence",
-  ],
-  hotels: [
-    "Marseille · 2 nights · Golden Tulip Villa Massalia (4★) or similar",
-    "Nice · 2 nights · Hôtel West End Promenade (4★) or similar",
-  ],
+  highlights: [],
+  hotels: [],
   bookingConditions: ["Booking deposit: € 350", "Balance 45 days prior to departure"],
   cancellation: ["Standard European cancellation schedule applies."],
   included: [
@@ -489,13 +474,7 @@ const FINLAND_DETAIL = {
   participants: "16 max",
   highlightsTag: "Alvar Aalto · ALA Architects · Steven Holl · JKMM · Eliel Saarinen",
   program: FINLAND_PROGRAM,
-  highlights: [
-    "Exclusive private access to Aalto House and Studio Aalto in Munkkiniemi",
-    "Full-day guided exploration of the Paimio Sanatorium healthcare complex",
-    "In-depth visits to Säynätsalo Town Hall and Muuratsalo Experimental House",
-    "Tour of Helsinki Central Library Oodi and subterranean Amos Rex Museum",
-    "Architectural sauna experience at Löyly on Helsinki's waterfront",
-  ],
+  highlights: [],
   // No real named hotel exists in this trip's WordPress source either — only
   // generic "3* hotel" mentions, no specific property named anywhere in the page.
   hotels: [],
@@ -647,14 +626,8 @@ const CHICAGO_DETAIL = {
   participants: "20 max",
   highlightsTag: "Mies van der Rohe · Frank Lloyd Wright · Louis Sullivan · SOM · Studio Gang",
   program: CHICAGO_PROGRAM,
-  highlights: [
-    "Official Chicago Architecture Center open-air river cruise",
-    "Private guided access to Frank Lloyd Wright's Robie House and Oak Park Studio",
-    "In-depth tour of Mies van der Rohe's S.R. Crown Hall at IIT",
-    "Comprehensive Chicago Loop tour featuring Louis Sullivan and Burnham & Root icons",
-    "Private architecture firm studio visit and farewell dinner",
-  ],
-  hotels: ["Chicago · 7 nights · The Palmer House Hilton / 21c Museum Hotel (4★) or similar"],
+  highlights: [],
+  hotels: [],
   bookingConditions: ["Booking deposit: € 500", "Balance 45 days prior to departure"],
   cancellation: ["Standard cancellation policy applies."],
   included: [
@@ -665,7 +638,18 @@ const CHICAGO_DETAIL = {
     "Welcome reception and farewell group dinner",
   ],
   notIncluded: ["International or domestic flights to Chicago", "Non-listed meals and drinks"],
-  addons: ["Single supplement · € 650", "Travel & baggage insurance · € 120"],
+  addons: [
+    "Single-room supplement · € 650",
+    "Travel & baggage insurance · € 120",
+    "Dinner at Andy's Jazz Club (OPTIONAL)",
+    "Airport transfer to Pittsburgh airport",
+  ],
+  addonsDetailed: [
+    { id: "addon-single-room", name: "Single-room supplement", price: 650, currency: "EUR", description: "Optional: Single room supplement" },
+    { id: "addon-insurance", name: "Travel & baggage insurance", price: 120, currency: "EUR", description: "Optional: Travel & baggage insurance" },
+    { id: "addon-jazz-dinner", name: "Dinner at Andy's Jazz Club", price: 0, currency: "EUR", description: "Dinner at Andy's Jazz Club (OPTIONAL)" },
+    { id: "addon-transfer", name: "Airport transfer to Pittsburgh airport", price: 0, currency: "EUR", description: "Airport transfer to Pittsburgh airport" },
+  ],
 };
 
 // 9. MOROCCO: CASABLANCA & RABAT (5 Days)
@@ -703,17 +687,8 @@ const MOROCCO_DETAIL = {
   participants: "16 max",
   highlightsTag: "Zaha Hadid · Michel Écochard · Jean-François Zevaco · Hassan II · Art Deco",
   program: MOROCCO_PROGRAM,
-  highlights: [
-    "Casablanca's 1930s Art Deco and 1950s Brutalist architectural tour",
-    "Private guided visit inside the Hassan II Mosque",
-    "Zaha Hadid's Grand Théâtre de Rabat on the Bouregreg River",
-    "Al Boraq high-speed train journey between Casablanca and Rabat",
-    "Farewell Moroccan dinner in an authentic historic riad",
-  ],
-  hotels: [
-    "Casablanca · 2 nights · Kenzi Tower Hotel (5★) or similar",
-    "Rabat · 2 nights · Story Rabat Boutique Hotel (5★) or similar",
-  ],
+  highlights: [],
+  hotels: [],
   bookingConditions: ["Booking deposit: € 350", "Balance 45 days prior to departure"],
   cancellation: ["Standard European package cancellation rules."],
   included: [
@@ -723,7 +698,16 @@ const MOROCCO_DETAIL = {
     "All entrance admissions and monuments listed in the programme",
   ],
   notIncluded: ["International flights to Casablanca", "Personal expenses"],
-  addons: ["Single supplement · € 290"],
+  addons: [
+    "Single room supplement · € 495",
+    "Insurance · € 150",
+    "eSim · € 65",
+  ],
+  addonsDetailed: [
+    { id: "addon-single-room", name: "Single room supplement", price: 495, currency: "EUR", description: "Available until Nov 5, 2026" },
+    { id: "addon-insurance", name: "Insurance", price: 150, currency: "EUR", description: "Cancellation, medical and luggage insurance" },
+    { id: "addon-esim", name: "eSim", price: 65, currency: "EUR", description: "e-SIM internet data" },
+  ],
 };
 
 // 10. SEATTLE & VANCOUVER (9 Days)
@@ -1306,17 +1290,13 @@ const ARGENTINA_DETAIL = {
   highlightsTag: "Le Corbusier · Clorindo Testa · Eladio Dieste · Rafael Viñoly · Carlos Ott",
   program: ARGENTINA_PROGRAM,
   highlights: [
-    "Private tour of Le Corbusier's Casa Curutchet in La Plata (UNESCO)",
-    "Clorindo Testa's Banco de Londres and Biblioteca Nacional in Buenos Aires",
-    "Eladio Dieste's Church of Christ the Worker in Atlántida and Gaussian brick vaults",
-    "Hydrofoil ferry crossing the Río de la Plata to Colonia del Sacramento and Montevideo",
-    "Carlos Ott's MACA (Museo de Arte Contemporáneo Atchugarry) in Manantiales",
+    "Faculty of Architecture, Design, and Urbanism, Montevideo",
+    "Christ the Worker Church – Eladio Dieste",
+    "Curutchet House – Le Corbusier",
+    "House-Studio for Artists – Antonio Bonet",
+    "House Over the Stream – Amancio Williams and Delfina Gálvez Bunge",
   ],
-  hotels: [
-    "Buenos Aires · 4 nights · Mio Buenos Aires / Hotel CasaSur Recoleta (4★) or similar",
-    "Montevideo · 4 nights · Hyatt Centric Montevideo (5★) or similar",
-    "Punta del Este · 3 nights · The Grand Hotel Punta del Este (5★) or similar",
-  ],
+  hotels: [],
   bookingConditions: ["Booking deposit: € 550", "Balance 60 days before departure"],
   cancellation: ["Standard South American package cancellation conditions apply."],
   included: [
@@ -1327,7 +1307,16 @@ const ARGENTINA_DETAIL = {
     "Farewell Argentine steak dinner and tango evening",
   ],
   notIncluded: ["International flights to Buenos Aires", "Personal expenses"],
-  addons: ["Single supplement · € 780", "Travel & medical insurance · € 140"],
+  addons: [
+    "Single room supplement · € 495",
+    "Insurance · € 150",
+    "eSim · € 65",
+  ],
+  addonsDetailed: [
+    { id: "addon-single-room", name: "Single room supplement", price: 495, currency: "EUR", description: "Available until Nov 5, 2026" },
+    { id: "addon-insurance", name: "Insurance", price: 150, currency: "EUR", description: "Cancellation, medical and luggage insurance" },
+    { id: "addon-esim", name: "eSim", price: 65, currency: "EUR", description: "e-SIM internet data" },
+  ],
 };
 
 // Real scheduled open travel packages — source: artchitectourstravel.com
