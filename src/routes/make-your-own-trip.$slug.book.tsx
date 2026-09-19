@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, notFound, useNavigate, useRouter } from "@tanstack/react-router";
-import { loadStripe } from "@stripe/stripe-js";
-import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
+import { PayPalScriptProvider, PayPalButtons, FUNDING } from "@paypal/react-paypal-js";
 import { PageFrame } from "@/components/site/PageFrame";
 import { MotCalendarPicker } from "@/components/site/MotCalendarPicker";
 import { getToken, getUser } from "@/lib/auth";
@@ -14,7 +13,7 @@ import {
   searchMotAirports,
   requestMotQuote,
   createMotBooking,
-  confirmMotPayment,
+  confirmMotPaypalPayment,
   type MotTrip,
   type MotQuoteResponse,
   type MotHotelResult,
@@ -23,9 +22,10 @@ import {
   type MotAirport,
   type MotFlightPaxInput,
   type MotCheckoutResponse,
+  type MotCheckoutPayload,
 } from "@/lib/api";
 
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as string);
+const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID as string;
 
 export const Route = createFileRoute("/make-your-own-trip/$slug/book")({
   staleTime: 0,
@@ -77,9 +77,11 @@ function money(n: number, ccy: string) {
 
 function BookPage() {
   return (
-    <Elements stripe={stripePromise}>
+    <PayPalScriptProvider
+      options={{ clientId: PAYPAL_CLIENT_ID, currency: "EUR", intent: "capture" }}
+    >
       <BookInner />
-    </Elements>
+    </PayPalScriptProvider>
   );
 }
 
@@ -90,11 +92,16 @@ function BookInner() {
   };
   const navigate = useNavigate();
   const router = useRouter();
-  const stripe = useStripe();
-  const elements = useElements();
   const currentUser = getUser();
 
   const packages = trip.packages ?? [];
+  // PayPalButtons isn't SSR-safe — it needs the browser's document/window to
+  // inject the SDK script and mount its iframe. On an SSR'd route like this
+  // one it can otherwise get stuck as a static, non-interactive placeholder
+  // after hydration (renders fine, but clicking it does nothing). Delay
+  // mounting it until after the first client-side render.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const [step, setStep] = useState(0);
   const [startDate, setStartDate] = useState("");
   const [numPax, setNumPax] = useState(trip.min_pax || 2);
@@ -225,8 +232,10 @@ function BookInner() {
   const [quote, setQuote] = useState<MotQuoteResponse | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
 
-  const [paymentMethod, setPaymentMethod] = useState<"card" | "bank">("card");
-  const [agreeAutoCharge, setAgreeAutoCharge] = useState(false);
+  // "card" permet de payer par carte bancaire sans compte PayPal, via le
+  // mode de paiement carte de PayPal — le paiement est toujours traité
+  // intégralement par PayPal, pas par Stripe.
+  const [paymentMethod, setPaymentMethod] = useState<"paypal" | "card" | "bank">("card");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<MotCheckoutResponse | null>(null);
@@ -482,79 +491,107 @@ function BookInner() {
     return lines.join("\n");
   };
 
+  function buildMotCheckoutPayload(method: "paypal" | "bank"): MotCheckoutPayload {
+    if (!quote)
+      throw new Error("Devis manquant — merci de revenir en arrière et de vérifier votre voyage.");
+
+    const effectiveBuyerName = (
+      buyer.name.trim() ||
+      `${travellers[0]?.first_name || ""} ${travellers[0]?.last_name || ""}`.trim()
+    ).trim();
+    const effectiveBuyerEmail = (
+      buyer.email.trim() ||
+      travellers[0]?.email?.trim() ||
+      currentUser?.email ||
+      ""
+    ).trim();
+
+    if (effectiveBuyerName.length < 2) {
+      throw new Error(
+        "Veuillez renseigner le nom complet (au moins 2 caractères) du voyageur principal à l'étape Voyageurs.",
+      );
+    }
+    if (!effectiveBuyerEmail || !effectiveBuyerEmail.includes("@")) {
+      throw new Error(
+        "Veuillez renseigner une adresse e-mail valide pour le voyageur principal à l'étape Voyageurs.",
+      );
+    }
+
+    const nameParts = effectiveBuyerName.split(" ");
+    const fallbackFirst = nameParts[0] || "Traveler";
+    const fallbackLast = nameParts.slice(1).join(" ") || "Lead";
+
+    return {
+      quote_id: quote.quote_id,
+      buyer_name: effectiveBuyerName,
+      buyer_email: effectiveBuyerEmail,
+      buyer_phone: buyer.phone?.trim() || travellers[0]?.phone?.trim() || undefined,
+      passengers: travellers.map((t, idx) => ({
+        first_name: t.first_name.trim() || (idx === 0 ? fallbackFirst : `Guest ${idx + 1}`),
+        last_name: t.last_name.trim() || (idx === 0 ? fallbackLast : "Traveler"),
+        email: t.email?.trim() || (idx === 0 ? effectiveBuyerEmail : undefined),
+        phone: t.phone?.trim() || (idx === 0 ? buyer.phone?.trim() || undefined : undefined),
+        passport_number: t.passport_number?.trim() || undefined,
+      })),
+      flight_notes: composeFlightNotes(),
+      flight_mode: flightMode,
+      payment_method: method,
+      authToken: getToken() ?? undefined,
+    };
+  }
+
   const submit = async () => {
     if (!quote) return;
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const effectiveBuyerName = (
-        buyer.name.trim() ||
-        `${travellers[0]?.first_name || ""} ${travellers[0]?.last_name || ""}`.trim()
-      ).trim();
-      const effectiveBuyerEmail = (
-        buyer.email.trim() ||
-        travellers[0]?.email?.trim() ||
-        currentUser?.email ||
-        ""
-      ).trim();
-
-      if (effectiveBuyerName.length < 2) {
-        throw new Error(
-          "Veuillez renseigner le nom complet (au moins 2 caractères) du voyageur principal à l'étape Voyageurs.",
-        );
-      }
-      if (!effectiveBuyerEmail || !effectiveBuyerEmail.includes("@")) {
-        throw new Error(
-          "Veuillez renseigner une adresse e-mail valide pour le voyageur principal à l'étape Voyageurs.",
-        );
-      }
-
-      const nameParts = effectiveBuyerName.split(" ");
-      const fallbackFirst = nameParts[0] || "Traveler";
-      const fallbackLast = nameParts.slice(1).join(" ") || "Lead";
-
-      const booking = await createMotBooking({
-        quote_id: quote.quote_id,
-        buyer_name: effectiveBuyerName,
-        buyer_email: effectiveBuyerEmail,
-        buyer_phone: buyer.phone?.trim() || travellers[0]?.phone?.trim() || undefined,
-        passengers: travellers.map((t, idx) => ({
-          first_name: t.first_name.trim() || (idx === 0 ? fallbackFirst : `Guest ${idx + 1}`),
-          last_name: t.last_name.trim() || (idx === 0 ? fallbackLast : "Traveler"),
-          email: t.email?.trim() || (idx === 0 ? effectiveBuyerEmail : undefined),
-          phone: t.phone?.trim() || (idx === 0 ? buyer.phone?.trim() || undefined : undefined),
-          passport_number: t.passport_number?.trim() || undefined,
-        })),
-        flight_notes: composeFlightNotes(),
-        flight_mode: flightMode,
-        payment_method: paymentMethod,
-        agree_auto_charge:
-          paymentMethod === "card" && paymentPlan === "deposit" ? agreeAutoCharge : false,
-        authToken: getToken() ?? undefined,
-      });
-
-      if (paymentMethod === "card" && booking.client_secret) {
-        if (!stripe || !elements) throw new Error("Le formulaire de paiement n'est pas prêt.");
-        const card = elements.getElement(CardElement);
-        if (!card) throw new Error("Coordonnées bancaires manquantes.");
-        const { error, paymentIntent } = await stripe.confirmCardPayment(booking.client_secret, {
-          payment_method: {
-            card,
-            billing_details: { name: effectiveBuyerName, email: effectiveBuyerEmail },
-          },
-        });
-        if (error) throw new Error(error.message ?? "Le paiement par carte a échoué.");
-        if (paymentIntent?.status === "succeeded") {
-          const confirmed = await confirmMotPayment(booking.id, paymentIntent.id);
-          setResult({ ...booking, ...confirmed });
-        } else {
-          setResult(booking);
-        }
-      } else {
-        setResult(booking);
-      }
+      const booking = await createMotBooking(buildMotCheckoutPayload("bank"));
+      setResult(booking);
     } catch (e) {
       setSubmitError(e instanceof Error ? e.message : "Une erreur est survenue.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleMotPaypalCreateOrder = async (): Promise<string> => {
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const booking = await createMotBooking(buildMotCheckoutPayload("paypal"));
+      if (!booking.paypal_order_id) {
+        throw new Error(
+          "Le service de paiement est actuellement indisponible. Merci d'essayer le virement bancaire.",
+        );
+      }
+      return booking.paypal_order_id;
+    } catch (e) {
+      setSubmitting(false);
+      setSubmitError(e instanceof Error ? e.message : "Une erreur est survenue.");
+      throw e;
+    }
+  };
+
+  const handleMotPaypalApprove = async (orderId: string, actions: { restart: () => void }) => {
+    try {
+      // Retrouve la réservation uniquement via orderId côté backend — c'est
+      // tout ce que le callback onApprove de PayPalButtons fournit réellement,
+      // donc cela ne dépend d'aucune donnée à mémoriser côté client pendant
+      // l'aller-retour asynchrone de la popup (qui pourrait se désynchroniser
+      // lors d'un remount).
+      const confirmed = await confirmMotPaypalPayment(orderId);
+      setResult(confirmed);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "La confirmation du paiement a échoué.";
+      if (message.startsWith("INSTRUMENT_DECLINED")) {
+        // PayPal a refusé ce moyen de paiement précis — le client est renvoyé
+        // vers PayPal pour choisir une autre carte ou solde, conformément aux
+        // recommandations de PayPal, plutôt que d'afficher une erreur sans issue.
+        setSubmitError(message.replace(/^INSTRUMENT_DECLINED:\s*/, ""));
+        actions.restart();
+        return;
+      }
+      setSubmitError(message);
     } finally {
       setSubmitting(false);
     }
@@ -1333,24 +1370,23 @@ function BookInner() {
           {step === 6 && (
             <div className="space-y-5">
               <div className="flex gap-3">
-                {(["card", "bank"] as const).map((m) => (
+                {(["card", "paypal", "bank"] as const).map((m) => (
                   <button
                     key={m}
                     type="button"
                     onClick={() => setPaymentMethod(m)}
                     className={`border-2 border-[var(--ink)] px-5 py-2.5 text-base uppercase font-bold ${paymentMethod === m ? "bg-[var(--coral)] text-white shadow-[2px_2px_0_0_var(--ink)]" : ""}`}
                   >
-                    {m === "card" ? "Carte bancaire" : "Virement bancaire"}
+                    {m === "card"
+                      ? "Carte bancaire"
+                      : m === "paypal"
+                        ? "PayPal"
+                        : "Virement bancaire"}
                   </button>
                 ))}
               </div>
-              {paymentMethod === "card" ? (
-                <div className="border-2 border-[var(--ink)] p-5 shadow-[4px_4px_0_0_var(--ink)]">
-                  <CardElement
-                    options={{ style: { base: { fontSize: "16px", color: "#1f1f23" } } }}
-                  />
-                </div>
-              ) : (
+
+              {paymentMethod === "bank" && (
                 <p className="text-base text-[var(--ink)]/70">
                   {paymentPlan === "full"
                     ? "Nous vous enverrons par e-mail les instructions de virement pour le montant total dès l'enregistrement de votre demande."
@@ -1358,48 +1394,57 @@ function BookInner() {
                 </p>
               )}
 
-              {/* Auto-charge consent — only for card + deposit plan with a balance left */}
-              {paymentMethod === "card" &&
-                paymentPlan === "deposit" &&
-                (quote?.breakdown.pending_balance ?? 0) > 0 && (
-                  <label className="flex items-start gap-3 text-sm border-2 border-[var(--ink)] p-4 bg-[var(--paleblue)]">
-                    <input
-                      type="checkbox"
-                      className="w-5 h-5 mt-0.5 shrink-0"
-                      checked={agreeAutoCharge}
-                      onChange={(e) => setAgreeAutoCharge(e.target.checked)}
-                    />
-                    <span>
-                      J'autorise Artchitectours à débiter automatiquement cette carte pour les
-                      paiements restants indiqués dans l'échéancier, à leurs dates d'exigibilité. Je
-                      peux annuler ou modifier cette autorisation en contactant Artchitectours avant
-                      l'échéance.
-                    </span>
-                  </label>
-                )}
-
               {submitError && (
                 <div className="text-sm text-[var(--coral)] font-bold">{submitError}</div>
               )}
-              <button
-                type="button"
-                disabled={
-                  submitting ||
-                  !quote ||
-                  (paymentMethod === "card" &&
-                    paymentPlan === "deposit" &&
-                    (quote?.breakdown.pending_balance ?? 0) > 0 &&
-                    !agreeAutoCharge)
-                }
-                onClick={submit}
-                className="bg-[var(--coral)] text-white border-2 border-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)] px-8 py-4 text-base uppercase font-bold tracking-[0.16em] disabled:opacity-50 hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0_0_var(--ink)] transition-all"
-              >
-                {submitting
-                  ? "Traitement en cours…"
-                  : quote
-                    ? `Payer ${money(quote.breakdown.due_now, quote.breakdown.currency)} et réserver`
-                    : "…"}
-              </button>
+
+              {(paymentMethod === "card" || paymentMethod === "paypal") && (
+                <div className="border-2 border-[var(--ink)] p-5 shadow-[4px_4px_0_0_var(--ink)] space-y-3">
+                  <p className="text-sm text-[var(--ink)]/70">
+                    {paymentMethod === "card"
+                      ? "Payez en toute sécurité par carte — aucun compte PayPal requis. Traité par PayPal."
+                      : "Vous serez redirigé vers PayPal pour finaliser votre paiement en toute sécurité."}
+                  </p>
+                  {mounted ? (
+                    <PayPalButtons
+                      fundingSource={paymentMethod === "card" ? FUNDING.CARD : FUNDING.PAYPAL}
+                      style={{ layout: "horizontal", height: 45 }}
+                      disabled={submitting || !quote}
+                      forceReRender={[quote?.breakdown.due_now, paymentMethod]}
+                      createOrder={handleMotPaypalCreateOrder}
+                      onApprove={async (data, actions) =>
+                        handleMotPaypalApprove(data.orderID, actions)
+                      }
+                      onCancel={() => setSubmitting(false)}
+                      onError={() => {
+                        setSubmitError(
+                          (prev) => prev ?? "Le paiement a échoué. Merci de réessayer.",
+                        );
+                        setSubmitting(false);
+                      }}
+                    />
+                  ) : (
+                    <div className="h-[45px] flex items-center justify-center border-2 border-[var(--ink)]/20 text-sm text-[var(--ink)]/50">
+                      Chargement des options de paiement…
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {paymentMethod === "bank" && (
+                <button
+                  type="button"
+                  disabled={submitting || !quote}
+                  onClick={submit}
+                  className="bg-[var(--coral)] text-white border-2 border-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)] px-8 py-4 text-base uppercase font-bold tracking-[0.16em] disabled:opacity-50 hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0_0_var(--ink)] transition-all"
+                >
+                  {submitting
+                    ? "Traitement en cours…"
+                    : quote
+                      ? `Réserver — ${money(quote.breakdown.due_now, quote.breakdown.currency)} à payer`
+                      : "…"}
+                </button>
+              )}
             </div>
           )}
 
