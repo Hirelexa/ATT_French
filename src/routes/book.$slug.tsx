@@ -1,14 +1,14 @@
 import { useState, useEffect } from "react";
 import { createFileRoute, notFound, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { loadStripe } from "@stripe/stripe-js";
-import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
+import { PayPalScriptProvider, PayPalButtons, FUNDING } from "@paypal/react-paypal-js";
 import { PageFrame } from "@/components/site/PageFrame";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { fetchTrip, fetchBankTransferSettings, createBooking, confirmBookingPayment, validatePublicDiscount, PublicParticipant, PublicAddon } from "@/lib/api";
+import { fetchTrip, fetchBankTransferSettings, createBooking, confirmPaypalOrder, validatePublicDiscount, PublicParticipant, PublicAddon } from "@/lib/api";
 import { getToken, getUser, sendOtp, verifyOtp } from "@/lib/auth";
+import { getSiteLang } from "@/lib/i18n";
 import { cleanRawMarkup } from "@/lib/sanitizeProgramText";
 
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY as string);
+const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID as string;
 
 type BookSearch = { date?: string; tourId?: string };
 
@@ -402,9 +402,9 @@ function formatDepartureDate(iso: string) {
 
 function BookingPage() {
   return (
-    <Elements stripe={stripePromise}>
+    <PayPalScriptProvider options={{ clientId: PAYPAL_CLIENT_ID, currency: "EUR", intent: "capture" }}>
       <BookingForm />
-    </Elements>
+    </PayPalScriptProvider>
   );
 }
 
@@ -413,12 +413,18 @@ function BookingForm() {
   const { date: selectedDate, tourId: selectedTourId } = Route.useSearch();
   const navigate = useNavigate();
   const router = useRouter();
-  const stripe = useStripe();
-  const elements = useElements();
 
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // PayPalButtons isn't SSR-safe — it needs the browser's document/window to
+  // inject the SDK script and mount its iframe. On an SSR'd route it can
+  // otherwise get stuck as a static, non-interactive placeholder after
+  // hydration (renders fine, but clicking it does nothing). Delay mounting
+  // it until after the first client-side render.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   // Form Language & Currency State
   const [formLang, setFormLang] = useState<FormLang>("EN");
@@ -465,9 +471,11 @@ function BookingForm() {
   const [discountLoading, setDiscountLoading] = useState(false);
 
   // Payment Method State
-  type Method = "card" | "bank";
+  // "card" pays by credit/debit card without a PayPal account, via PayPal's card
+  // funding source (PayPalButtons fundingSource={FUNDING.CARD}) — still processed
+  // entirely through PayPal, not Stripe.
+  type Method = "paypal" | "card" | "bank";
   const [paymentMethod, setPaymentMethod] = useState<Method>("card");
-  const [cardHolderName, setCardHolderName] = useState("");
 
   // Sync travelers count with participants array
   useEffect(() => {
@@ -600,40 +608,16 @@ function BookingForm() {
       return;
     }
 
+    if (paymentMethod === "paypal" || paymentMethod === "card") {
+      // PayPal/card payment is driven entirely by the PayPalButtons widget
+      // rendered below (its createOrder/onApprove callbacks do the booking +
+      // capture) — ignore any other submit trigger (e.g. pressing Enter) here.
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const booking = await createBooking({
-        tripSlug: trip.slug,
-        name: `${buyerFirstName} ${buyerLastName}`,
-        email: buyerEmail,
-        phone: participants[0]?.phone || "",
-        travelers,
-        paymentMethod: paymentMethod === "card" ? "card" : "bank",
-        tourId: departure?.tourId,
-        departureDate: departure?.date ?? selectedDate,
-        authToken: getToken() ?? undefined,
-        participants,
-        addons: selectedAddons.filter((a) => a.quantity > 0),
-        paymentAmountType: effectivePaymentAmountType,
-        packageId: selectedPackage?.id,
-        discountCode: appliedDiscountCode ?? undefined,
-      });
-
-      if (paymentMethod === "card") {
-        if (!booking.clientSecret || !stripe || !elements) {
-          throw new Error("Card payment service unavailable. Please try bank transfer.");
-        }
-        const cardElement = elements.getElement(CardElement);
-        if (!cardElement) throw new Error("Card details are missing.");
-        const nameOnCard = cardHolderName.trim() || `${buyerFirstName} ${buyerLastName}`;
-        const { error: stripeError, paymentIntent } = await stripe.confirmCardPayment(booking.clientSecret, {
-          payment_method: { card: cardElement, billing_details: { name: nameOnCard, email: buyerEmail } },
-        });
-        if (stripeError) throw new Error(stripeError.message);
-        if (paymentIntent?.status !== "succeeded") throw new Error("Payment could not be completed.");
-        await confirmBookingPayment(paymentIntent.id);
-      }
-
+      await createBooking(buildBookingPayload("bank"));
       setSubmitted(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
@@ -641,6 +625,31 @@ function BookingForm() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  function buildBookingPayload(method: Method) {
+    return {
+      tripSlug: trip.slug,
+      name: `${buyerFirstName} ${buyerLastName}`,
+      email: buyerEmail,
+      phone: participants[0]?.phone || "",
+      travelers,
+      // Backend only distinguishes "bank" vs "paypal" — the "card" funding
+      // source is a frontend PayPalButtons rendering choice, still captured
+      // through the same PayPal order/capture flow.
+      paymentMethod: (method === "bank" ? "bank" : "paypal") as "bank" | "paypal",
+      tourId: departure?.tourId,
+      departureDate: departure?.date ?? selectedDate,
+      authToken: getToken() ?? undefined,
+      participants,
+      addons: selectedAddons.filter((a) => a.quantity > 0),
+      paymentAmountType: effectivePaymentAmountType,
+      packageId: selectedPackage?.id,
+      discountCode: appliedDiscountCode ?? undefined,
+      // Which site the customer booked from — recorded on the booking and shown
+      // in the admin Payments page ("Spanish Booked Trip").
+      language: getSiteLang(),
+    };
   }
 
   const activeLangObj = LANGUAGES.find((l) => l.code === formLang) || LANGUAGES[0];
@@ -1120,7 +1129,19 @@ function BookingForm() {
                 <div className="animate-in fade-in duration-300">
                   <div className="grid gap-4 border border-[var(--ink)] p-4 bg-[oklch(0.98_0.002_90)]">
                     <div className={KICKER}>{t.paymentMethod}</div>
-                    <div className="grid grid-cols-2 gap-3">
+                    {amountDueEUR <= 0 ? (
+                      // Pricing isn't set up for this trip yet (no packages configured, and
+                      // no fallback price string) — opening PayPal here would create a
+                      // booking with nothing to charge, so the popup would just open and
+                      // immediately close with no useful error. Block it with a clear
+                      // message instead.
+                      <div className="p-4 border border-[var(--coral)] bg-[var(--paper)] text-sm text-[var(--coral)] font-bold">
+                        Pricing for this trip hasn't been set up yet, so online payment isn't
+                        available. Please contact us directly to complete this booking.
+                      </div>
+                    ) : (
+                    <>
+                    <div className="grid grid-cols-3 gap-3">
                       <button
                         type="button"
                         onClick={() => setPaymentMethod("card")}
@@ -1129,6 +1150,15 @@ function BookingForm() {
                         }`}
                       >
                         Credit / Debit Card
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMethod("paypal")}
+                        className={`p-3 text-xs md:text-sm font-bold uppercase tracking-wider border border-[var(--ink)] cursor-pointer transition-colors ${
+                          paymentMethod === "paypal" ? "bg-[var(--ink)] text-white" : "bg-[var(--paper)] hover:bg-neutral-100"
+                        }`}
+                      >
+                        PayPal
                       </button>
                       <button
                         type="button"
@@ -1141,25 +1171,67 @@ function BookingForm() {
                       </button>
                     </div>
 
-                    {paymentMethod === "card" && (
-                      <div className="pt-3 space-y-4">
-                        <label className="grid gap-2">
-                          <span className={KICKER}>Cardholder Name <span className="text-[var(--coral)]">*</span></span>
-                          <input
-                            type="text"
-                            required
-                            placeholder="Name on card"
-                            value={cardHolderName}
-                            onChange={(e) => setCardHolderName(e.target.value)}
-                            className={FIELD_CLS}
+                    {(paymentMethod === "paypal" || paymentMethod === "card") && (
+                      <div className="pt-3 space-y-3">
+                        <p className="text-xs md:text-sm text-[var(--ink)]/85">
+                          {paymentMethod === "card"
+                            ? "Pay securely by card — no PayPal account required. Processed by PayPal."
+                            : "You'll be redirected to PayPal to complete your payment securely."}
+                        </p>
+                        {mounted ? (
+                          <PayPalButtons
+                            fundingSource={paymentMethod === "card" ? FUNDING.CARD : FUNDING.PAYPAL}
+                            style={{ layout: "horizontal", height: 45 }}
+                            disabled={submitting}
+                            forceReRender={[amountDueEUR, travelers, selectedPackage?.id, appliedDiscountCode, paymentMethod]}
+                            createOrder={async () => {
+                              setError(null);
+                              setSubmitting(true);
+                              try {
+                                const booking = await createBooking(buildBookingPayload(paymentMethod));
+                                if (!booking.paypalOrderId) {
+                                  throw new Error("Payment service unavailable. Please try bank transfer.");
+                                }
+                                return booking.paypalOrderId;
+                              } catch (err) {
+                                setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+                                setSubmitting(false);
+                                throw err;
+                              }
+                            }}
+                            onApprove={async (data, actions) => {
+                              try {
+                                await confirmPaypalOrder(data.orderID);
+                                setSubmitted(true);
+                                window.scrollTo({ top: 0, behavior: "smooth" });
+                              } catch (err) {
+                                const message = err instanceof Error ? err.message : "Payment confirmation failed.";
+                                if (message.startsWith("INSTRUMENT_DECLINED")) {
+                                  // PayPal declined this specific funding source — send the buyer
+                                  // back into the PayPal flow to pick a different card/balance,
+                                  // per PayPal's own guidance, instead of dead-ending on an error.
+                                  setError(message.replace(/^INSTRUMENT_DECLINED:\s*/, ""));
+                                  actions.restart();
+                                  return;
+                                }
+                                setError(message);
+                              } finally {
+                                setSubmitting(false);
+                              }
+                            }}
+                            onCancel={() => setSubmitting(false)}
+                            onError={() => {
+                              // createOrder already set the specific reason (e.g. PayPal unreachable);
+                              // PayPal then calls onError too — don't overwrite it with the generic text.
+                              setError((prev) => prev ?? "Payment failed. Please try again.");
+                              setSubmitting(false);
+                            }}
                           />
-                        </label>
-                        <label className="grid gap-2">
-                          <span className={KICKER}>Card Details <span className="text-[var(--coral)]">*</span></span>
-                          <div className="border border-[var(--ink)] p-3 bg-[var(--paper)]">
-                            <CardElement options={{ style: { base: { fontSize: "14px", color: "#1f1f23" } } }} />
+                        ) : (
+                          <div className="h-[45px] flex items-center justify-center border border-[var(--ink)]/20 text-xs text-[var(--ink)]/50">
+                            Loading payment options…
                           </div>
-                        </label>
+                        )}
                       </div>
                     )}
 
@@ -1176,6 +1248,8 @@ function BookingForm() {
                           We'll email wire instructions and a booking reference after you submit. Your spot is held for 48 hours pending transfer confirmation.
                         </p>
                       </div>
+                    )}
+                    </>
                     )}
                   </div>
                 </div>
@@ -1254,13 +1328,15 @@ function BookingForm() {
                 >
                   {t.back}
                 </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="bg-[var(--ink)] text-[var(--paper)] px-8 py-3.5 text-sm uppercase font-bold tracking-[0.15em] border border-[var(--ink)] hover:bg-neutral-800 transition-colors cursor-pointer"
-                >
-                  {submitting ? "Sending..." : step < 4 ? t.continue : t.confirmBooking} {!submitting && <span aria-hidden>→</span>}
-                </button>
+                {!(step === 4 && (paymentMethod === "paypal" || paymentMethod === "card")) && (
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="bg-[var(--ink)] text-[var(--paper)] px-8 py-3.5 text-sm uppercase font-bold tracking-[0.15em] border border-[var(--ink)] hover:bg-neutral-800 transition-colors cursor-pointer"
+                  >
+                    {submitting ? "Sending..." : step < 4 ? t.continue : t.confirmBooking} {!submitting && <span aria-hidden>→</span>}
+                  </button>
+                )}
               </div>
             </form>
           )}

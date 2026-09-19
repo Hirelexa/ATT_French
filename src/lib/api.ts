@@ -1314,6 +1314,8 @@ export interface MotTrip {
   extra_night_land_price_per_person?: number;
   flight_service_fee?: number;
   flight_card_fee_percent?: number;
+  co2_min_amount?: number;
+  co2_max_amount?: number;
   addons: MotAddon[];
   itinerary: MotItineraryDay[];
   highlights: MotHighlight[];
@@ -1336,6 +1338,8 @@ export interface MotQuoteBreakdown {
   addons: number;
   pre_night: number;
   duration_adjust: number;
+  /** Voluntary "Save Carbon CO2" contribution included in grand_total (absent on older backends). */
+  co2_offset?: number;
   discount: number;
   deposit: number;
   grand_total: number;
@@ -1378,6 +1382,7 @@ export interface MotCheckoutResponse {
   pending_balance: number;
   client_secret?: string | null;
   payment_intent_id?: string | null;
+  paypal_order_id?: string | null;
   schedule: MotScheduleOut[];
 }
 export interface MotHotelResult {
@@ -1736,6 +1741,10 @@ export interface MotQuotePayload {
     name?: string;
     nights: number;
     price_per_night: number;
+    room_type?: string;
+    quantity?: number;
+    capacity?: number;
+    total_price?: number;
     image_url?: string;
     stars?: number;
     board?: string;
@@ -1752,6 +1761,9 @@ export interface MotQuotePayload {
   duration_adjust_nights?: number;
   payment_plan?: "full" | "deposit";
   discount_code?: string;
+  promotion_password?: string;
+  /** Optional voluntary "Save Carbon CO2" contribution in the trip currency (1–10,000). */
+  co2_offset_amount?: number;
 }
 
 export interface MotCheckoutPayload {
@@ -1771,8 +1783,10 @@ export interface MotCheckoutPayload {
   }>;
   flight_notes?: string;
   flight_mode?: "own" | "recommended" | "arrange";
-  payment_method: "card" | "bank";
-  agree_auto_charge?: boolean;
+  payment_method: "paypal" | "card" | "bank" | "stripe" | string;
+  newsletter_subscribed?: boolean;
+  privacy_consent?: boolean;
+  promotion_password?: string;
   authToken?: string;
 }
 
@@ -1846,6 +1860,19 @@ export async function confirmMotPayment(
   return motFetch<MotCheckoutResponse>("/checkout/confirm", {
     method: "POST",
     body: JSON.stringify({ booking_id: bookingId, payment_intent_id: paymentIntentId }),
+  });
+}
+
+export async function confirmMotPaypalPayment(
+  orderId: string,
+): Promise<MotCheckoutResponse> {
+  // No booking_id needed — the backend finds the booking from order_id alone,
+  // so this only depends on data.orderID from PayPalButtons' onApprove
+  // callback, not on anything remembered client-side across the popup's
+  // async round-trip.
+  return motFetch<MotCheckoutResponse>("/checkout/confirm", {
+    method: "POST",
+    body: JSON.stringify({ order_id: orderId }),
   });
 }
 
@@ -2050,6 +2077,10 @@ export type BankTransferSettings = {
   bankIban?: string | null;
   bankSwift?: string | null;
   bankName?: string | null;
+  account_holder?: string | null;
+  iban?: string | null;
+  swift_bic?: string | null;
+  bank_name?: string | null;
 };
 
 // Company-wide bank transfer receiving account, shown at checkout -- database-driven
@@ -2126,6 +2157,7 @@ export type PublicParticipant = {
   phone?: string;
   dob?: string;
   notes?: string;
+  vatNumber?: string;
 };
 
 export type PublicAddon = {
@@ -2140,7 +2172,7 @@ export type BookingPayload = {
   email: string;
   phone: string;
   travelers: number;
-  paymentMethod: "card" | "bank";
+  paymentMethod: "paypal" | "bank";
   paymentToken?: string;
   tourId?: string;
   departureDate?: string;
@@ -2150,6 +2182,8 @@ export type BookingPayload = {
   // id of one of Trip.packages, selected on the "Select Package" step.
   packageId?: string;
   discountCode?: string;
+  // Site language the booking was made from ("en" | "es" | "fr"); stored on the booking.
+  language?: string;
   // Customer's access token (see src/lib/auth.ts) — Trip Registration requires
   // being logged in; the backend rejects this call without it. Stripped out
   // before the rest of the payload is sent as the JSON body, sent instead as
@@ -2163,6 +2197,7 @@ export type BookingResult = {
   message: string;
   clientSecret?: string | null;
   paymentIntentId?: string | null;
+  paypalOrderId?: string | null;
 };
 
 async function createBookingInternal(payload: BookingPayload): Promise<BookingResult> {
@@ -2500,6 +2535,24 @@ export async function confirmBookingPayment(paymentIntentId: string) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ paymentIntentId }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(
+      err.detail ?? err.error ?? `Payment confirmation failed with status ${res.status}`,
+    );
+  }
+  return res.json();
+}
+
+export async function confirmPaypalOrder(orderId: string) {
+  const BOOKING_API_URL = import.meta.env.VITE_API_BASE_URL
+    ? `${import.meta.env.VITE_API_BASE_URL}/public`
+    : "http://localhost:8000/we-travel/api/v1/public";
+  const res = await fetch(`${BOOKING_API_URL}/bookings/confirm-payment`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ orderId }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
