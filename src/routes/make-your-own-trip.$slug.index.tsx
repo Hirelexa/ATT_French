@@ -1,9 +1,19 @@
+import { useEffect, useState } from "react";
 import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { MotTripHeader } from "@/components/site/MotTripHeader";
 import { TripGridDetail, type DetailedItem } from "@/components/site/TripGridDetail";
 import type { Trip } from "@/components/site/TripCard";
-import { fetchMotTrip, type MotTrip } from "@/lib/api";
+import {
+  fetchMotTrip,
+  fetchBankTransferSettings,
+  type BankTransferSettings,
+  fetchMotAvailableDates,
+  computeAvailableDatesForTrip,
+  type MotTrip,
+} from "@/lib/api";
+import { PayPalScriptProvider } from "@paypal/react-paypal-js";
+import { MotBookingWizard, PAYPAL_CLIENT_ID } from "@/components/site/MotBookingWizard";
 
 export const Route = createFileRoute("/make-your-own-trip/$slug/")({
   staleTime: 0,
@@ -11,7 +21,16 @@ export const Route = createFileRoute("/make-your-own-trip/$slug/")({
   loader: async ({ params }) => {
     const trip = await fetchMotTrip(params.slug);
     if (!trip) throw notFound();
-    return { trip };
+    const currentYear = new Date().getFullYear();
+    const [dates, bankSettings] = await Promise.all([
+      fetchMotAvailableDates(params.slug, currentYear).catch(() => null),
+      fetchBankTransferSettings().catch(() => undefined),
+    ]);
+    let availableDates = dates?.available_dates ?? [];
+    if (!availableDates.length) {
+      availableDates = computeAvailableDatesForTrip(trip);
+    }
+    return { trip, availableDates, bankSettings };
   },
   head: ({ loaderData }) => {
     if (!loaderData) return { meta: [{ title: "Trip not found — Artchitectours" }] };
@@ -42,8 +61,6 @@ function seasonLabel(months: string[]): string {
     : `${sorted[0].slice(0, 3)} – ${sorted[sorted.length - 1].slice(0, 3)}`;
 }
 
-// Map the standalone MOT trip onto the same shape a regular trip uses, so the
-// exact same 3-column detail UI renders.
 function toTripShape(m: MotTrip): Trip {
   const pkgs = m.packages ?? [];
   const cheapest = pkgs.length
@@ -72,7 +89,7 @@ function toTripShape(m: MotTrip): Trip {
     highlights: m.highlights.map((h) =>
       [h.title, h.description].filter(Boolean).join(" — "),
     ),
-    hotels: m.city_nights.map((c) => `${c.nights} night${c.nights === 1 ? "" : "s"} in ${c.city}`),
+    hotels: m.city_nights.map((c) => `${c.nights} ${c.nights === 1 ? "night" : "nights"} in ${c.city}`),
     included: [],
     notIncluded: [],
     bookingConditions: m.booking_conditions ?? [],
@@ -94,10 +111,28 @@ function toTripShape(m: MotTrip): Trip {
 }
 
 function MotLanding() {
-  const { trip } = Route.useLoaderData();
-  const navigate = useNavigate();
-  const goBook = () =>
-    navigate({ to: "/make-your-own-trip/$slug/book", params: { slug: trip.slug } });
+  const { trip, availableDates, bankSettings } = Route.useLoaderData();
+  const [isCustomizing, setIsCustomizing] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.hash === "#customize") {
+      setIsCustomizing(true);
+      setTimeout(() => {
+        const el = document.getElementById("customize");
+        el?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 100);
+    }
+  }, []);
+
+  const goBook = () => {
+    setIsCustomizing(true);
+    setTimeout(() => {
+      const el = document.getElementById("customize");
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 60);
+  };
 
   const mapped = toTripShape(trip);
   const pkgPrices = (trip.packages ?? []).map((p) => p.price).filter((n) => n > 0);
@@ -142,6 +177,15 @@ function MotLanding() {
           addonsDetailed={addonsDetailed}
         />
       </div>
+
+      {/* Customization form revealed when user clicks "Customize & Book This Trip" */}
+      {isCustomizing && (
+        <div id="customize" className="scroll-mt-6 bg-[var(--paper)] border-t-2 border-[var(--ink)]">
+          <PayPalScriptProvider options={{ clientId: PAYPAL_CLIENT_ID, currency: trip.currency || "EUR", intent: "capture" }}>
+            <MotBookingWizard trip={trip} availableDates={availableDates} bankSettings={bankSettings} embedded={true} />
+          </PayPalScriptProvider>
+        </div>
+      )}
     </PageFrame>
   );
 }

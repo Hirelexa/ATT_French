@@ -193,7 +193,7 @@ export function MotCalendarPicker({
             <Check className="w-4 h-4 text-[var(--coral)] stroke-[3] shrink-0" />
             <span>Selected Start Date: <strong>{selectedDate}</strong></span>
           </div>
-          <span className="text-[10px] tracking-widest text-[var(--coral)]">CONFIRMED DEPARTURE</span>
+          <span className="text-[10px] tracking-widest text-[var(--coral)]">PRIVATE DEPARTURE</span>
         </div>
       )}
     </div>
