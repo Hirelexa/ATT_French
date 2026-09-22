@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMapHighlight } from "./MapHighlightContext";
 import { CTAButton } from "./CTAButton";
@@ -7,54 +8,40 @@ import type { Trip } from "./TripCard";
 import type { CmsSectionItem } from "@/lib/api";
 import { TRIPS } from "@/data/trips";
 
-const MONTHS = [
-  "JANV",
-  "FÉVR",
-  "MARS",
-  "AVR",
-  "MAI",
-  "JUIN",
-  "JUIL",
-  "AOÛT",
-  "SEPT",
-  "OCT",
-  "NOV",
-  "DÉC",
-];
+const MONTHS = ["JANV", "FÉVR", "MARS", "AVR", "MAI", "JUIN", "JUIL", "AOÛT", "SEPT", "OCT", "NOV", "DÉC"];
 const MONTHS_LONG = [
-  "JANVIER",
-  "FÉVRIER",
-  "MARS",
-  "AVRIL",
-  "MAI",
-  "JUIN",
-  "JUILLET",
-  "AOÛT",
-  "SEPTEMBRE",
-  "OCTOBRE",
-  "NOVEMBRE",
-  "DÉCEMBRE",
+  "JANVIER", "FÉVRIER", "MARS", "AVRIL", "MAI", "JUIN",
+  "JUILLET", "AOÛT", "SEPTEMBRE", "OCTOBRE", "NOVEMBRE", "DÉCEMBRE",
 ];
 
 function departureMonths(trip: Trip): { date: Date; year: number; month: number }[] {
-  const byMonth = new Map<number, { date: Date; year: number; month: number }>();
+  const byMonthYear = new Map<string, { date: Date; year: number; month: number }>();
+  const currentYear = new Date().getFullYear();
   for (const d of trip.departures ?? []) {
     const date = new Date(d.date);
     if (Number.isNaN(date.getTime())) continue;
+    const year = date.getUTCFullYear();
+    // Exclude departures from past years that have completed
+    if (year < currentYear) continue;
     const month = date.getUTCMonth();
-    const existing = byMonth.get(month);
+    const key = `${year}-${month}`;
+    const existing = byMonthYear.get(key);
     if (!existing || date.getTime() < existing.date.getTime()) {
-      byMonth.set(month, { date, year: date.getUTCFullYear(), month });
+      byMonthYear.set(key, { date, year, month });
     }
   }
-  if (byMonth.size === 0 && trip.departureDate) {
+  if (byMonthYear.size === 0 && trip.departureDate) {
     const date = new Date(trip.departureDate);
     if (!Number.isNaN(date.getTime())) {
-      const month = date.getUTCMonth();
-      byMonth.set(month, { date, year: date.getUTCFullYear(), month });
+      const year = date.getUTCFullYear();
+      if (year >= currentYear) {
+        const month = date.getUTCMonth();
+        const key = `${year}-${month}`;
+        byMonthYear.set(key, { date, year, month });
+      }
     }
   }
-  return Array.from(byMonth.values());
+  return Array.from(byMonthYear.values());
 }
 
 const TOP =
@@ -99,8 +86,7 @@ function SpotlightCard({
       </div>
     </>
   );
-  const className2 =
-    "group relative block overflow-hidden border-[var(--ink)] animate-fade-in " + className;
+  const className2 = "group relative block overflow-hidden border-[var(--ink)] animate-fade-in " + className;
   const style = { animationDelay: `${delay}ms` };
 
   if (overrideLink && (overrideLink.startsWith("http") || overrideLink.startsWith("//"))) {
@@ -216,7 +202,7 @@ function MonthCard({
           className="absolute inset-0 block"
         >
           {entries.map((entry, idx) => {
-            const isCurrent = idx === currentIndex % entries.length;
+            const isCurrent = idx === (currentIndex % entries.length);
             const isPast =
               entry.trip.status === "Completed" ||
               entry.trip.status === "terminé" ||
@@ -250,9 +236,7 @@ function MonthCard({
                 <div
                   className={
                     "absolute inset-0 bg-[var(--coral)]/0 transition-colors duration-500 mix-blend-multiply pointer-events-none " +
-                    (isHighlighted && isCurrent
-                      ? "bg-[var(--coral)]/25"
-                      : "group-hover:bg-[var(--coral)]/20")
+                    (isHighlighted && isCurrent ? "bg-[var(--coral)]/25" : "group-hover:bg-[var(--coral)]/20")
                   }
                 />
               </div>
@@ -317,7 +301,7 @@ function MonthCard({
                 }}
                 className={
                   "h-1.5 rounded-full transition-all duration-300 cursor-pointer " +
-                  (dotIdx === currentIndex % entries.length
+                  (dotIdx === (currentIndex % entries.length)
                     ? "w-4 bg-[var(--paper)]"
                     : "w-1.5 bg-[var(--paper)]/40 hover:bg-[var(--paper)]/80")
                 }
@@ -345,19 +329,20 @@ export function CalendarGrid({
   trips,
   scheduledTrips,
   copy = {},
+  afterScheduled,
 }: {
   trips: Trip[];
   scheduledTrips?: Trip[];
   copy?: CalendarGridCopy;
+  // Rendered directly below the scheduled-departures calendar, above the proposed trips.
+  afterScheduled?: ReactNode;
 }) {
   const { hovered, setHovered } = useMapHighlight();
   const marqueeText = copy.scheduledMarquee || TOP;
   const scheduledHeading = copy.scheduledHeading || "Voyages Programmés";
-  const scheduledSubtitle =
-    copy.scheduledSubtitle || "Les meilleures destinations d'architecture à travers le monde";
+  const scheduledSubtitle = copy.scheduledSubtitle || "Les meilleures destinations d'architecture à travers le monde";
   const proposedHeading = copy.proposedHeading || "Propositions de Voyages d'Architecture";
-  const proposedSubtitle =
-    copy.proposedSubtitle || "Itinéraires sélectionnés que nous planifions pour la suite";
+  const proposedSubtitle = copy.proposedSubtitle || "Itinéraires sélectionnés que nous planifions pour la suite";
   const proposedFooter =
     copy.proposedFooter ||
     "Votre perspective est unique. Nos voyages le sont aussi · Voyagez avec ceux qui partagent votre passion pour les lignes, les formes et les espaces · Itinéraires exclusifs et accès technique aux chefs-d'œuvre de l'architecture mondiale.";
@@ -377,8 +362,7 @@ export function CalendarGrid({
   const seenSlugs = new Set<string>();
 
   for (const slug of CALENDAR_FEATURED_SLUGS) {
-    let found =
-      sourceTrips.find((t: Trip) => t.slug === slug) ?? TRIPS.find((t) => t.slug === slug);
+    let found = sourceTrips.find((t: Trip) => t.slug === slug) ?? TRIPS.find((t) => t.slug === slug);
     if (found && !seenSlugs.has(found.slug)) {
       seenSlugs.add(found.slug);
       // If the live trip has no departures, fill from static data
@@ -397,25 +381,13 @@ export function CalendarGrid({
     }
   }
 
-  // Seed dummy slugs that duplicate the canonical WordPress-imported trips
+  // Seed dummy slugs that duplicate the canonical 7 WordPress trips
   const SEED_DUPLICATE_SLUGS = new Set([
-    "brasil",
-    "tokyo",
-    "marseille",
-    "japan",
-    "brazil",
-    "south-of-france",
-    "france",
-    "argentina",
-    "morocco",
-    "chicago",
-    "finland",
-    "helsinki",
+    "brasil", "tokyo", "marseille", "japan", "brazil", "south-of-france", "france",
+    "argentina", "morocco", "chicago", "finland", "helsinki",
   ]);
 
-  // Also include all dynamic trips (e.g. newly created Destination -> Trip or
-  // Admin Calendar scheduled trips) with departures — CALENDAR_FEATURED_SLUGS
-  // above is a fixed, curated list and was never wired to pick up new trips.
+  // Also include all dynamic trips (e.g. newly created Destination -> Trip or Admin Calendar scheduled trips) with departures
   for (const t of sourceTrips) {
     if (!t || seenSlugs.has(t.slug)) continue;
     if (SEED_DUPLICATE_SLUGS.has(t.slug.toLowerCase())) continue;
@@ -441,21 +413,34 @@ export function CalendarGrid({
 
   const entriesByKey = new Map<string, MonthEntry[]>();
   const entriesByMonth = new Map<number, MonthEntry[]>();
+
+  const CANONICAL_SLUG_BY_MONTH_KEY = new Map<string, string>([
+    ["2026-7", "architecture-trip-to-helsinki-alvar-aalto"],
+    ["2026-10", "architecture-trip-to-argentinauruguay"],
+    ["2026-11", "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech"],
+    ["2027-0", "architectural-trip-to-brazil"],
+    ["2027-2", "architecture-trip-to-japan-tradition-contemporary-copy"],
+    ["2027-3", "trip-architecture-south-of-france"],
+    ["2027-4", "architecture-trip-to-chicago"],
+  ]);
+
   for (const trip of openTrips) {
     for (const { month, date, year } of departureMonths(trip)) {
       const key = `${year}-${month}`;
+      const canonicalSlug = CANONICAL_SLUG_BY_MONTH_KEY.get(key);
+      if (canonicalSlug && trip.slug !== canonicalSlug) {
+        // Enforce that canonical months (Jan 2027, Mar 2027, Apr 2027, etc.) only contain their canonical WordPress trip
+        continue;
+      }
+
       const listKey = entriesByKey.get(key) ?? [];
-      if (
-        !listKey.some((e) => e.trip.destination === trip.destination || e.trip.slug === trip.slug)
-      ) {
+      if (!listKey.some((e) => e.trip.destination === trip.destination || e.trip.slug === trip.slug)) {
         listKey.push({ trip, date, year });
       }
       entriesByKey.set(key, listKey);
 
       const listMonth = entriesByMonth.get(month) ?? [];
-      if (
-        !listMonth.some((e) => e.trip.destination === trip.destination || e.trip.slug === trip.slug)
-      ) {
+      if (!listMonth.some((e) => e.trip.destination === trip.destination || e.trip.slug === trip.slug)) {
         listMonth.push({ trip, date, year });
       }
       entriesByMonth.set(month, listMonth);
@@ -505,10 +490,7 @@ export function CalendarGrid({
       const targetSlug = extractSlug(linkUrl).toLowerCase();
       matchedTrip =
         trips.find((t) => t.slug.toLowerCase() === targetSlug) ??
-        trips.find(
-          (t) =>
-            t.slug.toLowerCase().includes(targetSlug) || targetSlug.includes(t.slug.toLowerCase()),
-        ) ??
+        trips.find((t) => t.slug.toLowerCase().includes(targetSlug) || targetSlug.includes(t.slug.toLowerCase())) ??
         trips.find((t) => t.destination.toLowerCase().includes(targetSlug));
     }
 
@@ -517,16 +499,8 @@ export function CalendarGrid({
       const available = (t: Trip) => !matchedSlugs.has(t.slug);
       matchedTrip =
         trips.find((t) => available(t) && fallbackCandidates.some((c) => t.slug === c)) ??
-        trips.find(
-          (t) =>
-            available(t) &&
-            fallbackCandidates.some((c) => t.slug.includes(c) || c.includes(t.slug)),
-        ) ??
-        trips.find(
-          (t) =>
-            available(t) &&
-            fallbackCandidates.some((c) => t.destination.toLowerCase().includes(c.toLowerCase())),
-        );
+        trips.find((t) => available(t) && fallbackCandidates.some((c) => t.slug.includes(c) || c.includes(t.slug))) ??
+        trips.find((t) => available(t) && fallbackCandidates.some((c) => t.destination.toLowerCase().includes(c.toLowerCase())));
     }
 
     if (!matchedTrip) {
@@ -550,12 +524,7 @@ export function CalendarGrid({
 
   const buildSectionMonths = (year: number, monthIdxs: number[]) =>
     monthIdxs
-      .map((month) => ({
-        name: MONTHS[month],
-        month,
-        year,
-        entries: resolveMonthEntries(year, month),
-      }))
+      .map((month) => ({ name: MONTHS[month], month, year, entries: resolveMonthEntries(year, month) }))
       .filter((m) => m.entries.length > 0);
 
   const section1Months = buildSectionMonths(section1Year, [6, 7, 8, 9, 10, 11]);
@@ -574,19 +543,14 @@ export function CalendarGrid({
     <section className="border-t border-[var(--ink)]">
       {/* Heading */}
       <div className="px-6 md:px-10 py-10 border-b border-[var(--ink)] text-center">
-        <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">
-          {scheduledHeading}
-        </h2>
+        <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{scheduledHeading}</h2>
         <p className="mt-3 text-sm md:text-base uppercase tracking-[0.12em]">{scheduledSubtitle}</p>
         <p className="mt-2 text-[11px] tracking-[0.22em] uppercase">
-          <a href="/contact" className="underline">
-            Contactez-nous
-          </a>{" "}
-          pour plus d'informations sur les voyages ouverts actuels
+          <a href="/contact" className="underline">Contactez-nous</a> pour plus d'informations sur les voyages ouverts actuels
         </p>
       </div>
 
-      {/* Marquee ticker — same h-[48px]/h-[56px] as the global header marquee (HeaderMarquee) */}
+      {/* Marquee ticker */}
       <div className="border-b border-[var(--ink)] overflow-hidden bg-[var(--paper)] h-[48px] md:h-[56px] flex items-center">
         <div className="marquee-fast text-[14px] md:text-[16px] tracking-[0.22em] uppercase font-bold">
           <span>{marqueeText} </span>
@@ -643,13 +607,12 @@ export function CalendarGrid({
             Aucun départ programmé pour le moment
           </p>
           <p className="mt-2 text-[11px] tracking-[0.22em] uppercase">
-            <a href="/contact" className="underline">
-              Contactez-nous
-            </a>{" "}
-            pour plus d'informations sur les prochains voyages
+            <a href="/contact" className="underline">Contactez-nous</a> pour plus d'informations sur les prochains voyages
           </p>
         </div>
       )}
+
+      {afterScheduled}
 
       {/* Spacer band */}
       <div className="h-6 md:h-10 bg-[var(--paper)] border-b border-[var(--ink)]" />
@@ -657,17 +620,10 @@ export function CalendarGrid({
       {/* Proposed Architecture Trips */}
       <div className="border-b border-[var(--ink)]">
         <div className="px-6 md:px-10 py-10 border-b border-[var(--ink)] text-center">
-          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">
-            {proposedHeading}
-          </h2>
-          <p className="mt-3 text-sm md:text-base uppercase tracking-[0.12em]">
-            {proposedSubtitle}
-          </p>
+          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{proposedHeading}</h2>
+          <p className="mt-3 text-sm md:text-base uppercase tracking-[0.12em]">{proposedSubtitle}</p>
           <p className="mt-2 text-[11px] tracking-[0.22em] uppercase">
-            <a href="/contact" className="underline">
-              Contactez-nous
-            </a>{" "}
-            pour exprimer votre intérêt ou suggérer une destination
+            <a href="/contact" className="underline">Contactez-nous</a> pour exprimer votre intérêt ou suggérer une destination
           </p>
         </div>
 
@@ -720,21 +676,12 @@ export function CalendarGrid({
           className="group relative block overflow-hidden border-t border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] px-6 md:px-10 py-6 md:py-8 text-center transition-colors duration-500 hover:bg-[var(--coral)] hover:text-[var(--paper)]"
         >
           <span className="relative z-10 inline-flex items-center justify-center gap-3 text-sm md:text-lg tracking-[0.22em] uppercase font-bold">
-            <span className="transition-transform duration-500 group-hover:-translate-y-0.5">
-              Voir tous les voyages
-            </span>
-            <span
-              className="inline-block transition-transform duration-500 group-hover:translate-x-2"
-              aria-hidden
-            >
-              →
-            </span>
+            <span className="transition-transform duration-500 group-hover:-translate-y-0.5">Voir tous les voyages</span>
+            <span className="inline-block transition-transform duration-500 group-hover:translate-x-2" aria-hidden>→</span>
           </span>
         </Link>
         <div className="border-t border-[var(--ink)] px-6 md:px-10 py-8 md:py-10 flex justify-center">
-          <CTAButton to="/contact" hash="form">
-            Personnaliser Votre Voyage
-          </CTAButton>
+          <CTAButton to="/contact" hash="form">Personnaliser Votre Voyage</CTAButton>
         </div>
       </div>
 

@@ -36,7 +36,7 @@ export function BackButton({
       <button
         type="button"
         onClick={handleBack}
-        aria-label={label ? `Retour : ${label}` : "Retourner à la page précédente"}
+        aria-label={label ? `Retourner: ${label}` : "Retourner à la page précédente"}
         title="Retour"
         className={
           "fixed top-[62px] left-[12px] sm:top-[68px] sm:left-[16px] md:top-[76px] md:left-[20px] z-[1000] inline-flex items-center justify-center h-[34px] sm:h-[38px] md:h-[40px] px-2 sm:px-2.5 rounded-md bg-[var(--paper)] text-[var(--ink)] border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] hover:bg-[var(--coral)] hover:text-white hover:shadow-[3px_3px_0_0_var(--ink)] hover:px-3 sm:hover:px-3.5 active:translate-x-[1px] active:translate-y-[1px] transition-all duration-300 ease-out cursor-pointer font-mono font-extrabold uppercase text-xs md:text-sm tracking-wider group overflow-hidden " +
