@@ -55,7 +55,7 @@ import {
   type Rooms,
 } from "@/lib/travellerRules";
 import { CO2_MAX, CO2_MIN, parseCo2Amount } from "@/lib/co2Offset";
-import { Bed, Building2, Calendar, CheckCircle2, ChevronDown, ChevronUp, Clock, CreditCard, ExternalLink, FileText, Leaf, Luggage, Mail, MapPin, Plane, ShieldCheck, Tag, Users } from "lucide-react";
+import { AlertCircle, Bed, Building2, Calendar, CheckCircle2, ChevronDown, ChevronUp, Clock, CreditCard, ExternalLink, FileText, Leaf, Loader2, Luggage, Mail, MapPin, Plane, ShieldCheck, Tag, Users } from "lucide-react";
 import {
   fetchMotTrip,
   fetchBankTransferSettings,
@@ -167,17 +167,15 @@ function formatRoomSummary(r: { single: number; double: number; twin: number }) 
 
 
 function getFlightSeatsAvailable(f: MotFlightResult): number {
-  if (typeof (f.seats_available ?? f.available_seats ?? f.seats_remaining ?? f.seats) === "number") {
-    return Number(f.seats_available ?? f.available_seats ?? f.seats_remaining ?? f.seats);
+  if (f.is_sold_out) return 0;
+  if (typeof (f.available_seats ?? f.seats_available ?? f.seats_remaining ?? f.seats) === "number") {
+    return Math.max(0, Number(f.available_seats ?? f.seats_available ?? f.seats_remaining ?? f.seats));
   }
-  // Deterministic calculation based on flight number / price so it remains consistent
-  const seedStr = String(f.flight_number || f.airline || "") + String(f.total_price || f.price || "");
-  let hash = 0;
-  for (let i = 0; i < seedStr.length; i++) {
-    hash = (hash << 5) - hash + seedStr.charCodeAt(i);
-    hash |= 0;
+  const segs = (f.segments as Array<Record<string, unknown>>) || [];
+  if (segs.length > 0 && typeof segs[0]?.available_seats === "number") {
+    return Math.max(0, segs[0].available_seats as number);
   }
-  return Math.abs(hash % 6) + 2; // 2 to 7 available seats
+  return 9;
 }
 
 function normalizeCabinClass(cabin?: string | null, provider?: string | null): string {
@@ -511,6 +509,7 @@ function BookInner({
   }, [numPax]);
 
   const [discountCode, setDiscountCode] = useState("");
+  const [promotionPassword, setPromotionPassword] = useState("");
   const [newsletterOptIn, setNewsletterOptIn] = useState(false);
   const [privacyConsent, setPrivacyConsent] = useState(false);
   const [quote, setQuote] = useState<MotQuoteResponse | null>(null);
@@ -616,8 +615,8 @@ function BookInner({
           selected_package_id: packageId || undefined,
           duration_adjust_nights: durationAdjust || undefined,
           payment_plan: paymentPlan,
-          discount_code: discountCode || undefined,
-          promotion_password: discountCode || undefined,
+          discount_code: discountCode.trim() || undefined,
+          promotion_password: promotionPassword.trim() || undefined,
           co2_offset_amount: co2Amount > 0 ? co2Amount : undefined,
         });
         setQuote(q);
@@ -648,6 +647,7 @@ function BookInner({
     durationAdjust,
     paymentPlan,
     discountCode,
+    promotionPassword,
     co2Amount,
     nightsByCity,
   ]);
@@ -908,7 +908,8 @@ function BookInner({
       payment_method: method,
       newsletter_subscribed: newsletterOptIn,
       privacy_consent: privacyConsent,
-      promotion_password: discountCode.trim() || undefined,
+      discount_code: discountCode.trim() || undefined,
+      promotion_password: promotionPassword.trim() || undefined,
       authToken: getToken() ?? undefined,
     };
   }
@@ -973,8 +974,8 @@ function BookInner({
     const breakdown = quote?.breakdown;
 
     return (
-      <PageFrame showBackButton={false} backButtonFallback="/make-your-own-trip">
-        <div className="max-w-2xl mx-auto px-5 md:px-8 py-12 md:py-16 font-mono">
+      <div className="w-full">
+<div className="max-w-2xl mx-auto px-5 md:px-8 py-12 md:py-16 font-mono">
           <div className="text-center mb-8">
             <h1 className="text-4xl md:text-5xl font-bold uppercase mb-3 tracking-tight">
               {SUMMARY_COPY.thankYou}
@@ -1361,13 +1362,13 @@ function BookInner({
             lang="en"
           />
         </div>
-      </PageFrame>
+      </div>
     );
   }
 
   return (
-    <PageFrame showBackButton={false} backButtonFallback={`/make-your-own-trip/${trip.slug}`}>
-      <div className="w-full max-w-screen-2xl mx-auto px-5 md:px-10 lg:px-14 py-10 md:py-14 flex flex-col lg:flex-row gap-10 lg:gap-14 font-mono">
+    <div className="w-full">
+<div className="w-full max-w-screen-2xl mx-auto px-5 md:px-10 lg:px-14 py-10 md:py-14 flex flex-col lg:flex-row gap-10 lg:gap-14 font-mono">
         {/* main column — min-w-0 so the calendar can shrink instead of pushing
             the summary panel below it */}
         <div className="min-w-0 lg:flex-1">
@@ -2980,26 +2981,75 @@ function BookInner({
                 ) : null}
               </div>
 
-              {/* 7. Promotion Password – Artchitectours Card */}
+              {/* 7A. Discount Code / Voucher Card */}
               <div className="border-2 border-[var(--ink)] bg-white p-5 shadow-[4px_4px_0_0_var(--ink)] space-y-3">
                 <div className="flex items-center gap-2 text-base font-bold uppercase tracking-[0.12em] text-[var(--ink)]">
                   <Tag className="w-5 h-5 text-[var(--coral)] shrink-0" aria-hidden />
-                  Promotion Password – Artchitectours
+                  Discount Code / Voucher
                 </div>
                 <p className="text-xs text-[var(--ink)]/70">
-                  If you have an Artchitectours promotion password, corporate code, or promotional discount, enter it below.
+                  If you have a promotional discount voucher, seasonal campaign coupon, or gift code, enter it below.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
                   <input
                     value={discountCode}
-                    placeholder="PROMOTION PASSWORD / CODE"
+                    placeholder="DISCOUNT / VOUCHER CODE"
                     onChange={(e) => setDiscountCode(e.target.value)}
                     className={FIELD + " w-full sm:w-80 uppercase font-bold tracking-wider"}
                   />
-                  {discountCode.trim() && (
+                  {discountCode.trim() && quoteLoading && (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]/70 bg-[var(--paleblue)]/40 px-3 py-2 border border-[var(--ink)]/20">
+                      <Loader2 className="w-4 h-4 shrink-0 animate-spin text-[var(--ink)]/60" />
+                      Verifying discount code…
+                    </span>
+                  )}
+                  {discountCode.trim() && !quoteLoading && quote?.discount_code_valid === true && (
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#047857] bg-[#ecfdf5] px-3 py-2 border border-[#a7f3d0]">
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      Promotion password verified and applied to your total
+                      {quote.discount_code_message || "Discount code verified and applied to your total"}
+                    </span>
+                  )}
+                  {discountCode.trim() && !quoteLoading && quote && quote.discount_code_valid === false && (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#b91c1c] bg-[#fef2f2] px-3 py-2 border border-[#fecaca]">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      {quote.discount_code_message || "Invalid discount code"}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* 7B. Promotion Password – Artchitectours Card */}
+              <div className="border-2 border-[var(--ink)] bg-white p-5 shadow-[4px_4px_0_0_var(--ink)] space-y-3">
+                <div className="flex items-center gap-2 text-base font-bold uppercase tracking-[0.12em] text-[var(--ink)]">
+                  <ShieldCheck className="w-5 h-5 text-[var(--coral)] shrink-0" aria-hidden />
+                  Promotion Password – Artchitectours
+                </div>
+                <p className="text-xs text-[var(--ink)]/70">
+                  If you are booking as part of an institutional group, architect college / association, university delegation, or private corporate program, enter your private Artchitectours promotion password here.
+                </p>
+                <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+                  <input
+                    value={promotionPassword}
+                    placeholder="PROMOTION PASSWORD"
+                    onChange={(e) => setPromotionPassword(e.target.value)}
+                    className={FIELD + " w-full sm:w-80 uppercase font-bold tracking-wider"}
+                  />
+                  {promotionPassword.trim() && quoteLoading && (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]/70 bg-[var(--paleblue)]/40 px-3 py-2 border border-[var(--ink)]/20">
+                      <Loader2 className="w-4 h-4 shrink-0 animate-spin text-[var(--ink)]/60" />
+                      Verifying promotion password…
+                    </span>
+                  )}
+                  {promotionPassword.trim() && !quoteLoading && quote?.promotion_password_valid === true && (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#047857] bg-[#ecfdf5] px-3 py-2 border border-[#a7f3d0]">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      {quote.promotion_password_message || "Promotion password verified for private / institutional access"}
+                    </span>
+                  )}
+                  {promotionPassword.trim() && !quoteLoading && quote && quote.promotion_password_valid === false && (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#b91c1c] bg-[#fef2f2] px-3 py-2 border border-[#fecaca]">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      {quote.promotion_password_message || "Invalid promotion password"}
                     </span>
                   )}
                 </div>
@@ -3513,7 +3563,7 @@ function BookInner({
           )}
         </aside>
       </div>
-    </PageFrame>
+    </div>
   );
 
   function updTrav(i: number, patch: Partial<Traveller>) {
@@ -3889,12 +3939,18 @@ function FlightCard({
   const outSegment = segments[0];
   const retSegment = segments[1];
 
+  const seatsAvailable = getFlightSeatsAvailable(f);
+  const isSoldOut = Boolean(f.is_sold_out || seatsAvailable <= 0);
+  const notEnoughSeats = isSoldOut || seatsAvailable < numPax;
+
   return (
     <div
       className={`border-2 transition-colors ${
         selected
           ? "border-[var(--coral)] bg-[var(--paleblue)] shadow-[3px_3px_0_0_var(--ink)]"
-          : "border-[var(--ink)]/40 bg-white hover:border-[var(--ink)]"
+          : isSoldOut
+            ? "border-[var(--ink)]/20 bg-gray-50/70 opacity-80"
+            : "border-[var(--ink)]/40 bg-white hover:border-[var(--ink)]"
       }`}
     >
       <div className="p-4">
@@ -3924,13 +3980,21 @@ function FlightCard({
               )}
               
               <span className={`text-[10px] font-bold px-2 py-0.5 border tracking-wider inline-flex items-center gap-1 ${
-                getFlightSeatsAvailable(f) <= 3
-                  ? "bg-amber-100 text-amber-900 border-amber-400 font-extrabold shadow-[1px_1px_0_0_var(--ink)]"
-                  : "bg-emerald-50 text-emerald-800 border-emerald-400 font-bold shadow-[1px_1px_0_0_var(--ink)]"
+                isSoldOut
+                  ? "bg-red-100 text-red-800 border-red-400 font-extrabold shadow-[1px_1px_0_0_var(--ink)]"
+                  : notEnoughSeats
+                    ? "bg-amber-100 text-amber-900 border-amber-400 font-extrabold shadow-[1px_1px_0_0_var(--ink)]"
+                    : seatsAvailable <= 3
+                      ? "bg-amber-100 text-amber-900 border-amber-400 font-extrabold shadow-[1px_1px_0_0_var(--ink)]"
+                      : "bg-emerald-50 text-emerald-800 border-emerald-400 font-bold shadow-[1px_1px_0_0_var(--ink)]"
               }`}>
-                {getFlightSeatsAvailable(f) <= 3
-                  ? `⚡ Only ${getFlightSeatsAvailable(f)} seat${getFlightSeatsAvailable(f) > 1 ? "s" : ""} left`
-                  : `✓ ${getFlightSeatsAvailable(f)} seats available`}
+                {isSoldOut
+                  ? "✕ Sold Out"
+                  : notEnoughSeats
+                    ? `⚠️ Only ${seatsAvailable} seat${seatsAvailable === 1 ? "" : "s"} left (Need ${numPax})`
+                    : seatsAvailable <= 3
+                      ? `⚡ Only ${seatsAvailable} seat${seatsAvailable === 1 ? "" : "s"} left`
+                      : `✓ ${seatsAvailable} seats available`}
               </span>
               {f.is_fare_families && (
                 <span className="text-[10px] font-bold px-1.5 py-0.5 border border-indigo-300 bg-indigo-50 text-indigo-800 tracking-wider">
@@ -3996,14 +4060,17 @@ function FlightCard({
 
             <button
               type="button"
+              disabled={notEnoughSeats}
               onClick={onSelect}
               className={`px-4 py-1.5 text-xs font-bold uppercase tracking-wider border-2 border-[var(--ink)] transition-colors ${
-                selected
-                  ? "bg-[var(--coral)] text-white shadow-[2px_2px_0_0_var(--ink)]"
-                  : "bg-white hover:bg-[var(--paleblue)] text-[var(--ink)]"
+                notEnoughSeats
+                  ? "bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed"
+                  : selected
+                    ? "bg-[var(--coral)] text-white shadow-[2px_2px_0_0_var(--ink)]"
+                    : "bg-white hover:bg-[var(--paleblue)] text-[var(--ink)]"
               }`}
             >
-              {selected ? "Selected" : "Select"}
+              {isSoldOut ? "Sold Out" : notEnoughSeats ? "No Seats" : selected ? "Selected" : "Select"}
             </button>
           </div>
         </div>
@@ -4123,66 +4190,81 @@ function FlightCard({
           <div className="border-2 border-[var(--ink)]/30 p-3 bg-white space-y-2.5">
             <div className="flex items-center justify-between border-b border-[var(--ink)]/10 pb-2">
               <span className="font-bold uppercase text-[11px] text-[var(--ink)] flex items-center gap-1.5">
-                💺 Seat Availability & Cabin Map ({getFlightSeatsAvailable(f)} seats remaining in {cabinNormalized})
+                💺 Seat Availability & Cabin Map ({seatsAvailable} seat{seatsAvailable === 1 ? "" : "s"} remaining in {cabinNormalized})
               </span>
-              <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 border border-emerald-200">
-                Guaranteed Adjacent Seating
+              <span className={`text-[10px] font-bold px-2 py-0.5 border ${
+                isSoldOut || notEnoughSeats
+                  ? "text-red-700 bg-red-50 border-red-200"
+                  : "text-emerald-700 bg-emerald-50 border-emerald-200"
+              }`}>
+                {isSoldOut ? "Flight Fully Booked" : notEnoughSeats ? `Insufficient Seats for ${numPax} Pax` : "Guaranteed Adjacent Seating"}
               </span>
             </div>
             
             <div className="bg-[var(--sand)]/20 p-3 border border-[var(--ink)]/10 rounded">
               <div className="text-[11px] text-[var(--ink)]/70 mb-2 flex flex-wrap items-center gap-4">
-                <span className="inline-flex items-center gap-1.5"><span className="w-3.5 h-3.5 bg-emerald-500 rounded-sm border border-[var(--ink)] inline-block"></span> Available ({getFlightSeatsAvailable(f)})</span>
-                <span className="inline-flex items-center gap-1.5"><span className="w-3.5 h-3.5 bg-[var(--coral)] rounded-sm border border-[var(--ink)] inline-block"></span> Your Group ({numPax})</span>
-                <span className="inline-flex items-center gap-1.5"><span className="w-3.5 h-3.5 bg-gray-300 rounded-sm border border-gray-400 inline-block"></span> Occupied</span>
+                <span className="inline-flex items-center gap-1.5"><span className="w-3.5 h-3.5 bg-emerald-500 rounded-sm border border-[var(--ink)] inline-block"></span> Available ({seatsAvailable})</span>
+                <span className="inline-flex items-center gap-1.5"><span className="w-3.5 h-3.5 bg-[var(--coral)] rounded-sm border border-[var(--ink)] inline-block"></span> Your Group ({notEnoughSeats ? 0 : numPax})</span>
+                <span className="inline-flex items-center gap-1.5"><span className="w-3.5 h-3.5 bg-gray-300 rounded-sm border border-gray-400 inline-block"></span> Occupied / Booked</span>
               </div>
 
               {/* Visual Seat Row */}
               <div className="flex items-center justify-center gap-1 sm:gap-2 py-2 overflow-x-auto">
                 {['A', 'B', 'C'].map((seatLetter, idx) => {
-                  const isAvailable = idx < getFlightSeatsAvailable(f);
-                  const isSelected = idx < numPax;
+                  const occupiedSeats = Math.max(0, 6 - Math.min(6, seatsAvailable));
+                  const isOccupied = idx < occupiedSeats;
+                  const availableIdx = idx - occupiedSeats;
+                  const isPaxSelected = !isOccupied && availableIdx >= 0 && availableIdx < numPax && !notEnoughSeats;
+                  const isFree = !isOccupied && !isPaxSelected;
+
                   return (
                     <div
                       key={'12' + seatLetter}
                       className={`w-9 h-10 sm:w-11 sm:h-12 border-2 flex flex-col items-center justify-center text-[10px] font-bold transition-all shadow-[1px_1px_0_0_var(--ink)] ${
-                        isSelected
+                        isPaxSelected
                           ? "bg-[var(--coral)] text-white border-[var(--ink)] scale-105"
-                          : isAvailable
+                          : isFree
                             ? "bg-emerald-100 text-emerald-900 border-emerald-500 hover:bg-emerald-200"
                             : "bg-gray-200 text-gray-400 border-gray-300 opacity-60"
                       }`}
-                      title={`Seat 12${seatLetter} - ${isSelected ? 'Assigned to your party' : isAvailable ? 'Available' : 'Occupied'}`}
+                      title={`Seat 12${seatLetter} - ${isPaxSelected ? 'Assigned to your party' : isFree ? 'Available' : 'Occupied / Booked'}`}
                     >
                       <span>12{seatLetter}</span>
-                      <span className="text-[8px] opacity-80">{isSelected ? 'Pax' : isAvailable ? 'Free' : 'Occ.'}</span>
+                      <span className="text-[8px] opacity-80">{isPaxSelected ? 'Pax' : isFree ? 'Free' : 'Occ.'}</span>
                     </div>
                   );
                 })}
                 <div className="w-4 sm:w-6 text-center text-[9px] font-mono font-bold text-[var(--ink)]/40 uppercase">Aisle</div>
                 {['D', 'E', 'F'].map((seatLetter, idx) => {
-                  const isAvailable = (idx + 3) < getFlightSeatsAvailable(f);
-                  const isSelected = (idx + 3) < numPax;
+                  const globalIdx = idx + 3;
+                  const occupiedSeats = Math.max(0, 6 - Math.min(6, seatsAvailable));
+                  const isOccupied = globalIdx < occupiedSeats;
+                  const availableIdx = globalIdx - occupiedSeats;
+                  const isPaxSelected = !isOccupied && availableIdx >= 0 && availableIdx < numPax && !notEnoughSeats;
+                  const isFree = !isOccupied && !isPaxSelected;
+
                   return (
                     <div
                       key={'12' + seatLetter}
                       className={`w-9 h-10 sm:w-11 sm:h-12 border-2 flex flex-col items-center justify-center text-[10px] font-bold transition-all shadow-[1px_1px_0_0_var(--ink)] ${
-                        isSelected
+                        isPaxSelected
                           ? "bg-[var(--coral)] text-white border-[var(--ink)] scale-105"
-                          : isAvailable
+                          : isFree
                             ? "bg-emerald-100 text-emerald-900 border-emerald-500 hover:bg-emerald-200"
                             : "bg-gray-200 text-gray-400 border-gray-300 opacity-60"
                       }`}
-                      title={`Seat 12${seatLetter} - ${isSelected ? 'Assigned to your party' : isAvailable ? 'Available' : 'Occupied'}`}
+                      title={`Seat 12${seatLetter} - ${isPaxSelected ? 'Assigned to your party' : isFree ? 'Available' : 'Occupied / Booked'}`}
                     >
                       <span>12{seatLetter}</span>
-                      <span className="text-[8px] opacity-80">{isSelected ? 'Pax' : isAvailable ? 'Free' : 'Occ.'}</span>
+                      <span className="text-[8px] opacity-80">{isPaxSelected ? 'Pax' : isFree ? 'Free' : 'Occ.'}</span>
                     </div>
                   );
                 })}
               </div>
               <p className="text-[10px] text-[var(--ink)]/60 text-center mt-2">
-                Adjacent seats are automatically assigned together for all {numPax} travelers upon ticket issuance.
+                {notEnoughSeats 
+                  ? `This flight has only ${seatsAvailable} seat(s) left, which is less than your group size of ${numPax}.`
+                  : `Adjacent seats are automatically assigned together for all ${numPax} travelers upon ticket issuance.`}
               </p>
             </div>
           </div>

@@ -1,4 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { PageFrame } from "@/components/site/PageFrame";
 import { MotBookingWizard } from "@/components/site/MotBookingWizard";
 import {
   fetchMotTrip,
@@ -39,10 +40,12 @@ export const Route = createFileRoute("/make-your-own-trip/$slug/book")({
 function MotBookPage() {
   const { trip, availableDates, bankSettings } = Route.useLoaderData();
   return (
-    <div className="py-12 bg-[var(--sand)]/20 min-h-screen">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <MotBookingWizard trip={trip} availableDates={availableDates} bankSettings={bankSettings} />
+    <PageFrame showBackButton backButtonFallback={`/make-your-own-trip/${trip.slug}`}>
+      <div className="py-12 bg-[var(--sand)]/20 min-h-screen">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <MotBookingWizard trip={trip} availableDates={availableDates} bankSettings={bankSettings} />
+        </div>
       </div>
-    </div>
+    </PageFrame>
   );
 }

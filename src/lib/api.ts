@@ -1359,6 +1359,10 @@ export interface MotQuoteResponse {
   breakdown: MotQuoteBreakdown;
   schedule: MotScheduleRow[];
   warnings: string[];
+  discount_code_valid?: boolean | null;
+  discount_code_message?: string | null;
+  promotion_password_valid?: boolean | null;
+  promotion_password_message?: string | null;
 }
 export interface MotScheduleOut {
   id: string;
@@ -1416,6 +1420,9 @@ export interface MotFlightResult {
   cabin_class?: string;
   baggage_included?: string;
   is_fare_families?: boolean;
+  available_seats?: number | null;
+  booked_seats?: number | null;
+  is_sold_out?: boolean;
   ticket_issue_date_limit?: string | null;
   price_per_passenger?: number;
   total_price?: number;
@@ -1786,6 +1793,7 @@ export interface MotCheckoutPayload {
   payment_method: "paypal" | "card" | "bank" | "stripe" | string;
   newsletter_subscribed?: boolean;
   privacy_consent?: boolean;
+  discount_code?: string;
   promotion_password?: string;
   authToken?: string;
 }
