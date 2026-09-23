@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMapHighlight } from "./MapHighlightContext";
 import { CTAButton } from "./CTAButton";
@@ -347,12 +348,15 @@ export function CalendarGrid({
   trips,
   scheduledTrips,
   copy = {},
+  afterScheduled,
 }: {
   trips: Trip[];
   // Scopes "Scheduled Open Travel Packages" to real WordPress-migrated trips only.
   // "Proposed Architecture Trips" below still draws from the full `trips` catalog.
   scheduledTrips?: Trip[];
   copy?: CalendarGridCopy;
+  // Rendered directly below the scheduled-departures calendar, above "Proposed Architecture Trips".
+  afterScheduled?: ReactNode;
 }) {
   const { hovered, setHovered } = useMapHighlight();
   const marqueeText = copy.scheduledMarquee || TOP;
@@ -685,6 +689,8 @@ export function CalendarGrid({
           </p>
         </div>
       )}
+
+      {afterScheduled}
 
       {/* Spacer band */}
       <div className="h-6 md:h-10 bg-[var(--paper)] border-b border-[var(--ink)]" />
