@@ -1884,6 +1884,15 @@ export async function confirmMotPaypalPayment(
   });
 }
 
+export async function retryMotPaypalOrder(bookingId: string): Promise<{ paypal_order_id: string }> {
+  // Issues a new PayPal order against the booking already created by the first
+  // createMotBooking call, instead of creating a second full booking — used
+  // when PayPal's SDK restarts the button after a declined funding source.
+  return motFetch<{ paypal_order_id: string }>(`/checkout/${bookingId}/retry-payment`, {
+    method: "POST",
+  });
+}
+
 async function fetchDestinationsInternal(): Promise<Destination[]> {
   const key = `destinations_${getSiteLang()}`;
   return fetchWithMemoryCache(key, async () => {

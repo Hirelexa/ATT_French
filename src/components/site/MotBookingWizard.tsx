@@ -68,6 +68,7 @@ import {
   requestMotQuote,
   createMotBooking,
   confirmMotPaypalPayment,
+  retryMotPaypalOrder,
   type MotTrip,
   type MotQuoteResponse,
   type MotHotelResult,
@@ -306,6 +307,12 @@ function BookInner({
   // mounting it until after the first client-side render.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+
+  // Booking created by the first PayPal createOrder call in this checkout
+  // attempt. When PayPal restarts the button (e.g. a declined funding source),
+  // reused so the retry issues a new order against the same booking instead
+  // of createMotBooking creating a whole new duplicate booking row.
+  const pendingBookingIdRef = useRef<string | null>(null);
 
   const [step, setStep] = useState(0);
   const [startDate, setStartDate] = useState("");
@@ -620,6 +627,10 @@ function BookInner({
           co2_offset_amount: co2Amount > 0 ? co2Amount : undefined,
         });
         setQuote(q);
+        // A new quote invalidates any booking held for a PayPal retry — its
+        // amount/currency may no longer match, so the next createOrder call
+        // must start a fresh booking rather than reusing the stale one.
+        pendingBookingIdRef.current = null;
       } catch (e) {
         setQuote(null);
         setQuoteError(e instanceof Error ? e.message : "Could not price this trip.");
@@ -932,10 +943,17 @@ function BookInner({
     setSubmitting(true);
     setSubmitError(null);
     try {
+      // A retry after a declined funding source reuses the booking already
+      // reserved on the first attempt, rather than creating a second one.
+      if (pendingBookingIdRef.current) {
+        const { paypal_order_id } = await retryMotPaypalOrder(pendingBookingIdRef.current);
+        return paypal_order_id;
+      }
       const booking = await createMotBooking(buildMotCheckoutPayload("paypal"));
       if (!booking.paypal_order_id) {
         throw new Error("Payment service unavailable. Please try bank transfer.");
       }
+      pendingBookingIdRef.current = booking.id;
       return booking.paypal_order_id;
     } catch (e) {
       setSubmitting(false);
@@ -951,13 +969,15 @@ function BookInner({
       // doesn't depend on anything remembered client-side across the popup's
       // async round-trip (which could otherwise go stale across a remount).
       const confirmed = await confirmMotPaypalPayment(orderId);
+      pendingBookingIdRef.current = null;
       setResult(confirmed);
     } catch (e) {
       const message = e instanceof Error ? e.message : "Payment confirmation failed.";
       if (message.startsWith("INSTRUMENT_DECLINED")) {
         // PayPal declined this specific funding source — send the buyer back
         // into the PayPal flow to pick a different card/balance, per PayPal's
-        // own guidance, instead of dead-ending on a generic error.
+        // own guidance, instead of dead-ending on a generic error. The booking
+        // itself stays reserved, so the next createOrder call (above) reuses it.
         setSubmitError(message.replace(/^INSTRUMENT_DECLINED:\s*/, ""));
         actions.restart();
         return;
@@ -2922,7 +2942,7 @@ function BookInner({
                                 </tr>
                               ))}
 
-                              {quote.breakdown.discount && quote.breakdown.discount > 0 && (
+                              {(quote.breakdown.discount ?? 0) > 0 && (
                                 <tr className="bg-[#ecfdf5] text-[#047857]">
                                   <td className="p-3 font-bold">
                                     <span className="inline-flex items-center gap-1">
