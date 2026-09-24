@@ -321,9 +321,6 @@ function AddOnsPanel({
           ))}
         </ul>
       )}
-      <div className="pt-2 text-xs font-mono font-bold uppercase tracking-wider text-[var(--coral)] border-t border-[var(--ink)]/20">
-        ℹ Additional add-on details and payment options are also integrated via WeTravel when booking your trip.
-      </div>
     </div>
   );
 }
