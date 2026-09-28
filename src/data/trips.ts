@@ -645,10 +645,10 @@ const CHICAGO_DETAIL = {
     "Airport transfer to Pittsburgh airport",
   ],
   addonsDetailed: [
-    { id: "addon-single-room", name: "Single-room supplement", price: 650, currency: "EUR", description: "Optional: Single room supplement" },
-    { id: "addon-insurance", name: "Travel & baggage insurance", price: 120, currency: "EUR", description: "Optional: Travel & baggage insurance" },
-    { id: "addon-jazz-dinner", name: "Dinner at Andy's Jazz Club", price: 0, currency: "EUR", description: "Dinner at Andy's Jazz Club (OPTIONAL)" },
-    { id: "addon-transfer", name: "Airport transfer to Pittsburgh airport", price: 0, currency: "EUR", description: "Airport transfer to Pittsburgh airport" },
+    { id: "addon-single-room", name: "Single-room supplement", price: 650, currency: "EUR", description: "Optional single room supplement" },
+    { id: "addon-insurance", name: "Travel & baggage insurance", price: 120, currency: "EUR", description: "Optional travel & baggage insurance" },
+    { id: "addon-jazz-dinner", name: "Dinner at Andy's Jazz Club", price: 0, currency: "EUR", description: "Optional group dinner event" },
+    { id: "addon-transfer", name: "Airport transfer to Pittsburgh airport", price: 0, currency: "EUR", description: "Optional airport transfer" },
   ],
 };
 
@@ -1356,14 +1356,25 @@ export const TRIPS: Trip[] = [
     destination: "Brazil · Inhotim",
     country: "Brazil",
     image: brasilia,
-    month: "January",
-    dates: "21 — 30 January 2027",
-    price: "€ 3.950",
-    status: "Open",
+    month: "Dates on request",
+    dates: "Dates on request",
+    price: "On request",
+    status: "Dates on request",
     duration: "9 days",
-    departures: [
-      { tourId: "brz-01", date: "2027-01-21T00:00:00Z", returnDate: "2027-01-30T00:00:00Z", availableSlots: 18 }
-    ],
+    departures: [],
+    ...BRAZIL_DETAIL
+  },
+  {
+    slug: "brazilian-architecture-niemeyer",
+    destination: "Brazilian Architecture · Niemeyer",
+    country: "Brazil",
+    image: brasilia,
+    month: "Dates on request",
+    dates: "Dates on request",
+    price: "On request",
+    status: "Dates on request",
+    duration: "9 days",
+    departures: [],
     ...BRAZIL_DETAIL
   },
   {
