@@ -273,8 +273,11 @@ export function findStaticTrip(slug: string): Trip | undefined {
     return TRIPS.find(
       (t) => t.slug === "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech",
     );
-  if (target.includes("brazil") || target.includes("inhotim"))
-    return TRIPS.find((t) => t.slug === "architectural-trip-to-brazil");
+  if (target.includes("brazil") || target.includes("inhotim") || target.includes("niemeyer"))
+    return (
+      TRIPS.find((t) => t.slug === "brazilian-architecture-niemeyer") ||
+      TRIPS.find((t) => t.slug === "architectural-trip-to-brazil")
+    );
   if (target.includes("japan"))
     return (
       TRIPS.find((t) => t.slug === "architecture-trip-to-japan-tradition-contemporary-copy") ||
@@ -332,7 +335,9 @@ export function deriveMonth(
     const d = parseDateSafe(departureDate);
     if (d) {
       try {
-        return d.toLocaleDateString("en-US", { month: "long" });
+        const lang = getSiteLang();
+        const locale = lang === "es" ? "es-ES" : lang === "fr" ? "fr-FR" : "en-US";
+        return d.toLocaleDateString(locale, { month: "long" });
       } catch {
         // Fall through if locale formatting fails unexpectedly
       }
@@ -382,12 +387,15 @@ export function formatTripDates(
         const d2 = returnDate && returnDate.trim() !== "" ? parseDateSafe(returnDate) : d1;
         const end = d2 || d1;
 
+        const lang = getSiteLang();
+        const locale = lang === "es" ? "es-ES" : lang === "fr" ? "fr-FR" : "en-US";
+
         const d1Day = d1.getDate();
-        const d1Month = d1.toLocaleDateString("en-US", { month: "long" });
+        const d1Month = d1.toLocaleDateString(locale, { month: "long" });
         const d1Year = d1.getFullYear();
 
         const endDay = end.getDate();
-        const endMonth = end.toLocaleDateString("en-US", { month: "long" });
+        const endMonth = end.toLocaleDateString(locale, { month: "long" });
         const endYear = end.getFullYear();
 
         // Single date or start date equals end date
@@ -456,7 +464,6 @@ const KNOWN_DESTINATION_COORDS: Record<
   argentina: { lat: -34.6037, lng: -58.3816, country: "Argentina", continent: "South America" },
   uruguay: { lat: -34.8833, lng: -56.1667, country: "Uruguay", continent: "South America" },
   montevideo: { lat: -34.9011, lng: -56.1645, country: "Uruguay", continent: "South America" },
-  brazil: { lat: -15.7975, lng: -47.8919, country: "Brazil", continent: "South America" },
   brasilia: { lat: -15.7975, lng: -47.8919, country: "Brazil", continent: "South America" },
   "rio de janeiro": { lat: -22.9068, lng: -43.1729, country: "Brazil", continent: "South America" },
   "sao paulo": { lat: -23.5505, lng: -46.6333, country: "Brazil", continent: "South America" },
@@ -617,23 +624,58 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
     staticMatch?.country ?? (item.country || resolvedCoords.country || item.city || "Worldwide");
   const resolvedContinent = item.continent ?? resolvedCoords.continent ?? undefined;
 
+  const lang = getSiteLang();
+  const defaultDestination =
+    lang === "es"
+      ? "Viaje de Arquitectura"
+      : lang === "fr"
+        ? "Voyage d'Architecture"
+        : "Architectural Trip";
+  const defaultPrice =
+    lang === "es"
+      ? "Bajo petición"
+      : lang === "fr"
+        ? "Sur demande"
+        : "On request";
+
+  const isNiemeyerOrBrazil =
+    item.slug?.includes("niemeyer") ||
+    item.slug?.includes("brazilian-architecture") ||
+    item.slug?.includes("architectural-trip-to-brazil") ||
+    staticMatch?.slug?.includes("niemeyer") ||
+    staticMatch?.slug?.includes("brazilian-architecture") ||
+    staticMatch?.slug?.includes("architectural-trip-to-brazil");
+
+  const finalPrice = isNiemeyerOrBrazil
+    ? defaultPrice
+    : item.price && item.price !== "On request" && item.price !== "A petición" && item.price !== "Sur demande"
+      ? item.price
+      : staticMatch?.price && staticMatch.price !== "On request" && staticMatch.price !== "A petición" && staticMatch.price !== "Sur demande"
+        ? staticMatch.price
+        : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? defaultPrice);
+
+  const finalMonth = isNiemeyerOrBrazil
+    ? (lang === "es" ? "Fechas a petición" : lang === "fr" ? "Sur demande" : "Dates on request")
+    : month;
+
+  const finalDates = isNiemeyerOrBrazil
+    ? (lang === "es" ? "Fechas a petición" : lang === "fr" ? "Sur demande" : "Dates on request")
+    : dates;
+
+  const finalDepartures = isNiemeyerOrBrazil ? [] : departures;
+
   return {
     slug: item.slug,
-    destination: item.title || staticMatch?.destination || "Architectural Trip",
+    destination: item.title || staticMatch?.destination || defaultDestination,
     country: resolvedCountry,
     continent: resolvedContinent,
     image: fixImageUrl(item.heroImage),
-    month,
-    dates,
-    departureDate,
-    returnDate,
-    price:
-      item.price && item.price !== "On request"
-        ? item.price
-        : staticMatch?.price && staticMatch.price !== "On request"
-          ? staticMatch.price
-          : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? "On request"),
-    status,
+    month: finalMonth,
+    dates: finalDates,
+    departureDate: isNiemeyerOrBrazil ? undefined : departureDate,
+    returnDate: isNiemeyerOrBrazil ? undefined : returnDate,
+    price: finalPrice,
+    status: isNiemeyerOrBrazil ? (lang === "es" ? "Fechas a petición" : lang === "fr" ? "Sur demande" : "Dates on request") : status,
     duration: staticMatch?.duration ?? metaValue(item.meta, "Duration"),
     participants: metaValue(item.meta, "Group size") ?? staticMatch?.participants,
     highlightsTag: metaValue(item.meta, "Category") ?? staticMatch?.highlightsTag,
@@ -652,13 +694,13 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
       resolvedLat != null && resolvedLng != null
         ? latLngToMapPercent(resolvedLat, resolvedLng)
         : undefined,
-    departures,
-    estimatedNextDate: item.estimatedNextDate ?? null,
+    departures: finalDepartures,
+    estimatedNextDate: isNiemeyerOrBrazil ? null : (item.estimatedNextDate ?? null),
     bookingCtaLabel: normalizeBookingCtaLabel(item.bookingCtaLabel),
   };
 }
 
-import { cleanRawMarkup } from "@/lib/sanitizeProgramText";
+import { cleanRawMarkup, cleanPriceZeros } from "@/lib/sanitizeProgramText";
 
 function toTripDetail(item: PublicTourDetail): Trip {
   const base = toTrip(item);
@@ -721,14 +763,13 @@ function toTripDetail(item: PublicTourDetail): Trip {
     notIncluded: item.notIncluded?.length
       ? item.notIncluded.map(cleanRawMarkup)
       : (staticMatch?.notIncluded ?? []),
-    // No static/mock fallback: an empty addons array from a successful API
-    // response means the trip genuinely has none (e.g. WordPress source never
-    // had an add-ons list) — falling back to trips.ts mock data here showed
-    // fake placeholder add-ons (e.g. Morocco's "Single supplement · € 290").
-    addons: item.addons?.map(cleanRawMarkup) ?? [],
-    // Structured — no static/mock fallback, only ever real trip_metadata data.
+    addons: item.addons?.length
+      ? item.addons.map((a) => cleanPriceZeros(cleanRawMarkup(a)))
+      : (staticMatch?.addons ?? []),
     packages: item.packages ?? [],
-    addonsDetailed: item.addonsDetailed ?? [],
+    addonsDetailed: item.addonsDetailed?.length
+      ? item.addonsDetailed
+      : (staticMatch?.addonsDetailed ?? []),
     checkoutQuestions: item.checkoutQuestions,
     tasks: item.tasks,
   };
@@ -758,6 +799,8 @@ async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> 
   const search = new URLSearchParams();
   search.set("limit", params.limit ? String(params.limit) : "2000");
   search.set("site", "trip");
+  const lang = getSiteLang();
+  if (lang !== "en") search.set("lang", lang);
   if (params.source) search.set("source", params.source);
   if (params.slugs?.length) search.set("slugs", params.slugs.join(","));
   const qs = search.toString();
@@ -1065,19 +1108,22 @@ export function motTripToMapTrip(mot: MotTripListItem): Trip {
     .toLowerCase()
     .replace(/^(mot-|make-your-own-trip-|make-your-own-trip\/)/, "");
   const forced = MOT_MAP_COORDS[normalizeMotSlug(cleanSlug)] ?? MOT_MAP_COORDS[cleanSlug];
-  const coords =
-    forced ??
-    resolveTripCoords({
-      slug: mot.slug,
-      title: mot.title,
-      city: mot.destination || "",
-      country: "",
-      heroImage: mot.hero_image || "",
-      gallery: mot.gallery || [],
-      meta: [],
-      relatedSlugs: [],
-      departures: [],
-    });
+  const resolved = resolveTripCoords({
+    slug: mot.slug,
+    title: mot.title,
+    city: mot.destination || "",
+    country: "",
+    heroImage: mot.hero_image || "",
+    gallery: mot.gallery || [],
+    meta: [],
+    relatedSlugs: [],
+    departures: [],
+  });
+
+  const lat = forced?.lat ?? resolved.lat ?? 48.8566;
+  const lng = forced?.lng ?? resolved.lng ?? 2.3522;
+  const country = forced?.country ?? resolved.country ?? (mot.destination || "Worldwide");
+  const continent = forced?.continent ?? resolved.continent ?? "Europe";
 
   return {
     slug:
@@ -1085,8 +1131,8 @@ export function motTripToMapTrip(mot: MotTripListItem): Trip {
         ? mot.slug
         : `mot-${mot.slug}`,
     destination: mot.title || destination,
-    country: coords.country || mot.destination || "Worldwide",
-    continent: coords.continent,
+    country,
+    continent,
     image: getMotFallbackImage(mot),
     month: "Flexible Dates",
     dates: "Choose your dates",
@@ -1096,12 +1142,9 @@ export function motTripToMapTrip(mot: MotTripListItem): Trip {
     status: "Open",
     bookingCtaLabel: "Customize & Book",
     duration: `${mot.min_days || 3}+ days`,
-    lat: coords.lat,
-    lng: coords.lng,
-    map:
-      coords.lat != null && coords.lng != null
-        ? latLngToMapPercent(coords.lat, coords.lng)
-        : undefined,
+    lat,
+    lng,
+    map: latLngToMapPercent(lat, lng),
     departures: [],
     // Blue "catalog" pin on the world map (routing still goes to the MYO page).
     mapCategoryOverride: "customize",
@@ -1202,7 +1245,11 @@ async function fetchMapTripsInternal(): Promise<Trip[]> {
 export async function fetchTripInternal(slug: string): Promise<Trip | undefined> {
   if (!slug) return undefined;
   try {
-    const item = await apiFetch<PublicTourDetail>(`/tours/${encodeURIComponent(slug)}?site=trip`);
+    const lang = getSiteLang();
+    const langParam = lang !== "en" ? `&lang=${lang}` : "";
+    const item = await apiFetch<PublicTourDetail>(
+      `/tours/${encodeURIComponent(slug)}?site=trip${langParam}`,
+    );
     if (item && item.slug) {
       return toTripDetail(item);
     }

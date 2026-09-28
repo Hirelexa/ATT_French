@@ -20,7 +20,7 @@ function hotelTitle(h: HotelItem | string): string {
 
 // ---- Each tab owns its own dedicated content component ----
 
-import { sanitizeAndFormatParagraphs, cleanRawMarkup } from "@/lib/sanitizeProgramText";
+import { sanitizeAndFormatParagraphs, cleanRawMarkup, cleanPriceZeros } from "@/lib/sanitizeProgramText";
 
 function ProgramPanel({
   programDays,
@@ -255,7 +255,28 @@ function PriceTermsPanel({
 }
 
 function cleanAddonText(text: string): string {
-  const cleaned = cleanRawMarkup(text);
+  const cleaned = cleanPriceZeros(cleanRawMarkup(text));
+  if (!cleaned) return "";
+
+  const colonPos = cleaned.indexOf(":");
+  if (colonPos !== -1) {
+    const beforeColon = cleaned.substring(0, colonPos).trim();
+    const afterColon = cleaned.substring(colonPos + 1).trim();
+
+    const wordsBefore = beforeColon.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const wordsAfter = afterColon.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+    if (wordsBefore && wordsAfter && (wordsBefore.includes(wordsAfter) || wordsAfter.includes(wordsBefore) || wordsBefore === wordsAfter)) {
+      return cleanPriceZeros(beforeColon);
+    }
+
+    const cleanedAfter = afterColon.replace(/^(?:optional|opcional|optionnel)[:\s-]*/gi, "").trim();
+    const normCleanedAfter = cleanedAfter.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (wordsBefore && normCleanedAfter && (wordsBefore.includes(normCleanedAfter) || normCleanedAfter.includes(wordsBefore))) {
+      return cleanPriceZeros(beforeColon);
+    }
+  }
+
   const colonMatch = cleaned.match(/^(.*?):\s*(€?\s*\d+(?:\.\d+)?)\s*$/i);
   if (colonMatch) {
     const mainPart = colonMatch[1].trim();
@@ -269,11 +290,11 @@ function cleanAddonText(text: string): string {
         mainPart.includes(suffixPriceStr) ||
         (mainNum && mainNum === suffixNum)
       ) {
-        return mainPart;
+        return cleanPriceZeros(mainPart);
       }
     }
   }
-  return cleaned;
+  return cleanPriceZeros(cleaned.replace(/;+\s*$/, ""));
 }
 
 function AddOnsPanel({
