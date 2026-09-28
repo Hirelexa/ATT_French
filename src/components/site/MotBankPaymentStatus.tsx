@@ -82,11 +82,15 @@ export function MotBankPaymentStatus({
   const onSettledRef = useRef(onSettled);
   onSettledRef.current = onSettled;
 
+  const consecutiveErrors = useRef(0);
+
   const poll = useCallback(async () => {
+    let hasError = false;
     try {
       const resp = await fetchMotBankPaymentStatus(bookingId);
       setBooking(resp);
       setError(null);
+      consecutiveErrors.current = 0;
       if (resp.payment_status === "paid" || resp.payment_status === "deposit_paid") {
         setPhase("paid");
         onSettledRef.current?.();
@@ -99,11 +103,16 @@ export function MotBankPaymentStatus({
         return;
       }
     } catch (e) {
+      hasError = true;
+      consecutiveErrors.current += 1;
       // Transient lookup failure — keep polling within the window.
       setError(e instanceof Error ? e.message : "Something went wrong.");
     }
     if (Date.now() - startedAt.current < POLL_WINDOW_MS) {
-      timer.current = setTimeout(poll, POLL_MS);
+      const delay = hasError
+        ? Math.min(POLL_MS * Math.pow(2, Math.min(consecutiveErrors.current, 3)), 10000)
+        : POLL_MS;
+      timer.current = setTimeout(poll, delay);
     } else {
       setPhase((p) => (p === "checking" ? "pending" : p));
     }

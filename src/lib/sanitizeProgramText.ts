@@ -81,6 +81,18 @@ export function cleanRawMarkup(text: string): string {
 }
 
 /**
+ * Cleans trailing zero decimal artifacts from price strings (e.g. "150,0€" -> "150 €", "650,00 €" -> "650 €").
+ */
+export function cleanPriceZeros(text: string): string {
+  if (!text) return "";
+  let cleaned = String(text);
+  cleaned = cleaned.replace(/(\d+)[.,]0{1,2}\s*(€|EUR|\$)/gi, "$1 $2");
+  cleaned = cleaned.replace(/(€|EUR|\$)\s*(\d+)[.,]0{1,2}\b/gi, "$1 $2");
+  cleaned = cleaned.replace(/\b(\d+)[.,]0{1,2}\b/g, "$1");
+  return cleaned;
+}
+
+/**
  * Splits a cleaned itinerary day description into shorter, highly readable paragraphs.
  * If a block of text contains natural transitions or is overly dense,
  * it creates logical paragraph breaks for optimal readability and SEO clarity.
