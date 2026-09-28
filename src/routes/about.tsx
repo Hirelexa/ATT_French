@@ -22,11 +22,11 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { HeroLayout } from "@/components/site/HeroLayout";
 import { CTAButton } from "@/components/site/CTAButton";
 import { ReviewsSection } from "@/components/site/ReviewsSection";
-import { fetchSiteStats, fetchCmsPage, getCmsSection } from "@/lib/api";
+import { fetchSiteStats, fetchCmsPage, getCmsSection, getCmsSectionItems } from "@/lib/api";
 
 export const Route = createFileRoute("/about")({
   loader: async () => {
-    const [siteStats, cmsPage] = await Promise.all([fetchSiteStats(), fetchCmsPage("about")]);
+    const [siteStats, cmsPage] = await Promise.all([fetchSiteStats(), fetchCmsPage("about", "fr")]);
     return { siteStats, cmsPage };
   },
   head: () => ({
@@ -176,6 +176,12 @@ function AboutPage() {
         </div>
       </section>
 
+      {/* SECTION CLIENTS (#client) */}
+      <ClientSection cmsPage={cmsPage} />
+
+      {/* SECTION CONDITIONS DE RÉSERVATION (#conditions) */}
+      <BookingConditionsSection cmsPage={cmsPage} />
+
       <section className="border-b border-[var(--ink)] py-6">
         <div className="px-6 md:px-10 text-xs font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-4">
           {logoMarqueeCaption}
@@ -205,51 +211,6 @@ function AboutPage() {
         ))}
       </section>
 
-      <section id="network" className="border-b border-[var(--ink)]">
-        <div className="p-6 md:p-10 pb-0 md:pb-0">
-          <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">02 / Global Network</div>
-          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] max-w-3xl">
-            {networkHeading}
-          </h2>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 mt-8">
-          {networkTiles.map((g) => (
-            <div key={g.c} className="group relative aspect-square overflow-hidden border-t border-[var(--ink)] border-r even:border-r-0 md:border-r md:last:border-r-0">
-              <img
-                src={g.img}
-                alt={g.c}
-                loading="lazy"
-                width={500}
-                height={500}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-              />
-              <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 via-black/5 to-transparent" />
-              <span className="absolute bottom-3 left-3 text-[var(--paper)] text-xs md:text-sm tracking-[0.14em] uppercase font-bold">
-                {g.c}
-              </span>
-            </div>
-          ))}
-        </div>
-        <div className="px-6 md:px-10 py-6 border-t border-[var(--ink)]">
-          <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">
-            {networkLinksCaption}
-          </div>
-          <div className="flex flex-wrap gap-3">
-            {networkLinks.map((r) => (
-              <a
-                key={r.l}
-                href={r.href}
-                target="_blank"
-                rel="noreferrer"
-                className="group inline-flex items-center gap-2 border border-[var(--ink)] px-3 py-2 text-xs md:text-sm tracking-[0.14em] uppercase font-bold hover:bg-[var(--ink)] hover:text-[var(--paper)] transition-colors"
-              >
-                <span>{r.l}</span>
-                <span aria-hidden className="transition-transform duration-300 ease-out group-hover:translate-x-0.5">↗</span>
-              </a>
-            ))}
-          </div>
-        </div>
-      </section>
 
       <ReviewsSection />
 
@@ -477,5 +438,520 @@ function AboutPage() {
         </div>
       </section>
     </PageFrame>
+  );
+}
+
+const CLIENT_LIST: { name: string; category: "Institutions & Ordres" | "Universités & Écoles" | "Agences d'Architecture & Design" | "Entreprises & Réseaux de Voyage"; location: string }[] = [
+  // Institutions & Ordres
+  { name: "American Institute of Architecture (AIA)", category: "Institutions & Ordres", location: "États-Unis" },
+  { name: "Col·legi d’Arquitectes de Catalunya (COAC)", category: "Institutions & Ordres", location: "Espagne" },
+  { name: "Col·legi d’arquitectes i aparelladors de Girona", category: "Institutions & Ordres", location: "Espagne" },
+  { name: "Official Associate of Architects of the Balearic Islands (COAIB)", category: "Institutions & Ordres", location: "Espagne" },
+  { name: "Territorial College of Architects of Valencia (CTAV)", category: "Institutions & Ordres", location: "Espagne" },
+  { name: "Official College of Architects of Zaragoza", category: "Institutions & Ordres", location: "Espagne" },
+  { name: "College of architects of Castilla la Mancha", category: "Institutions & Ordres", location: "Espagne" },
+  { name: "Colegio de Arquitectos de Jaén", category: "Institutions & Ordres", location: "Espagne" },
+  { name: "ASBEA (Brésil)", category: "Institutions & Ordres", location: "Brésil" },
+  { name: "Fondation Mies Van Der Rohe", category: "Institutions & Ordres", location: "Espagne" },
+  { name: "Centre d'Éducation Technologique du Luxembourg (CTEL)", category: "Institutions & Ordres", location: "Luxembourg" },
+  { name: "Ministère de l’Éducation nationale et Formation professionnelle (MEF)", category: "Institutions & Ordres", location: "France" },
+  { name: "General Mutuality of Civil Servants (MUFACE)", category: "Institutions & Ordres", location: "Espagne" },
+
+  // Universités & Écoles
+  { name: "École Technique Supérieure d'Architecture de Barcelone (ETSAB)", category: "Universités & Écoles", location: "Espagne" },
+  { name: "Universitat Politècnica de Catalunya (UPC)", category: "Universités & Écoles", location: "Espagne" },
+  { name: "Universitat Internacional de Catalunya (UIC)", category: "Universités & Écoles", location: "Espagne" },
+  { name: "ELISAVA (École Supérieure de Design)", category: "Universités & Écoles", location: "Espagne" },
+  { name: "École d'Architecture de l'UCAM (Murcie)", category: "Universités & Écoles", location: "Espagne" },
+  { name: "Université Européenne de Madrid", category: "Universités & Écoles", location: "Espagne" },
+  { name: "DEDAB Delegació d'Estudiants de l'ETSAB", category: "Universités & Écoles", location: "Espagne" },
+  { name: "IED Institut Européen de Design – Barcelone", category: "Universités & Écoles", location: "Espagne" },
+  { name: "Technische Universität Carolo-Wilhelmina", category: "Universités & Écoles", location: "Allemagne" },
+  { name: "Université de Technologie de Compiègne", category: "Universités & Écoles", location: "France" },
+  { name: "Université Mackenzie (Sao Paulo)", category: "Universités & Écoles", location: "Brésil" },
+  { name: "Université Internationale d'Architecture de Mexico D.F.", category: "Universités & Écoles", location: "Mexique" },
+  { name: "Musée d'Art Moderne & Institut de Chicago", category: "Universités & Écoles", location: "États-Unis" },
+
+  // Agences d'Architecture & Design
+  { name: "Rogers Stirk Harbour + Partners", category: "Agences d'Architecture & Design", location: "Royaume-Uni" },
+  { name: "Mosche Tzur Architects Urbanists", category: "Agences d'Architecture & Design", location: "Israël" },
+  { name: "ACK arkitekter mnal npa", category: "Agences d'Architecture & Design", location: "Norvège" },
+  { name: "AEBI & Vincent Architecten sia AG", category: "Agences d'Architecture & Design", location: "Suisse" },
+  { name: "Arqs. Jason & Zeiguer", category: "Agences d'Architecture & Design", location: "Amérique du Sud" },
+  { name: "Aspan Viak", category: "Agences d'Architecture & Design", location: "Norvège" },
+  { name: "BAC Barcelone", category: "Agences d'Architecture & Design", location: "Espagne" },
+  { name: "Brunamonti Construzioni", category: "Agences d'Architecture & Design", location: "Italie" },
+  { name: "Groupe DHV", category: "Agences d'Architecture & Design", location: "Pays-Bas" },
+  { name: "Håheim Prosjekt as", category: "Agences d'Architecture & Design", location: "Finlande" },
+  { name: "Team M architekten", category: "Agences d'Architecture & Design", location: "Allemagne" },
+  { name: "Technal", category: "Agences d'Architecture & Design", location: "International" },
+  { name: "Absolute Constructions S.A.", category: "Agences d'Architecture & Design", location: "Europe" },
+  { name: "Magazine Habitat Futura", category: "Agences d'Architecture & Design", location: "Espagne" },
+
+  // Entreprises & Réseaux de Voyage
+  { name: "American Express", category: "Entreprises & Réseaux de Voyage", location: "International" },
+  { name: "Omnitel (HP)", category: "Entreprises & Réseaux de Voyage", location: "International" },
+  { name: "Lastminute.com", category: "Entreprises & Réseaux de Voyage", location: "International" },
+  { name: "Metrovacesa", category: "Entreprises & Réseaux de Voyage", location: "Espagne" },
+  { name: "Boscolo Travel Inside", category: "Entreprises & Réseaux de Voyage", location: "Italie" },
+  { name: "Grimm Touristik Wetzlar GTW", category: "Entreprises & Réseaux de Voyage", location: "Allemagne" },
+  { name: "Intercruises", category: "Entreprises & Réseaux de Voyage", location: "International" },
+  { name: "Ábacco International", category: "Entreprises & Réseaux de Voyage", location: "Espagne" },
+  { name: "Acting & Vita", category: "Entreprises & Réseaux de Voyage", location: "Espagne" },
+  { name: "Archmedium", category: "Entreprises & Réseaux de Voyage", location: "Espagne" },
+  { name: "DIBA – Turisme Industrial", category: "Entreprises & Réseaux de Voyage", location: "Espagne" },
+  { name: "Emotion Store", category: "Entreprises & Réseaux de Voyage", location: "Espagne" },
+  { name: "ICONO Serveis Culturals", category: "Entreprises & Réseaux de Voyage", location: "Espagne" },
+  { name: "OH-Barcelona", category: "Entreprises & Réseaux de Voyage", location: "Espagne" },
+  { name: "OKsions", category: "Entreprises & Réseaux de Voyage", location: "Espagne" },
+  { name: "Original Destination Promotors & Consulting", category: "Entreprises & Réseaux de Voyage", location: "Europe" },
+  { name: "Hôpital Plató", category: "Entreprises & Réseaux de Voyage", location: "Espagne" },
+  { name: "Rock", category: "Entreprises & Réseaux de Voyage", location: "Europe" },
+  { name: "She – Spanish Heritage", category: "Entreprises & Réseaux de Voyage", location: "Espagne" },
+  { name: "Transeurope", category: "Entreprises & Réseaux de Voyage", location: "Europe" },
+  { name: "Triangulo Marketing Group", category: "Entreprises & Réseaux de Voyage", location: "Espagne" },
+  { name: "Trips Olympia – Madrid", category: "Entreprises & Réseaux de Voyage", location: "Espagne" },
+];
+
+const FRENCH_CATEGORY_LABELS: Record<string, string> = {
+  "Institutions & Colleges": "Institutions & Ordres",
+  "Universities & Schools": "Universités & Écoles",
+  "Architecture & Design Firms": "Agences d'Architecture & Design",
+  "Corporate & Travel Networks": "Entreprises & Réseaux de Voyage",
+  "Institutions & Ordres": "Institutions & Ordres",
+  "Universités & Écoles": "Universités & Écoles",
+  "Agences d'Architecture & Design": "Agences d'Architecture & Design",
+  "Entreprises & Réseaux de Voyage": "Entreprises & Réseaux de Voyage",
+};
+
+function getFrenchCategoryLabel(catKey: string): string {
+  return FRENCH_CATEGORY_LABELS[catKey] || catKey;
+}
+
+function translateLocationFrench(loc: string): string {
+  const map: Record<string, string> = {
+    "USA": "États-Unis",
+    "Spain": "Espagne",
+    "UK": "Royaume-Uni",
+    "France": "France",
+    "Germany": "Allemagne",
+    "Norway": "Norvège",
+    "Switzerland": "Suisse",
+    "Italy": "Italie",
+    "Netherlands": "Pays-Bas",
+    "Finland": "Finlande",
+    "Luxembourg": "Luxembourg",
+    "Mexico": "Mexique",
+    "Brazil": "Brésil",
+    "South America": "Amérique du Sud",
+    "Global": "International",
+    "Europe": "Europe",
+    "UK / Global": "Royaume-Uni / International",
+    "Barcelona": "Barcelone",
+    "Israel": "Israël",
+    "International": "International",
+  };
+  return map[loc] || loc;
+}
+
+function ClientSection({ cmsPage }: { cmsPage?: any }) {
+  const [selectedCat, setSelectedCat] = useState<string>("All");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+
+  const categories = [
+    { id: "All", label: "Tous les Clients" },
+    { id: "Institutions & Ordres", label: "Institutions & Ordres" },
+    { id: "Universités & Écoles", label: "Universités & Écoles" },
+    { id: "Agences d'Architecture & Design", label: "Agences d'Architecture & Design" },
+    { id: "Entreprises & Réseaux de Voyage", label: "Entreprises & Réseaux de Voyage" },
+  ];
+
+  const clientsIntroCms = getCmsSection(cmsPage, "clients_intro");
+  const eyebrow = "03 / Nos Clients & Partenaires Institutionnels";
+  const title = "Reconnu par les Ordres, Universités & Agences Internationales";
+  const preamble = "Nos principaux clients sont des agences d'architecture, des ordres d'architectes et des universités d'architecture, ainsi que des agences de tourisme et d'événements — tous à la recherche de voyages thématiques d'architecture et non d'un simple voyage touristique. Nos services spécialisés dans les programmes d'architecture, d'art et de design sont parfaitement adaptés aux besoins spécifiques de nos clients, offrant une haute valeur ajoutée à chaque programme organisé.";
+
+  const featuredCmsSec = getCmsSection(cmsPage, "clients_featured");
+  const featuredTitle = "Partenaires Institutionnels en Vedette";
+  const featuredPartners = [
+    { name: "American Institute of Architecture (AIA)", tag: "Association Professionnelle", loc: "États-Unis" },
+    { name: "Col·legi d’Arquitectes de Catalunya (COAC)", tag: "Ordre des Architectes", loc: "Espagne" },
+    { name: "Fondation Mies Van Der Rohe", tag: "Fondation Culturelle", loc: "Barcelone" },
+    { name: "ETSAB — École d'Architecture", tag: "Faculté Universitaire", loc: "Barcelone" },
+    { name: "Rogers Stirk Harbour + Partners", tag: "Agence d'Architecture", loc: "Royaume-Uni / International" },
+    { name: "American Express", tag: "Entreprise Internationale", loc: "International" },
+  ];
+
+  const clientList = CLIENT_LIST;
+
+  const ctaEyebrow = "Programmes Architecturaux & Incentives Sur Mesure";
+  const ctaQuote = '"Laissez-nous travailler sur votre activité ou incentive et nous dépasserons vos attentes !"';
+
+  const filteredClients = clientList.filter((client) => {
+    const rawCat = client.category || "";
+    const labelCat = getFrenchCategoryLabel(rawCat);
+
+    const matchesCat =
+      selectedCat === "All" ||
+      rawCat === selectedCat ||
+      labelCat === selectedCat ||
+      (selectedCat as string) === "Institutions & Ordres" && ((rawCat as string) === "Institutions & Colleges" || (rawCat as string) === "Institutions & Ordres") ||
+      (selectedCat as string) === "Universités & Écoles" && ((rawCat as string) === "Universities & Schools" || (rawCat as string) === "Universités & Écoles") ||
+      (selectedCat as string) === "Agences d'Architecture & Design" && ((rawCat as string) === "Architecture & Design Firms" || (rawCat as string) === "Agences d'Architecture & Design") ||
+      (selectedCat as string) === "Entreprises & Réseaux de Voyage" && ((rawCat as string) === "Corporate & Travel Networks" || (rawCat as string) === "Entreprises & Réseaux de Voyage");
+
+    const query = searchQuery.toLowerCase();
+    const matchesSearch =
+      client.name.toLowerCase().includes(query) ||
+      client.location.toLowerCase().includes(query) ||
+      labelCat.toLowerCase().includes(query) ||
+      rawCat.toLowerCase().includes(query);
+
+    return matchesCat && matchesSearch;
+  });
+
+  return (
+    <section id="client" className="border-b border-[var(--ink)] p-6 md:p-12 flex flex-col gap-10 bg-[var(--paper)]">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[var(--ink)] pb-8">
+        <div>
+          <div className="text-xs md:text-sm font-bold tracking-[0.18em] uppercase text-[var(--coral)] mb-2">
+            {eyebrow}
+          </div>
+          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] tracking-tight">
+            {title}
+          </h2>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="px-3 py-1.5 border border-[var(--ink)] text-xs font-bold uppercase tracking-[0.14em] bg-[var(--paleblue)] text-[var(--ink)]">
+            60+ Partenaires Mondiaux
+          </span>
+          <span className="px-3 py-1.5 border border-[var(--ink)] text-xs font-bold uppercase tracking-[0.14em] bg-[var(--ink)] text-[var(--paper)]">
+            Depuis 2005
+          </span>
+        </div>
+      </div>
+
+      <div className="text-sm md:text-base uppercase tracking-[0.05em] leading-relaxed max-w-4xl font-medium text-[var(--ink)]/90">
+        {preamble}
+      </div>
+
+      <div className="border border-[var(--ink)] bg-[oklch(0.98_0.002_90)] p-6 md:p-8">
+        <div className="text-xs font-bold tracking-[0.18em] uppercase text-[var(--coral)] mb-4">
+          {featuredTitle}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          {featuredPartners.map((fp, i) => (
+            <div
+              key={i}
+              className="p-4 border border-[var(--ink)] bg-[var(--paper)] flex flex-col justify-between gap-3 transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-sm"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-mono uppercase tracking-widest text-[var(--coral)] font-bold">
+                  {fp.tag}
+                </span>
+                <span className="text-[10px] font-bold tracking-[0.14em] uppercase px-2 py-0.5 border border-[var(--ink)]/40 text-[var(--ink)]/70">
+                  {fp.loc}
+                </span>
+              </div>
+              <div className="font-bold text-sm uppercase tracking-[0.02em] text-[var(--ink)]">
+                {fp.name}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-col lg:flex-row gap-4 justify-between items-stretch lg:items-center border-t border-b border-[var(--ink)] py-5">
+        <div className="flex flex-wrap gap-2">
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              onClick={() => setSelectedCat(cat.id)}
+              className={`px-3.5 py-2 text-xs font-bold uppercase tracking-[0.1em] transition-all border ${
+                selectedCat === cat.id
+                  ? "bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)] shadow-sm"
+                  : "bg-transparent text-[var(--ink)] border-[var(--ink)]/40 hover:border-[var(--ink)] hover:bg-[var(--paleblue)]"
+              }`}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+        <div className="relative w-full lg:w-80">
+          <input
+            type="text"
+            placeholder="Rechercher des clients ou des lieux..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full px-4 py-2 text-xs uppercase font-bold tracking-[0.1em] border border-[var(--ink)] bg-transparent text-[var(--ink)] focus:outline-none focus:bg-[var(--paleblue)] placeholder:text-[var(--ink)]/50"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        {filteredClients.map((client, idx) => (
+          <div
+            key={idx}
+            className="group p-5 border border-[var(--ink)]/30 hover:border-[var(--ink)] bg-[var(--paper)] hover:bg-[var(--paleblue)] transition-all flex flex-col justify-between gap-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-block w-2 h-2 rounded-full bg-[var(--coral)]" />
+              <span className="text-[10px] font-mono font-bold tracking-[0.14em] uppercase px-2 py-0.5 border border-[var(--ink)]/30 text-[var(--ink)]/80">
+                {translateLocationFrench(client.location)}
+              </span>
+            </div>
+            <div>
+              <h3 className="font-bold text-sm uppercase tracking-[0.02em] leading-snug group-hover:text-[var(--coral)] transition-colors">
+                {client.name}
+              </h3>
+              <div className="mt-2 text-[10px] font-mono uppercase text-[var(--ink)]/60 tracking-wider">
+                {getFrenchCategoryLabel(client.category)}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="border border-[var(--ink)] p-8 bg-[var(--ink)] text-[var(--paper)] flex flex-col md:flex-row items-center justify-between gap-6">
+        <div>
+          <div className="text-xs font-bold tracking-[0.18em] uppercase text-[var(--coral)] mb-2">
+            {ctaEyebrow}
+          </div>
+          <p className="text-lg md:text-xl font-bold uppercase tracking-[0.03em] max-w-2xl">
+            {ctaQuote}
+          </p>
+        </div>
+        <CTAButton to="/contact" variant="coral">Demander une Proposition Client →</CTAButton>
+      </div>
+    </section>
+  );
+}
+
+function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
+  const [activeTab, setActiveTab] = useState<"travel" | "getaways" | "legal">("travel");
+
+  const bookingIntroCms = getCmsSection(cmsPage, "booking_intro");
+  const eyebrow = bookingIntroCms?.subtitle || "04 / Conditions & Politiques";
+  const title = bookingIntroCms?.title || "Conditions de Réservation";
+  const preambleParagraphs = bookingIntroCms?.body
+    ? bookingIntroCms.body.split("\n\n").filter(Boolean)
+    : [
+        "Nos circuits, événements et programmes de voyage s'adressent principalement à la mise à jour des compétences professionnelles des architectes, ingénieurs, entreprises et organisations, ainsi qu'aux voyages d'études universitaires.",
+        "Arquitectura Lúdica S.L. agit en tant qu'organisateur de l'ensemble du voyage, de la visite guidée ou de l'événement (licence d'agence de voyages GC-002939), avec le droit de sous-traiter aux agences de voyages, voyagistes et prestataires tous les services nécessaires (vols, hôtels, bus, restaurants, etc.).",
+        "Les visites incluent un programme professionnel complet conçu spécifiquement pour les architectes, permettant de déduire les frais de voyage. Les visites et voyages s'effectuent avec un nombre minimum stipulé de participants.",
+      ];
+
+  const travelRulesCms = getCmsSectionItems(cmsPage, "booking_travel_rules");
+  const travelRules = travelRulesCms.length > 0
+    ? travelRulesCms.map((it) => ({ title: it.title || "", body: it.body || "" }))
+    : [
+        { title: "1) Approbation de l'Offre par Écrit:", body: "Le client approuve par écrit, via formulaire d'inscription ou e-mail, l'offre émise par Arquitectura Lúdica S.L. communiquée par site web ou PDF. L'approbation de l'offre est contraignante pour le client." },
+        { title: "2) Paiement du Circuit:", body: "Le client doit régler le prix de la totalité du circuit réservé auprès d'Arquitectura Lúdica S.L. après confirmation de la disponibilité. Dès réception de ce paiement, la commande devient ferme pour le Voyagiste." },
+        { title: "3) Minimum de Participants:", body: "S'il n'y a pas le nombre minimum de participants requis pour le voyage à la date spécifiée pour chaque voyage, celui-ci sera annulé et le paiement de la réservation effectué à Arquitectura Lúdica S.L. sera remboursé." },
+        { title: "4) Annulation pour Défaut de Paiement:", body: "Si le client ne réalise pas les paiements de l'offre émise par le Voyagiste après approbation, le voyagiste a le droit d'annuler le contrat et de facturer des frais d'annulation." },
+        { title: "6) Ajustements d'Horaires:", body: "Le voyagiste se réserve le droit de modifier les horaires en fonction de la disponibilité des services et des conditions météorologiques." },
+        { title: "7) Tarification par Taille de Groupe:", body: "Les prix indiqués sont par personne pour un groupe d'une taille minimale spécifiée." },
+        { title: "8) Exclusions de TVA:", body: "Tous les prix indiqués s'entendent hors TVA." },
+        { title: "9) Révisions Sous-Traitants:", body: "Arquitectura Lúdica S.L. se réserve le droit de réviser les prix en cas de variations imprévues des prix des sous-traitants." },
+        { title: "10) Force Majeure:", body: "Droits de modification des dates sans responsabilité en cas de force majeure (ex. grèves du personnel des compagnies aériennes)." },
+        { title: "11) Révision des Prix & Dates:", body: "Les prix des voyages combinés peuvent être révisés jusqu'à 20 jours avant le départ en cas de variations des taux de change, transports, taxes ou carburants." },
+      ];
+
+  const travelPenaltiesSec = getCmsSection(cmsPage, "booking_travel_penalties");
+  const travelPenaltiesItems = getCmsSectionItems(cmsPage, "booking_travel_penalties");
+  const travelPenaltiesTitle = travelPenaltiesSec?.subtitle || "5) Politique d'Annulation & Barème de Pénalités (Services de Voyage)";
+  const travelPenaltiesFootnote = travelPenaltiesSec?.body || "*Une fois les billets d'avion émis, ils génèrent 100% de frais, sauf si le tarif autorise des modifications ou des remboursements totaux/partiels selon les conditions du fournisseur.";
+  const travelPenalties = travelPenaltiesItems.length > 0
+    ? travelPenaltiesItems.map((it) => ({ period: it.title || "", fee: it.body || "" }))
+    : [
+        { period: "Plus de 90 jours", fee: "15% du prix" },
+        { period: "De 65 à 90 jours", fee: "25% du prix" },
+        { period: "De 32 à 64 jours", fee: "75% du prix" },
+        { period: "De 15 à 31 jours", fee: "85% du prix" },
+        { period: "De 7 à 14 jours", fee: "95% du prix" },
+        { period: "Moins de 7 jours", fee: "100% du prix" },
+      ];
+
+  const toursRulesCms = getCmsSectionItems(cmsPage, "booking_tours_rules");
+  const toursRules = toursRulesCms.length > 0
+    ? toursRulesCms.map((it) => ({ title: it.title || "", body: it.body || "" }))
+    : [
+        { title: "1) Approbation de l'Offre par Écrit:", body: "Le client doit approuver par écrit (par e-mail ou contrat) l'offre émise par Artchitectours. L'approbation de l'offre est contraignante pour le client." },
+        { title: "2) Acompte de 50%:", body: "Le client doit régler 50% du prix de l'ensemble du circuit contracté par écrit à titre d'acompte avant la visite, après confirmation de la disponibilité." },
+        { title: "3) Second Paiement & Majoration:", body: "Le second paiement des services contractés doit être effectué au plus tard 10 jours avant la date du tour. Les visites les dimanches et jours fériés sont soumises à une majoration de 20%." },
+        { title: "4) Droits en cas de Défaut de Paiement:", body: "Si le client ne complète pas les paiements, Artchitectours se réserve le droit d'annuler le contrat et d'appliquer les frais d'annulation correspondants." },
+      ];
+
+  const toursPenaltiesSec = getCmsSection(cmsPage, "booking_tours_penalties");
+  const toursPenaltiesItems = getCmsSectionItems(cmsPage, "booking_tours_penalties");
+  const toursPenaltiesTitle = toursPenaltiesSec?.subtitle || "5) Politique d'Annulation & Barème de Pénalités (Visites Guidées & Échappées)";
+  const toursPenaltiesNotice = toursPenaltiesSec?.body || "Juridiction Légale : Tout litige sera exclusivement tranché devant le Tribunal de Justice de Barcelone en Espagne.";
+  const toursPenalties = toursPenaltiesItems.length > 0
+    ? toursPenaltiesItems.map((it) => ({ period: it.title || "", fee: it.body || "" }))
+    : [
+        { period: "Plus de 30 jours", fee: "Sans frais (0%)" },
+        { period: "De 15 à 30 jours", fee: "50% du prix" },
+        { period: "De 8 à 14 jours", fee: "75% du prix" },
+        { period: "De 2 à 7 jours", fee: "90% du prix" },
+        { period: "Moins de 2 jours", fee: "100% du prix" },
+      ];
+
+  const legalCardsCms = getCmsSectionItems(cmsPage, "booking_legal");
+  const legalCards = legalCardsCms.length > 0
+    ? legalCardsCms.map((it) => ({ title: it.title || "", body: it.body || "" }))
+    : [
+        { title: "Avis sur la Loi sur les Voyages Arrhes & Forfaits", body: "Les itinéraires ne constituent pas un forfait touristique au sens de la Loi sur les Voyages Combinés ; par conséquent, les conditions générales relatives aux voyages à forfait ne s'appliquent pas, notamment le droit des participants d'annuler un voyage gratuitement ou contre des frais de dossier. Les clauses 5 s'appliquent à toutes les annulations." },
+        { title: "Exclusions & Documentation Personnelle", body: "Exclusions : Visas, taxes d'aéroport, taxes d'entrée/sortie, certificats de vaccination, frais de parking, extras (cafés, vins, spiritueux, eaux minérales), régimes alimentaires spécifiques, blanchisserie et repassage, services hôteliers optionnels.\n\nResponsabilité de l'Utilisateur : Tous les utilisateurs (y compris les enfants) doivent tenir en règle leurs documents personnels, familiaux, visas et sanitaires (passeport ou carte d'identité). L'agence décline toute responsabilité en cas de non-conformité des documents." },
+        { title: "Assurance Voyage Recommandée", body: "Nous recommandons vivement à tous les clients et participants de souscrire une assurance voyage complète couvrant les frais d'annulation, les urgences médicales et l'interruption de voyage avant le départ." },
+      ];
+
+  return (
+    <section id="conditions" className="border-b border-[var(--ink)] p-6 md:p-10 flex flex-col gap-8 bg-[var(--paper)]">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--ink)] pb-6">
+        <div>
+          <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--coral)] mb-2">{eyebrow}</div>
+          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{title}</h2>
+        </div>
+        <div className="px-3 py-1.5 border border-[var(--ink)] bg-[var(--paleblue)] text-xs font-bold uppercase tracking-[0.1em] text-[var(--ink)]">
+          Licence d'Agence de Voyage Légale: GC-002939 · Arquitectura Lúdica S.L.
+        </div>
+      </div>
+
+      <div className="p-6 border border-[var(--ink)] bg-[oklch(0.98_0.002_90)] flex flex-col gap-3 text-xs md:text-sm uppercase tracking-[0.05em] leading-relaxed font-medium">
+        {preambleParagraphs.map((p, i) => (
+          <p key={i} className={i === preambleParagraphs.length - 1 ? "text-[var(--coral)] font-bold" : ""}>
+            {p}
+          </p>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 border border-[var(--ink)]">
+        <button
+          onClick={() => setActiveTab("travel")}
+          className={`p-4 text-left font-bold text-xs md:text-sm uppercase tracking-[0.1em] border-b md:border-b-0 md:border-r border-[var(--ink)] transition-colors ${
+            activeTab === "travel" ? "bg-[var(--ink)] text-[var(--paper)]" : "hover:bg-[var(--paleblue)]"
+          }`}
+        >
+          01. Services de Voyage (Programmes Combinés)
+        </button>
+        <button
+          onClick={() => setActiveTab("getaways")}
+          className={`p-4 text-left font-bold text-xs md:text-sm uppercase tracking-[0.1em] border-b md:border-b-0 md:border-r border-[var(--ink)] transition-colors ${
+            activeTab === "getaways" ? "bg-[var(--ink)] text-[var(--paper)]" : "hover:bg-[var(--paleblue)]"
+          }`}
+        >
+          02. Visites Guidées & Échappées
+        </button>
+        <button
+          onClick={() => setActiveTab("legal")}
+          className={`p-4 text-left font-bold text-xs md:text-sm uppercase tracking-[0.1em] transition-colors ${
+            activeTab === "legal" ? "bg-[var(--ink)] text-[var(--paper)]" : "hover:bg-[var(--paleblue)]"
+          }`}
+        >
+          03. Juridiction Légale & Exclusions
+        </button>
+      </div>
+
+      {activeTab === "travel" && (
+        <div className="flex flex-col gap-6 text-xs md:text-sm uppercase tracking-[0.04em] leading-relaxed font-medium">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {travelRules.map((rule, idx) => (
+              <div key={idx} className="p-4 border border-[var(--ink)]">
+                <span className="font-bold text-[var(--coral)] mr-2">{rule.title}</span>
+                {rule.body}
+              </div>
+            ))}
+          </div>
+
+          <div className="border border-[var(--ink)]">
+            <div className="p-4 bg-[var(--ink)] text-[var(--paper)] font-bold text-xs md:text-sm uppercase tracking-[0.14em]">
+              {travelPenaltiesTitle}
+            </div>
+            <div className="p-4 text-xs font-mono">
+              Le client a le droit d'annuler la commande par écrit. Le client doit régler des frais d'annulation déterminés par le délai préalable au début du programme :
+            </div>
+            <table className="w-full text-xs md:text-sm border-t border-[var(--ink)] min-w-[360px]">
+              <thead>
+                <tr className="bg-[var(--paleblue)] border-b border-[var(--ink)]">
+                  <th className="p-3 text-left font-bold uppercase">Délai Avant le Départ</th>
+                  <th className="p-3 text-right font-bold uppercase text-[var(--coral)]">Frais d'Annulation (% du Prix)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--ink)]">
+                {travelPenalties.map((row, idx) => (
+                  <tr key={idx}>
+                    <td className="p-3">{row.period}</td>
+                    <td className="p-3 text-right font-bold text-[var(--coral)]">{row.fee}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="p-3 text-[11px] font-mono border-t border-[var(--ink)] bg-[oklch(0.98_0.002_90)]">
+              {travelPenaltiesFootnote}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "getaways" && (
+        <div className="flex flex-col gap-6 text-xs md:text-sm uppercase tracking-[0.04em] leading-relaxed font-medium">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {toursRules.map((rule, idx) => (
+              <div key={idx} className="p-4 border border-[var(--ink)]">
+                <span className="font-bold text-[var(--coral)] mr-2">{rule.title}</span>
+                {rule.body}
+              </div>
+            ))}
+          </div>
+
+          <div className="border border-[var(--ink)]">
+            <div className="p-4 bg-[var(--ink)] text-[var(--paper)] font-bold text-xs md:text-sm uppercase tracking-[0.14em]">
+              {toursPenaltiesTitle}
+            </div>
+            <table className="w-full text-xs md:text-sm min-w-[360px]">
+              <thead>
+                <tr className="bg-[var(--paleblue)] border-b border-[var(--ink)]">
+                  <th className="p-3 text-left font-bold uppercase">Délai de Préavis Avant le Tour</th>
+                  <th className="p-3 text-right font-bold uppercase text-[var(--coral)]">Frais d'Annulation (% du Prix)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--ink)]">
+                {toursPenalties.map((row, idx) => (
+                  <tr key={idx}>
+                    <td className="p-3">{row.period}</td>
+                    <td className="p-3 text-right font-bold text-[var(--coral)]">{row.fee}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="p-4 border-t border-[var(--ink)] bg-[var(--paleblue)] font-bold text-xs uppercase tracking-[0.05em] text-[var(--coral)]">
+              {toursPenaltiesNotice}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "legal" && (
+        <div className="flex flex-col gap-6 text-xs md:text-sm uppercase tracking-[0.04em] leading-relaxed font-medium">
+          {legalCards.map((card, idx) => (
+            <div
+              key={idx}
+              className={`p-5 border border-[var(--ink)] ${
+                idx === legalCards.length - 1 ? "bg-[var(--ink)] text-[var(--paper)]" : idx === 0 ? "bg-[var(--paleblue)]" : ""
+              }`}
+            >
+              <h4 className={`font-bold text-sm uppercase mb-2 ${idx === 0 || idx === legalCards.length - 1 ? "text-[var(--coral)]" : ""}`}>
+                {card.title}
+              </h4>
+              {card.body.split("\n\n").map((p, i) => (
+                <p key={i} className={i > 0 ? "mt-3" : ""}>
+                  {p}
+                </p>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
