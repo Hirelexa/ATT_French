@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { CatalogBudgetDialog } from "@/components/site/CatalogBudgetDialog";
 import type { Trip, HotelItem } from "@/components/site/TripCard";
 
 type TabKey = "program" | "highlights" | "hotels" | "price" | "addons";
@@ -379,6 +380,8 @@ export function TripGridDetail({
   // WordPress content) swaps the hero image; leaving it reverts to the
   // trip's default cover image.
   const [hoveredDayImages, setHoveredDayImages] = useState<string[] | undefined>(undefined);
+  // Catalog trips: "Get My Budget" opens the enquiry popup instead of the booking engine.
+  const [budgetOpen, setBudgetOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -418,6 +421,10 @@ export function TripGridDetail({
   const departures = trip.departures ?? [];
 
   const handleProceedToBudget = (date?: string) => {
+    if (trip.mapCategoryOverride === "catalog") {
+      setBudgetOpen(true);
+      return;
+    }
     if (onProceedToBudget) {
       onProceedToBudget(date);
       return;
@@ -457,6 +464,14 @@ export function TripGridDetail({
 
   return (
     <div className="w-full font-mono bg-[var(--paper)] text-[var(--ink)]">
+      {trip.mapCategoryOverride === "catalog" && (
+        <CatalogBudgetDialog
+          open={budgetOpen}
+          onOpenChange={setBudgetOpen}
+          tripName={trip.destination}
+          tripSlug={trip.slug}
+        />
+      )}
       <div className="flex flex-col lg:flex-row border-2 border-[var(--ink)] lg:h-[680px]">
         {/* LEFT: hero image — swaps to the hovered day's own photo (when the
             trip has real per-day images) and reverts on mouse-leave; falls

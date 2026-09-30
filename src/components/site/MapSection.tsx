@@ -14,6 +14,16 @@ import { useMapHighlight } from "./MapHighlightContext";
 import { latLngToMapPercent, snapMapPercentToLandDot, type LatLng } from "@/lib/mapCoordinates";
 import type { Trip } from "./TripCard";
 import { getTripStatusLabel } from "./TripCard";
+import { CATALOG_TRIPS_BY_REGION } from "@/lib/api";
+
+// Headings for the catalog list under the map, keyed by CATALOG_TRIPS_BY_REGION.region.
+const CATALOG_REGION_LABELS: Record<string, string> = {
+  "European Architecture": "European Architecture",
+  "Mediterranean-European Architecture": "Mediterranean-European Architecture",
+  America: "America",
+  "Asia and Oceania": "Asia and Oceania",
+  "Africa and Middle East": "Africa and Middle East",
+};
 
 const MSG =
   "DARE TO LIVE A DIFFERENT EXPERIENCE · YOU SEE THE WORLD DIFFERENTLY · ARCHITECTURE IS TO BE EXPERIENCED · EXPLORE THE WORLD'S ARCHITECTURE";
@@ -55,7 +65,12 @@ export function getTripStatusCategory(trip: Trip): MapTripStatusCategory {
     return "completed";
   }
 
-  // 3. Catalog Trips (Blue)
+  // 3. Open Trips (Orange) — if status is explicitly "open", show as open (orange dot)
+  if (status === "open" || status === "active" || status === "upcoming") {
+    return "open";
+  }
+
+  // 4. Catalog Trips (Blue)
   if (
     status === "dates on request" ||
     status === "catalog" ||
@@ -67,7 +82,6 @@ export function getTripStatusCategory(trip: Trip): MapTripStatusCategory {
     return "catalog";
   }
 
-  // 4. Open (Orange)
   return "open";
 }
 
@@ -134,6 +148,44 @@ type TripWithCoords = Trip & {
 };
 
 type FilterType = "all" | "open" | "completed" | "catalog" | "customize" | "europe" | "americas" | "asia-me";
+
+// Which pin keeps the exact location when several trips share one spot.
+const STATUS_PLACEMENT_ORDER: Record<MapTripStatusCategory, number> = {
+  open: 0,
+  customize: 1,
+  catalog: 2,
+  completed: 3,
+};
+
+// Distance between map percents, in y%-units: the map is 198 × 100, so one x% is 1.98× wider.
+function mapPercentDistance(a: { x: number; y: number }, b: { x: number; y: number }): number {
+  return Math.hypot((a.x - b.x) * 1.98, a.y - b.y);
+}
+
+// Positions for `count` pins sharing `base`: base itself, then the nearest land dots that are
+// at least ~2 dots from every other pin. Unlike a fixed-radius fan, this keeps the pins in the
+// same country (a ±1.6% fan put two Helsinki pins in Stockholm and St Petersburg).
+function nearestFreeLandDots(base: { x: number; y: number }, count: number) {
+  const MIN_GAP = 1.7;
+  const candidates = new Map<string, { x: number; y: number }>();
+  for (let i = -8; i <= 8; i++) {
+    for (let j = -6; j <= 6; j++) {
+      const dot = snapMapPercentToLandDot(base.x + i * 0.2525, base.y + j * 0.866);
+      candidates.set(`${dot.x.toFixed(2)},${dot.y.toFixed(2)}`, dot);
+    }
+  }
+  const byDistance = [...candidates.values()].sort(
+    (a, b) => mapPercentDistance(a, base) - mapPercentDistance(b, base),
+  );
+  const spots = [base];
+  for (const dot of byDistance) {
+    if (spots.length >= count) break;
+    if (spots.every((s) => mapPercentDistance(s, dot) >= MIN_GAP)) spots.push(dot);
+  }
+  // Very crowded spot: stack any remaining pins on the base rather than drop them.
+  while (spots.length < count) spots.push(base);
+  return spots;
+}
 
 function categorizeRegion(trip: Trip): "europe" | "americas" | "asia-me" | "other" {
   const continent = (trip.continent ?? "").toLowerCase();
@@ -211,14 +263,11 @@ export function MapSection({
     }
     for (const group of groups.values()) {
       if (group.length < 2) continue;
-      const radius = 1.6;
+      // Open trips keep the exact spot; the rest take the nearest free land dots.
+      group.sort((a, b) => STATUS_PLACEMENT_ORDER[a.statusCategory] - STATUS_PLACEMENT_ORDER[b.statusCategory]);
+      const spots = nearestFreeLandDots(group[0].percent, group.length);
       group.forEach((t, i) => {
-        const angle = (2 * Math.PI * i) / group.length;
-        const fanned = {
-          x: Math.min(98, Math.max(2, t.percent.x + radius * Math.cos(angle))),
-          y: Math.min(96, Math.max(4, t.percent.y + radius * Math.sin(angle) * 0.6)),
-        };
-        t.percent = snapMapPercentToLandDot(fanned.x, fanned.y);
+        t.percent = spots[i];
       });
     }
     return withPercent;
@@ -246,6 +295,24 @@ export function MapSection({
   };
 
   const active = hovered ? plottedTrips.find((t) => t.slug === hovered) : null;
+
+  // Catalog trips grouped by region (in CATALOG_TRIPS_BY_REGION order) for the list under the map.
+  const catalogByRegion = useMemo(() => {
+    const bySlug = new Map(
+      plottedTrips.filter((t) => t.statusCategory === "catalog").map((t) => [t.slug, t]),
+    );
+    const groups = CATALOG_TRIPS_BY_REGION.map((g) => ({
+      region: CATALOG_REGION_LABELS[g.region] ?? g.region,
+      trips: g.slugs.flatMap((s) => {
+        const t = bySlug.get(s);
+        if (t) bySlug.delete(s);
+        return t ? [t] : [];
+      }),
+    }));
+    // Any other catalog-classified trip (e.g. "dates on request") still gets listed.
+    if (bySlug.size) groups.push({ region: "Other", trips: [...bySlug.values()] });
+    return groups.filter((g) => g.trips.length > 0);
+  }, [plottedTrips]);
 
   const clampPan = useCallback((x: number, y: number, currentZoom: number) => {
     if (currentZoom <= 1) return { x: 0, y: 0 };
@@ -884,6 +951,37 @@ export function MapSection({
           </div>
         )}
       </div>
+
+      {/* Catalog Trips by region — shown while the Catalog Trips filter is active */}
+      {selectedFilter === "catalog" && catalogByRegion.length > 0 && (
+        <div className="border-b border-[var(--ink)] bg-white px-4 md:px-8 py-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
+          {catalogByRegion.map((group) => (
+            <div key={group.region}>
+              <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-blue-600 border-b border-blue-600/30 pb-1.5 mb-2">
+                {group.region} ({group.trips.length})
+              </h3>
+              <ul className="space-y-1">
+                {group.trips.map((trip) => (
+                  <li key={trip.slug}>
+                    <Link
+                      to="/trips/$slug"
+                      params={{ slug: trip.slug }}
+                      onMouseEnter={() => setHovered(trip.slug)}
+                      onMouseLeave={() => setHovered(null)}
+                      onFocus={() => setHovered(trip.slug)}
+                      onBlur={() => setHovered(null)}
+                      className="flex items-start gap-2 text-sm text-[var(--ink)] hover:text-blue-600 hover:underline underline-offset-2"
+                    >
+                      <span className="mt-1.5 w-2 h-2 rounded-full bg-blue-600 shrink-0" aria-hidden />
+                      <span>{trip.destination}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Bottom marquee footer */}
       <div className="bg-[var(--paper)] text-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden">

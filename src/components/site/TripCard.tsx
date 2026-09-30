@@ -116,7 +116,10 @@ export function isOnRequestPrice(price?: string | null): boolean {
 
 // Trips with no confirmed price yet are still "Open" internally, but the badge should
 // read "On Request" instead of "Open" so visitors know pricing/dates aren't fixed.
-export function getTripStatusLabel(trip: Pick<Trip, "status" | "price">): string {
+export function getTripStatusLabel(
+  trip: Pick<Trip, "status" | "price"> & Partial<Pick<Trip, "mapCategoryOverride">>,
+): string {
+  if (trip.mapCategoryOverride === "catalog") return "Catalog Trip";
   if ((trip.status ?? "Open") === "Open" && isOnRequestPrice(trip.price)) {
     return "On Request";
   }
@@ -229,7 +232,9 @@ export function TripCard({ trip }: { trip: Trip }) {
         <div className="flex items-center gap-2">
           <span
             className={`px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider ${
-              trip.status === "Open"
+              trip.mapCategoryOverride === "catalog"
+                ? "bg-blue-600 text-white"
+                : trip.status === "Open"
                 ? "bg-[var(--coral)] text-white"
                 : trip.status === "Completed"
                   ? "bg-black text-white border border-white/60 font-mono font-bold"

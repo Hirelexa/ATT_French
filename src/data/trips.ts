@@ -1359,7 +1359,7 @@ export const TRIPS: Trip[] = [
     month: "Dates on request",
     dates: "Dates on request",
     price: "On request",
-    status: "Dates on request",
+    status: "Open",
     duration: "9 days",
     departures: [],
     ...BRAZIL_DETAIL
@@ -1372,7 +1372,7 @@ export const TRIPS: Trip[] = [
     month: "Dates on request",
     dates: "Dates on request",
     price: "On request",
-    status: "Dates on request",
+    status: "Open",
     duration: "9 days",
     departures: [],
     ...BRAZIL_DETAIL
@@ -1425,13 +1425,15 @@ export const TRIPS: Trip[] = [
     destination: "Finland · Aalto",
     country: "Finland",
     image: copenhagen,
-    month: "August",
-    dates: "22 — 30 August 2026",
+    month: "June",
+    dates: "5 — 13 June 2027",
     price: "€ 2.650",
-    status: "Completed",
+    // Priced, dated trip — Open. The on-request "Finland: Alvar Aalto" listing is the catalog one.
+    status: "Open",
     duration: "9 days",
     departures: [
-      { tourId: "bf0ea578-8b65-45df-8d54-06fd0c667659", date: "2026-08-22T00:00:00Z", returnDate: "2026-08-30T00:00:00Z", availableSlots: 11 }
+      { tourId: "bf0ea578-8b65-45df-8d54-06fd0c667659", date: "2026-08-22T00:00:00Z", returnDate: "2026-08-30T00:00:00Z", availableSlots: 11 },
+      { tourId: "ecd7488b-0775-4f07-9646-8b9c68b4ee08", date: "2027-06-05T00:00:00Z", returnDate: "2027-06-13T00:00:00Z", availableSlots: 16 }
     ],
     ...FINLAND_DETAIL
   },
