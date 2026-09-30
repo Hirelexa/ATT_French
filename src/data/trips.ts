@@ -1427,13 +1427,15 @@ export const TRIPS: Trip[] = [
     destination: "Finlande · Aalto",
     country: "Finlande",
     image: copenhagen,
-    month: "Août",
-    dates: "22 — 30 août 2026",
+    month: "Juin",
+    dates: "5 — 13 juin 2027",
     price: "€ 2.650",
-    status: "Completed",
+    // Voyage avec prix et dates — Ouvert. La fiche « Finland: Alvar Aalto » sur demande est celle du catalogue.
+    status: "Open",
     duration: "9 jours",
     departures: [
       { tourId: "bf0ea578-8b65-45df-8d54-06fd0c667659", date: "2026-08-22T00:00:00Z", returnDate: "2026-08-30T00:00:00Z", availableSlots: 11 },
+      { tourId: "ecd7488b-0775-4f07-9646-8b9c68b4ee08", date: "2027-06-05T00:00:00Z", returnDate: "2027-06-13T00:00:00Z", availableSlots: 16 },
     ],
     ...FINLAND_DETAIL,
   },
