@@ -99,33 +99,33 @@ export const STATUS_CATEGORY_STYLES: Record<
   }
 > = {
   open: {
-    label: "Open",
+    label: "Schedule Trip",
     dotClass: "bg-[#f05d3b]",
     ringClass: "bg-[#f05d3b]/25 group-hover:w-8 group-hover:h-8 group-hover:bg-[#f05d3b]/45",
     ringActiveClass: "w-10 h-10 bg-[#f05d3b]/45 animate-ping",
     badgeTextClass: "text-[#f05d3b]",
     cardBannerBg: "bg-[#f05d3b]",
-    cardBannerLabel: "OPEN TRIP",
+    cardBannerLabel: "SCHEDULE TRIP",
     cardBtnLabel: "BOOK TRIP",
   },
   completed: {
-    label: "Complete",
+    label: "Finish",
     dotClass: "bg-neutral-500",
     ringClass: "bg-neutral-400/20 group-hover:w-7 group-hover:h-7 group-hover:bg-neutral-400/35",
     ringActiveClass: "w-10 h-10 bg-neutral-500/40 animate-ping",
     badgeTextClass: "text-neutral-400",
     cardBannerBg: "bg-neutral-800",
-    cardBannerLabel: "COMPLETED",
+    cardBannerLabel: "FINISH",
     cardBtnLabel: "VIEW TRIP",
   },
   catalog: {
-    label: "Catalog Trips",
+    label: "Other Trips",
     dotClass: "bg-blue-600",
     ringClass: "bg-blue-500/25 group-hover:w-8 group-hover:h-8 group-hover:bg-blue-600/45",
     ringActiveClass: "w-10 h-10 bg-blue-600/45 animate-ping",
     badgeTextClass: "text-blue-500",
     cardBannerBg: "bg-blue-600",
-    cardBannerLabel: "CATALOG TRIP",
+    cardBannerLabel: "OTHER TRIP",
     cardBtnLabel: "ENQUIRE",
   },
   customize: {
@@ -294,7 +294,8 @@ export function MapSection({
     return true;
   };
 
-  const active = hovered ? plottedTrips.find((t) => t.slug === hovered) : null;
+  // Trips outside the selected filter are disabled: no preview card, no link.
+  const active = hovered ? plottedTrips.find((t) => t.slug === hovered && isTripMatching(t)) : null;
 
   // Catalog trips grouped by region (in CATALOG_TRIPS_BY_REGION order) for the list under the map.
   const catalogByRegion = useMemo(() => {
@@ -448,16 +449,16 @@ export function MapSection({
       </div>
 
       {/* Interactive Toolbar for exploration, status filtering & Region Zooming */}
-      <div className="border-b border-[var(--ink)] bg-[var(--paper)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="font-extrabold uppercase tracking-wider text-[11px] text-[var(--ink)] mr-1 flex items-center gap-1">
-            <Compass className="w-3.5 h-3.5 text-[#f05d3b]" />
+      <div className="border-b border-[var(--ink)] bg-[var(--paper)] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs md:text-sm">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="font-extrabold uppercase tracking-wider text-xs md:text-[13px] text-[var(--ink)] mr-1 flex items-center gap-1.5">
+            <Compass className="w-4 h-4 text-[#f05d3b]" />
             <span>Filter / Zoom:</span>
           </span>
 
           <button
             onClick={() => handleFilterClick("all")}
-            className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-all border ${
+            className={`px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm ${
               selectedFilter === "all"
                 ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-sm"
                 : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
@@ -468,57 +469,57 @@ export function MapSection({
 
           <button
             onClick={() => handleFilterClick("open")}
-            className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-all border flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm flex items-center gap-1.5 ${
               selectedFilter === "open"
                 ? "bg-[#f05d3b] text-white border-[#f05d3b] shadow-sm"
                 : "bg-white text-[#f05d3b] border-[#f05d3b]/50 hover:bg-[#f05d3b]/10"
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-[#f05d3b] animate-pulse" />
-            Open ({openCount})
+            <span className="w-2.5 h-2.5 rounded-full bg-[#f05d3b] animate-pulse" />
+            Schedule Trip ({openCount})
           </button>
 
           <button
             onClick={() => handleFilterClick("completed")}
-            className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-all border flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm flex items-center gap-1.5 ${
               selectedFilter === "completed"
                 ? "bg-neutral-600 text-white border-neutral-600 shadow-sm"
                 : "bg-white text-neutral-600 border-neutral-400 hover:bg-neutral-100"
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-neutral-500" />
-            Complete ({completedCount})
+            <span className="w-2.5 h-2.5 rounded-full bg-neutral-500" />
+            Finish ({completedCount})
           </button>
 
           <button
             onClick={() => handleFilterClick("catalog")}
-            className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-all border flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm flex items-center gap-1.5 ${
               selectedFilter === "catalog"
                 ? "bg-blue-600 text-white border-blue-600 shadow-sm"
                 : "bg-white text-blue-600 border-blue-400 hover:bg-blue-50"
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-blue-600" />
-            Catalog Trips ({catalogCount})
+            <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
+            Other Trips ({catalogCount})
           </button>
 
           <button
             onClick={() => handleFilterClick("customize")}
-            className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-all border flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm flex items-center gap-1.5 ${
               selectedFilter === "customize"
                 ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
                 : "bg-white text-emerald-600 border-emerald-400 hover:bg-emerald-50"
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-emerald-600" />
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
             Customize & Book ({customizeCount})
           </button>
 
-          <div className="h-4 w-[1px] bg-[var(--ink)]/20 mx-1 hidden md:block" />
+          <div className="h-5 w-[1px] bg-[var(--ink)]/20 mx-1 hidden md:block" />
 
           <button
             onClick={() => handleFilterClick("europe")}
-            className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-all border ${
+            className={`px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm ${
               selectedFilter === "europe"
                 ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-sm"
                 : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
@@ -529,7 +530,7 @@ export function MapSection({
 
           <button
             onClick={() => handleFilterClick("americas")}
-            className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-all border ${
+            className={`px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm ${
               selectedFilter === "americas"
                 ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-sm"
                 : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
@@ -540,7 +541,7 @@ export function MapSection({
 
           <button
             onClick={() => handleFilterClick("asia-me")}
-            className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-all border ${
+            className={`px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm ${
               selectedFilter === "asia-me"
                 ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-sm"
                 : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
@@ -551,18 +552,18 @@ export function MapSection({
         </div>
 
         {/* Legend showing all 4 status colors explicitly */}
-        <div className="hidden lg:flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider text-[var(--muted-foreground)] ml-auto">
+        <div className="hidden lg:flex items-center gap-4 text-xs md:text-[13px] font-extrabold uppercase tracking-wider text-[var(--muted-foreground)] ml-auto">
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-[#f05d3b] ring-2 ring-white shadow-sm inline-block" />
-            <span className="text-[var(--ink)]">Open</span>
+            <span className="text-[var(--ink)]">Schedule Trip</span>
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-neutral-500 ring-2 ring-white shadow-sm inline-block" />
-            <span className="text-neutral-600">Complete</span>
+            <span className="text-neutral-600">Finish</span>
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-blue-600 ring-2 ring-white shadow-sm inline-block" />
-            <span className="text-blue-600">Catalog Trips</span>
+            <span className="text-blue-600">Other Trips</span>
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 ring-2 ring-white shadow-sm inline-block" />
@@ -613,7 +614,7 @@ export function MapSection({
                   <div
                     key={trip.slug}
                     className={`absolute -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300 ${
-                      isMatch ? "opacity-100 z-20" : "opacity-30 z-10 hover:opacity-100"
+                      isMatch ? "opacity-100 z-20" : "opacity-30 z-10 pointer-events-none"
                     } ${isActive ? "z-40" : ""}`}
                     style={{
                       left: `${trip.percent.x}%`,
@@ -632,8 +633,10 @@ export function MapSection({
                         <Link
                           to="/make-your-own-trip/$slug"
                           params={{ slug: trip.slug.replace(/^mot-/, "").replace(/^make-your-own-trip\//, "") }}
+                          tabIndex={isMatch ? undefined : -1}
+                          aria-disabled={!isMatch || undefined}
                           onClick={(e) => {
-                            if (hasDraggedRef.current) {
+                            if (!isMatch || hasDraggedRef.current) {
                               e.preventDefault();
                               e.stopPropagation();
                             }
@@ -678,8 +681,10 @@ export function MapSection({
                         <Link
                           to="/trips/$slug"
                           params={{ slug: trip.slug }}
+                          tabIndex={isMatch ? undefined : -1}
+                          aria-disabled={!isMatch || undefined}
                           onClick={(e) => {
-                            if (hasDraggedRef.current) {
+                            if (!isMatch || hasDraggedRef.current) {
                               e.preventDefault();
                               e.stopPropagation();
                             }
