@@ -2196,12 +2196,19 @@ function BookInner({
                     : ""}
                 </label>
                 {wantsPreNight && (
-                  <input
-                    type="date"
-                    value={preNightDate}
-                    onChange={(e) => setPreNightDate(e.target.value)}
-                    className={FIELD + " w-full sm:w-64"}
-                  />
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                    <input
+                      type="date"
+                      value={preNightDate}
+                      onChange={(e) => setPreNightDate(e.target.value)}
+                      className={FIELD + " w-full sm:w-64"}
+                    />
+                    {preNightDate && (
+                      <span className="text-xs font-mono font-bold text-[var(--ink)]/80">
+                        ({formatDateDMY(preNightDate)})
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
             </div>
@@ -2650,7 +2657,7 @@ function BookInner({
                       `Live fares for your dates. A ${money(
                         trip.flight_service_fee ?? 80,
                         trip.currency,
-                      )} processing fee + ${trip.flight_card_fee_percent ?? 2.5}% card commission applies to flights booked through us.`,
+                      )} processing fee applies to flights booked through us.`,
                     ],
                     [
                       "arrange",
@@ -2777,7 +2784,7 @@ function BookInner({
                               />
                               <div>
                                 <label className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70">
-                                  Departure date
+                                  Departure date (DD/MM/YYYY)
                                 </label>
                                 <input
                                   type="date"
@@ -2837,7 +2844,7 @@ function BookInner({
                               </div>
                               <div>
                                 <label htmlFor="multi-return-date" className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70">
-                                  Return date
+                                  Return date (DD/MM/YYYY)
                                 </label>
                                 <input
                                   id="multi-return-date"
@@ -2870,7 +2877,7 @@ function BookInner({
                         />
                         <div>
                           <label className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70">
-                            Departure date
+                            Departure date (DD/MM/YYYY)
                           </label>
                           <input
                             type="date"
@@ -2881,7 +2888,7 @@ function BookInner({
                         </div>
                         <div>
                           <label className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70">
-                            Return date
+                            Return date (DD/MM/YYYY)
                           </label>
                           <input
                             type="date"
@@ -3050,8 +3057,7 @@ function BookInner({
                             )}
                           </span>
                           <span>
-                            + {money(trip.flight_service_fee ?? 80, trip.currency)} fee +{" "}
-                            {trip.flight_card_fee_percent ?? 2.5}% card commission (included in the summary).
+                            + {money(trip.flight_service_fee ?? 80, trip.currency)} fee.
                           </span>
                         </div>
                       </div>
@@ -3541,7 +3547,6 @@ function BookInner({
                         <strong>{BAGGAGE_COPY.allowance}:</strong> {getOverallBaggageSummary(selectedFlight, BAGGAGE_COPY).summary}
                       </span>
                       <span><strong>Service Fee:</strong> {money(trip.flight_service_fee ?? 80, trip.currency)}</span>
-                      <span><strong>Card Commission:</strong> {trip.flight_card_fee_percent ?? 2.5}%</span>
                     </div>
                   </div>
                 )}
@@ -4860,20 +4865,64 @@ function AirportPicker({
   );
 }
 
+function formatDateDMY(val?: string | null): string {
+  if (!val) return "";
+  const trimmed = String(val).trim();
+  if (!trimmed) return "";
+
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(trimmed)) return trimmed;
+
+  const ymdMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(trimmed);
+  if (ymdMatch) {
+    const [, y, m, d] = ymdMatch;
+    return `${d}/${m}/${y}`;
+  }
+
+  const mdyMatch = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(trimmed);
+  if (mdyMatch) {
+    const [, m, d, y] = mdyMatch;
+    return `${d.padStart(2, "0")}/${m.padStart(2, "0")}/${y}`;
+  }
+
+  const parsed = new Date(trimmed);
+  if (!isNaN(parsed.getTime())) {
+    const day = String(parsed.getDate()).padStart(2, "0");
+    const month = String(parsed.getMonth() + 1).padStart(2, "0");
+    const year = parsed.getFullYear();
+    return `${day}/${month}/${year}`;
+  }
+
+  return trimmed;
+}
+
 function fmtDT(v?: string | null) {
   if (!v) return "";
-  // backend returns "dd/MM/yyyy HH:mm"
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})[ T](\d{2}):(\d{2})/.exec(v);
-  if (m) return `${m[1]}/${m[2]} ${m[4]}:${m[5]}`;
-  const d = new Date(v);
-  return isNaN(d.getTime())
-    ? v
-    : d.toLocaleString(undefined, {
-        day: "2-digit",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
+  const trimmed = String(v).trim();
+  if (!trimmed) return "";
+
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})[ T](\d{2}):(\d{2})/.exec(trimmed);
+  if (m) return `${m[1]}/${m[2]}/${m[3]} ${m[4]}:${m[5]}`;
+
+  const isoTime = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(trimmed);
+  if (isoTime) return `${isoTime[3]}/${isoTime[2]}/${isoTime[1]} ${isoTime[4]}:${isoTime[5]}`;
+
+  const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (ymd) return `${ymd[3]}/${ymd[2]}/${ymd[1]}`;
+
+  const mdy = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(trimmed);
+  if (mdy) {
+    const [, month, day, year] = mdy;
+    return `${day.padStart(2, "0")}/${month.padStart(2, "0")}/${year}`;
+  }
+
+  const d = new Date(trimmed);
+  if (isNaN(d.getTime())) return trimmed;
+  const day = String(d.getDate()).padStart(2, "0");
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const year = d.getFullYear();
+  const hours = String(d.getHours()).padStart(2, "0");
+  const mins = String(d.getMinutes()).padStart(2, "0");
+  return `${day}/${month}/${year} ${hours}:${mins}`;
 }
 
 type FlightLegView = {
@@ -4983,6 +5032,7 @@ function JourneyDetails({
   title,
   returning,
   fallback,
+  flightRaw,
 }: {
   seg?: Record<string, unknown>;
   title: string;
@@ -4997,6 +5047,7 @@ function JourneyDetails({
     duration?: string;
     stops?: number;
   };
+  flightRaw?: MotFlightResult;
 }) {
   const str = (v: unknown) => (v === null || v === undefined ? "" : String(v));
   const subLegs = Array.isArray(seg?.legs) ? (seg?.legs as Array<Record<string, unknown>>) : [];
@@ -5049,7 +5100,8 @@ function JourneyDetails({
           <span><strong>Stops:</strong> {stops === 0 ? "Non-stop direct" : `${stops} stop(s)`}</span>
         )}
         {(() => {
-          const segBaggage = getSegmentBaggage(seg, undefined, BAGGAGE_COPY);
+          const topRaw = flightRaw?.baggage_included ?? (flightRaw as any)?.baggage ?? (flightRaw as any)?.checked_baggage ?? (flightRaw as any)?.baggage_allowance;
+          const segBaggage = getSegmentBaggage(seg, topRaw, BAGGAGE_COPY) || (flightRaw ? getOverallBaggageSummary(flightRaw, BAGGAGE_COPY).summary : null);
           if (!segBaggage) return null;
           return (
             <span className="flex items-center gap-1 font-semibold text-[var(--ink)]/90">
@@ -5066,7 +5118,8 @@ function JourneyDetails({
           {subLegs.map((sub, sIdx) => {
             const subCarrier = str(sub.marketing_carrier) || carrier;
             const subOperating = str(sub.operating_carrier);
-            const subBaggage = getSegmentBaggage(sub, undefined, BAGGAGE_COPY);
+            const topRaw = flightRaw?.baggage_included ?? (flightRaw as any)?.baggage;
+            const subBaggage = getSegmentBaggage(sub, topRaw, BAGGAGE_COPY);
             return (
               <div key={sIdx} className="pl-2 border-l-2 border-[var(--coral)] text-[11px] py-0.5 space-y-0.5">
                 <div>
@@ -5327,6 +5380,7 @@ function FlightCard({
                   key={idx}
                   seg={seg}
                   returning={isReturn}
+                  flightRaw={f}
                   title={isMultiLeg ? `Leg ${idx + 1}` : isReturn ? "Return Journey" : "Outbound Journey"}
                   fallback={
                     idx === 0
