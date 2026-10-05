@@ -272,8 +272,8 @@ const BAGGAGE_COPY = {
   allowance: "Franchise bagages",
   checkedBaggage: "Bagage en soute",
   cabinOnly: "Bagage cabine uniquement (Sans bagage en soute)",
-  pieces: (n: number) => `${n} bagage${n > 1 ? "s" : ""} en soute inclus`,
-  weight: (w: string) => `Bagage en soute inclus (${w})`,
+  pieces: (n: number) => `${n} x 23kg Bagage en soute + 1 Bagage cabine (8kg)`,
+  weight: (w: string) => `1 x ${w} Bagage en soute + 1 Bagage cabine (8kg)`,
   notSpecified: "Franchise de bagages non spécifiée par la compagnie",
   legBaggage: (legNum: number, text: string) => `Vol ${legNum} : ${text}`,
   perLeg: "Franchise de bagages par segment de vol :",
@@ -289,6 +289,17 @@ function parseBaggageString(raw: unknown, copy: typeof BAGGAGE_COPY = BAGGAGE_CO
   if (!str) return null;
 
   const upper = str.toUpperCase();
+
+  if (
+    upper.includes("+") ||
+    upper.includes("HAND LUGGAGE") ||
+    upper.includes("CABIN BAG") ||
+    upper.includes("EQUIPAJE DE MANO") ||
+    upper.includes("BAGAGE CABINE")
+  ) {
+    return str;
+  }
+
   if (
     upper === "0" ||
     upper === "0PC" ||
@@ -316,14 +327,14 @@ function parseBaggageString(raw: unknown, copy: typeof BAGGAGE_COPY = BAGGAGE_CO
     return copy.pieces(num);
   }
 
-  const pieceMatch = str.match(/^(\d+)\s*(piece|pieces|bag|bags|equipaje|equipajes|bagage|bagages)(\s*(included|inclus|incluido|facturado|en soute))?$/i);
+  const pieceMatch = str.match(/^(\d+)\s*(x\s*)?(checked\s+)?(piece|pieces|bag|bags|equipaje|equipajes|bagage|bagages)(\s*(included|inclus|incluido|facturado|en soute))?$/i);
   if (pieceMatch) {
     const num = parseInt(pieceMatch[1], 10);
     if (num === 0) return copy.cabinOnly;
     return copy.pieces(num);
   }
 
-  const weightMatch = str.match(/(\d+\s*(kg|kilos|lbs|lb))/i);
+  const weightMatch = str.match(/^(\d+\s*(kg|kilos|lbs|lb))$/i);
   if (weightMatch) {
     return copy.weight(weightMatch[1]);
   }
