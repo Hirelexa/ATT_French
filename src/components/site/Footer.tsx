@@ -337,6 +337,14 @@ export function Footer({ lang }: { lang?: string }) {
                       Contact & Booking Inquiries
                     </Link>
                   </li>
+                  <li>
+                    <Link
+                      to="/legal-note"
+                      className="hover:text-[#f05d3b] transition-colors block py-1 font-semibold text-neutral-300"
+                    >
+                      Legal Note & Notice
+                    </Link>
+                  </li>
                 </ul>
               </div>
 
@@ -459,9 +467,16 @@ export function Footer({ lang }: { lang?: string }) {
           )}
         </button>
 
-        {/* Right: Copyright */}
-        <div className="text-xs sm:text-sm md:text-base font-medium uppercase tracking-tight text-neutral-200 text-right">
-          {copyright || DEFAULT_COPYRIGHT}
+        {/* Right: Copyright & Legal Note */}
+        <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm md:text-base font-medium uppercase tracking-tight text-neutral-200 text-right">
+          <Link
+            to="/legal-note"
+            className="hover:text-[#f05d3b] transition-colors underline decoration-neutral-600 underline-offset-4"
+          >
+            Legal Note
+          </Link>
+          <span className="text-neutral-600">|</span>
+          <span>{copyright || DEFAULT_COPYRIGHT}</span>
         </div>
       </div>
     </footer>

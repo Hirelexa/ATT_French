@@ -31,7 +31,6 @@ function departureMonths(trip: Trip): { date: Date; year: number; month: number 
     const date = new Date(d.date);
     if (Number.isNaN(date.getTime())) continue;
     const year = date.getUTCFullYear();
-    // Exclude departures from past years that have completed
     if (year < currentYear) continue;
     const month = date.getUTCMonth();
     const key = `${year}-${month}`;
@@ -57,6 +56,25 @@ function departureMonths(trip: Trip): { date: Date; year: number; month: number 
 const TOP =
   "PLAN YOUR YEAR OF ARCHITECTURE TOURS · BOOK YOUR SPOT NOW · START DISCOVERING · PLAN YOUR YEAR OF ARCHITECTURE TOURS · BOOK YOUR SPOT NOW ·";
 
+function extractSlug(urlOrSlug: string): string {
+  if (!urlOrSlug) return "";
+  const cleaned = urlOrSlug.trim();
+  try {
+    if (cleaned.startsWith("http://") || cleaned.startsWith("https://")) {
+      const url = new URL(cleaned);
+      const segments = url.pathname.split("/").filter(Boolean);
+      return segments[segments.length - 1] || cleaned;
+    }
+  } catch {
+    // Fall back to path parsing
+  }
+  const parts = cleaned.replace(/^\/+|\/+$/g, "").split("/");
+  return parts[parts.length - 1] || cleaned;
+}
+
+/**
+ * SpotlightCard for Proposed Architecture Trips (Restored Previous Spotlight Design)
+ */
 function SpotlightCard({
   trip,
   delay,
@@ -117,40 +135,34 @@ function SpotlightCard({
   );
 }
 
-function extractSlug(urlOrSlug: string): string {
-  if (!urlOrSlug) return "";
-  const cleaned = urlOrSlug.trim();
-  try {
-    if (cleaned.startsWith("http://") || cleaned.startsWith("https://")) {
-      const url = new URL(cleaned);
-      const segments = url.pathname.split("/").filter(Boolean);
-      return segments[segments.length - 1] || cleaned;
-    }
-  } catch {
-    // Fall back to regex/path parsing
-  }
-  const parts = cleaned.replace(/^\/+|\/+$/g, "").split("/");
-  return parts[parts.length - 1] || cleaned;
-}
-
 type MonthEntry = { trip: Trip; date: Date; year: number };
 
+/**
+ * Upgraded MonthCard for Scheduled Open Travel Packages.
+ * Clean, modern, light paper background with 1px ink borders, improved typography & hierarchy,
+ * green Destination tag, smooth trip cycling, and crisp responsive layout.
+ */
 function MonthCard({
   monthName,
   year,
   entries,
   hovered,
   setHovered,
+  destinationLabel = "Destination",
+  upcomingScheduleLabel = "Upcoming Schedule",
+  tripsUnitLabel = "trips",
 }: {
   monthName: string;
   year: number;
   entries: MonthEntry[];
   hovered: string | null;
   setHovered: (slug: string | null) => void;
+  destinationLabel?: string;
+  upcomingScheduleLabel?: string;
+  tripsUnitLabel?: string;
 }) {
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  // When there are 2 or more trips in the month, smoothly cycle every 3.5 seconds
   useEffect(() => {
     if (entries.length <= 1) return;
     const interval = setInterval(() => {
@@ -161,15 +173,26 @@ function MonthCard({
 
   if (entries.length === 0) {
     return (
-      <div className="aspect-[3/4.5] md:aspect-[3/4.6] min-h-[340px] md:min-h-[400px] 2xl:min-h-[440px] flex flex-col bg-[var(--ink)]">
-        <div className="flex items-center justify-center gap-3 px-3 py-3.5 text-xs md:text-base tracking-[0.28em] uppercase text-[var(--paper)] font-bold">
+      <div className="aspect-[3/4.2] min-h-[280px] md:min-h-[340px] relative flex flex-col justify-between p-4 bg-[var(--paper)] border-r border-b border-[var(--ink)] overflow-hidden text-[var(--ink)] group">
+        <div className="flex items-center justify-between text-xs md:text-sm font-mono font-extrabold tracking-[0.25em] uppercase text-[var(--ink)] z-10 border-b border-[var(--ink)]/15 pb-2">
           <span>{monthName}</span>
-          <span className="opacity-70">{year}</span>
+          <span className="opacity-50">{year}</span>
         </div>
-        <div className="flex-1 bg-[var(--paper)]/5 flex items-center justify-center text-xs md:text-sm tracking-[0.14em] uppercase text-[var(--paper)]/70 font-semibold">
-          Coming soon
-        </div>
-        <div className="py-3.5" />
+        <svg
+          className="absolute inset-0 w-full h-full pointer-events-none stroke-[var(--ink)]/20 text-[var(--ink)]"
+          preserveAspectRatio="none"
+          viewBox="0 0 100 100"
+        >
+          <line
+            x1="100"
+            y1="0"
+            x2="0"
+            y2="100"
+            stroke="currentColor"
+            strokeWidth="0.75"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
       </div>
     );
   }
@@ -182,30 +205,30 @@ function MonthCard({
   return (
     <div
       className={
-        "group aspect-[3/4.5] md:aspect-[3/4.6] min-h-[340px] md:min-h-[400px] 2xl:min-h-[440px] relative flex flex-col bg-[var(--ink)] outline-none transition-shadow duration-300 overflow-hidden " +
+        "group aspect-[3/4.2] min-h-[280px] md:min-h-[340px] relative flex flex-col bg-[var(--paper)] border-r border-b border-[var(--ink)] outline-none transition-all duration-300 overflow-hidden hover:z-20 " +
         (isHighlighted ? "ring-2 ring-inset ring-[var(--coral)]" : "")
       }
     >
-      {/* Month & Year Header + Trip count badge */}
-      <div className="flex items-center justify-between px-3.5 py-3 text-[13px] md:text-[15px] tracking-[0.28em] uppercase text-[var(--paper)] font-bold z-10 bg-[var(--ink)]">
-        <div className="flex items-center gap-2">
+      {/* Month & Year Header Bar */}
+      <div className="flex items-center justify-between px-3.5 py-3 text-[12px] md:text-[14px] font-mono font-extrabold tracking-[0.25em] uppercase text-[var(--ink)] z-10 bg-[var(--paper)] border-b border-[var(--ink)]">
+        <div className="flex items-center gap-1.5">
           <span>{monthName}</span>
-          <span className="opacity-60 text-xs md:text-sm">{activeEntry.year || year}</span>
+          <span className="opacity-50 text-xs">{activeEntry.year || year}</span>
         </div>
         {hasMultiple && (
           <div className="flex items-center gap-1.5">
-            <span className="text-xs md:text-sm opacity-80 tracking-normal font-semibold">
+            <span className="text-[11px] font-mono font-bold opacity-70">
               {(currentIndex % entries.length) + 1}/{entries.length}
             </span>
-            <span className="bg-[var(--coral)] text-[var(--paper)] text-xs tracking-[0.12em] px-2.5 py-1 font-bold uppercase rounded-full shadow-sm">
-              {entries.length} trips
+            <span className="bg-[var(--coral)] text-[var(--paper)] text-[10px] font-mono font-bold tracking-[0.12em] px-2 py-0.5 uppercase rounded-full shadow-xs">
+              {entries.length} {tripsUnitLabel}
             </span>
           </div>
         )}
       </div>
 
-      {/* Main Image with Left / Right arrow navigation buttons */}
-      <div className="flex-1 overflow-hidden relative block">
+      {/* Main Trip Image & Controls */}
+      <div className="flex-1 overflow-hidden relative block bg-neutral-100">
         <Link
           to="/trips/$slug"
           params={{ slug: activeTrip.slug }}
@@ -242,7 +265,7 @@ function MonthCard({
                   }
                 />
                 {isPast && (
-                  <span className="absolute top-2.5 left-2.5 z-30 bg-black text-white border border-white/80 text-[10px] md:text-[11px] font-mono font-bold tracking-[0.18em] uppercase px-2.5 py-1 shadow-lg">
+                  <span className="absolute top-2.5 left-2.5 z-30 bg-black text-white border border-white/80 text-[10px] font-mono font-bold tracking-[0.18em] uppercase px-2.5 py-1 shadow-lg">
                     COMPLETED
                   </span>
                 )}
@@ -259,7 +282,7 @@ function MonthCard({
           })}
         </Link>
 
-        {/* Left Arrow Button (<) for previous trip */}
+        {/* Left Arrow (<) Button */}
         {hasMultiple && (
           <button
             type="button"
@@ -269,13 +292,13 @@ function MonthCard({
               e.stopPropagation();
               setCurrentIndex((prev) => (prev - 1 + entries.length) % entries.length);
             }}
-            className="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 md:w-9 md:h-9 flex items-center justify-center rounded-full bg-[var(--ink)]/85 text-[var(--paper)] hover:bg-[var(--coral)] hover:text-[var(--ink)] transition-all duration-200 border border-[var(--paper)]/40 shadow-lg active:scale-90 cursor-pointer"
+            className="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 md:w-8 md:h-8 flex items-center justify-center rounded-full bg-[var(--paper)]/95 text-[var(--ink)] hover:bg-[var(--coral)] hover:text-white transition-all duration-200 border border-[var(--ink)] shadow-sm active:scale-90 cursor-pointer"
           >
-            <ChevronLeft className="w-4.5 h-4.5 stroke-[2.5]" />
+            <ChevronLeft className="w-4 h-4 stroke-[2.5]" />
           </button>
         )}
 
-        {/* Right Arrow Button (>) for next trip */}
+        {/* Right Arrow (>) Button */}
         {hasMultiple && (
           <button
             type="button"
@@ -285,29 +308,34 @@ function MonthCard({
               e.stopPropagation();
               setCurrentIndex((prev) => (prev + 1) % entries.length);
             }}
-            className="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 md:w-9 md:h-9 flex items-center justify-center rounded-full bg-[var(--ink)]/85 text-[var(--paper)] hover:bg-[var(--coral)] hover:text-[var(--ink)] transition-all duration-200 border border-[var(--paper)]/40 shadow-lg active:scale-90 cursor-pointer"
+            className="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 md:w-8 md:h-8 flex items-center justify-center rounded-full bg-[var(--paper)]/95 text-[var(--ink)] hover:bg-[var(--coral)] hover:text-white transition-all duration-200 border border-[var(--ink)] shadow-sm active:scale-90 cursor-pointer"
           >
-            <ChevronRight className="w-4.5 h-4.5 stroke-[2.5]" />
+            <ChevronRight className="w-4 h-4 stroke-[2.5]" />
           </button>
         )}
       </div>
 
-      {/* Bottom destination bar + Pagination dots */}
+      {/* Destination Footer Bar */}
       <Link
         to="/trips/$slug"
         params={{ slug: activeTrip.slug }}
         className={
-          "px-3.5 py-3 flex flex-col items-center justify-center gap-1.5 text-[12px] md:text-[13px] tracking-[0.24em] uppercase text-[var(--paper)] font-bold transition-colors duration-300 z-10 " +
+          "px-3 py-3 flex flex-col items-center justify-center gap-0.5 text-center z-10 border-t border-[var(--ink)] transition-colors duration-300 " +
           (isHighlighted
-            ? "bg-[var(--coral)] text-[var(--ink)]"
-            : "bg-[var(--ink)] group-hover:bg-[var(--coral)] group-hover:text-[var(--ink)]")
+            ? "bg-[var(--coral)] text-[var(--paper)]"
+            : "bg-[var(--paper)] text-[var(--ink)] group-hover:bg-[var(--coral)] group-hover:text-[var(--paper)]")
         }
       >
-        <span className="truncate max-w-full text-center">{activeTrip.destination}</span>
+        <span className="truncate max-w-full text-xs md:text-sm font-extrabold uppercase tracking-[0.18em]">
+          {activeTrip.destination}
+        </span>
+        <span className="text-[10px] md:text-xs font-semibold text-[#10b981] group-hover:text-white tracking-wider uppercase">
+          {destinationLabel}
+        </span>
 
-        {/* Interactive dots for cycling through multiple trips in this month */}
+        {/* Interactive Dots for Multiple Trips */}
         {hasMultiple && (
-          <div className="flex items-center gap-1.5 pt-0.5">
+          <div className="flex items-center gap-1 pt-1">
             {entries.map((_, dotIdx) => (
               <button
                 key={dotIdx}
@@ -321,8 +349,8 @@ function MonthCard({
                 className={
                   "h-1.5 rounded-full transition-all duration-300 cursor-pointer " +
                   (dotIdx === currentIndex % entries.length
-                    ? "w-4 bg-[var(--paper)]"
-                    : "w-1.5 bg-[var(--paper)]/40 hover:bg-[var(--paper)]/80")
+                    ? "w-3.5 bg-[var(--ink)] group-hover:bg-[var(--paper)]"
+                    : "w-1.5 bg-[var(--ink)]/40 group-hover:bg-[var(--paper)]/50")
                 }
               />
             ))}
@@ -342,6 +370,12 @@ export type CalendarGridCopy = {
   proposedFooter?: string;
   proposedLinks?: (string | undefined)[];
   proposedItems?: CmsSectionItem[];
+  destinationLabel?: string;
+  contactUsLabel?: string;
+  expressInterestLabel?: string;
+  viewAllTripsLabel?: string;
+  upcomingScheduleLabel?: string;
+  tripsUnitLabel?: string;
 };
 
 export function CalendarGrid({
@@ -351,11 +385,8 @@ export function CalendarGrid({
   afterScheduled,
 }: {
   trips: Trip[];
-  // Scopes "Scheduled Open Travel Packages" to real WordPress-migrated trips only.
-  // "Proposed Architecture Trips" below still draws from the full `trips` catalog.
   scheduledTrips?: Trip[];
   copy?: CalendarGridCopy;
-  // Rendered directly below the scheduled-departures calendar, above "Proposed Architecture Trips".
   afterScheduled?: ReactNode;
 }) {
   const { hovered, setHovered } = useMapHighlight();
@@ -369,9 +400,14 @@ export function CalendarGrid({
     copy.proposedFooter ||
     "Your perspective is unique. Our tours are too · Travel with those who share your passion for lines, shapes, and spaces · Exclusive itineraries and technical access to the world's architectural masterpieces.";
 
-  // Curated 7 scheduled trips for the calendar:
-  // 5 original trips (Argentina, Morocco, Brazil, South of France, Chicago)
-  // + 2 added trips (Helsinki [Completed tag in B&W] and Japan [Copy])
+  const destinationLabel = copy.destinationLabel || "Destination";
+  const contactUsLabel = copy.contactUsLabel || "Contact us";
+  const expressInterestLabel =
+    copy.expressInterestLabel || "to express your interest or suggest a destination";
+  const viewAllTripsLabel = copy.viewAllTripsLabel || "View all trips";
+  const upcomingScheduleLabel = copy.upcomingScheduleLabel || "Upcoming Schedule";
+  const tripsUnitLabel = copy.tripsUnitLabel || "trips";
+
   const CALENDAR_FEATURED_SLUGS = [
     "architecture-trip-to-helsinki-alvar-aalto",
     "architecture-trip-to-argentinauruguay",
@@ -405,7 +441,6 @@ export function CalendarGrid({
     }
   }
 
-  // Seed dummy slugs that duplicate the canonical 7 WordPress trips
   const SEED_DUPLICATE_SLUGS = new Set([
     "brasil",
     "tokyo",
@@ -421,7 +456,6 @@ export function CalendarGrid({
     "helsinki",
   ]);
 
-  // Also include all dynamic trips (e.g. newly created Destination -> Trip or Admin Calendar scheduled trips) with departures
   for (const t of sourceTrips) {
     if (!t || seenSlugs.has(t.slug)) continue;
     if (SEED_DUPLICATE_SLUGS.has(t.slug.toLowerCase())) continue;
@@ -445,7 +479,6 @@ export function CalendarGrid({
     return hasDepartures;
   });
 
-  // Group departures by year-month key ("2026-6", "2027-0", etc) as well as month index
   const entriesByKey = new Map<string, MonthEntry[]>();
   const entriesByMonth = new Map<number, MonthEntry[]>();
 
@@ -464,7 +497,6 @@ export function CalendarGrid({
       const key = `${year}-${month}`;
       const canonicalSlug = CANONICAL_SLUG_BY_MONTH_KEY.get(key);
       if (canonicalSlug && trip.slug !== canonicalSlug) {
-        // Enforce that canonical months (Jan 2027, Mar 2027, Apr 2027, etc.) only contain their canonical WordPress trip
         continue;
       }
 
@@ -494,21 +526,15 @@ export function CalendarGrid({
 
   const now = new Date();
   const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth(); // 0-indexed: 0 = Jan, 5 = Jun, 6 = Jul, 11 = Dec
+  const currentMonth = now.getMonth();
 
-  // Dynamic Year & Date Range logic for Scheduled Open Travel Packages:
-  // Section 1 initially displays JULY 2026 — DECEMBER 2026. After DEC 2026 completes, rolls to 2027, 2028, etc.
   const section1Year = currentYear > 2026 ? currentYear : 2026;
 
-  // Section 2 initially displays JANUARY 2027 — JUNE 2027. Once JUNE 2027 passes (month >= 6), rolls to 2028, etc.
   let section2Year = 2027;
   if (currentYear > 2027 || (currentYear === 2027 && currentMonth >= 6)) {
     section2Year = currentMonth >= 6 ? currentYear + 1 : currentYear;
   }
 
-  // -------------------------------------------------------------
-  // Dynamic Proposed Architecture Trips Resolution (Task 3)
-  // -------------------------------------------------------------
   const PROPOSED_FALLBACK_GROUPS = [
     ["brazilian-architecture-niemeyer", "brazil", "niemeyer"],
     ["architecture-of-france", "south-france", "france", "paris"],
@@ -575,29 +601,20 @@ export function CalendarGrid({
     }
   }
 
-  // -------------------------------------------------------------
-  // Dynamic month resolution (Task 1)
-  // -------------------------------------------------------------
-  // A month is only shown if it has at least one real scheduled departure.
-  // Empty months are dropped entirely (no "coming soon" filler), a 6-month
-  // block with nothing in it disappears header and all, and if nothing at all
-  // is scheduled the whole grid is replaced with an empty state.
   const resolveMonthEntries = (year: number, month: number): MonthEntry[] =>
     entriesByKey.get(`${year}-${month}`) || entriesByMonth.get(month) || [];
 
   const buildSectionMonths = (year: number, monthIdxs: number[]) =>
-    monthIdxs
-      .map((month) => ({
-        name: MONTHS[month],
-        month,
-        year,
-        entries: resolveMonthEntries(year, month),
-      }))
-      .filter((m) => m.entries.length > 0);
+    monthIdxs.map((month) => ({
+      name: MONTHS[month],
+      month,
+      year,
+      entries: resolveMonthEntries(year, month),
+    }));
 
   const section1Months = buildSectionMonths(section1Year, [6, 7, 8, 9, 10, 11]);
   const section2Months = buildSectionMonths(section2Year, [0, 1, 2, 3, 4, 5]);
-  const hasScheduled = section1Months.length > 0 || section2Months.length > 0;
+  const hasScheduled = section1Months.some((m) => m.entries.length > 0) || section2Months.some((m) => m.entries.length > 0);
 
   const rangeLabel = (months: { month: number; year: number }[]) => {
     const first = months[0];
@@ -608,39 +625,41 @@ export function CalendarGrid({
   };
 
   return (
-    <section className="border-t border-[var(--ink)]">
+    <section className="border-t border-[var(--ink)] bg-[var(--paper)]">
       {/* Heading */}
-      <div className="px-6 md:px-10 py-10 border-b border-[var(--ink)] text-center">
-        <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">
+      <div className="px-6 md:px-10 py-10 border-b border-[var(--ink)] text-center bg-[var(--paper)]">
+        <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] text-[var(--ink)]">
           {scheduledHeading}
         </h2>
-        <p className="mt-3 text-sm md:text-base uppercase tracking-[0.12em]">{scheduledSubtitle}</p>
-        <p className="mt-2 text-[11px] tracking-[0.22em] uppercase">
-          <a href="/contact" className="underline">
-            Contact us
+        <p className="mt-3 text-sm md:text-base uppercase tracking-[0.14em] text-[var(--ink)]/80 font-medium">
+          {scheduledSubtitle}
+        </p>
+        <p className="mt-2 text-xs md:text-sm tracking-[0.2em] uppercase font-mono text-[var(--ink)]/70">
+          <a href="/contact" className="underline hover:text-[var(--coral)] transition-colors">
+            {contactUsLabel}
           </a>{" "}
           for information on current open trips
         </p>
       </div>
 
-      {/* Marquee ticker — same h-[48px]/h-[56px] as the global header marquee (HeaderMarquee) */}
+      {/* Marquee ticker */}
       <div className="border-b border-[var(--ink)] overflow-hidden bg-[var(--paper)] h-[48px] md:h-[56px] flex items-center">
-        <div className="marquee-fast text-[14px] md:text-[16px] tracking-[0.22em] uppercase font-bold">
+        <div className="marquee-fast text-[14px] md:text-[16px] tracking-[0.22em] uppercase font-bold text-[var(--ink)]">
           <span>{marqueeText} </span>
           <span aria-hidden>{marqueeText} </span>
         </div>
       </div>
 
-      {/* Chronological Calendar Sections — only months with real departures */}
+      {/* CHRONOLOGICAL CALENDAR MONTH GRID (Scheduled Open Travel Packages) */}
       {hasScheduled ? (
-        <div className="flex flex-col gap-px bg-[var(--ink)] border-b border-[var(--ink)]">
+        <div className="flex flex-col bg-[var(--paper)] border-b border-[var(--ink)]">
           {/* Section 1: Late Year (JULY — DECEMBER) */}
           {section1Months.length > 0 && (
             <div className="bg-[var(--paper)]">
-              <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-3 text-xs md:text-sm font-mono font-bold uppercase tracking-[0.25em] text-center border-b border-[var(--ink)]">
+              <div className="bg-[var(--paleblue)]/60 text-[var(--ink)] px-4 py-3 text-xs md:text-sm font-mono font-extrabold uppercase tracking-[0.28em] text-center border-b border-[var(--ink)]">
                 {rangeLabel(section1Months)}
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--ink)]">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-t border-l border-[var(--ink)] bg-[var(--paper)]">
                 {section1Months.map(({ name, year, entries }) => (
                   <MonthCard
                     key={`${name}-${year}`}
@@ -649,6 +668,9 @@ export function CalendarGrid({
                     entries={entries}
                     hovered={hovered}
                     setHovered={setHovered}
+                    destinationLabel={destinationLabel}
+                    upcomingScheduleLabel={upcomingScheduleLabel}
+                    tripsUnitLabel={tripsUnitLabel}
                   />
                 ))}
               </div>
@@ -658,10 +680,10 @@ export function CalendarGrid({
           {/* Section 2: Early Year (JANUARY — JUNE) */}
           {section2Months.length > 0 && (
             <div className="bg-[var(--paper)]">
-              <div className="bg-[var(--ink)] text-[var(--paper)] px-4 py-3 text-xs md:text-sm font-mono font-bold uppercase tracking-[0.25em] text-center border-b border-[var(--ink)] border-t">
+              <div className="bg-[var(--paleblue)]/60 text-[var(--ink)] px-4 py-3 text-xs md:text-sm font-mono font-extrabold uppercase tracking-[0.28em] text-center border-b border-[var(--ink)] border-t">
                 {rangeLabel(section2Months)}
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-[var(--ink)]">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-t border-l border-[var(--ink)] bg-[var(--paper)]">
                 {section2Months.map(({ name, year, entries }) => (
                   <MonthCard
                     key={`${name}-${year}`}
@@ -670,6 +692,9 @@ export function CalendarGrid({
                     entries={entries}
                     hovered={hovered}
                     setHovered={setHovered}
+                    destinationLabel={destinationLabel}
+                    upcomingScheduleLabel={upcomingScheduleLabel}
+                    tripsUnitLabel={tripsUnitLabel}
                   />
                 ))}
               </div>
@@ -678,12 +703,12 @@ export function CalendarGrid({
         </div>
       ) : (
         <div className="border-b border-[var(--ink)] px-6 md:px-10 py-16 text-center bg-[var(--paper)]">
-          <p className="text-sm md:text-base uppercase tracking-[0.16em] font-bold">
+          <p className="text-sm md:text-base uppercase tracking-[0.16em] font-bold text-[var(--ink)]">
             No scheduled departures at the moment
           </p>
-          <p className="mt-2 text-[11px] tracking-[0.22em] uppercase">
-            <a href="/contact" className="underline">
-              Contact us
+          <p className="mt-2 text-xs md:text-sm tracking-[0.2em] uppercase font-mono text-[var(--ink)]/70">
+            <a href="/contact" className="underline hover:text-[var(--coral)] transition-colors">
+              {contactUsLabel}
             </a>{" "}
             for information on upcoming trips
           </p>
@@ -695,20 +720,20 @@ export function CalendarGrid({
       {/* Spacer band */}
       <div className="h-6 md:h-10 bg-[var(--paper)] border-b border-[var(--ink)]" />
 
-      {/* Proposed Architecture Trips (2 big + 2 small layout) */}
-      <div className="border-b border-[var(--ink)]">
+      {/* PROPOSED ARCHITECTURE TRIPS SECTION */}
+      <div className="border-b border-[var(--ink)] bg-[var(--paper)]">
         <div className="px-6 md:px-10 py-10 border-b border-[var(--ink)] text-center">
-          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">
+          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] text-[var(--ink)]">
             {proposedHeading}
           </h2>
-          <p className="mt-3 text-sm md:text-base uppercase tracking-[0.12em]">
+          <p className="mt-3 text-sm md:text-base uppercase tracking-[0.14em] text-[var(--ink)]/80 font-medium">
             {proposedSubtitle}
           </p>
-          <p className="mt-2 text-[11px] tracking-[0.22em] uppercase">
-            <a href="/contact" className="underline">
-              Contact us
+          <p className="mt-2 text-xs md:text-sm tracking-[0.2em] uppercase font-mono text-[var(--ink)]/70">
+            <a href="/contact" className="underline hover:text-[var(--coral)] transition-colors">
+              {contactUsLabel}
             </a>{" "}
-            to express your interest or suggest a destination
+            {expressInterestLabel}
           </p>
         </div>
 
@@ -764,7 +789,7 @@ export function CalendarGrid({
         >
           <span className="relative z-10 inline-flex items-center justify-center gap-3 text-sm md:text-lg tracking-[0.22em] uppercase font-bold">
             <span className="transition-transform duration-500 group-hover:-translate-y-0.5">
-              View all trips
+              {viewAllTripsLabel}
             </span>
             <span
               className="inline-block transition-transform duration-500 group-hover:translate-x-2"
@@ -774,14 +799,14 @@ export function CalendarGrid({
             </span>
           </span>
         </Link>
-        <div className="border-t border-[var(--ink)] px-6 md:px-10 py-8 md:py-10 flex justify-center">
+        <div className="border-t border-[var(--ink)] px-6 md:px-10 py-8 md:py-10 flex justify-center bg-[var(--paper)]">
           <CTAButton to="/contact" hash="form">
             Customize Your Trip
           </CTAButton>
         </div>
       </div>
 
-      <p className="px-6 md:px-10 py-10 border-t border-[var(--ink)] text-sm md:text-base uppercase tracking-[0.12em] leading-relaxed max-w-5xl">
+      <p className="px-6 md:px-10 py-10 border-t border-[var(--ink)] text-sm md:text-base uppercase tracking-[0.12em] leading-relaxed max-w-5xl bg-[var(--paper)] font-medium">
         {proposedFooter}
       </p>
     </section>

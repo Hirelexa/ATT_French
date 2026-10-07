@@ -102,6 +102,9 @@ export type Trip = {
   // "catalog" so they render as blue dots; routing still uses the slug (see
   // MapSection.isMotMapTrip), so the pin still links to the MYO page.
   mapCategoryOverride?: "open" | "completed" | "catalog" | "customize";
+  originalPrice?: string | null;
+  discountCode?: string | null;
+  discountInfo?: string | null;
 };
 
 // `toTrip()` (lib/api.ts) already swaps the backend's English "On request"
@@ -119,11 +122,14 @@ export function isOnRequestPrice(price?: string | null): boolean {
 export function getTripStatusLabel(
   trip: Pick<Trip, "status" | "price"> & Partial<Pick<Trip, "mapCategoryOverride">>,
 ): string {
-  if (trip.mapCategoryOverride === "catalog") return "Catalog Trip";
+  if (trip.mapCategoryOverride === "catalog") return "Other Trips";
   if ((trip.status ?? "Open") === "Open" && isOnRequestPrice(trip.price)) {
     return "On Request";
   }
-  return trip.status ?? "Open";
+  if ((trip.status ?? "Open") === "Open") {
+    return "Schedule Trip";
+  }
+  return trip.status ?? "Schedule Trip";
 }
 
 function formatShortDate(iso: string) {
@@ -231,10 +237,10 @@ export function TripCard({ trip }: { trip: Trip }) {
         <span>{trip.country}</span>
         <div className="flex items-center gap-2">
           <span
-            className={`px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider ${
+            className={`px-3 py-1 text-xs md:text-[13px] font-extrabold uppercase tracking-wider rounded-sm ${
               trip.mapCategoryOverride === "catalog"
                 ? "bg-blue-600 text-white"
-                : trip.status === "Open"
+                : (trip.status ?? "Open") === "Open"
                 ? "bg-[var(--coral)] text-white"
                 : trip.status === "Completed"
                   ? "bg-black text-white border border-white/60 font-mono font-bold"
@@ -243,7 +249,9 @@ export function TripCard({ trip }: { trip: Trip }) {
           >
             {getTripStatusLabel(trip)}
           </span>
-          <DatePickerButton trip={trip} />
+          {(trip.status ?? "Open") !== "Open" && trip.mapCategoryOverride !== "catalog" && (
+            <DatePickerButton trip={trip} />
+          )}
         </div>
       </div>
       <div className="relative aspect-[4/5] overflow-hidden border-b border-[var(--ink)]">
