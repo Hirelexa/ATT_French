@@ -302,6 +302,11 @@ export function Footer({ lang = "FRA" }: { lang?: string }) {
                       Contact & Demandes de Réservation
                     </Link>
                   </li>
+                  <li>
+                    <Link to="/legal-note" className="hover:text-[#f05d3b] transition-colors block py-1 font-semibold text-neutral-300">
+                      Mentions Légales
+                    </Link>
+                  </li>
                 </ul>
               </div>
 
@@ -420,9 +425,16 @@ export function Footer({ lang = "FRA" }: { lang?: string }) {
           )}
         </button>
 
-        {/* Right: Copyright */}
-        <div className="text-xs sm:text-sm md:text-base font-medium uppercase tracking-tight text-neutral-200 text-right">
-          {copyright || DEFAULT_COPYRIGHT}
+        {/* Right: Copyright & Mentions Légales */}
+        <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm md:text-base font-medium uppercase tracking-tight text-neutral-200 text-right">
+          <Link
+            to="/legal-note"
+            className="hover:text-[#f05d3b] transition-colors underline decoration-neutral-600 underline-offset-4"
+          >
+            Mentions Légales
+          </Link>
+          <span className="text-neutral-600">|</span>
+          <span>{copyright || DEFAULT_COPYRIGHT}</span>
         </div>
       </div>
     </footer>
