@@ -30,12 +30,7 @@ export const DEFAULT_NAV: NavItem[] = [
     label: "ABOUT US ·",
     to: "/about",
     sub: [
-      { label: "Agency", to: "/about", hash: "agency" },
-      { label: "Client", to: "/about", hash: "client" },
       { label: "Booking Conditions", to: "/about", hash: "conditions" },
-      { label: "Our Mission", to: "/about", hash: "mission" },
-      { label: "Global Network", to: "/about", hash: "network" },
-      { label: "Reviews", to: "/about", hash: "reviews" },
       { label: "CSR", to: "/about", hash: "csr" },
     ],
   },
@@ -43,9 +38,6 @@ export const DEFAULT_NAV: NavItem[] = [
     label: "CONTACT ·",
     to: "/contact",
     sub: [
-      { label: "Get In Touch", to: "/contact", hash: "form" },
-      { label: "Social Media", to: "/contact", hash: "social" },
-      { label: "Artchitectours Passport", to: "/contact", hash: "passport" },
       { label: "Subscribe Newsletter", to: "/contact", hash: "newsletter" },
     ],
   },
