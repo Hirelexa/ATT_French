@@ -1358,12 +1358,14 @@ export const TRIPS: Trip[] = [
     destination: "Brésil · Inhotim",
     country: "Brésil",
     image: brasilia,
-    month: "Sur demande",
-    dates: "Sur demande",
-    price: "Sur demande",
-    status: "Sur demande",
+    month: "Octobre",
+    dates: "15 — 23 Octobre 2026",
+    price: "€ 3.450",
+    status: "Open",
     duration: "9 jours",
-    departures: [],
+    departures: [
+      { tourId: "bra-01", date: "2026-10-15T00:00:00Z", returnDate: "2026-10-23T00:00:00Z", availableSlots: 16 }
+    ],
     ...BRAZIL_DETAIL,
   },
   {
