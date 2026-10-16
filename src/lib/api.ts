@@ -429,7 +429,7 @@ export function formatTripDates(
     return staticDates!.trim();
   }
 
-  return "Dates on request";
+  return "Sur demande";
 }
 
 const KNOWN_DESTINATION_COORDS: Record<
@@ -586,6 +586,87 @@ function resolveTripCoords(
   return { lat: null, lng: null };
 }
 
+const FRENCH_TRIP_TITLES: Record<string, string> = {
+  "chinese-architecture": "Architecture chinoise : Pékin et Shanghai",
+  "ancient-indian-architecture-chandigarh-le-corbusier": "Architecture indienne : Chandigarh et Le Corbusier",
+  "modern-japanese-architecture-metabolism-tadao-ando-toyoo-ito": "Architecture japonaise moderne : Métabolisme, Tadao Ando et Toyo Ito",
+  "brazilian-architecture-niemeyer": "Architecture brésilienne : Brasilia, São Paulo et Rio de Janeiro",
+  "mexican-architecture-luis-barragan": "Architecture mexicaine : Luis Barragán",
+  "chile-architecture-landscape": "Chili : l'architecture du paysage",
+  "new-york-architecture": "L'architecture de New York et Chicago",
+  "peru-architecture": "L'architecture du Pérou",
+  "portuguese-architecture-of-light-alvaro-siza": "Architecture portugaise : Álvaro Siza et l'architecture de la lumière",
+  "italian-architecture": "Architecture italienne : visite de Milan, Venise, Florence et Rome",
+  "cultural-activities": "Activités culturelles",
+  "spanish-architecture-catalan-modernism": "Architecture espagnole : Modernisme catalan",
+  "greek-architecture": "L'architecture grecque : visite d'Athènes, Hydra, Poros et Égine",
+  "french-architecture-firminy-le-corbusier-jean-nouvel": "Architecture française à travers Le Corbusier, Jean Nouvel et Firminy",
+  "contemporary-architecture-london-olympics": "L'architecture contemporaine de Londres aux Jeux Olympiques",
+  "dutch-architecture": "Architecture hollandaise",
+  "swedish-danish-architecture": "Architecture danoise et suédoise",
+  "switzerland-architecture-peter-zumthor": "Architecture suisse à travers Peter Zumthor",
+  "basel-architecture-ronchamp-le-corbusier": "Architecture de Bâle : visite de Ronchamp à travers Le Corbusier",
+  "glasgow": "Glasgow et Édimbourg : le modernisme de Mackintosh",
+  "architecture-of-france": "Architecture de France et de Suisse à travers Le Corbusier",
+  "german-architecture-mies-van-der-rohe-bauhaus": "Architecture allemande, voyage à travers le Bauhaus",
+  "architecture-trip-to-helsinki-alvar-aalto": "Voyage d'architecture en Finlande : Aino, Alvar et Elissa Aalto",
+  "architecture-trip-to-oslo-norway": "Voyage architectural à Oslo, Norvège",
+  "milan-salone-del-mobile": "Milan et Salone del Mobile 2026",
+  "trip-architecture-south-of-france": "Voyage d'architecture dans le Sud de la France : Marseille, Château La Coste, Nice",
+  "study-trip-to-copenhagen-2023": "Voyage d'études à Copenhague",
+  "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech": "Un voyage à travers l'architecture marocaine : Rabat, Casablanca, Marrakech",
+  "architecture-trip-to-chicago": "Voyage d'architecture à Chicago : Frank Lloyd Wright et Mies van der Rohe",
+  "architecture-trip-andalusia": "Voyage architectural en Andalousie : Séville, Cadix, Cordoue, Grenade et Malaga",
+  "architectural-trip-to-brazil": "Voyage architectural au Brésil - Édition Spéciale Inhotim",
+  "professional-architectural-trip-to-barcelona-uia-congress-special-architectural-tours": "Voyage architectural professionnel à Barcelone : Congrès UIA et visites d'architecture",
+  "venice-art-biennale-architecture-2024": "Venise et Biennale d'Art 2024",
+  "venice-biennale-architecture-2025": "Biennale d'Architecture de Venise 2025",
+  "architecture-trip-to-dubai-and-abu-dhabi": "Voyage architectural au Qatar et aux Émirats",
+  "architectural-trip-to-seattle-and-vancouver": "Voyage architectural à Seattle et Vancouver",
+  "workshop-for-architectours-in-venice-2023": "Atelier Urbain Venise 2023",
+  "architecture-trip-to-andalusia-an-architecture-of-the-senses": "Voyage d'architecture en Andalousie : une architecture des sens",
+  "architecture-trip-to-argentinauruguay": "Voyage architectural en Argentine et Uruguay : Deux rives, une modernité",
+  "jakarta-the-old-city-of-batavia": "Jakarta : La vieille ville de Batavia",
+  "alvar-aalto-architecture": "Finlande : Alvar Aalto",
+};
+
+function normalizeCountryFr(rawCountry?: string | null): string {
+  if (!rawCountry) return "Monde";
+  const trimmed = rawCountry.trim();
+  const lower = trimmed.toLowerCase();
+  if (lower.includes("norway") || lower.includes("norv")) return "Norvège";
+  if (lower.includes("denmark") || lower.includes("dinamarca") || lower.includes("danemark")) {
+    if (lower.includes("sweden") || lower.includes("suède") || lower.includes("suede")) return "Danemark & Suède";
+    return "Danemark";
+  }
+  if (lower.includes("marrocco") || lower.includes("morocco") || lower.includes("maroc")) return "Maroc";
+  if (lower.includes("chicago") || lower.includes("united states") || lower.includes("usa") || lower.includes("ee. euh") || lower.includes("états-unis")) {
+    if (lower.includes("vancouver") || lower.includes("canada")) return "États-Unis & Canada";
+    return "États-Unis";
+  }
+  if (lower.includes("seattle") && lower.includes("vancouver")) return "États-Unis & Canada";
+  if (lower.includes("brasil") || lower.includes("brésil")) return "Brésil";
+  if (lower.includes("venice") || lower.includes("milan") || lower.includes("rome") || lower.includes("ital")) return "Italie";
+  if (lower.includes("seville") || lower.includes("barcelon") || lower.includes("spain") || lower.includes("espagne")) return "Espagne";
+  if (lower.includes("helsinki") || lower.includes("finland")) return "Finlande";
+  if (lower.includes("glasgow") || lower.includes("united kingdom") || lower.includes("royaume-uni")) return "Royaume-Uni";
+  if (lower.includes("buenos aires") || lower.includes("argentin")) return "Argentine";
+  if (lower.includes("marseille") || lower.includes("france")) return "France";
+  if (lower.includes("tokyo") || lower.includes("japan") || lower.includes("japon")) return "Japon";
+  if (lower.includes("indonesia") || lower.includes("indonésie")) return "Indonésie";
+  if (lower === "worldwide") return "Monde";
+  return trimmed;
+}
+
+function formatDurationFr(d?: string | null): string | undefined {
+  if (!d) return undefined;
+  return d
+    .replace(/\bdays\b/gi, "jours")
+    .replace(/\bday\b/gi, "jour")
+    .replace(/\bhours\b/gi, "heures")
+    .replace(/\bhour\b/gi, "heure");
+}
+
 // The map pin is derived from the trip's destination country (approximate centroid).
 // month/dates come straight from the backend (crud._trip_calendar_info), which
 // derives them from the trip's real Tour departures — never hardcoded here.
@@ -627,29 +708,18 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
   const resolvedLat = resolvedCoords.lat;
   const resolvedLng = resolvedCoords.lng;
   const resolvedCountry =
-    staticMatch?.country ?? (item.country || resolvedCoords.country || item.city || "Worldwide");
+    staticMatch?.country ?? (item.country || resolvedCoords.country || item.city || "Monde");
   const resolvedContinent = item.continent ?? resolvedCoords.continent ?? undefined;
 
-  const lang = getSiteLang();
-  const defaultDestination =
-    lang === "es"
-      ? "Viaje de Arquitectura"
-      : lang === "fr"
-        ? "Voyage d'Architecture"
-        : "Architectural Trip";
-  const defaultPrice =
-    lang === "es"
-      ? "Bajo petición"
-      : lang === "fr"
-        ? "Sur demande"
-        : "On request";
+  const defaultDestination = "Voyage d'Architecture";
+  const defaultPrice = "Sur demande";
 
   const isNiemeyerOrBrazil =
     (item.slug?.includes("niemeyer") || item.slug?.includes("brazilian-architecture")) &&
     item.slug !== "architectural-trip-to-brazil" &&
     staticMatch?.slug !== "architectural-trip-to-brazil";
 
-  const finalPrice = isNiemeyerOrBrazil
+  let finalPrice = isNiemeyerOrBrazil
     ? defaultPrice
     : item.price && item.price !== "On request" && item.price !== "A petición" && item.price !== "Sur demande"
       ? item.price
@@ -657,14 +727,12 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
         ? staticMatch.price
         : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? defaultPrice);
 
-  const finalMonth = isNiemeyerOrBrazil
-    ? (lang === "es" ? "Fechas a petición" : lang === "fr" ? "Sur demande" : "Dates on request")
-    : month;
+  if (/on request|a petici[oó]n|sur demande/i.test(finalPrice)) {
+    finalPrice = "Sur demande";
+  }
 
-  const finalDates = isNiemeyerOrBrazil
-    ? (lang === "es" ? "Fechas a petición" : lang === "fr" ? "Sur demande" : "Dates on request")
-    : dates;
-
+  const finalMonth = isNiemeyerOrBrazil ? "Sur demande" : month;
+  const finalDates = isNiemeyerOrBrazil ? "Sur demande" : dates;
   const finalDepartures = isNiemeyerOrBrazil ? [] : departures;
   // Catalog trips stay offered on request even after a past edition, so they're never "Completed".
   const isCatalog = CATALOG_TRIP_SLUGS.has(item.slug);
@@ -694,11 +762,17 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
     staticMatch?.discountInfo ??
     undefined;
 
+  const resolvedDestination =
+    FRENCH_TRIP_TITLES[item.slug] ||
+    item.title ||
+    staticMatch?.destination ||
+    defaultDestination;
+
   return {
     slug: item.slug,
     mapCategoryOverride: isCatalog ? "catalog" : undefined,
-    destination: item.title || staticMatch?.destination || defaultDestination,
-    country: resolvedCountry,
+    destination: resolvedDestination,
+    country: normalizeCountryFr(resolvedCountry),
     continent: resolvedContinent,
     image: fixImageUrl(item.heroImage),
     month: finalMonth,
@@ -710,11 +784,11 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
     discountCode: isNiemeyerOrBrazil ? undefined : extractedDiscountCode,
     discountInfo: isNiemeyerOrBrazil ? undefined : extractedDiscountInfo,
     status: isNiemeyerOrBrazil
-      ? (lang === "es" ? "Fechas a petición" : lang === "fr" ? "Sur demande" : "Dates on request")
+      ? "Sur demande"
       : isCatalog && status === "Completed"
         ? "Open"
         : status,
-    duration: staticMatch?.duration ?? metaValue(item.meta, "Duration"),
+    duration: formatDurationFr(staticMatch?.duration ?? metaValue(item.meta, "Duration")),
     participants: metaValue(item.meta, "Group size") ?? staticMatch?.participants,
     highlightsTag: metaValue(item.meta, "Category") ?? staticMatch?.highlightsTag,
     program: staticMatch?.program ?? [],
@@ -958,7 +1032,7 @@ const MAP_COMPLETED_SLUGS: readonly string[] = [
 // display order.
 export const CATALOG_TRIPS_BY_REGION: ReadonlyArray<{ region: string; slugs: readonly string[] }> = [
   {
-    region: "European Architecture",
+    region: "Architecture européenne",
     slugs: [
       "alvar-aalto-architecture", // Finland: Alvar Aalto (on request; destination record, see below)
       "dutch-architecture",
@@ -973,7 +1047,7 @@ export const CATALOG_TRIPS_BY_REGION: ReadonlyArray<{ region: string; slugs: rea
     ],
   },
   {
-    region: "Mediterranean-European Architecture",
+    region: "Architecture méditerranéenne-européenne",
     slugs: [
       "spanish-architecture-catalan-modernism",
       "cultural-activities",
@@ -983,7 +1057,7 @@ export const CATALOG_TRIPS_BY_REGION: ReadonlyArray<{ region: string; slugs: rea
     ],
   },
   {
-    region: "America",
+    region: "Amérique",
     slugs: [
       "new-york-architecture",
       "brazilian-architecture-niemeyer",
@@ -993,7 +1067,7 @@ export const CATALOG_TRIPS_BY_REGION: ReadonlyArray<{ region: string; slugs: rea
     ],
   },
   {
-    region: "Asia and Oceania",
+    region: "Asie et Océanie",
     slugs: [
       "ancient-indian-architecture-chandigarh-le-corbusier",
       "modern-japanese-architecture-metabolism-tadao-ando-toyoo-ito",
@@ -1001,7 +1075,7 @@ export const CATALOG_TRIPS_BY_REGION: ReadonlyArray<{ region: string; slugs: rea
     ],
   },
   {
-    region: "Africa and Middle East",
+    region: "Afrique et Moyen-Orient",
     slugs: ["dubai-abu-dhabi-architecture-buildings"],
   },
 ];
@@ -1026,20 +1100,20 @@ export function isCatalogTrip(trip: { slug?: string; mapCategoryOverride?: strin
 const CATALOG_DESTINATION_SLUGS: ReadonlySet<string> = new Set(["alvar-aalto-architecture"]);
 
 function catalogDestinationToTrip(d: Destination): Trip {
-  const lang = getSiteLang();
-  const onRequest =
-    lang === "es" ? "Fechas a petición" : lang === "fr" ? "Sur demande" : "Dates on request";
+  const onRequest = "Sur demande";
   const lat = d.latitude ?? null;
   const lng = d.longitude ?? null;
+  const destName = d.slug === "alvar-aalto-architecture" ? "Finlande : Alvar Aalto" : (FRENCH_TRIP_TITLES[d.slug] || d.name);
+  const countryName = d.slug === "alvar-aalto-architecture" ? "Finlande" : normalizeCountryFr(d.country);
   return {
     slug: d.slug,
-    destination: d.name,
-    country: d.country,
-    continent: d.continent,
+    destination: destName,
+    country: countryName,
+    continent: d.slug === "alvar-aalto-architecture" ? "Architecture européenne" : d.continent,
     image: d.image,
     month: onRequest,
     dates: onRequest,
-    price: "On request",
+    price: onRequest,
     status: "Open",
     departures: [],
     lat,
