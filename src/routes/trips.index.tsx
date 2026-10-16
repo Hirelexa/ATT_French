@@ -52,7 +52,7 @@ function isCompletedTrip(trip: { slug?: string; status?: string | null; image?: 
   if (trip.mapCategoryOverride === "catalog") return false;
   if (trip.slug && COMPLETED_SLUGS.has(trip.slug)) return true;
   const s = (trip.status || "").trim().toLowerCase();
-  if (s === "completed" || s === "complete" || s === "past" || s === "archived") return true;
+  if (s === "completed" || s === "complete" || s === "past" || s === "archived" || s === "terminé" || s === "termine") return true;
   if (trip.mapCategoryOverride === "completed") return true;
   if (trip.image && COMPLETED_IMAGE_RE.test(trip.image)) return true;
   if (trip.slug && trip.slug.toLowerCase().includes("completed")) return true;
@@ -117,17 +117,30 @@ function TripsIndex() {
 
       // 3. Continent filter
       if (selectedContinent !== "all") {
-        const norm = normalizeContinent(t.continent);
-        if (selectedContinent === "europe" && !norm.toLowerCase().includes("europe")) return false;
-        if (selectedContinent === "america" && norm.toLowerCase() !== "america") return false;
-        if (selectedContinent === "asia" && !norm.toLowerCase().includes("asia")) return false;
-        if (selectedContinent === "africa" && !norm.toLowerCase().includes("africa")) return false;
+        const norm = normalizeContinent(t.continent)
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase();
+        if (selectedContinent === "europe" && !norm.includes("europ")) return false;
+        if (selectedContinent === "america" && !norm.includes("amer")) return false;
+        if (selectedContinent === "asia" && !norm.includes("asi") && !norm.includes("ocean")) return false;
+        if (selectedContinent === "africa" && !norm.includes("afri") && !norm.includes("moyen orient") && !norm.includes("middle east")) return false;
       }
 
       // 4. Date / Month filter
       if (selectedDate !== "all") {
         const dText = `${t.month || ""} ${t.dates || ""} ${t.departureDate || ""}`.toLowerCase();
-        if (!dText.includes(selectedDate.toLowerCase())) return false;
+        if (selectedDate === "spring") {
+          if (!/printemps|spring|mars|avril|mai|march|april|may/i.test(dText)) return false;
+        } else if (selectedDate === "summer") {
+          if (!/été|ete|summer|juin|juillet|août|aout|june|july|august/i.test(dText)) return false;
+        } else if (selectedDate === "autumn") {
+          if (!/automne|autumn|septembre|octobre|novembre|september|october|november/i.test(dText)) return false;
+        } else if (selectedDate === "winter") {
+          if (!/hiver|winter|décembre|decembre|janvier|février|fevrier|december|january|february/i.test(dText)) return false;
+        } else if (!dText.includes(selectedDate.toLowerCase())) {
+          return false;
+        }
       }
 
       // 5. Trip search keyword filter

@@ -13,7 +13,7 @@ export function getSiteLang(): SiteLanguage {
   const clean = envLang.toLowerCase().trim();
   if (clean === "es" || clean === "spa" || clean === "spanish") return "es";
   if (clean === "fr" || clean === "fra" || clean === "french") return "fr";
-  return "en";
+  return "fr";
 }
 
 const UI_DICTIONARY: Record<SiteLanguage, Record<string, string>> = {
