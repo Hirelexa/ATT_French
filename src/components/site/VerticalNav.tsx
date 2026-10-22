@@ -18,6 +18,14 @@ export const DEFAULT_NAV: NavItem[] = [
     ],
   },
   {
+    label: "CLUB ·",
+    to: "/club",
+    sub: [
+      { label: "CLUB Voyages d'Architecture", to: "/club" },
+      { label: "Privilèges Membres", to: "/club", hash: "privileges" },
+    ],
+  },
+  {
     label: "SERVICES ·",
     to: "/services",
     sub: [
