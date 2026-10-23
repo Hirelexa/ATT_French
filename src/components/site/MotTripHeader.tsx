@@ -1,4 +1,4 @@
-import { Calendar, Users, Tag, Clock, MapPin, Activity } from "lucide-react";
+import { Calendar, Car, Users, Tag, Clock, MapPin, Activity } from "lucide-react";
 
 export interface MotTripHeaderProps {
   minDays?: number;
@@ -8,6 +8,7 @@ export interface MotTripHeaderProps {
   minPax?: number;
   maxPax?: number;
   activityLevel?: string;
+  transportation?: string;
   cityNights?: Array<{ city: string; nights: number }>;
   onCustomizeClick?: () => void;
 }
@@ -20,6 +21,7 @@ export function MotTripHeader({
   minPax = 1,
   maxPax = 20,
   activityLevel = "MEDIUM",
+  transportation,
   cityNights = [{ city: "Basel", nights: 2 }, { city: "La Tourette", nights: 1 }, { city: "Lyon", nights: 2 }],
   onCustomizeClick,
 }: MotTripHeaderProps) {
@@ -115,6 +117,18 @@ export function MotTripHeader({
             {activityLevel} Level
           </span>
         </div>
+
+        {transportation && (
+          <div className="bg-[oklch(0.97_0.008_235)] p-3 rounded-md border border-[var(--ink)]/20 flex flex-col justify-center">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]/60 uppercase">
+              <Car className="w-3.5 h-3.5 text-[var(--coral)]" />
+              <span>Transport</span>
+            </div>
+            <span className="text-xs md:text-sm font-extrabold text-[var(--ink)] mt-1 uppercase truncate" title={transportation}>
+              {transportation}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* City Nights Breakdown */}
