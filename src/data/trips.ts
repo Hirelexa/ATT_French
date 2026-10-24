@@ -1355,7 +1355,7 @@ export const TRIPS: Trip[] = [
   },
   {
     slug: "architectural-trip-to-brazil",
-    destination: "Brésil · Inhotim",
+    destination: "Voyage Architectural au Brésil - Édition Spéciale Inhotim",
     country: "Brésil",
     image: brasilia,
     month: "Octobre",
@@ -1370,7 +1370,7 @@ export const TRIPS: Trip[] = [
   },
   {
     slug: "brazilian-architecture-niemeyer",
-    destination: "Architecture Brésilienne · Niemeyer",
+    destination: "Architecture brésilienne: Brasilia, São Paulo et Rio de Janeiro",
     country: "Brésil",
     image: brasilia,
     month: "Sur demande",
@@ -1442,6 +1442,21 @@ export const TRIPS: Trip[] = [
     ...FINLAND_DETAIL,
   },
   {
+    slug: "architecture-trip-to-japan-2",
+    destination: "Voyage d'architecture au Japon : Tradition + Contemporain",
+    country: "Japon",
+    image: tokyo,
+    month: "Mars",
+    dates: "17 — 28 Mars 2027",
+    price: "€ 3.850",
+    status: "Open",
+    duration: "12 jours",
+    departures: [
+      { tourId: "a9a91735-a2e3-4fe7-9199-b73964559054", date: "2027-03-17T00:00:00Z", returnDate: "2027-03-28T00:00:00Z", availableSlots: 25 }
+    ],
+    ...JAPAN_DETAIL
+  },
+  {
     slug: "architecture-trip-to-japan-tradition-contemporary-copy",
     destination: "Japon · Tradition & Contemporain",
     country: "Japon",
@@ -1476,19 +1491,26 @@ export const TRIPS: Trip[] = [
 export function getTrip(slug: string) {
   if (!slug) return undefined;
   const s = slug.toLowerCase().trim();
+  const clean = s.replace(/^\/?(trips\/)?/, "");
+
+  // 1. Exact match on slug
+  const exact = TRIPS.find((t) => t.slug.toLowerCase() === s || t.slug.toLowerCase() === clean);
+  if (exact) return exact;
+
+  // 2. Disambiguated matches
+  if (clean.includes("inhotim") || clean.includes("architectural-trip-to-brazil")) {
+    const brazilInhotim = TRIPS.find((t) => t.slug === "architectural-trip-to-brazil");
+    if (brazilInhotim) return brazilInhotim;
+  }
+  if (clean.includes("niemeyer") || clean.includes("brazilian-architecture")) {
+    const niemeyer = TRIPS.find((t) => t.slug === "brazilian-architecture-niemeyer");
+    if (niemeyer) return niemeyer;
+  }
+
+  // 3. Prefix match
   return TRIPS.find(
     (t) =>
-      t.slug === s ||
-      s.startsWith(t.slug) ||
-      t.slug.startsWith(s) ||
-      s.includes(t.slug) ||
-      t.slug.includes(s) ||
-      (t.slug.includes("argentina") && s.includes("argentina")) ||
-      (t.slug.includes("moroc") && s.includes("moroc")) ||
-      (t.slug.includes("brazil") && s.includes("brazil")) ||
-      (t.slug.includes("japan") && s.includes("japan")) ||
-      (t.slug.includes("france") && s.includes("france")) ||
-      (t.slug.includes("chicago") && s.includes("chicago")) ||
-      (t.slug.includes("aalto") && s.includes("aalto"))
+      clean.startsWith(t.slug) ||
+      t.slug.startsWith(clean)
   );
 }
