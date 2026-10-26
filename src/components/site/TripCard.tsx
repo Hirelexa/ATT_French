@@ -68,7 +68,7 @@ export type Trip = {
   departureDate?: string;
   returnDate?: string;
   price: string;
-  status?: "Open" | "Sold out" | "Completed";
+  status?: "Open" | "Sold out" | "Completed" | "Past" | "Full";
   duration?: string;
   participants?: string;
   highlightsTag?: string;
@@ -84,6 +84,7 @@ export type Trip = {
   addons?: string[];
   packages?: TripPackage[];
   addonsDetailed?: TripAddon[];
+  postBookingTasks?: any[];
   gallery?: string[];
   lat?: number | null;
   lng?: number | null;
@@ -123,6 +124,16 @@ export function getTripStatusLabel(
   trip: Pick<Trip, "status" | "price"> & Partial<Pick<Trip, "mapCategoryOverride">>,
 ): string {
   if (trip.mapCategoryOverride === "catalog") return "Other Trips";
+  const s = (trip.status || "").trim().toLowerCase();
+  if (s === "past" || s === "completed") {
+    return "Past";
+  }
+  if (s === "full") {
+    return "Full";
+  }
+  if (s === "sold out") {
+    return "Sold Out";
+  }
   if ((trip.status ?? "Open") === "Open" && isOnRequestPrice(trip.price)) {
     return "On Request";
   }
@@ -240,16 +251,18 @@ export function TripCard({ trip }: { trip: Trip }) {
             className={`px-3 py-1 text-xs md:text-[13px] font-extrabold uppercase tracking-wider rounded-sm ${
               trip.mapCategoryOverride === "catalog"
                 ? "bg-blue-600 text-white"
+                : (trip.status || "").toLowerCase() === "past" || trip.status === "Completed"
+                ? "bg-black text-white border border-white/60 font-mono font-bold"
+                : (trip.status || "").toLowerCase() === "full"
+                ? "bg-amber-600 text-white font-mono font-bold"
                 : (trip.status ?? "Open") === "Open"
                 ? "bg-[var(--coral)] text-white"
-                : trip.status === "Completed"
-                  ? "bg-black text-white border border-white/60 font-mono font-bold"
-                  : "bg-neutral-800 text-neutral-300"
+                : "bg-neutral-800 text-neutral-300"
             }`}
           >
             {getTripStatusLabel(trip)}
           </span>
-          {(trip.status ?? "Open") !== "Open" && trip.mapCategoryOverride !== "catalog" && (
+          {(trip.status ?? "Open") !== "Open" && (trip.status !== "Past" && trip.status !== "Completed") && trip.mapCategoryOverride !== "catalog" && (
             <DatePickerButton trip={trip} />
           )}
         </div>
