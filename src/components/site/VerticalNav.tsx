@@ -38,8 +38,11 @@ export const DEFAULT_NAV: NavItem[] = [
     label: "À PROPOS ·",
     to: "/about",
     sub: [
-      { label: "Conditions de Réservation", to: "/about", hash: "conditions" },
-      { label: "RSE", to: "/about", hash: "csr" },
+      { label: "Company / Agency", to: "/about", hash: "company" },
+      { label: "Clients", to: "/about", hash: "clients" },
+      { label: "Reviews", to: "/about", hash: "reviews" },
+      { label: "Booking Conditions", to: "/about", hash: "conditions" },
+      { label: "CSR", to: "/about", hash: "csr" },
     ],
   },
   {
