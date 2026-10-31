@@ -175,10 +175,12 @@ function AboutPage() {
 
   return (
     <PageFrame>
-      <section id="agency" id-alias="mission" className="grid grid-cols-1 lg:grid-cols-2 border-b border-[var(--ink)]">
+
+      <section id="company" id-alias="agency" className="scroll-mt-14 grid grid-cols-1 lg:grid-cols-2 border-b border-[var(--ink)]">
+        <span id="agency" className="sr-only" />
         <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)] flex flex-col justify-between gap-10">
           <div>
-            <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">01 / Agency</div>
+            <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">1/ Company / Agency</div>
             <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{missionHeading}</h2>
           </div>
           <div className="border-t border-[var(--ink)] pt-4">
@@ -194,8 +196,7 @@ function AboutPage() {
       {/* CLIENTS SECTION (#client) */}
       <ClientSection cmsPage={cmsPage} />
 
-      {/* BOOKING CONDITIONS SECTION (#conditions) */}
-      <BookingConditionsSection cmsPage={cmsPage} />
+      
 
       <section className="border-b border-[var(--ink)] py-6">
         <div className="px-6 md:px-10 text-xs font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-4">
@@ -229,8 +230,11 @@ function AboutPage() {
 
       <ReviewsSection />
 
-      <section id="csr" className="p-6 md:p-10 flex flex-col gap-6">
-        <div className="text-[11px] tracking-[0.22em] uppercase">04 / CSR</div>
+      {/* 4/ BOOKING CONDITIONS SECTION (#conditions) */}
+      <BookingConditionsSection cmsPage={cmsPage} />
+
+      <section id="csr" className="scroll-mt-14 p-6 md:p-10 flex flex-col gap-6">
+        <div className="text-[11px] tracking-[0.22em] uppercase">5/ CSR</div>
         <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] max-w-4xl">
           {csrHeading}
         </h2>
@@ -541,7 +545,7 @@ function ClientSection({ cmsPage }: { cmsPage?: any }) {
   ];
 
   const clientsIntroCms = getCmsSection(cmsPage, "clients_intro");
-  const eyebrow = clientsIntroCms?.subtitle || "03 / Our Clients & Institutional Partners";
+  const eyebrow = "2/ Clients";
   const title = clientsIntroCms?.title || "Trusted by Colleges, Universities & Global Firms";
   const preamble = clientsIntroCms?.body || "Our main clients are architecture firms, architects’ colleges and architecture universities, as well as tourism and event agencies — all looking for thematic architectural trips, not just a tourist trip. Our specialized services in architecture, art and design programs are perfectly adapted to the specific needs of our target clients, providing high added value for every program organized.";
 
@@ -581,7 +585,8 @@ function ClientSection({ cmsPage }: { cmsPage?: any }) {
   });
 
   return (
-    <section id="client" className="border-b border-[var(--ink)] p-6 md:p-12 flex flex-col gap-10 bg-[var(--paper)]">
+    <section id="clients" id-alias="client" className="scroll-mt-14 border-b border-[var(--ink)] p-6 md:p-12 flex flex-col gap-10 bg-[var(--paper)]">
+      <span id="client" className="sr-only" />
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[var(--ink)] pb-8">
         <div>
@@ -707,7 +712,7 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
   const [activeTab, setActiveTab] = useState<"travel" | "getaways" | "legal">("travel");
 
   const bookingIntroCms = getCmsSection(cmsPage, "booking_intro");
-  const eyebrow = bookingIntroCms?.subtitle || "04 / Terms & Policy";
+  const eyebrow = "4/ Booking Conditions";
   const title = bookingIntroCms?.title || "Booking Conditions";
   const preambleParagraphs = bookingIntroCms?.body
     ? bookingIntroCms.body.split("\n\n").filter(Boolean)
@@ -785,7 +790,7 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
       ];
 
   return (
-    <section id="conditions" className="border-b border-[var(--ink)] p-6 md:p-10 flex flex-col gap-8 bg-[var(--paper)]">
+    <section id="conditions" className="scroll-mt-14 border-b border-[var(--ink)] p-6 md:p-10 flex flex-col gap-8 bg-[var(--paper)]">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--ink)] pb-6">
         <div>
           <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--coral)] mb-2">{eyebrow}</div>
@@ -845,32 +850,64 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
             ))}
           </div>
 
-          {/* Penalty Fee Table */}
-          <div className="border border-[var(--ink)]">
-            <div className="p-4 bg-[var(--ink)] text-[var(--paper)] font-bold text-xs md:text-sm uppercase tracking-[0.14em]">
-              {travelPenaltiesTitle}
+                    {/* Redesigned Penalty Fee Section */}
+          <div className="border border-[var(--ink)] bg-[var(--paper)] overflow-hidden">
+            <div className="p-4 md:p-5 bg-[var(--ink)] text-[var(--paper)] flex flex-wrap items-center justify-between gap-3">
+              <div className="font-bold text-xs md:text-sm uppercase tracking-[0.14em]">
+                {travelPenaltiesTitle}
+              </div>
+              <span className="px-2.5 py-1 bg-[var(--coral)] text-[var(--paper)] text-[10px] md:text-xs font-mono font-bold uppercase tracking-wider">
+                Scale of Deductions
+              </span>
             </div>
-            <div className="p-4 text-xs font-mono">
-              The customer has the right to cancel the order in writing. The client must pay a cancellation fee determined by the time prior to program start:
-            </div>
-            <table className="w-full text-xs md:text-sm border-t border-[var(--ink)] min-w-[360px]">
-              <thead>
-                <tr className="bg-[var(--paleblue)] border-b border-[var(--ink)]">
-                  <th className="p-3 text-left font-bold uppercase">Prior Time Before Departure</th>
-                  <th className="p-3 text-right font-bold uppercase text-[var(--coral)]">Cancellation Fee (% of Price)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--ink)]">
-                {travelPenalties.map((row, idx) => (
-                  <tr key={idx}>
-                    <td className="p-3">{row.period}</td>
-                    <td className="p-3 text-right font-bold text-[var(--coral)]">{row.fee}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="p-3 text-[11px] font-mono border-t border-[var(--ink)] bg-[oklch(0.98_0.002_90)]">
-              {travelPenaltiesFootnote}
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[var(--ink)] bg-[var(--paper)]">
+              {/* Left Column: Context & Airfare warning */}
+              <div className="lg:col-span-5 p-5 md:p-6 flex flex-col justify-between gap-6 bg-[oklch(0.99_0.002_90)]">
+                <div className="space-y-3">
+                  <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-[var(--paleblue)] border border-[var(--ink)] text-[11px] font-bold uppercase tracking-wider text-[var(--ink)]">
+                    <span>📋</span>
+                    <span>Written Notice Requirement</span>
+                  </div>
+                  <p className="text-xs md:text-sm font-sans normal-case tracking-normal leading-relaxed text-[var(--ink)]/85">
+                    The customer has the right to cancel the order in writing. The client must pay a cancellation fee determined by the timeframe prior to the program departure date.
+                  </p>
+                </div>
+
+                <div className="p-4 border border-[var(--ink)] bg-[var(--paleblue)] space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--coral)]">
+                    <span>✈️</span>
+                    <span>Airfare & Flight Ticket Conditions</span>
+                  </div>
+                  <p className="text-xs font-mono leading-relaxed text-[var(--ink)]/80">
+                    {travelPenaltiesFootnote}
+                  </p>
+                </div>
+              </div>
+
+              {/* Right Column: Balanced Structured Scale Table */}
+              <div className="lg:col-span-7 flex flex-col justify-between">
+                <div className="grid grid-cols-12 bg-[var(--paleblue)] border-b border-[var(--ink)] px-5 py-3 text-xs font-bold uppercase tracking-wider">
+                  <span className="col-span-7 text-[var(--ink)]">Prior Time Before Departure</span>
+                  <span className="col-span-5 text-right text-[var(--coral)]">Cancellation Fee (% of Price)</span>
+                </div>
+                <div className="divide-y divide-[var(--ink)] flex-1">
+                  {travelPenalties.map((row, idx) => (
+                    <div
+                      key={idx}
+                      className="grid grid-cols-12 items-center px-5 py-3.5 text-xs md:text-sm hover:bg-[var(--paleblue)]/40 transition-colors"
+                    >
+                      <div className="col-span-7 font-bold uppercase tracking-wide flex items-center gap-2.5">
+                        <span className="w-2 h-2 rounded-full bg-[var(--coral)] shrink-0" />
+                        <span className="text-[var(--ink)]">{row.period}</span>
+                      </div>
+                      <div className="col-span-5 text-right font-mono font-extrabold text-sm md:text-base text-[var(--coral)]">
+                        {row.fee}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -888,29 +925,64 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
             ))}
           </div>
 
-          {/* Getaway Penalty Table */}
-          <div className="border border-[var(--ink)]">
-            <div className="p-4 bg-[var(--ink)] text-[var(--paper)] font-bold text-xs md:text-sm uppercase tracking-[0.14em]">
-              {toursPenaltiesTitle}
+                    {/* Redesigned Getaway Penalty Table */}
+          <div className="border border-[var(--ink)] bg-[var(--paper)] overflow-hidden">
+            <div className="p-4 md:p-5 bg-[var(--ink)] text-[var(--paper)] flex flex-wrap items-center justify-between gap-3">
+              <div className="font-bold text-xs md:text-sm uppercase tracking-[0.14em]">
+                {toursPenaltiesTitle}
+              </div>
+              <span className="px-2.5 py-1 bg-[var(--coral)] text-[var(--paper)] text-[10px] md:text-xs font-mono font-bold uppercase tracking-wider">
+                Scale of Deductions
+              </span>
             </div>
-            <table className="w-full text-xs md:text-sm min-w-[360px]">
-              <thead>
-                <tr className="bg-[var(--paleblue)] border-b border-[var(--ink)]">
-                  <th className="p-3 text-left font-bold uppercase">Notice Period Before Tour</th>
-                  <th className="p-3 text-right font-bold uppercase text-[var(--coral)]">Cancellation Fee (% of Price)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--ink)]">
-                {toursPenalties.map((row, idx) => (
-                  <tr key={idx}>
-                    <td className="p-3">{row.period}</td>
-                    <td className="p-3 text-right font-bold text-[var(--coral)]">{row.fee}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="p-4 border-t border-[var(--ink)] bg-[var(--paleblue)] font-bold text-xs uppercase tracking-[0.05em] text-[var(--coral)]">
-              {toursPenaltiesNotice}
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[var(--ink)] bg-[var(--paper)]">
+              {/* Left Column: Excursion rules & notice */}
+              <div className="lg:col-span-5 p-5 md:p-6 flex flex-col justify-between gap-6 bg-[oklch(0.99_0.002_90)]">
+                <div className="space-y-3">
+                  <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-[var(--paleblue)] border border-[var(--ink)] text-[11px] font-bold uppercase tracking-wider text-[var(--ink)]">
+                    <span>🏛️</span>
+                    <span>Day Tours & Getaways Policy</span>
+                  </div>
+                  <p className="text-xs md:text-sm font-sans normal-case tracking-normal leading-relaxed text-[var(--ink)]/85">
+                    For day tours, excursions and architectural getaways, cancellation charges apply based on the notice period received prior to the scheduled date.
+                  </p>
+                </div>
+
+                <div className="p-4 border border-[var(--ink)] bg-[var(--paleblue)] space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--coral)]">
+                    <span>⚠️</span>
+                    <span>Important Non-Refundable Notice</span>
+                  </div>
+                  <p className="text-xs font-mono leading-relaxed text-[var(--ink)]/80">
+                    {toursPenaltiesNotice}
+                  </p>
+                </div>
+              </div>
+
+              {/* Right Column: Balanced Scale Table */}
+              <div className="lg:col-span-7 flex flex-col justify-between">
+                <div className="grid grid-cols-12 bg-[var(--paleblue)] border-b border-[var(--ink)] px-5 py-3 text-xs font-bold uppercase tracking-wider">
+                  <span className="col-span-7 text-[var(--ink)]">Prior Time Before Departure</span>
+                  <span className="col-span-5 text-right text-[var(--coral)]">Cancellation Fee (% of Price)</span>
+                </div>
+                <div className="divide-y divide-[var(--ink)] flex-1">
+                  {toursPenalties.map((row, idx) => (
+                    <div
+                      key={idx}
+                      className="grid grid-cols-12 items-center px-5 py-3.5 text-xs md:text-sm hover:bg-[var(--paleblue)]/40 transition-colors"
+                    >
+                      <div className="col-span-7 font-bold uppercase tracking-wide flex items-center gap-2.5">
+                        <span className="w-2 h-2 rounded-full bg-[var(--coral)] shrink-0" />
+                        <span className="text-[var(--ink)]">{row.period}</span>
+                      </div>
+                      <div className="col-span-5 text-right font-mono font-extrabold text-sm md:text-base text-[var(--coral)]">
+                        {row.fee}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>
