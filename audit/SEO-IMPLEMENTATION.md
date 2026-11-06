@@ -94,10 +94,24 @@ Validation scripts: `audit/scripts/validate-redirects.mjs` (writes `audit/redire
 | T1 | Final domain for the trips site → `VITE_SITE_URL`, `VITE_SEO_INDEXABLE=true` there only | Client |
 | T2 | Approve the 63 inferred and 13 fallback rows of `MIGRATION-MATRIX.csv` (winery trips, South Africa, Tbilisi, "Sur de Europa", booking conditions, legal note) and the 7 proposed 410s | Business / SEO |
 | T3 | Keep the WordPress media library reachable after DNS switch (set `VITE_LEGACY_UPLOADS_ORIGIN`) or migrate the files | Dev / hosting |
-| T4 | Legal note, privacy and booking-conditions pages for the trips site (currently linked to the tours legal note) | Legal |
+| T4 | Review the trips site's own `/legal-note` (added on `main`; it names a third company, "Artchitectours Educational & Cultural Travel S.L.") and decide on a separate booking-conditions page | Legal |
 | T5 | GA4 ID + consent wording; Search Console access for the SEO-32 inventory (no GA4 history exists) | Client |
 | T6 | Publish other languages? (selector is hidden; URL-based locales needed first) | Client / WEDOIT |
 | T7 | Fix the CMS/backend items of §3 | Content owners |
 | T8 | Backend CORS: the browser realtime stream is refused for non-allow-listed origins — add the final domain | Backend |
 
 After deployment: run `node audit/scripts/validate-redirects.mjs https://<staging-or-final-origin>` and re-check robots/sitemap on the real host.
+
+## 5. Merge with `main` (6 November 2026, PR #110)
+
+`main` gained 111 commits after this branch started (Make Your Own Trip, Club, CMS pages, legal note, trip filters, CMS-driven hero and map colours). Conflicts were resolved keeping all of `main`'s features, with the SEO layer re-applied on top:
+
+- **Legal note:** `main` now serves `/legal-note` on the trips site, so the consent banner, contact privacy text and old `/legal-note/` + `/booking-conditions/` URLs point there instead of the tours site. The redirect generator now skips rows whose target equals the old path (trailing-slash case), which would otherwise loop.
+- **New routes:** `/club`, `/legal-note`, `/make-your-own-trip` and each `/make-your-own-trip/{slug}` use `buildHead` (canonical, social tags, environment noindex) and are in the sitemap. The MOT booking step is noindex and disallowed in robots.txt. `/pages/{slug}` is noindex because its content loads in the browser only (no server-rendered text, one shared title); move its fetch into a route loader to make those pages indexable.
+- **Headings:** `main` removed the hero blocks that carried the H1 on About and Contact; their first heading is now the H1. MOT trip pages get an H1 and breadcrumbs.
+- **Kept from `main`:** the `/trips` filter panel, CMS hero media and CTA (the SEO CTAs show when the CMS sets none), the calendar redesign, the footer (without street address, by design), and `main`'s trip data fallbacks. `<html lang>` now follows `VITE_SITE_LANG`.
+- **Fixed from this branch:** the earlier coral-contrast pass had turned white text on a few dark (ink) backgrounds into ink, making it invisible; restored.
+
+Validation after the merge (production configuration, live backend): 153/153 redirects, 67/67 sitemap URLs 200 + self-canonical + one H1, no hydration or console errors, no horizontal overflow at 390/1440 px, build OK. The type check shows the same 26 errors as `main` (none added), and one `main` unit test (`co2Offset.test.ts`) fails on `main` too.
+
+Follow-up (not changed in the merge, to avoid rewriting `main`'s new components): axe reports colour-contrast issues in sections added on `main` — white text on coral (`--coral` is now #f76046), coral/#f05d3b text on white, CMS-configured map colours (e.g. #0891b2), plus an unlabelled `<select>` on `/club` and an empty-text contact button on `/about`. Same fix pattern as SEO-21: ink text on coral, `--coral-ink` for coral text.

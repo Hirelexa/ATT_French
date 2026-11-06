@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { fetchDestinations, fetchTrips } from "@/lib/api";
+import { fetchDestinations, fetchMotTrips, fetchTrips } from "@/lib/api";
 import { groupTripsByRegion } from "@/lib/regions";
 import { canonicalUrl } from "@/lib/seo";
 
@@ -19,8 +19,11 @@ const STATIC_PATHS: Array<[string, string]> = [
   ["/services?service=group-trips", "0.6"],
   ["/services?service=custom-itineraries", "0.6"],
   ["/services?service=corporate", "0.6"],
+  ["/make-your-own-trip", "0.7"],
+  ["/club", "0.5"],
   ["/about", "0.5"],
   ["/contact", "0.5"],
+  ["/legal-note", "0.2"],
 ];
 
 function xmlEscape(value: string): string {
@@ -49,6 +52,16 @@ async function buildSitemap(): Promise<string> {
     }
   } catch (error) {
     console.error("[sitemap] trips API unavailable, static pages only", error);
+  }
+  try {
+    const seen = new Set<string>();
+    for (const mot of await fetchMotTrips()) {
+      if (!mot.slug || seen.has(mot.slug)) continue;
+      seen.add(mot.slug);
+      lines.push(entry(`/make-your-own-trip/${mot.slug}`, "0.6"));
+    }
+  } catch (error) {
+    console.error("[sitemap] make-your-own-trip API unavailable", error);
   }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${lines.join("\n")}\n</urlset>\n`;
 }

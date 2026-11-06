@@ -1,5 +1,7 @@
+import { Building2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { CatalogBudgetDialog } from "@/components/site/CatalogBudgetDialog";
 import type { Trip, HotelItem } from "@/components/site/TripCard";
 
 type TabKey = "program" | "highlights" | "hotels" | "price" | "addons";
@@ -20,7 +22,11 @@ function hotelTitle(h: HotelItem | string): string {
 
 // ---- Each tab owns its own dedicated content component ----
 
-import { sanitizeAndFormatParagraphs, cleanRawMarkup } from "@/lib/sanitizeProgramText";
+import {
+  sanitizeAndFormatParagraphs,
+  cleanRawMarkup,
+  cleanPriceZeros,
+} from "@/lib/sanitizeProgramText";
 import { responsiveImg, SIZES } from "@/lib/images";
 
 function ProgramPanel({
@@ -57,7 +63,6 @@ function ProgramPanel({
           >
             <span className="bg-[var(--coral)] text-[var(--ink)] font-mono font-bold text-xs md:text-sm px-3.5 py-1.5 rounded-full uppercase tracking-wider">
               {cleanRawMarkup(dayItem.date) || `Day ${index + 1}`}
-              {hasImages && <span className="ml-1.5 opacity-70">📷</span>}
             </span>
             <div className="pt-1 w-full">
               {cleanTitle && (
@@ -83,7 +88,41 @@ function ProgramPanel({
   );
 }
 
-function HighlightsPanel({ highlights }: { highlights: string[] }) {
+export type DetailedItem = { text: string; image?: string | null };
+
+function HighlightsPanel({
+  highlights,
+  detailed,
+  onHover,
+}: {
+  highlights: string[];
+  detailed?: DetailedItem[];
+  onHover?: (images: string[] | undefined) => void;
+}) {
+  // When the caller supplies per-item images (e.g. Make Your Own Trip),
+  // hovering a highlight swaps the hero image, matching the itinerary panel.
+  if (detailed && detailed.length > 0) {
+    return (
+      <ul className="space-y-3.5">
+        {detailed.map((h, i) => {
+          const hasImg = !!h.image;
+          return (
+            <li
+              key={i}
+              onMouseEnter={() => hasImg && onHover?.([h.image as string])}
+              onMouseLeave={() => hasImg && onHover?.(undefined)}
+              className={`flex items-start gap-2.5 text-sm md:text-base leading-relaxed font-medium text-[var(--ink)] -mx-2 px-2.5 py-2 rounded-lg transition-colors ${
+                hasImg ? "cursor-pointer hover:bg-[var(--paleblue)]/40" : ""
+              }`}
+            >
+              <span className="text-[var(--coral)] font-bold shrink-0 text-base">·</span>
+              <span>{cleanRawMarkup(h.text)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
   if (highlights.length === 0) {
     return (
       <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
@@ -106,7 +145,13 @@ function HighlightsPanel({ highlights }: { highlights: string[] }) {
   );
 }
 
-function HotelsPanel({ hotels }: { hotels: NonNullable<Trip["hotels"]> }) {
+function HotelsPanel({
+  hotels,
+  destination,
+}: {
+  hotels: NonNullable<Trip["hotels"]>;
+  destination?: string;
+}) {
   if (hotels.length === 0) {
     return (
       <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
@@ -152,6 +197,18 @@ function HotelsPanel({ hotels }: { hotels: NonNullable<Trip["hotels"]> }) {
           </div>
         );
       })}
+      <div className="mt-6 pt-4 border-t-2 border-[var(--ink)]/20 bg-[var(--paleblue)]/40 p-4 border border-[var(--ink)]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="space-y-1">
+          <div className="text-xs font-bold uppercase tracking-wider text-[var(--ink)] flex items-center gap-1.5">
+            <Building2 className="w-4 h-4 text-[var(--coral)]" />
+            Accommodations
+          </div>
+          <p className="text-[11px] text-[var(--ink)]/75 leading-tight">
+            You can select Artchitectours accommodations or choose to arrange your own hotel
+            independently for each travel day during booking.
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -182,16 +239,26 @@ function PriceTermsPanel({
             Available departures
           </div>
           <div className="space-y-2">
-            {departures.map((d) => (
-              <button
-                key={d.tourId}
-                onClick={() => onProceedToBudget(d.date)}
-                className="w-full flex items-center justify-between text-left px-3.5 py-2.5 text-sm font-bold uppercase border border-[var(--ink)]/30 hover:border-[var(--ink)] hover:bg-[var(--coral)] hover:text-[var(--ink)] transition-colors cursor-pointer"
-              >
-                <span>{cleanRawMarkup(d.date)}</span>
-                <span className="text-xs font-semibold">{d.availableSlots} spots</span>
-              </button>
-            ))}
+            {departures.map((d) => {
+              const isFull = (d.availableSlots ?? 0) <= 0;
+              return (
+                <button
+                  key={d.tourId}
+                  disabled={isFull}
+                  onClick={() => !isFull && onProceedToBudget(d.date)}
+                  className={`w-full flex items-center justify-between text-left px-3.5 py-2.5 text-sm font-bold uppercase border transition-colors ${
+                    isFull
+                      ? "border-neutral-300 bg-neutral-100 text-neutral-400 cursor-not-allowed"
+                      : "border-[var(--ink)]/30 hover:border-[var(--ink)] hover:bg-[var(--coral)] hover:text-[var(--ink)] cursor-pointer"
+                  }`}
+                >
+                  <span>{cleanRawMarkup(d.date)}</span>
+                  <span className="text-xs font-semibold">
+                    {isFull ? "Full" : `${d.availableSlots} spots`}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -271,26 +338,108 @@ function PriceTermsPanel({
   );
 }
 
-function AddOnsPanel({ addons }: { addons: string[] }) {
-  if (addons.length === 0) {
-    return (
-      <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
-        No optional add-ons for this trip.
-      </div>
-    );
+function cleanAddonText(text: string): string {
+  const cleaned = cleanPriceZeros(cleanRawMarkup(text));
+  if (!cleaned) return "";
+
+  const colonPos = cleaned.indexOf(":");
+  if (colonPos !== -1) {
+    const beforeColon = cleaned.substring(0, colonPos).trim();
+    const afterColon = cleaned.substring(colonPos + 1).trim();
+
+    const wordsBefore = beforeColon.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const wordsAfter = afterColon.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+    if (
+      wordsBefore &&
+      wordsAfter &&
+      (wordsBefore.includes(wordsAfter) ||
+        wordsAfter.includes(wordsBefore) ||
+        wordsBefore === wordsAfter)
+    ) {
+      return cleanPriceZeros(beforeColon);
+    }
+
+    const cleanedAfter = afterColon.replace(/^(?:optional|opcional|optionnel)[:\s-]*/gi, "").trim();
+    const normCleanedAfter = cleanedAfter.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (
+      wordsBefore &&
+      normCleanedAfter &&
+      (wordsBefore.includes(normCleanedAfter) || normCleanedAfter.includes(wordsBefore))
+    ) {
+      return cleanPriceZeros(beforeColon);
+    }
   }
+
+  const colonMatch = cleaned.match(/^(.*?):\s*(€?\s*\d+(?:\.\d+)?)\s*$/i);
+  if (colonMatch) {
+    const mainPart = colonMatch[1].trim();
+    const suffixPriceStr = colonMatch[2].trim();
+    const suffixNum = suffixPriceStr.replace(/\D/g, "");
+    if (suffixNum) {
+      const euroMatch = mainPart.match(/€\s*(\d+(?:\.\d+)?)/i);
+      const mainNum = euroMatch ? euroMatch[1].replace(/\D/g, "") : "";
+      if (
+        (mainNum && (mainNum.startsWith(suffixNum) || suffixNum.startsWith(mainNum))) ||
+        mainPart.includes(suffixPriceStr) ||
+        (mainNum && mainNum === suffixNum)
+      ) {
+        return cleanPriceZeros(mainPart);
+      }
+    }
+  }
+  return cleanPriceZeros(cleaned.replace(/;+\s*$/, ""));
+}
+
+function AddOnsPanel({
+  addons,
+  detailed,
+  onHover,
+}: {
+  addons: string[];
+  detailed?: DetailedItem[];
+  onHover?: (images: string[] | undefined) => void;
+}) {
+  const useDetailed = detailed && detailed.length > 0;
   return (
-    <ul className="space-y-3.5">
-      {addons.map((a, i) => (
-        <li
-          key={i}
-          className="flex items-start gap-2.5 text-sm md:text-base leading-relaxed font-medium text-[var(--ink)]"
-        >
-          <span className="text-[var(--coral-ink)] font-bold shrink-0 text-base">·</span>
-          <span>{cleanRawMarkup(a)}</span>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-4">
+      {useDetailed ? (
+        <ul className="space-y-3.5">
+          {detailed!.map((a, i) => {
+            const hasImg = !!a.image;
+            return (
+              <li
+                key={i}
+                onMouseEnter={() => hasImg && onHover?.([a.image as string])}
+                onMouseLeave={() => hasImg && onHover?.(undefined)}
+                className={`flex items-start gap-2.5 text-sm md:text-base leading-relaxed font-medium text-[var(--ink)] -mx-2 px-2.5 py-2 rounded-lg transition-colors ${
+                  hasImg ? "cursor-pointer hover:bg-[var(--paleblue)]/40" : ""
+                }`}
+              >
+                <span className="text-[var(--coral-ink)] font-bold shrink-0 text-base">·</span>
+                <span>{cleanAddonText(a.text)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : addons.length === 0 ? (
+        <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
+          No optional add-ons for this trip.
+        </div>
+      ) : (
+        <ul className="space-y-3.5">
+          {addons.map((a, i) => (
+            <li
+              key={i}
+              className="flex items-start gap-2.5 text-sm md:text-base leading-relaxed font-medium text-[var(--ink)]"
+            >
+              <span className="text-[var(--coral-ink)] font-bold shrink-0 text-base">·</span>
+              <span>{cleanAddonText(a)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -300,6 +449,13 @@ interface TripGridDetailProps {
   isError?: boolean;
   error?: string | null;
   onRetry?: () => void;
+  /** Override the "GET MY BUDGET" / departure CTA target (e.g. the Make Your
+   *  Own Trip flow uses this to route to its own wizard instead of /book). */
+  onProceedToBudget?: (date?: string) => void;
+  /** Optional per-item images for the HIGHLIGHTS / ADD ONS tabs — when present,
+   *  hovering an item swaps the hero image (same behaviour as the itinerary). */
+  highlightsDetailed?: DetailedItem[];
+  addonsDetailed?: DetailedItem[];
 }
 
 export function TripGridDetail({
@@ -308,6 +464,9 @@ export function TripGridDetail({
   isError = false,
   error = null,
   onRetry,
+  onProceedToBudget,
+  highlightsDetailed,
+  addonsDetailed,
 }: TripGridDetailProps) {
   const navigate = useNavigate();
   // No panel is pre-opened — every tab, including Program, only expands
@@ -317,14 +476,14 @@ export function TripGridDetail({
   // WordPress content) swaps the hero image; leaving it reverts to the
   // trip's default cover image.
   const [hoveredDayImages, setHoveredDayImages] = useState<string[] | undefined>(undefined);
+  // Catalog trips: "Get My Budget" opens the enquiry popup instead of the booking engine.
+  const [budgetOpen, setBudgetOpen] = useState(false);
 
   if (isLoading) {
     return (
       <div className="p-10 flex flex-col items-center justify-center min-h-[500px] border-2 border-[var(--ink)] font-mono bg-[var(--paper)]">
         <div className="animate-spin w-8 h-8 border-4 border-[var(--ink)] border-t-transparent rounded-full mb-4" />
-        <span className="text-xs uppercase tracking-[0.2em] font-bold">
-          Fetching dynamic tour data from API...
-        </span>
+        <span className="text-xs uppercase tracking-[0.2em] font-bold">Loading trip details…</span>
       </div>
     );
   }
@@ -341,7 +500,7 @@ export function TripGridDetail({
         {onRetry && (
           <button
             onClick={onRetry}
-            className="bg-[var(--ink)] text-[var(--ink)] px-4 py-2 text-xs font-bold uppercase tracking-widest border border-[var(--ink)] hover:bg-neutral-800 transition-colors"
+            className="bg-[var(--ink)] text-[var(--paper)] px-4 py-2 text-xs font-bold uppercase tracking-widest border border-[var(--ink)] hover:bg-neutral-800 transition-colors"
           >
             Retry API Request
           </button>
@@ -358,6 +517,14 @@ export function TripGridDetail({
   const departures = trip.departures ?? [];
 
   const handleProceedToBudget = (date?: string) => {
+    if (trip.mapCategoryOverride === "catalog") {
+      setBudgetOpen(true);
+      return;
+    }
+    if (onProceedToBudget) {
+      onProceedToBudget(date);
+      return;
+    }
     navigate({
       to: "/book/$slug",
       params: { slug: trip.slug },
@@ -373,9 +540,15 @@ export function TripGridDetail({
       case "program":
         return <ProgramPanel programDays={programDays} onDayHover={setHoveredDayImages} />;
       case "highlights":
-        return <HighlightsPanel highlights={highlights} />;
+        return (
+          <HighlightsPanel
+            highlights={highlights}
+            detailed={highlightsDetailed}
+            onHover={setHoveredDayImages}
+          />
+        );
       case "hotels":
-        return <HotelsPanel hotels={hotels} />;
+        return <HotelsPanel hotels={hotels} destination={trip.destination || trip.country} />;
       case "price":
         return (
           <PriceTermsPanel
@@ -385,12 +558,22 @@ export function TripGridDetail({
           />
         );
       case "addons":
-        return <AddOnsPanel addons={addons} />;
+        return (
+          <AddOnsPanel addons={addons} detailed={addonsDetailed} onHover={setHoveredDayImages} />
+        );
     }
   }
 
   return (
     <div className="w-full font-mono bg-[var(--paper)] text-[var(--ink)]">
+      {trip.mapCategoryOverride === "catalog" && (
+        <CatalogBudgetDialog
+          open={budgetOpen}
+          onOpenChange={setBudgetOpen}
+          tripName={trip.destination}
+          tripSlug={trip.slug}
+        />
+      )}
       <div className="flex flex-col lg:flex-row border-2 border-[var(--ink)] lg:h-[680px]">
         {/* LEFT: hero image — swaps to the hovered day's own photo (when the
             trip has real per-day images) and reverts on mouse-leave; falls
@@ -410,7 +593,7 @@ export function TripGridDetail({
             <div aria-hidden className="w-full h-full" />
           )}
           {hoveredDayImages && hoveredDayImages.length > 0 && (
-            <span className="absolute bottom-3 left-3 bg-[var(--ink)]/80 text-[var(--ink)] font-mono text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full">
+            <span className="absolute bottom-3 left-3 bg-[var(--ink)]/80 text-[var(--paper)] font-mono text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full">
               Day photo
             </span>
           )}

@@ -17,6 +17,21 @@ export type TransportOption = {
   price?: string | null;
 };
 
+export type PaymentPlanItem = {
+  name: string;
+  dueDate: string;
+  amount: number;
+};
+
+export type PaymentPlan = {
+  depositAmount: number;
+  numberOfPayments: number;
+  allowPartialPayment?: boolean;
+  enableAutoBilling?: boolean;
+  autoAdjustLateBookings?: boolean;
+  schedule: PaymentPlanItem[];
+};
+
 export type TripPackage = {
   id: string;
   name: string;
@@ -28,6 +43,7 @@ export type TripPackage = {
   description?: string | null;
   depositAmount?: number | null;
   installmentCount?: number | null;
+  paymentPlan?: PaymentPlan | null;
 };
 
 export type TripAddon = {
@@ -39,6 +55,7 @@ export type TripAddon = {
   depositAmount?: number | null;
   installmentCount?: number | null;
   limit?: number | null;
+  paymentPlan?: PaymentPlan | null;
 };
 
 export type Trip = {
@@ -52,7 +69,7 @@ export type Trip = {
   departureDate?: string;
   returnDate?: string;
   price: string;
-  status?: "Open" | "Sold out" | "Completed";
+  status?: "Open" | "Sold out" | "Completed" | "Past" | "Full";
   duration?: string;
   participants?: string;
   highlightsTag?: string;
@@ -68,6 +85,7 @@ export type Trip = {
   addons?: string[];
   packages?: TripPackage[];
   addonsDetailed?: TripAddon[];
+  postBookingTasks?: any[];
   gallery?: string[];
   lat?: number | null;
   lng?: number | null;
@@ -82,18 +100,48 @@ export type Trip = {
   bookingCtaLabel?: string | null;
   checkoutQuestions?: any[];
   tasks?: any[];
+  // Forces the world-map pin colour/category. Make Your Own Trip pins set this to
+  // "catalog" so they render as blue dots; routing still uses the slug (see
+  // MapSection.isMotMapTrip), so the pin still links to the MYO page.
+  mapCategoryOverride?: "open" | "completed" | "catalog" | "customize";
+  originalPrice?: string | null;
+  discountCode?: string | null;
+  discountInfo?: string | null;
 };
+
+// `toTrip()` (lib/api.ts) already swaps the backend's English "On request"
+// placeholder for a localized phrase on the ES/FR sites ("Bajo petición" /
+// "Sur demande") before a Trip ever reaches this component — so matching only
+// the literal English string here missed every localized trip and let a bare
+// "Open" tag through instead of "On Request". Match any of the known phrases.
+const ON_REQUEST_PRICE_RE = /^(on request|a?\s?bajo\s?petici[oó]n|sur demande)$/i;
+export function isOnRequestPrice(price?: string | null): boolean {
+  return !price || ON_REQUEST_PRICE_RE.test(price.trim());
+}
 
 // Trips with no confirmed price yet are still "Open" internally, but the badge should
 // read "On Request" instead of "Open" so visitors know pricing/dates aren't fixed.
-export function getTripStatusLabel(trip: Pick<Trip, "status" | "price">): string {
-  if (
-    (trip.status ?? "Open") === "Open" &&
-    (!trip.price || trip.price.trim().toLowerCase() === "on request")
-  ) {
+export function getTripStatusLabel(
+  trip: Pick<Trip, "status" | "price"> & Partial<Pick<Trip, "mapCategoryOverride">>,
+): string {
+  if (trip.mapCategoryOverride === "catalog") return "Other Trips";
+  const s = (trip.status || "").trim().toLowerCase();
+  if (s === "past" || s === "completed") {
+    return "Past";
+  }
+  if (s === "full") {
+    return "Full";
+  }
+  if (s === "sold out") {
+    return "Sold Out";
+  }
+  if ((trip.status ?? "Open") === "Open" && isOnRequestPrice(trip.price)) {
     return "On Request";
   }
-  return trip.status ?? "Open";
+  if ((trip.status ?? "Open") === "Open") {
+    return "Schedule Trip";
+  }
+  return trip.status ?? "Schedule Trip";
 }
 
 function formatShortDate(iso: string) {
@@ -203,17 +251,24 @@ export function TripCard({ trip }: { trip: Trip }) {
         <span>{trip.country}</span>
         <div className="relative z-10 flex items-center gap-2">
           <span
-            className={`px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider ${
-              trip.status === "Open"
-                ? "bg-[var(--coral)] text-[var(--ink)]"
-                : trip.status === "Completed"
-                  ? "bg-neutral-600 text-neutral-100"
-                  : "bg-neutral-800 text-neutral-200"
+            className={`px-3 py-1 text-xs md:text-[13px] font-extrabold uppercase tracking-wider rounded-sm ${
+              trip.mapCategoryOverride === "catalog"
+                ? "bg-blue-600 text-white"
+                : (trip.status || "").toLowerCase() === "past" || trip.status === "Completed"
+                  ? "bg-black text-white border border-white/60 font-mono font-bold"
+                  : (trip.status || "").toLowerCase() === "full"
+                    ? "bg-amber-700 text-white font-mono font-bold"
+                    : (trip.status ?? "Open") === "Open"
+                      ? "bg-[var(--coral)] text-[var(--ink)]"
+                      : "bg-neutral-800 text-neutral-200"
             }`}
           >
             {getTripStatusLabel(trip)}
           </span>
-          <DatePickerButton trip={trip} />
+          {(trip.status ?? "Open") !== "Open" &&
+            trip.status !== "Past" &&
+            trip.status !== "Completed" &&
+            trip.mapCategoryOverride !== "catalog" && <DatePickerButton trip={trip} />}
         </div>
       </div>
       <div className="relative aspect-[4/5] overflow-hidden border-b border-[var(--ink)]">
@@ -234,7 +289,7 @@ export function TripCard({ trip }: { trip: Trip }) {
             }
           />
         ))}
-        {trip.price && trip.price.trim().toLowerCase() !== "on request" && (
+        {!isOnRequestPrice(trip.price) && (
           <span className="absolute top-3 right-3 bg-[var(--coral)] text-[var(--ink)] border border-[var(--ink)] px-2.5 py-1 text-xs md:text-sm tracking-[0.14em] uppercase font-bold">
             {trip.price}
           </span>

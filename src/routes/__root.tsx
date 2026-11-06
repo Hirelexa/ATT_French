@@ -15,6 +15,7 @@ import { subscribeRealtime } from "../lib/realtime";
 import { buildHead, graphJsonLd, organizationJsonLd, websiteJsonLd } from "../lib/seo";
 import { loadAnalytics, onConsentChange, trackPageView } from "../lib/analytics";
 import { ConsentBanner } from "../components/site/ConsentBanner";
+import { getSiteLang } from "../lib/i18n";
 
 const DEFAULT_TITLE = "Architecture Trips Guided by Architects | Artchitectours";
 const DEFAULT_DESCRIPTION =
@@ -35,6 +36,9 @@ const TRIP_RELATED_EVENTS = new Set([
   "review.updated",
   "review.deleted",
   "availability.updated",
+  "mot.updated",
+  "mot_trip.updated",
+  "mot_booking.created",
 ]);
 
 function NotFoundComponent() {
@@ -147,7 +151,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={getSiteLang()} suppressHydrationWarning>
       <head suppressHydrationWarning>
         <HeadContent />
       </head>

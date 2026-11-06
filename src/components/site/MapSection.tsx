@@ -1,27 +1,206 @@
 import { useMemo, useState, useRef, useCallback } from "react";
 import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "motion/react";
-import { Compass, ArrowRight, X, ZoomIn, ZoomOut, RotateCcw, Move } from "lucide-react";
+import { Compass, ArrowRight, ZoomIn, ZoomOut, RotateCcw, Move } from "lucide-react";
 import { WorldMap } from "@/components/ui/world-map";
 import { useMapHighlight } from "./MapHighlightContext";
 import { latLngToMapPercent, snapMapPercentToLandDot, type LatLng } from "@/lib/mapCoordinates";
 import type { Trip } from "./TripCard";
 import { getTripStatusLabel } from "./TripCard";
 import { responsiveImg, SIZES } from "@/lib/images";
+import { CATALOG_TRIPS_BY_REGION } from "@/lib/api";
+
+// Headings for the catalog list under the map, keyed by CATALOG_TRIPS_BY_REGION.region.
+const CATALOG_REGION_LABELS: Record<string, string> = {
+  "European Architecture": "European Architecture",
+  "Mediterranean-European Architecture": "Mediterranean-European Architecture",
+  America: "America",
+  "Asia and Oceania": "Asia and Oceania",
+  "Africa and Middle East": "Africa and Middle East",
+};
 
 const MSG =
   "DARE TO LIVE A DIFFERENT EXPERIENCE · YOU SEE THE WORLD DIFFERENTLY · ARCHITECTURE IS TO BE EXPERIENCED · EXPLORE THE WORLD'S ARCHITECTURE";
 const FOOT =
   "· TRIPS DESIGNED BY ARCHITECTS FOR ARCHITECTS · THE WORLD IS NOT JUST TO BE VISITED; IT IS TO BE UNDERSTOOD, LIVED, AND ENVISIONED ·";
 
+export interface MapLabelsConfig {
+  filterZoom?: string;
+  all?: string;
+  scheduleTrip?: string;
+  finish?: string;
+  otherTrips?: string;
+  customizeBook?: string;
+  europe?: string;
+  americas?: string;
+  asiaMe?: string;
+  reset?: string;
+  scheduleTripColor?: string;
+  finishColor?: string;
+  otherTripsColor?: string;
+  customizeBookColor?: string;
+}
+
+export type MapTripStatusCategory = "open" | "completed" | "catalog" | "customize";
+
+// A Make Your Own Trip pin, regardless of how its category ends up classified —
+// its map link must always point at /make-your-own-trip/$slug, never /trips/$slug.
+export function isMotMapTrip(trip: Pick<Trip, "slug">): boolean {
+  const s = (trip.slug || "").toLowerCase();
+  return s.startsWith("mot-") || s.startsWith("make-your-own-trip");
+}
+
+export function getTripStatusCategory(trip: Trip): MapTripStatusCategory {
+  if (trip.mapCategoryOverride) return trip.mapCategoryOverride;
+  const cta = (trip.bookingCtaLabel || "").toLowerCase();
+  const status = (trip.status || "").toLowerCase();
+  const slug = (trip.slug || "").toLowerCase();
+
+  // 1. Customize & Book (Green)
+  if (
+    cta.includes("customize") ||
+    status.includes("customize") ||
+    slug.includes("make-your-own") ||
+    slug.startsWith("mot")
+  ) {
+    return "customize";
+  }
+
+  // 2. Complete / Completed (Grey)
+  if (
+    status === "completed" ||
+    status === "complete" ||
+    status === "sold out" ||
+    status === "full" ||
+    status === "past"
+  ) {
+    return "completed";
+  }
+
+  // 3. Open Trips (Orange) — if status is explicitly "open", show as open (orange dot)
+  if (status === "open" || status === "active" || status === "upcoming") {
+    return "open";
+  }
+
+  // 4. Catalog Trips (Blue)
+  if (
+    status === "dates on request" ||
+    status === "catalog" ||
+    status === "on request" ||
+    (trip.dates && trip.dates.toLowerCase().includes("dates on request")) ||
+    !trip.price ||
+    trip.price.trim().toLowerCase() === "on request" ||
+    getTripStatusLabel(trip) === "On Request"
+  ) {
+    return "catalog";
+  }
+
+  return "open";
+}
+
+export const STATUS_CATEGORY_STYLES: Record<
+  MapTripStatusCategory,
+  {
+    label: string;
+    dotClass: string;
+    ringClass: string;
+    ringActiveClass: string;
+    badgeTextClass: string;
+    cardBannerBg: string;
+    cardBannerLabel: string;
+    cardBtnLabel: string;
+  }
+> = {
+  open: {
+    label: "Schedule Trip",
+    dotClass: "bg-[#f05d3b]",
+    ringClass: "bg-[#f05d3b]/25 group-hover:w-8 group-hover:h-8 group-hover:bg-[#f05d3b]/45",
+    ringActiveClass: "w-10 h-10 bg-[#f05d3b]/45 animate-ping",
+    badgeTextClass: "text-[#f05d3b]",
+    cardBannerBg: "bg-[#f05d3b]",
+    cardBannerLabel: "SCHEDULE TRIP",
+    cardBtnLabel: "BOOK TRIP",
+  },
+  completed: {
+    label: "Finish",
+    dotClass: "bg-neutral-500",
+    ringClass: "bg-neutral-400/20 group-hover:w-7 group-hover:h-7 group-hover:bg-neutral-400/35",
+    ringActiveClass: "w-10 h-10 bg-neutral-500/40 animate-ping",
+    badgeTextClass: "text-neutral-400",
+    cardBannerBg: "bg-neutral-800",
+    cardBannerLabel: "FINISH",
+    cardBtnLabel: "VIEW TRIP",
+  },
+  catalog: {
+    label: "Other Trips",
+    dotClass: "bg-blue-600",
+    ringClass: "bg-blue-500/25 group-hover:w-8 group-hover:h-8 group-hover:bg-blue-600/45",
+    ringActiveClass: "w-10 h-10 bg-blue-600/45 animate-ping",
+    badgeTextClass: "text-blue-500",
+    cardBannerBg: "bg-blue-600",
+    cardBannerLabel: "OTHER TRIP",
+    cardBtnLabel: "ENQUIRE",
+  },
+  customize: {
+    label: "Customize & Book",
+    dotClass: "bg-emerald-600",
+    ringClass: "bg-emerald-500/25 group-hover:w-8 group-hover:h-8 group-hover:bg-emerald-600/45",
+    ringActiveClass: "w-10 h-10 bg-emerald-600/45 animate-ping",
+    badgeTextClass: "text-emerald-500",
+    cardBannerBg: "bg-emerald-600",
+    cardBannerLabel: "CUSTOMIZE & BOOK",
+    cardBtnLabel: "CUSTOMIZE & BOOK",
+  },
+};
+
 type TripWithCoords = Trip & {
   coords: LatLng;
   percent: { x: number; y: number };
   regionGroup: "europe" | "americas" | "asia-me" | "other";
+  statusCategory: MapTripStatusCategory;
 };
 
-// Region bucket is derived from the trip's real destination continent (backend-sourced,
-// see Destination.region / crud._trip_continent) — never guessed from trip text.
+type FilterType =
+  "all" | "open" | "completed" | "catalog" | "customize" | "europe" | "americas" | "asia-me";
+
+// Which pin keeps the exact location when several trips share one spot.
+const STATUS_PLACEMENT_ORDER: Record<MapTripStatusCategory, number> = {
+  open: 0,
+  customize: 1,
+  catalog: 2,
+  completed: 3,
+};
+
+// Distance between map percents, in y%-units: the map is 198 × 100, so one x% is 1.98× wider.
+function mapPercentDistance(a: { x: number; y: number }, b: { x: number; y: number }): number {
+  return Math.hypot((a.x - b.x) * 1.98, a.y - b.y);
+}
+
+// Positions for `count` pins sharing `base`: base itself, then the nearest land dots that are
+// at least ~2 dots from every other pin. Unlike a fixed-radius fan, this keeps the pins in the
+// same country (a ±1.6% fan put two Helsinki pins in Stockholm and St Petersburg).
+function nearestFreeLandDots(base: { x: number; y: number }, count: number) {
+  const MIN_GAP = 1.7;
+  const candidates = new Map<string, { x: number; y: number }>();
+  for (let i = -8; i <= 8; i++) {
+    for (let j = -6; j <= 6; j++) {
+      const dot = snapMapPercentToLandDot(base.x + i * 0.2525, base.y + j * 0.866);
+      candidates.set(`${dot.x.toFixed(2)},${dot.y.toFixed(2)}`, dot);
+    }
+  }
+  const byDistance = [...candidates.values()].sort(
+    (a, b) => mapPercentDistance(a, base) - mapPercentDistance(b, base),
+  );
+  const spots = [base];
+  for (const dot of byDistance) {
+    if (spots.length >= count) break;
+    if (spots.every((s) => mapPercentDistance(s, dot) >= MIN_GAP)) spots.push(dot);
+  }
+  // Very crowded spot: stack any remaining pins on the base rather than drop them.
+  while (spots.length < count) spots.push(base);
+  return spots;
+}
+
 function categorizeRegion(trip: Trip): "europe" | "americas" | "asia-me" | "other" {
   const continent = (trip.continent ?? "").toLowerCase();
   if (continent.includes("europe")) return "europe";
@@ -39,17 +218,37 @@ function categorizeRegion(trip: Trip): "europe" | "americas" | "asia-me" | "othe
 
 export function MapSection({
   trips,
+  labels,
   topMarquee,
+  topAnimation,
+  topLink,
   bottomMarquee,
+  bottomAnimation,
+  bottomLink,
 }: {
   trips: Trip[];
+  labels?: MapLabelsConfig;
   topMarquee?: string;
+  topAnimation?: string;
+  topLink?: string;
   bottomMarquee?: string;
+  bottomAnimation?: string;
+  bottomLink?: string;
 }) {
   const { hovered, setHovered } = useMapHighlight();
-  const [selectedFilter, setSelectedFilter] = useState<
-    "all" | "open" | "europe" | "americas" | "asia-me"
-  >("all");
+  const [selectedFilter, setSelectedFilter] = useState<FilterType>("all");
+
+  const openColor = labels?.scheduleTripColor || "#f05d3b";
+  const completedColor = labels?.finishColor || "#737373";
+  const catalogColor = labels?.otherTripsColor || "#2563eb";
+  const customizeColor = labels?.customizeBookColor || "#059669";
+
+  const categoryColors: Record<MapTripStatusCategory, string> = {
+    open: openColor,
+    completed: completedColor,
+    catalog: catalogColor,
+    customize: customizeColor,
+  };
 
   // Zoom & Pan state
   const [zoom, setZoom] = useState(1);
@@ -59,30 +258,50 @@ export function MapSection({
   const hasDraggedRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const top = topMarquee || MSG;
-  const bottom = bottomMarquee || FOOT;
+  const isTopDisabled =
+    topMarquee === "" || topMarquee === "disabled" || topAnimation === "disabled";
+  const isTopPaused = topAnimation === "paused";
+  const effectiveTop = (!isTopDisabled && (topMarquee || MSG)) || null;
 
-  // Coordinates come straight from the trip's destination (backend-geocoded, real
-  // database columns) — trips without a resolved lat/lng are skipped, never guessed.
+  const isBottomDisabled =
+    bottomMarquee === "" || bottomMarquee === "disabled" || bottomAnimation === "disabled";
+  const isBottomPaused = bottomAnimation === "paused";
+  const effectiveBottom = (!isBottomDisabled && (bottomMarquee || FOOT)) || null;
+
   const plottedTrips = useMemo<TripWithCoords[]>(() => {
-    const withPercent = trips
+    // Prevent duplicate "customize" (green) pins from overlapping standard tour pins
+    const standardSlugs = new Set(
+      trips
+        .filter((t) => getTripStatusCategory(t) !== "customize")
+        .map((t) => t.slug.toLowerCase().replace(/^(mot-|make-your-own-trip-)/, "")),
+    );
+
+    const dedupedTrips = trips.filter((t) => {
+      if (getTripStatusCategory(t) === "customize") {
+        const cleanSlug = t.slug.toLowerCase().replace(/^(mot-|make-your-own-trip-)/, "");
+        if (standardSlugs.has(cleanSlug)) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    const withPercent = dedupedTrips
       .filter((t) => t.lat != null && t.lng != null)
       .map((t) => {
         const coords: LatLng = { lat: t.lat as number, lng: t.lng as number };
         const percent = latLngToMapPercent(coords.lat, coords.lng);
         const regionGroup = categorizeRegion(t);
+        const statusCategory = getTripStatusCategory(t);
         return {
           ...t,
           coords,
           percent,
           regionGroup,
+          statusCategory,
         };
       });
 
-    // Multiple trips at the same destination resolve to the identical lat/lng, which
-    // would otherwise stack their pins exactly on top of each other (making them
-    // impossible to hover individually). Fan same-coordinate trips out into a tight
-    // ring around their shared point so every pin stays distinct and hoverable.
     const groups = new Map<string, TripWithCoords[]>();
     for (const t of withPercent) {
       const key = `${t.percent.x.toFixed(2)},${t.percent.y.toFixed(2)}`;
@@ -92,17 +311,14 @@ export function MapSection({
     }
     for (const group of groups.values()) {
       if (group.length < 2) continue;
-      const radius = 1.6;
+      // Open trips keep the exact spot; the rest take the nearest free land dots.
+      group.sort(
+        (a, b) =>
+          STATUS_PLACEMENT_ORDER[a.statusCategory] - STATUS_PLACEMENT_ORDER[b.statusCategory],
+      );
+      const spots = nearestFreeLandDots(group[0].percent, group.length);
       group.forEach((t, i) => {
-        const angle = (2 * Math.PI * i) / group.length;
-        const fanned = {
-          x: Math.min(98, Math.max(2, t.percent.x + radius * Math.cos(angle))),
-          y: Math.min(96, Math.max(4, t.percent.y + radius * Math.sin(angle) * 0.6)),
-        };
-        // The ring offset above is purely geometric and has no idea where the
-        // coastline is, so re-snap each fanned-out point to the nearest real
-        // land dot (it can otherwise nudge a correctly-placed pin into the sea).
-        t.percent = snapMapPercentToLandDot(fanned.x, fanned.y);
+        t.percent = spots[i];
       });
     }
     return withPercent;
@@ -110,7 +326,19 @@ export function MapSection({
 
   // Counts for filter tabs
   const openCount = useMemo(
-    () => plottedTrips.filter((t) => t.status === "Open").length,
+    () => plottedTrips.filter((t) => t.statusCategory === "open").length,
+    [plottedTrips],
+  );
+  const completedCount = useMemo(
+    () => plottedTrips.filter((t) => t.statusCategory === "completed").length,
+    [plottedTrips],
+  );
+  const catalogCount = useMemo(
+    () => plottedTrips.filter((t) => t.statusCategory === "catalog").length,
+    [plottedTrips],
+  );
+  const customizeCount = useMemo(
+    () => plottedTrips.filter((t) => t.statusCategory === "customize").length,
     [plottedTrips],
   );
   const europeCount = useMemo(
@@ -128,17 +356,37 @@ export function MapSection({
 
   const isTripMatching = (t: TripWithCoords) => {
     if (selectedFilter === "all") return true;
-    if (selectedFilter === "open") return t.status === "Open";
+    if (selectedFilter === "open") return t.statusCategory === "open";
+    if (selectedFilter === "completed") return t.statusCategory === "completed";
+    if (selectedFilter === "catalog") return t.statusCategory === "catalog";
+    if (selectedFilter === "customize") return t.statusCategory === "customize";
     if (selectedFilter === "europe") return t.regionGroup === "europe";
     if (selectedFilter === "americas") return t.regionGroup === "americas";
     if (selectedFilter === "asia-me") return t.regionGroup === "asia-me";
     return true;
   };
 
-  // Active hovered trip
-  const active = hovered ? plottedTrips.find((t) => t.slug === hovered) : null;
+  // Trips outside the selected filter are disabled: no preview card, no link.
+  const active = hovered ? plottedTrips.find((t) => t.slug === hovered && isTripMatching(t)) : null;
 
-  // Helper to clamp pan boundaries based on zoom level
+  // Catalog trips grouped by region (in CATALOG_TRIPS_BY_REGION order) for the list under the map.
+  const catalogByRegion = useMemo(() => {
+    const bySlug = new Map(
+      plottedTrips.filter((t) => t.statusCategory === "catalog").map((t) => [t.slug, t]),
+    );
+    const groups = CATALOG_TRIPS_BY_REGION.map((g) => ({
+      region: CATALOG_REGION_LABELS[g.region] ?? g.region,
+      trips: g.slugs.flatMap((s) => {
+        const t = bySlug.get(s);
+        if (t) bySlug.delete(s);
+        return t ? [t] : [];
+      }),
+    }));
+    // Any other catalog-classified trip (e.g. "dates on request") still gets listed.
+    if (bySlug.size) groups.push({ region: "Other", trips: [...bySlug.values()] });
+    return groups.filter((g) => g.trips.length > 0);
+  }, [plottedTrips]);
+
   const clampPan = useCallback((x: number, y: number, currentZoom: number) => {
     if (currentZoom <= 1) return { x: 0, y: 0 };
     const maxX = (currentZoom - 1) * 380;
@@ -149,7 +397,6 @@ export function MapSection({
     };
   }, []);
 
-  // Zoom In / Out Handlers
   const handleZoomIn = () => {
     setZoom((prev) => {
       const next = Math.min(4, +(prev + 0.5).toFixed(1));
@@ -176,28 +423,30 @@ export function MapSection({
     setSelectedFilter("all");
   };
 
-  // Region Preset Zoom & Pan
-  const handleRegionClick = (region: "all" | "open" | "europe" | "americas" | "asia-me") => {
-    setSelectedFilter(region);
-    if (region === "all") {
+  const handleFilterClick = (filter: FilterType) => {
+    setSelectedFilter(filter);
+    if (filter === "all") {
       setZoom(1);
       setPan({ x: 0, y: 0 });
-    } else if (region === "open") {
-      setZoom(1.4);
-      setPan({ x: -20, y: 30 });
-    } else if (region === "europe") {
-      setZoom(2.4);
-      setPan({ x: -70, y: 130 });
-    } else if (region === "americas") {
-      setZoom(2.0);
-      setPan({ x: 260, y: 40 });
-    } else if (region === "asia-me") {
-      setZoom(2.2);
-      setPan({ x: -280, y: 60 });
+    } else if (
+      filter === "open" ||
+      filter === "completed" ||
+      filter === "catalog" ||
+      filter === "customize"
+    ) {
+      setZoom(1.2);
+    } else if (filter === "europe") {
+      setZoom(1.8);
+      setPan({ x: -50, y: 90 });
+    } else if (filter === "americas") {
+      setZoom(1.65);
+      setPan({ x: 190, y: 30 });
+    } else if (filter === "asia-me") {
+      setZoom(1.7);
+      setPan({ x: -210, y: 45 });
     }
   };
 
-  // Mouse Drag Panning
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     if ((e.target as HTMLElement).closest("a, button, [role='button']")) return;
@@ -227,7 +476,6 @@ export function MapSection({
     setIsDragging(false);
   };
 
-  // Touch Panning
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (e.touches.length === 1) {
       const touch = e.touches[0];
@@ -255,7 +503,6 @@ export function MapSection({
     setPan(clampPan(rawX, rawY, zoom));
   };
 
-  // Double-click to zoom in at position
   const handleDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("a, button, [role='button']")) return;
     if (zoom < 3) {
@@ -266,54 +513,135 @@ export function MapSection({
     }
   };
 
-  // Inverse scale factor for pins and card so they stay sharp and perfectly proportioned
   const pinScaleFactor = 1 / Math.pow(zoom, 0.45);
-  const cardScaleFactor = 1 / zoom;
 
   return (
     <section className="border-t border-[var(--ink)] bg-[var(--paper)]">
       {/* Top marquee header */}
-      <div className="bg-[var(--paper)] text-[var(--ink)] border-b border-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
-        <div className="marquee-track pl-3 md:pl-4 uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none">
-          <span>{top} · </span>
-          <span aria-hidden>{top} · </span>
-        </div>
-      </div>
+      {effectiveTop &&
+        (topLink ? (
+          <a href={topLink} className="block no-underline">
+            <div className="bg-[var(--paper)] text-[var(--ink)] border-b border-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden cursor-pointer hover:opacity-95">
+              <div
+                className="marquee-track pl-3 md:pl-4 uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none"
+                style={
+                  isTopPaused ? { animation: "none", animationPlayState: "paused" } : undefined
+                }
+              >
+                <span>{effectiveTop} · </span>
+                <span aria-hidden>{effectiveTop} · </span>
+              </div>
+            </div>
+          </a>
+        ) : (
+          <div className="bg-[var(--paper)] text-[var(--ink)] border-b border-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
+            <div
+              className="marquee-track pl-3 md:pl-4 uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none"
+              style={isTopPaused ? { animation: "none", animationPlayState: "paused" } : undefined}
+            >
+              <span>{effectiveTop} · </span>
+              <span aria-hidden>{effectiveTop} · </span>
+            </div>
+          </div>
+        ))}
 
-      {/* Interactive Toolbar for quick exploration & Region Zooming */}
-      <div className="border-b border-[var(--ink)] bg-[var(--paper)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="font-extrabold uppercase tracking-wider text-[11px] text-[var(--ink)] mr-1 flex items-center gap-1">
-            <Compass className="w-3.5 h-3.5 text-[var(--coral-ink)]" />
-            <span>Region Zoom:</span>
+      {/* Interactive Toolbar for exploration, status filtering & Region Zooming */}
+      <div className="border-b border-[var(--ink)] bg-[var(--paper)] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs md:text-sm">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="font-extrabold uppercase tracking-wider text-xs md:text-[13px] text-[var(--ink)] mr-1 flex items-center gap-1.5">
+            <Compass className="w-4 h-4 text-[#f05d3b]" />
+            <span>{labels?.filterZoom || "Filter / Zoom:"}</span>
           </span>
 
           <button
-            onClick={() => handleRegionClick("all")}
-            className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-all border ${
+            onClick={() => handleFilterClick("all")}
+            className={`px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm ${
               selectedFilter === "all"
                 ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-sm"
                 : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
             }`}
           >
-            All Destinations ({plottedTrips.length})
+            {labels?.all || "All"} ({plottedTrips.length})
           </button>
 
           <button
-            onClick={() => handleRegionClick("open")}
-            className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-all border flex items-center gap-1.5 ${
+            onClick={() => handleFilterClick("open")}
+            style={
               selectedFilter === "open"
-                ? "bg-[var(--coral)] text-[var(--ink)] border-[var(--coral)] shadow-sm"
-                : "bg-white text-[var(--coral-ink)] border-[var(--coral)]/50 hover:bg-[var(--coral)]/10"
-            }`}
+                ? { backgroundColor: openColor, borderColor: openColor, color: "#ffffff" }
+                : { backgroundColor: "#ffffff", borderColor: `${openColor}80`, color: openColor }
+            }
+            className="px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm flex items-center gap-1.5 shadow-sm"
           >
-            <span className="w-2 h-2 rounded-full bg-current animate-pulse" />
-            Open Tours ({openCount})
+            <span
+              className="w-2.5 h-2.5 rounded-full animate-pulse"
+              style={{ backgroundColor: openColor }}
+            />
+            {labels?.scheduleTrip || "Schedule Trip"} ({openCount})
           </button>
 
           <button
-            onClick={() => handleRegionClick("europe")}
-            className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-all border ${
+            onClick={() => handleFilterClick("completed")}
+            style={
+              selectedFilter === "completed"
+                ? { backgroundColor: completedColor, borderColor: completedColor, color: "#ffffff" }
+                : {
+                    backgroundColor: "#ffffff",
+                    borderColor: `${completedColor}80`,
+                    color: completedColor,
+                  }
+            }
+            className="px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm flex items-center gap-1.5 shadow-sm"
+          >
+            <span
+              className="w-2.5 h-2.5 rounded-full"
+              style={{ backgroundColor: completedColor }}
+            />
+            {labels?.finish || "Finish"} ({completedCount})
+          </button>
+
+          <button
+            onClick={() => handleFilterClick("catalog")}
+            style={
+              selectedFilter === "catalog"
+                ? { backgroundColor: catalogColor, borderColor: catalogColor, color: "#ffffff" }
+                : {
+                    backgroundColor: "#ffffff",
+                    borderColor: `${catalogColor}80`,
+                    color: catalogColor,
+                  }
+            }
+            className="px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm flex items-center gap-1.5 shadow-sm"
+          >
+            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: catalogColor }} />
+            {labels?.otherTrips || "Other Trips"} ({catalogCount})
+          </button>
+
+          <button
+            onClick={() => handleFilterClick("customize")}
+            style={
+              selectedFilter === "customize"
+                ? { backgroundColor: customizeColor, borderColor: customizeColor, color: "#ffffff" }
+                : {
+                    backgroundColor: "#ffffff",
+                    borderColor: `${customizeColor}80`,
+                    color: customizeColor,
+                  }
+            }
+            className="px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm flex items-center gap-1.5 shadow-sm"
+          >
+            <span
+              className="w-2.5 h-2.5 rounded-full"
+              style={{ backgroundColor: customizeColor }}
+            />
+            {labels?.customizeBook || "Customize & Book"} ({customizeCount})
+          </button>
+
+          <div className="h-5 w-[1px] bg-[var(--ink)]/20 mx-1 hidden md:block" />
+
+          <button
+            onClick={() => handleFilterClick("europe")}
+            className={`px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm ${
               selectedFilter === "europe"
                 ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-sm"
                 : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
@@ -323,8 +651,8 @@ export function MapSection({
           </button>
 
           <button
-            onClick={() => handleRegionClick("americas")}
-            className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-all border ${
+            onClick={() => handleFilterClick("americas")}
+            className={`px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm ${
               selectedFilter === "americas"
                 ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-sm"
                 : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
@@ -334,27 +662,15 @@ export function MapSection({
           </button>
 
           <button
-            onClick={() => handleRegionClick("asia-me")}
-            className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-all border ${
+            onClick={() => handleFilterClick("asia-me")}
+            className={`px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm ${
               selectedFilter === "asia-me"
                 ? "bg-[var(--ink)] text-white border-[var(--ink)] shadow-sm"
                 : "bg-white text-[var(--ink)] border-[var(--ink)]/30 hover:border-[var(--ink)]"
             }`}
           >
-            Asia & Middle East ({asiaCount})
+            Asia & ME ({asiaCount})
           </button>
-        </div>
-
-        {/* Legend */}
-        <div className="hidden sm:flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider text-[var(--muted-foreground)]">
-          <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--coral)] ring-2 ring-white shadow-sm inline-block" />
-            <span className="text-[var(--ink)]">Open Trip</span>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-neutral-500 ring-2 ring-white shadow-sm inline-block" />
-            <span className="text-[var(--muted-foreground)]">Completed</span>
-          </span>
         </div>
       </div>
 
@@ -389,18 +705,19 @@ export function MapSection({
             lineColor="#f05d3b"
             className="border-none pointer-events-none"
           >
-            {/* Overlay all dynamic orange trip pins */}
+            {/* Overlay all status-colored trip pins */}
             <div className="absolute inset-0 pointer-events-auto">
               {plottedTrips.map((trip) => {
-                const isUpcoming = trip.status === "Open";
                 const isMatch = isTripMatching(trip);
                 const isActive = hovered === trip.slug;
+                const style = STATUS_CATEGORY_STYLES[trip.statusCategory];
+                const pinColor = categoryColors[trip.statusCategory] || openColor;
 
                 return (
                   <div
                     key={trip.slug}
                     className={`absolute -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300 ${
-                      isMatch ? "opacity-100 z-20" : "opacity-30 z-10 hover:opacity-100"
+                      isMatch ? "opacity-100 z-20" : "opacity-30 z-10 pointer-events-none"
                     } ${isActive ? "z-40" : ""}`}
                     style={{
                       left: `${trip.percent.x}%`,
@@ -414,108 +731,259 @@ export function MapSection({
                         transition: isDragging ? "none" : "transform 0.3s ease-out",
                       }}
                     >
-                      {/* Clicking the pin navigates directly to the trip detail page */}
-                      <Link
-                        to="/trips/$slug"
-                        params={{ slug: trip.slug }}
-                        onClick={(e) => {
-                          if (hasDraggedRef.current) {
-                            e.preventDefault();
-                            e.stopPropagation();
-                          }
-                        }}
-                        onMouseEnter={() => setHovered(trip.slug)}
-                        onMouseLeave={() => setHovered(null)}
-                        onFocus={() => setHovered(trip.slug)}
-                        onBlur={() => setHovered(null)}
-                        aria-label={`View ${trip.destination} trip - ${getTripStatusLabel(trip)} ${trip.month}`}
-                        title={`Click to view ${trip.destination}`}
-                        className="group relative flex items-center justify-center cursor-pointer outline-none p-3 select-none"
-                      >
-                        {/* Animated Pulsing Radar Rings */}
-                        <span
-                          className={`absolute rounded-full transition-all duration-300 pointer-events-none ${
-                            isActive
-                              ? isUpcoming
-                                ? "w-10 h-10 bg-[var(--coral)]/45 animate-ping"
-                                : "w-10 h-10 bg-neutral-500/40 animate-ping"
-                              : isUpcoming
-                                ? "w-6 h-6 bg-[var(--coral)]/25 group-hover:w-8 group-hover:h-8 group-hover:bg-[var(--coral)]/45"
-                                : "w-5 h-5 bg-neutral-400/20 group-hover:w-7 group-hover:h-7 group-hover:bg-neutral-400/35"
-                          }`}
-                        />
-
-                        {/* Central Orange / Gray Pin Dot */}
-                        <span
-                          className={`relative rounded-full transition-all duration-200 block shadow-md ${
-                            isActive
-                              ? isUpcoming
-                                ? "w-4.5 h-4.5 bg-[var(--coral)] ring-3 ring-[var(--ink)] scale-125 z-30"
-                                : "w-4.5 h-4.5 bg-neutral-600 ring-3 ring-[var(--ink)] scale-125 z-30"
-                              : isUpcoming
-                                ? "w-3.5 h-3.5 bg-[var(--coral)] group-hover:scale-125 ring-2 ring-white"
-                                : "w-3 h-3 bg-neutral-500 group-hover:scale-125 ring-2 ring-white"
-                          }`}
-                        />
-
-                        {/* Quick destination badge on hover or active */}
-                        <span
-                          className={`absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider rounded shadow-md pointer-events-none transition-all duration-150 z-30 flex items-center gap-1 ${
-                            isActive
-                              ? "opacity-100 scale-100"
-                              : "opacity-0 group-hover:opacity-100 group-hover:scale-100 scale-95"
-                          }`}
-                        >
-                          <span>{trip.destination}</span>
-                          <span
-                            className={
-                              isUpcoming
-                                ? "text-[var(--coral-ink)] text-[9px]"
-                                : "text-neutral-400 text-[9px]"
+                      {/* Clicking the pin navigates directly to the trip or customizer page */}
+                      {trip.statusCategory === "customize" || isMotMapTrip(trip) ? (
+                        <Link
+                          to="/make-your-own-trip/$slug"
+                          params={{
+                            slug: trip.slug
+                              .replace(/^mot-/, "")
+                              .replace(/^make-your-own-trip\//, ""),
+                          }}
+                          tabIndex={isMatch ? undefined : -1}
+                          aria-disabled={!isMatch || undefined}
+                          onClick={(e) => {
+                            if (!isMatch || hasDraggedRef.current) {
+                              e.preventDefault();
+                              e.stopPropagation();
                             }
+                          }}
+                          onMouseEnter={() => setHovered(trip.slug)}
+                          onMouseLeave={() => setHovered(null)}
+                          onFocus={() => setHovered(trip.slug)}
+                          onBlur={() => setHovered(null)}
+                          aria-label={`View ${trip.destination} custom trip - ${getTripStatusLabel(trip)}`}
+                          title={`Click to customize ${trip.destination}`}
+                          className="group relative flex items-center justify-center cursor-pointer outline-none p-3 select-none"
+                        >
+                          {/* Animated Pulsing Radar Rings */}
+                          <span
+                            className={`absolute rounded-full transition-all duration-300 pointer-events-none ${
+                              isActive
+                                ? "w-10 h-10 animate-ping"
+                                : "w-6 h-6 group-hover:w-8 group-hover:h-8"
+                            }`}
+                            style={{
+                              backgroundColor: pinColor,
+                              opacity: isActive ? 0.45 : 0.25,
+                            }}
+                          />
+
+                          {/* Central Status Pin Dot */}
+                          <span
+                            className={`relative rounded-full transition-all duration-200 block shadow-md ${
+                              isActive
+                                ? "w-4.5 h-4.5 ring-3 ring-[var(--ink)] scale-125 z-30"
+                                : "w-3.5 h-3.5 group-hover:scale-125 ring-2 ring-white"
+                            }`}
+                            style={{ backgroundColor: pinColor }}
+                          />
+
+                          {/* Quick destination badge on hover or active */}
+                          <span
+                            className={`absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider rounded shadow-md pointer-events-none transition-all duration-150 z-30 flex items-center gap-1 ${
+                              isActive
+                                ? "opacity-100 scale-100"
+                                : "opacity-0 group-hover:opacity-100 group-hover:scale-100 scale-95"
+                            }`}
                           >
-                            →
+                            <span>{trip.destination}</span>
+                            <span style={{ color: pinColor }} className="text-[9px]">
+                              →
+                            </span>
                           </span>
-                        </span>
-                      </Link>
+                        </Link>
+                      ) : (
+                        <Link
+                          to="/trips/$slug"
+                          params={{ slug: trip.slug }}
+                          tabIndex={isMatch ? undefined : -1}
+                          aria-disabled={!isMatch || undefined}
+                          onClick={(e) => {
+                            if (!isMatch || hasDraggedRef.current) {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }
+                          }}
+                          onMouseEnter={() => setHovered(trip.slug)}
+                          onMouseLeave={() => setHovered(null)}
+                          onFocus={() => setHovered(trip.slug)}
+                          onBlur={() => setHovered(null)}
+                          aria-label={`View ${trip.destination} trip - ${getTripStatusLabel(trip)} ${trip.month}`}
+                          title={`Click to view ${trip.destination}`}
+                          className="group relative flex items-center justify-center cursor-pointer outline-none p-3 select-none"
+                        >
+                          {/* Animated Pulsing Radar Rings */}
+                          <span
+                            className={`absolute rounded-full transition-all duration-300 pointer-events-none ${
+                              isActive
+                                ? "w-10 h-10 animate-ping"
+                                : "w-6 h-6 group-hover:w-8 group-hover:h-8"
+                            }`}
+                            style={{
+                              backgroundColor: pinColor,
+                              opacity: isActive ? 0.45 : 0.25,
+                            }}
+                          />
+
+                          {/* Central Status Pin Dot */}
+                          <span
+                            className={`relative rounded-full transition-all duration-200 block shadow-md ${
+                              isActive
+                                ? "w-4.5 h-4.5 ring-3 ring-[var(--ink)] scale-125 z-30"
+                                : "w-3.5 h-3.5 group-hover:scale-125 ring-2 ring-white"
+                            }`}
+                            style={{ backgroundColor: pinColor }}
+                          />
+
+                          {/* Quick destination badge on hover or active */}
+                          <span
+                            className={`absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider rounded shadow-md pointer-events-none transition-all duration-150 z-30 flex items-center gap-1 ${
+                              isActive
+                                ? "opacity-100 scale-100"
+                                : "opacity-0 group-hover:opacity-100 group-hover:scale-100 scale-95"
+                            }`}
+                          >
+                            <span>{trip.destination}</span>
+                            <span style={{ color: pinColor }} className="text-[9px]">
+                              →
+                            </span>
+                          </span>
+                        </Link>
+                      )}
                     </div>
                   </div>
                 );
               })}
+            </div>
+          </WorldMap>
+        </div>
 
-              {/* Hover Preview Card (Also clickable directly to trip page) */}
-              <AnimatePresence>
-                {active && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 6, scale: 0.95 }}
-                    transition={{ duration: 0.18, ease: "easeOut" }}
-                    className="absolute z-50 w-64 sm:w-72 border border-[var(--ink)] bg-[var(--paper)] shadow-[8px_8px_0_0_var(--ink)] pointer-events-auto cursor-pointer"
-                    style={{
-                      left: `min(max(14px, calc(${active.percent.x}% + 16px)), calc(100% - 290px))`,
-                      top: `min(max(14px, calc(${active.percent.y}% + 16px)), calc(100% - 340px))`,
-                      transform: `scale(${cardScaleFactor})`,
-                      transformOrigin: "top left",
-                    }}
-                    onMouseEnter={() => setHovered(active.slug)}
-                    onMouseLeave={() => setHovered(null)}
-                  >
+        {/* Hover Preview Card (Rendered at root container level for fixed crisp size) */}
+        <AnimatePresence>
+          {active &&
+            (() => {
+              const style = STATUS_CATEGORY_STYLES[active.statusCategory];
+              const isCompleted = active.statusCategory === "completed";
+
+              const width = containerRef.current?.clientWidth || 800;
+              const height = containerRef.current?.clientHeight || 500;
+              const pinX = (active.percent.x / 100) * width;
+              const pinY = (active.percent.y / 100) * height;
+              const centerX = width / 2;
+              const centerY = height / 2;
+              const screenX = centerX + (pinX - centerX) * zoom + pan.x;
+              const screenY = centerY + (pinY - centerY) * zoom + pan.y;
+
+              const cardWidth = 270;
+              const cardHeight = 310;
+              let left = screenX + 16;
+              if (left + cardWidth > width - 16) {
+                left = screenX - cardWidth - 16;
+              }
+              left = Math.max(16, Math.min(left, width - cardWidth - 16));
+              let top = screenY - 60;
+              if (top + cardHeight > height - 16) {
+                top = height - cardHeight - 16;
+              }
+              top = Math.max(16, top);
+
+              return (
+                <motion.div
+                  key={active.slug}
+                  initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 4, scale: 0.96 }}
+                  transition={{ duration: 0.18, ease: "easeOut" }}
+                  className="absolute z-50 w-64 sm:w-72 border border-[var(--ink)] bg-[var(--paper)] shadow-[8px_8px_0_0_var(--ink)] pointer-events-auto cursor-pointer"
+                  style={{
+                    left: `${left}px`,
+                    top: `${top}px`,
+                  }}
+                  onMouseEnter={() => setHovered(active.slug)}
+                  onMouseLeave={() => setHovered(null)}
+                >
+                  {active.statusCategory === "customize" || isMotMapTrip(active) ? (
+                    <Link
+                      to="/make-your-own-trip/$slug"
+                      params={{
+                        slug: active.slug.replace(/^mot-/, "").replace(/^make-your-own-trip\//, ""),
+                      }}
+                      className="block group outline-none"
+                    >
+                      <div
+                        className="flex items-center justify-between px-3 py-1.5 text-[10px] tracking-[0.22em] uppercase font-extrabold text-white"
+                        style={{
+                          backgroundColor: categoryColors[active.statusCategory] || openColor,
+                        }}
+                      >
+                        <span>{style.cardBannerLabel}</span>
+                        <div className="flex items-center gap-1">
+                          <span>{active.month}</span>
+                          <ArrowRight className="w-3 h-3 ml-1 group-hover:translate-x-0.5 transition-transform" />
+                        </div>
+                      </div>
+
+                      <div className="aspect-[16/10] overflow-hidden border-b border-[var(--ink)] bg-neutral-100 relative">
+                        <img
+                          src={active.image}
+                          alt={active.destination}
+                          width={400}
+                          height={250}
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src =
+                              "https://images.unsplash.com/photo-1580655653885-65763b2597d0?auto=format&fit=crop&w=1200&q=80";
+                          }}
+                          className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
+                            isCompleted ? "grayscale filter contrast-125" : ""
+                          }`}
+                        />
+                        {isCompleted && (
+                          <span className="absolute top-2 left-2 z-20 bg-black text-white text-[10px] font-extrabold uppercase px-2 py-0.5 tracking-wider shadow-md">
+                            COMPLETED!
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="p-3 bg-[var(--paper)]">
+                        <div className="text-[13px] sm:text-sm uppercase font-extrabold tracking-[0.04em] text-[var(--ink)] leading-snug group-hover:text-[#f05d3b] transition-colors">
+                          {active.destination}
+                        </div>
+                        <div className="text-[10px] tracking-[0.18em] uppercase text-[var(--muted-foreground)] mt-1 font-bold">
+                          {active.dates}
+                        </div>
+
+                        <div className="mt-2.5 pt-2 border-t border-[var(--ink)]/15 flex items-center justify-between">
+                          {active.price && active.price !== "On request" ? (
+                            <div className="text-[11px] font-extrabold text-[#f05d3b]">
+                              <span>PRICE: {active.price}</span>
+                            </div>
+                          ) : (
+                            <div className="text-[10px] font-bold uppercase text-[var(--muted-foreground)]">
+                              Price on request
+                            </div>
+                          )}
+
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider group-hover:bg-[#f05d3b] transition-colors shadow-sm">
+                            <span>{style.cardBtnLabel}</span>
+                            <ArrowRight className="w-3 h-3" />
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  ) : (
                     <Link
                       to="/trips/$slug"
                       params={{ slug: active.slug }}
                       className="block group outline-none"
                     >
                       <div
-                        className={`flex items-center justify-between px-3 py-1.5 text-[10px] tracking-[0.22em] uppercase font-extrabold text-[var(--ink)] ${
-                          active.status === "Open"
-                            ? "bg-[var(--coral)]"
-                            : active.status === "Completed"
-                              ? "bg-neutral-600"
-                              : "bg-neutral-900"
-                        }`}
+                        className="flex items-center justify-between px-3 py-1.5 text-[10px] tracking-[0.22em] uppercase font-extrabold text-white"
+                        style={{
+                          backgroundColor: categoryColors[active.statusCategory] || openColor,
+                        }}
                       >
-                        <span>{active.status ? getTripStatusLabel(active) : active.month}</span>
+                        <span>{style.cardBannerLabel}</span>
                         <div className="flex items-center gap-1">
                           <span>{active.month}</span>
                           <ArrowRight className="w-3 h-3 ml-1 group-hover:translate-x-0.5 transition-transform" />
@@ -528,8 +996,19 @@ export function MapSection({
                           alt={active.destination}
                           width={400}
                           height={250}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src =
+                              "https://images.unsplash.com/photo-1580655653885-65763b2597d0?auto=format&fit=crop&w=1200&q=80";
+                          }}
+                          className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
+                            isCompleted ? "grayscale filter contrast-125" : ""
+                          }`}
                         />
+                        {isCompleted && (
+                          <span className="absolute top-2 left-2 z-20 bg-black text-white text-[10px] font-extrabold uppercase px-2 py-0.5 tracking-wider shadow-md">
+                            COMPLETED!
+                          </span>
+                        )}
                       </div>
 
                       <div className="p-3 bg-[var(--paper)]">
@@ -547,23 +1026,22 @@ export function MapSection({
                             </div>
                           ) : (
                             <div className="text-[10px] font-bold uppercase text-[var(--muted-foreground)]">
-                              Dates on request
+                              Price on request
                             </div>
                           )}
 
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider group-hover:bg-[var(--coral)] transition-colors shadow-sm">
-                            <span>Open Trip</span>
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider group-hover:bg-[#f05d3b] transition-colors shadow-sm">
+                            <span>{style.cardBtnLabel}</span>
                             <ArrowRight className="w-3 h-3" />
                           </span>
                         </div>
                       </div>
                     </Link>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          </WorldMap>
-        </div>
+                  )}
+                </motion.div>
+              );
+            })()}
+        </AnimatePresence>
 
         {/* Floating Zoom & Pan Controls Widget */}
         <div className="absolute bottom-3 right-3 flex items-center gap-1.5 z-30 bg-white/95 backdrop-blur-sm border border-[var(--ink)] p-1 shadow-[3px_3px_0_0_var(--ink)]">
@@ -612,13 +1090,69 @@ export function MapSection({
         )}
       </div>
 
-      {/* Bottom marquee footer */}
-      <div className="bg-[var(--paper)] text-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
-        <div className="marquee-track pl-3 md:pl-4 uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none">
-          <span>{bottom} </span>
-          <span aria-hidden>{bottom} </span>
+      {/* Catalog Trips by region — shown while the Catalog Trips filter is active */}
+      {selectedFilter === "catalog" && catalogByRegion.length > 0 && (
+        <div className="border-b border-[var(--ink)] bg-white px-4 md:px-8 py-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
+          {catalogByRegion.map((group) => (
+            <div key={group.region}>
+              <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-blue-600 border-b border-blue-600/30 pb-1.5 mb-2">
+                {group.region} ({group.trips.length})
+              </h3>
+              <ul className="space-y-1">
+                {group.trips.map((trip) => (
+                  <li key={trip.slug}>
+                    <Link
+                      to="/trips/$slug"
+                      params={{ slug: trip.slug }}
+                      onMouseEnter={() => setHovered(trip.slug)}
+                      onMouseLeave={() => setHovered(null)}
+                      onFocus={() => setHovered(trip.slug)}
+                      onBlur={() => setHovered(null)}
+                      className="flex items-start gap-2 text-sm text-[var(--ink)] hover:text-blue-600 hover:underline underline-offset-2"
+                    >
+                      <span
+                        className="mt-1.5 w-2 h-2 rounded-full bg-blue-600 shrink-0"
+                        aria-hidden
+                      />
+                      <span>{trip.destination}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
-      </div>
+      )}
+
+      {/* Bottom marquee footer */}
+      {effectiveBottom &&
+        (bottomLink ? (
+          <a href={bottomLink} className="block no-underline">
+            <div className="bg-[var(--paper)] text-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden cursor-pointer hover:opacity-95">
+              <div
+                className="marquee-track pl-3 md:pl-4 uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none"
+                style={
+                  isBottomPaused ? { animation: "none", animationPlayState: "paused" } : undefined
+                }
+              >
+                <span>{effectiveBottom} </span>
+                <span aria-hidden>{effectiveBottom} </span>
+              </div>
+            </div>
+          </a>
+        ) : (
+          <div className="bg-[var(--paper)] text-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
+            <div
+              className="marquee-track pl-3 md:pl-4 uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none"
+              style={
+                isBottomPaused ? { animation: "none", animationPlayState: "paused" } : undefined
+              }
+            >
+              <span>{effectiveBottom} </span>
+              <span aria-hidden>{effectiveBottom} </span>
+            </div>
+          </div>
+        ))}
     </section>
   );
 }

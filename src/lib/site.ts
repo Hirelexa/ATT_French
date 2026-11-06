@@ -39,8 +39,8 @@ export const LEGACY_UPLOADS_ORIGIN: string | undefined = readEnv(
   "VITE_LEGACY_UPLOADS_ORIGIN",
 )?.replace(/\/+$/, "");
 
-/** Legal note / privacy information (published on the tours website, same company). */
-export const LEGAL_NOTE_URL = `${TOURS_SITE_URL}/legal-note`;
+/** Legal note / privacy information (this site's own /legal-note page). */
+export const LEGAL_NOTE_URL = "/legal-note";
 
 export const ORGANIZATION = {
   name: "Artchitectours",
@@ -58,7 +58,6 @@ export const ORGANIZATION = {
     "https://www.facebook.com/artchitectourstravel",
     "https://www.instagram.com/artchitectours/",
     "https://www.youtube.com/user/artchitectoursEsp",
-    "https://www.tripadvisor.es/Attraction_Review-g187497-d3916526-Reviews-Artchitectours-Barcelona_Catalonia.html",
   ],
 } as const;
 

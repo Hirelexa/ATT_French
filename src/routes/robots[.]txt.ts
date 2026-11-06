@@ -20,6 +20,7 @@ function robotsBody(): string {
     "Disallow: /register",
     "Disallow: /create-trip",
     "Disallow: /book/",
+    "Disallow: /make-your-own-trip/*/book",
     "Disallow: /_serverFn/",
     "",
     `Sitemap: ${SITE_URL}/sitemap.xml`,

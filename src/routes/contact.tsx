@@ -32,7 +32,6 @@ const SOCIAL_ICONS: Record<string, typeof Facebook> = {
   instagram: Instagram,
   youtube: Youtube,
   email: Mail,
-  tripadvisor: Star,
 };
 
 const DEFAULT_CONTACT_INFO = [
@@ -57,17 +56,28 @@ const DEFAULT_SOCIAL = [
   { label: "Instagram", href: "https://www.instagram.com/artchitectours/" },
   { label: "Youtube", href: "https://www.youtube.com/user/artchitectoursEsp" },
   { label: "Email", href: "mailto:info@artchitectours.com" },
-  {
-    label: "TripAdvisor",
-    href: "https://www.tripadvisor.es/Attraction_Review-g187497-d3916526-Reviews-Artchitectours-Barcelona_Catalonia.html",
-  },
 ];
 const DEFAULT_WORLDWIDE_LINKS = [
-  { label: "Spain", href: "https://viajesarquitectura.com" },
-  { label: "France", href: "https://voyagesarchitecture.fr" },
+  { label: "Spain", href: "https://artchitectours.es" },
+  { label: "France", href: "https://artchitectours.fr" },
   { label: "Catalonia", href: "https://artchitectours.cat" },
   { label: "Brazil", href: "https://artchitectours.com.br" },
 ];
+
+// Flag for a localised-site link, matched loosely on the label text.
+const SITE_FLAGS: [RegExp, string][] = [
+  [/engl|global/i, "🌐"],
+  [/spa|españa|espana/i, "🇪🇸"],
+  [/fran/i, "🇫🇷"],
+  [/catal/i, "🔶"],
+  [/bra[sz]il/i, "🇧🇷"],
+  [/ital/i, "🇮🇹"],
+  [/portug/i, "🇵🇹"],
+];
+function siteFlag(label: string): string {
+  for (const [re, flag] of SITE_FLAGS) if (re.test(label)) return flag;
+  return "🌐";
+}
 const DEFAULT_PASSPORT_TRIPS: [string, string][] = [
   ["From 2 trips", "5% off"],
   ["From 3–4 trips", "10% off"],
@@ -212,9 +222,11 @@ function ContactPage() {
   const contactInfoLines = infoCms?.subtitle ? infoCms.subtitle.split("\n") : DEFAULT_CONTACT_INFO;
 
   const socialCms = getCmsSection(cmsPage, "social");
-  const socialLinks = socialCms?.items?.length
-    ? socialCms.items.map((i) => ({ label: i.title || "", href: i.linkUrl || "#" }))
-    : DEFAULT_SOCIAL;
+  const socialLinks = (
+    socialCms?.items?.length
+      ? socialCms.items.map((i) => ({ label: i.title || "", href: i.linkUrl || "#" }))
+      : DEFAULT_SOCIAL
+  ).filter((s) => !/tripadvisor/i.test(s.label));
 
   const worldwideCms = getCmsSection(cmsPage, "worldwide");
   const worldwideCaption = worldwideCms?.subtitle || "Also on the ground in Brazil";
@@ -531,21 +543,6 @@ function ContactPage() {
 
   return (
     <PageFrame>
-      <HeroLayout
-        image={heroImage}
-        eyebrow="Contact"
-        title={
-          <>
-            {heroTitleText.split("\n").map((line, i, arr) => (
-              <span key={i}>
-                {line}
-                {i < arr.length - 1 && <br />}
-              </span>
-            ))}
-          </>
-        }
-      />
-
       <section
         id="form"
         className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] border-b border-[var(--ink)]"
@@ -554,7 +551,7 @@ function ContactPage() {
           <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">
             Get in touch
           </div>
-          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{formHeading}</h2>
+          <h1 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{formHeading}</h1>
           <p className="mt-4 text-sm md:text-base leading-relaxed max-w-sm text-[var(--ink)]/85 font-medium">
             {formIntro}
           </p>
@@ -706,7 +703,7 @@ function ContactPage() {
             Find us everywhere
           </h2>
         </div>
-        <div className="grid grid-cols-3 sm:grid-cols-6 border-t border-[var(--ink)] mt-6">
+        <div className="grid grid-cols-2 sm:grid-cols-5 border-t border-[var(--ink)] mt-6">
           {socialLinks.map((s) => {
             const Icon = SOCIAL_ICONS[s.label.toLowerCase()] || Mail;
             return (
@@ -715,7 +712,7 @@ function ContactPage() {
                 href={s.href}
                 target="_blank"
                 rel="noreferrer"
-                className="group flex flex-col items-center justify-center gap-3 p-6 md:p-8 border-[var(--ink)] border-r border-b sm:border-b-0 [&:nth-child(3n)]:border-r-0 sm:[&:nth-child(3n)]:border-r sm:last:border-r-0 hover:bg-[var(--ink)] transition-colors"
+                className="group flex flex-col items-center justify-center gap-3 p-6 md:p-8 border-[var(--ink)] border-r border-b sm:border-b-0 sm:last:border-r-0 hover:bg-[var(--ink)] transition-colors"
               >
                 <Icon
                   className="w-6 h-6 md:w-7 md:h-7 text-[var(--ink)] group-hover:text-[var(--paper)] transition-colors"
@@ -727,53 +724,6 @@ function ContactPage() {
               </a>
             );
           })}
-        </div>
-      </section>
-
-      <section
-        id="worldwide"
-        className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] border-b border-[var(--ink)]"
-      >
-        <div className="relative aspect-[4/3] lg:aspect-auto overflow-hidden border-b lg:border-b-0 lg:border-r border-[var(--ink)] group">
-          <img
-            src={worldwideImage}
-            alt="Artchitectours Brazil"
-            loading="lazy"
-            width={800}
-            height={600}
-            className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-          />
-          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 via-black/5 to-transparent" />
-          <span className="absolute bottom-4 left-4 text-[var(--paper)] text-xs md:text-sm tracking-[0.14em] uppercase font-bold">
-            {worldwideCaption}
-          </span>
-        </div>
-        <div className="p-6 md:p-10">
-          <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">
-            Worldwide
-          </div>
-          <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-6">
-            {worldwideHeading}
-          </h2>
-          <div className="grid gap-0 divide-y divide-[var(--ink)] border-t border-[var(--ink)]">
-            {worldwideLinks.map((r) => (
-              <a
-                key={r.label}
-                href={r.href}
-                target="_blank"
-                rel="noreferrer"
-                className="group flex items-center justify-between py-3.5 text-sm md:text-base uppercase tracking-[0.12em] font-bold hover:text-[var(--coral-ink)] transition-colors"
-              >
-                <span>{r.label}</span>
-                <span
-                  aria-hidden
-                  className="transition-transform duration-300 ease-out group-hover:translate-x-1"
-                >
-                  →
-                </span>
-              </a>
-            ))}
-          </div>
         </div>
       </section>
 

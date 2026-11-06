@@ -7,7 +7,8 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   "/african-middle-eastern-architecture": "/destinations/africa-and-middle-east",
   "/alvar-aalto-architecture": "/trips/architecture-trip-to-helsinki-alvar-aalto",
   "/american-architecture": "/destinations/america",
-  "/ancient-indian-architecture-chandigarh-le-corbusier": "/trips/ancient-indian-architecture-chandigarh-le-corbusier",
+  "/ancient-indian-architecture-chandigarh-le-corbusier":
+    "/trips/ancient-indian-architecture-chandigarh-le-corbusier",
   "/architecture-of-france": "/trips/architecture-of-france",
   "/architecture-seminar-conference": "/services?service=corporate",
   "/architecture-travel-services": "/services",
@@ -23,10 +24,11 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   "/asian-architecture": "/destinations/asia-and-oceania",
   "/barcelona-modernism": "/trips/spanish-architecture-catalan-modernism",
   "/basel-architecture-ronchamp-le-corbusier": "/trips/basel-architecture-ronchamp-le-corbusier",
-  "/booking-conditions": "tours:/legal-note",
+  "/booking-conditions": "/legal-note",
   "/brazilian-architecture-niemeyer": "/trips/brazilian-architecture-niemeyer",
   "/catalan-architecture-gaudi-colonia-guell": "/trips/spanish-architecture-catalan-modernism",
-  "/chicago-architecture-frank-lloyd-wright-mies-van-der-rohe": "/trips/architecture-trip-to-chicago",
+  "/chicago-architecture-frank-lloyd-wright-mies-van-der-rohe":
+    "/trips/architecture-trip-to-chicago",
   "/chile-architecture-landscape": "/trips/chile-architecture-landscape",
   "/chinese-architecture": "/trips/chinese-architecture",
   "/clients": "/about",
@@ -44,19 +46,27 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   "/cultural-activities/urban-architecture/22-district-barcelona": "/trips/cultural-activities",
   "/cultural-activities/urban-architecture/barcelona-architecture": "/trips/cultural-activities",
   "/cultural-activities/urban-architecture/madrid-architecture-2": "/trips/cultural-activities",
-  "/cultural-activities/urban-architecture/madrid-architecture-and-urbanism": "/trips/cultural-activities",
-  "/cultural-activities/urban-architecture/madrid-interior-and-design": "/trips/cultural-activities",
-  "/cultural-activities/urban-architecture/pamplona-architecture-and-san-fermines": "/trips/cultural-activities",
-  "/cultural-activities/urban-architecture/seville-architectural-heritage": "/trips/cultural-activities",
-  "/cultural-activities/urban-architecture/seville-contemporary-architecture": "/trips/cultural-activities",
+  "/cultural-activities/urban-architecture/madrid-architecture-and-urbanism":
+    "/trips/cultural-activities",
+  "/cultural-activities/urban-architecture/madrid-interior-and-design":
+    "/trips/cultural-activities",
+  "/cultural-activities/urban-architecture/pamplona-architecture-and-san-fermines":
+    "/trips/cultural-activities",
+  "/cultural-activities/urban-architecture/seville-architectural-heritage":
+    "/trips/cultural-activities",
+  "/cultural-activities/urban-architecture/seville-contemporary-architecture":
+    "/trips/cultural-activities",
   "/dubai-abu-dhabi-architecture-buildings": "/trips/dubai-abu-dhabi-architecture-buildings",
   "/dutch-architecture": "/trips/dutch-architecture",
   "/european-architecture": "/destinations/european-architecture",
   "/exclusive-trips-agency": "/services?service=custom-itineraries",
   "/faqs": "/#faq",
-  "/french-architecture-firminy-le-corbusier-jean-nouvel": "/trips/french-architecture-firminy-le-corbusier-jean-nouvel",
-  "/galleries/architecture-trip-to-dubai-expo-and-abu-dhabi-2022": "/trips/architecture-trip-to-dubai-and-abu-dhabi",
-  "/galleries/architecture-trip-to-finland-following-the-footsteps-of-alvar-aalto-father-of-organic-architecture": "/trips/architecture-trip-to-helsinki-alvar-aalto",
+  "/french-architecture-firminy-le-corbusier-jean-nouvel":
+    "/trips/french-architecture-firminy-le-corbusier-jean-nouvel",
+  "/galleries/architecture-trip-to-dubai-expo-and-abu-dhabi-2022":
+    "/trips/architecture-trip-to-dubai-and-abu-dhabi",
+  "/galleries/architecture-trip-to-finland-following-the-footsteps-of-alvar-aalto-father-of-organic-architecture":
+    "/trips/architecture-trip-to-helsinki-alvar-aalto",
   "/galleries/barcelona-saint-aderia": "/trips/cultural-activities",
   "/galleries/bodegas1": "/trips/cultural-activities",
   "/galleries/bodegas3": "/trips/cultural-activities",
@@ -64,41 +74,51 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   "/galleries/guggenheims-museum-celebration-trip": "/trips/cultural-activities",
   "/galleries/japan-2020": "/trips/architecture-trip-to-japan-tradition-contemporary-copy",
   "/galleries/trip-to-tbilisi-and-baku": "/trips",
-  "/german-architecture-mies-van-der-rohe-bauhaus": "/trips/german-architecture-mies-van-der-rohe-bauhaus",
+  "/german-architecture-mies-van-der-rohe-bauhaus":
+    "/trips/german-architecture-mies-van-der-rohe-bauhaus",
   "/greek-architecture": "/trips/greek-architecture",
   "/italian-architecture": "/trips/italian-architecture",
-  "/legal-note": "tours:/legal-note",
   "/mediterranean-and-european-architecture": "/destinations/mediterranean-european-architecture",
   "/mediterranean-and-european-architecture/glasgow": "/trips/glasgow",
   "/mexican-architecture-luis-barragan": "/trips/mexican-architecture-luis-barragan",
-  "/modern-japanese-architecture-metabolism-tadao-ando-toyoo-ito": "/trips/modern-japanese-architecture-metabolism-tadao-ando-toyoo-ito",
+  "/modern-japanese-architecture-metabolism-tadao-ando-toyoo-ito":
+    "/trips/modern-japanese-architecture-metabolism-tadao-ando-toyoo-ito",
   "/modernism-mackintosh": "/trips/glasgow",
   "/my-account": "/login",
   "/new-york-architecture": "/trips/new-york-architecture",
   "/newsletter": "/contact#newsletter",
   "/passport-artchitectours": "/contact#passport",
   "/peru-architecture": "/trips/peru-architecture",
-  "/portuguese-architecture-of-light-alvaro-siza": "/trips/portuguese-architecture-of-light-alvaro-siza",
+  "/portuguese-architecture-of-light-alvaro-siza":
+    "/trips/portuguese-architecture-of-light-alvaro-siza",
   "/registration-form-brazil-2023": "/trips/architectural-trip-to-brazil",
-  "/registration-form-japan-architecture-trip-2023": "/trips/architecture-trip-to-japan-tradition-contemporary-copy",
+  "/registration-form-japan-architecture-trip-2023":
+    "/trips/architecture-trip-to-japan-tradition-contemporary-copy",
   "/registration-form-milan-salone-del-mobile": "/trips/milan-salone-del-mobile-2026-copy",
   "/registration-form-study-trip-copenhagen-2023": "/trips/study-trip-to-copenhagen-2023",
   "/registration-form-trip-chicago-2025": "/trips/architecture-trip-to-chicago",
-  "/registration-form-trip-japan-2024": "/trips/architecture-trip-to-japan-tradition-contemporary-copy",
-  "/registration-form-trip-japan-september-2023": "/trips/architecture-trip-to-japan-tradition-contemporary-copy",
+  "/registration-form-trip-japan-2024":
+    "/trips/architecture-trip-to-japan-tradition-contemporary-copy",
+  "/registration-form-trip-japan-september-2023":
+    "/trips/architecture-trip-to-japan-tradition-contemporary-copy",
   "/registration-form-trip-japan": "/trips/architecture-trip-to-japan-tradition-contemporary-copy",
   "/registration-form-trip-milan-architecture-design": "/trips/italian-architecture",
-  "/registration-form-trip-morocco-2024": "/trips/a-journey-through-moroccan-architecture-rabat-casablanca-marrakech",
+  "/registration-form-trip-morocco-2024":
+    "/trips/a-journey-through-moroccan-architecture-rabat-casablanca-marrakech",
   "/registration-form-trip-to-andalusia-seville-cadiz": "/trips/architecture-trip-andalusia",
   "/registration-form-trip-to-chicago": "/trips/architecture-trip-to-chicago",
   "/registration-form-trip-to-finland": "/trips/architecture-trip-to-helsinki-alvar-aalto",
   "/registration-form-trip-to-helsinki": "/trips/architecture-trip-to-helsinki-alvar-aalto",
   "/registration-form-trip-to-milan-2023": "/trips/milan-salone-del-mobile-2026-copy",
-  "/registration-form-trip-to-milan-salone-del-mobile-2024": "/trips/milan-salone-del-mobile-2026-copy",
+  "/registration-form-trip-to-milan-salone-del-mobile-2024":
+    "/trips/milan-salone-del-mobile-2026-copy",
   "/registration-form-trip-to-oslo-july-2024": "/trips/architecture-trip-to-oslo-norway",
-  "/registration-form-trip-to-qatar-and-emirates-2023": "/trips/architecture-trip-to-dubai-and-abu-dhabi",
-  "/registration-form-workshop-biennale-venice-2023": "/trips/workshop-for-architectours-in-venice-2023",
-  "/registration-form-workshop-professionals-venice-september-2023": "/trips/workshop-for-architectours-in-venice-2023",
+  "/registration-form-trip-to-qatar-and-emirates-2023":
+    "/trips/architecture-trip-to-dubai-and-abu-dhabi",
+  "/registration-form-workshop-biennale-venice-2023":
+    "/trips/workshop-for-architectours-in-venice-2023",
+  "/registration-form-workshop-professionals-venice-september-2023":
+    "/trips/workshop-for-architectours-in-venice-2023",
   "/registration-from-trip-to-south-africa-2024": "/destinations/africa-and-middle-east",
   "/spanish-architecture-catalan-modernism": "/trips/spanish-architecture-catalan-modernism",
   "/swedish-danish-architecture": "/trips/swedish-danish-architecture",
@@ -107,30 +127,39 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   "/testimonials/trip-to-japan-march-2020-3": "/about#reviews",
   "/testimonials/trip-to-japan-march-2020-4": "/about#reviews",
   "/testimonials/trip-to-japan-march-2020": "/about#reviews",
-  "/tour/a-journey-through-moroccan-architecture-rabat-casablanca-marrakech": "/trips/a-journey-through-moroccan-architecture-rabat-casablanca-marrakech",
+  "/tour/a-journey-through-moroccan-architecture-rabat-casablanca-marrakech":
+    "/trips/a-journey-through-moroccan-architecture-rabat-casablanca-marrakech",
   "/tour/architectural-trip-to-brazil": "/trips/architectural-trip-to-brazil",
-  "/tour/architectural-trip-to-seattle-and-vancouver": "/trips/architectural-trip-to-seattle-and-vancouver",
+  "/tour/architectural-trip-to-seattle-and-vancouver":
+    "/trips/architectural-trip-to-seattle-and-vancouver",
   "/tour/architecture-trip-andalusia": "/trips/architecture-trip-andalusia",
-  "/tour/architecture-trip-to-andalusia-an-architecture-of-the-senses": "/trips/architecture-trip-to-andalusia-an-architecture-of-the-senses",
+  "/tour/architecture-trip-to-andalusia-an-architecture-of-the-senses":
+    "/trips/architecture-trip-to-andalusia-an-architecture-of-the-senses",
   "/tour/architecture-trip-to-argentinauruguay": "/trips/architecture-trip-to-argentinauruguay",
   "/tour/architecture-trip-to-chicago": "/trips/architecture-trip-to-chicago",
   "/tour/architecture-trip-to-china-heritage-modernity": "/trips/chinese-architecture",
-  "/tour/architecture-trip-to-dubai-and-abu-dhabi": "/trips/architecture-trip-to-dubai-and-abu-dhabi",
-  "/tour/architecture-trip-to-helsinki-alvar-aalto": "/trips/architecture-trip-to-helsinki-alvar-aalto",
-  "/tour/architecture-trip-to-japan-2": "/trips/architecture-trip-to-japan-tradition-contemporary-copy",
+  "/tour/architecture-trip-to-dubai-and-abu-dhabi":
+    "/trips/architecture-trip-to-dubai-and-abu-dhabi",
+  "/tour/architecture-trip-to-helsinki-alvar-aalto":
+    "/trips/architecture-trip-to-helsinki-alvar-aalto",
+  "/tour/architecture-trip-to-japan-2":
+    "/trips/architecture-trip-to-japan-tradition-contemporary-copy",
   "/tour/architecture-trip-to-oslo-norway": "/trips/architecture-trip-to-oslo-norway",
   "/tour/milan-salone-del-mobile": "/trips/milan-salone-del-mobile",
-  "/tour/professional-architectural-trip-to-barcelona-uia-congress-special-architectural-tours": "/trips/professional-architectural-trip-to-barcelona-uia-congress-special-architectural-tours",
+  "/tour/professional-architectural-trip-to-barcelona-uia-congress-special-architectural-tours":
+    "/trips/professional-architectural-trip-to-barcelona-uia-congress-special-architectural-tours",
   "/tour/study-trip-to-copenhagen-2023": "/trips/study-trip-to-copenhagen-2023",
   "/tour/trip-architecture-south-of-france": "/trips/trip-architecture-south-of-france",
   "/tour/trip-of-architecture-and-design-milan": "/trips/italian-architecture",
   "/tour/venice-art-biennale-architecture-2024": "/trips/venice-art-biennale-architecture-2024",
   "/tour/venice-biennale-architecture-2025": "/trips/venice-biennale-architecture-2025",
-  "/tour/workshop-for-architectours-in-venice-2023": "/trips/workshop-for-architectours-in-venice-2023",
+  "/tour/workshop-for-architectours-in-venice-2023":
+    "/trips/workshop-for-architectours-in-venice-2023",
   "/tourcat/next-departures": "/trips/next-departures",
   "/tourcat/world": "/destinations",
   "/tourtag/architecture-trip": "/trips",
-  "/tourtag/discover-the-best-italian-architecture-and-design-of-the-xx-and-xxi-centuries-from-october-31st-to-november-3rd-2024": "/trips/italian-architecture",
+  "/tourtag/discover-the-best-italian-architecture-and-design-of-the-xx-and-xxi-centuries-from-october-31st-to-november-3rd-2024":
+    "/trips/italian-architecture",
   "/tourtag/dubai": "/trips/architecture-trip-to-dubai-and-abu-dhabi",
   "/tourtag/milan": "/trips/milan-salone-del-mobile-2026-copy",
   "/tourtag/norway": "/trips/architecture-trip-to-oslo-norway",
@@ -142,7 +171,7 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   "/winery-architecture": "/trips/cultural-activities",
   "/winery-architecture/wine-trip-la-garrotxa": "/trips/cultural-activities",
   "/winery-architecture/wine-trip-la-rioja": "/trips/cultural-activities",
-  "/winery-architecture/wine-trip-tarragona": "/trips/cultural-activities"
+  "/winery-architecture/wine-trip-tarragona": "/trips/cultural-activities",
 };
 
 export const LEGACY_GONE: ReadonlySet<string> = new Set([
@@ -152,5 +181,5 @@ export const LEGACY_GONE: ReadonlySet<string> = new Set([
   "/galleries/single-tour-gallery",
   "/product/payment-gateway",
   "/shop",
-  "/thank-you"
+  "/thank-you",
 ]);

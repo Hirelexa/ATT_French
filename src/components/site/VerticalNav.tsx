@@ -19,7 +19,15 @@ export const DEFAULT_NAV: NavItem[] = [
     sub: [
       { label: "Next Departures", to: "/trips/next-departures" },
       { label: "Destinations", to: "/destinations" },
-      { label: "Create Your Trip", to: "/contact", hash: "form" },
+      { label: "Make Your Own Trip", to: "/make-your-own-trip" },
+    ],
+  },
+  {
+    label: "CLUB ·",
+    to: "/club",
+    sub: [
+      { label: "Architecture Trips CLUB", to: "/club" },
+      { label: "Member Privileges", to: "/club", hash: "privileges" },
     ],
   },
   {
@@ -35,21 +43,17 @@ export const DEFAULT_NAV: NavItem[] = [
     label: "ABOUT US ·",
     to: "/about",
     sub: [
-      { label: "Our Mission", to: "/about", hash: "mission" },
-      { label: "Global Network", to: "/about", hash: "network" },
+      { label: "Company / Agency", to: "/about", hash: "company" },
+      { label: "Clients", to: "/about", hash: "clients" },
       { label: "Reviews", to: "/about", hash: "reviews" },
+      { label: "Booking Conditions", to: "/about", hash: "conditions" },
       { label: "CSR", to: "/about", hash: "csr" },
     ],
   },
   {
     label: "CONTACT ·",
     to: "/contact",
-    sub: [
-      { label: "Get In Touch", to: "/contact", hash: "form" },
-      { label: "Social Media", to: "/contact", hash: "social" },
-      { label: "Artchitectours Passport", to: "/contact", hash: "passport" },
-      { label: "Subscribe Newsletter", to: "/contact", hash: "newsletter" },
-    ],
+    sub: [{ label: "Subscribe Newsletter", to: "/contact", hash: "newsletter" }],
   },
 ];
 
@@ -135,7 +139,7 @@ export function VerticalNav({
               </Link>
 
               {it.sub && it.sub.length > 0 && (
-                <div className="pointer-events-none absolute right-full top-[290px] z-40 pr-4 flex flex-col items-end gap-2 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100 group-focus-within:opacity-100 group-hover:pointer-events-auto group-focus-within:pointer-events-auto">
+                <div className="pointer-events-none absolute right-0 top-[290px] z-40 pr-2 flex flex-col items-end gap-2 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100 group-focus-within:opacity-100 group-hover:pointer-events-auto group-focus-within:pointer-events-auto">
                   {it.sub.map((s) => (
                     <Link
                       key={s.label}

@@ -88,7 +88,10 @@ export const Route = createFileRoute("/trips/$slug")({
     const trip = await fetchTrip(params.slug);
     if (!trip) throw notFound();
     const otherTrips = await fetchTrips({ slugs: MORE_DEPARTURES_SLUGS });
-    return { trip, otherTrips: otherTrips.filter((t) => t.slug !== params.slug) };
+    return {
+      trip,
+      otherTrips: otherTrips.filter((t) => t.slug !== params.slug).slice(0, 4),
+    };
   },
   head: ({ loaderData }) => {
     if (!loaderData) return privateHead("Trip not found");

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
-import { fetchTrips, fetchDestinations } from "@/lib/api";
+import { fetchTrips, fetchDestinations, isCatalogTrip } from "@/lib/api";
 import { groupTripsByRegion } from "@/lib/regions";
 import { breadcrumbJsonLd, buildHead, graphJsonLd, itemListJsonLd } from "@/lib/seo";
 import barcelona from "@/assets/trip-barcelona.jpg";
@@ -54,7 +54,8 @@ const KICKER = "text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[v
 
 function DestinationsPage() {
   const { trips, destinations } = Route.useLoaderData();
-  const regions = groupTripsByRegion(trips, destinations);
+  const catalogTrips = trips.filter(isCatalogTrip);
+  const regions = groupTripsByRegion(catalogTrips, destinations);
 
   return (
     <PageFrame marquee="coral" marqueeMessage={M}>
@@ -124,7 +125,7 @@ function DestinationsPage() {
 
       <section className="px-6 md:px-10 py-8 flex items-center justify-between flex-wrap gap-4">
         <span className={KICKER}>
-          {trips.length} trips across {regions.length} regions
+          {catalogTrips.length} trips across {regions.length} regions
         </span>
         <Link
           to="/trips"
