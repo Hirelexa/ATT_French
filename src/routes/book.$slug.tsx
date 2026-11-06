@@ -1,10 +1,25 @@
 import { useState, useEffect } from "react";
+import { privateHead } from "@/lib/seo";
 import { createFileRoute, notFound, Link, useNavigate } from "@tanstack/react-router";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { PageFrame } from "@/components/site/PageFrame";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { fetchTrip, fetchBankTransferSettings, createBooking, confirmBookingPayment, validatePublicDiscount, PublicParticipant, PublicAddon } from "@/lib/api";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  fetchTrip,
+  fetchBankTransferSettings,
+  createBooking,
+  confirmBookingPayment,
+  validatePublicDiscount,
+  PublicParticipant,
+  PublicAddon,
+} from "@/lib/api";
 import { getToken, getUser, sendOtp, verifyOtp } from "@/lib/auth";
 import { cleanRawMarkup } from "@/lib/sanitizeProgramText";
 
@@ -23,27 +38,20 @@ export const Route = createFileRoute("/book/$slug")({
     const bankSettings = await fetchBankTransferSettings();
     return { trip, bankSettings };
   },
-  head: ({ loaderData }) => {
-    if (!loaderData) {
-      return { meta: [{ title: "Trip not found — Artchitectours" }, { name: "robots", content: "noindex" }] };
-    }
-    const { trip } = loaderData;
-    return {
-      meta: [
-        { title: `Book ${trip.destination} — Artchitectours` },
-        { name: "description", content: `Reserve your spot on the ${trip.destination} architectural trip.` },
-      ],
-    };
-  },
+  head: ({ loaderData }) =>
+    privateHead(loaderData ? `Book ${loaderData.trip.destination}` : "Trip not found"),
   component: BookingPage,
   notFoundComponent: () => (
-    <PageFrame><div className="p-10 uppercase tracking-[0.22em] font-mono">Trip not found</div></PageFrame>
+    <PageFrame>
+      <div className="p-10 uppercase tracking-[0.22em] font-mono">Trip not found</div>
+    </PageFrame>
   ),
 });
 
 const FIELD_CLS =
   "border border-[var(--ink)] bg-[var(--paper)] px-3.5 py-3.5 text-sm md:text-base uppercase font-mono tracking-[0.05em] text-[var(--ink)] focus:outline-none focus:bg-[oklch(0.96_0.004_90)]";
-const KICKER = "text-xs md:text-sm tracking-[0.14em] uppercase font-mono font-bold text-[var(--ink)]";
+const KICKER =
+  "text-xs md:text-sm tracking-[0.14em] uppercase font-mono font-bold text-[var(--ink)]";
 
 type FormLang = "EN" | "FR" | "ES" | "IT" | "NL" | "DE" | "PT";
 type Currency = "EUR" | "USD" | "GBP";
@@ -156,7 +164,8 @@ const FORM_I18N: Record<FormLang, Record<string, string>> = {
     depositDueAtBooking: "Acompte dû à la réservation",
     firstPaymentDue: "1er versement dû le",
     finalPaymentDue: "Versement final dû le",
-    autoChargeNotice: "Nous débiterons automatiquement votre moyen de paiement aux dates ci-dessus.",
+    autoChargeNotice:
+      "Nous débiterons automatiquement votre moyen de paiement aux dates ci-dessus.",
     back: "Retour",
   },
   ES: {
@@ -397,7 +406,11 @@ const FORM_I18N: Record<FormLang, Record<string, string>> = {
 };
 
 function formatDepartureDate(iso: string) {
-  return new Date(iso + "T00:00:00").toLocaleDateString(undefined, { day: "2-digit", month: "long", year: "numeric" });
+  return new Date(iso + "T00:00:00").toLocaleDateString(undefined, {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
 }
 
 function BookingPage() {
@@ -448,7 +461,11 @@ function BookingForm() {
 
   // Participants Information (1..travelers)
   const [participants, setParticipants] = useState<PublicParticipant[]>([
-    { firstName: user?.first_name || "", lastName: user?.last_name || "", email: user?.email || "" },
+    {
+      firstName: user?.first_name || "",
+      lastName: user?.last_name || "",
+      email: user?.email || "",
+    },
   ]);
 
   // Add-ons & Discount Code State
@@ -484,7 +501,12 @@ function BookingForm() {
     setParticipants((prev) => {
       if (prev.length === 0) return prev;
       const copy = [...prev];
-      copy[0] = { ...copy[0], firstName: buyerFirstName, lastName: buyerLastName, email: buyerEmail };
+      copy[0] = {
+        ...copy[0],
+        firstName: buyerFirstName,
+        lastName: buyerLastName,
+        email: buyerEmail,
+      };
       return copy;
     });
   }, [buyerFirstName, buyerLastName, buyerEmail]);
@@ -516,12 +538,17 @@ function BookingForm() {
   // Deposit/installments come only from the selected package's real config — never
   // invented. hasDepositPlan is false (pay-in-full only) when the package defines none.
   const hasDepositPlan = !!(selectedPackage?.depositAmount && selectedPackage.depositAmount > 0);
-  const depositAmountEUR = hasDepositPlan ? Math.min(selectedPackage!.depositAmount! * travelers, tripTotalEUR) : 0;
-  const installmentCount = hasDepositPlan ? (selectedPackage?.installmentCount || 0) : 0;
+  const depositAmountEUR = hasDepositPlan
+    ? Math.min(selectedPackage!.depositAmount! * travelers, tripTotalEUR)
+    : 0;
+  const installmentCount = hasDepositPlan ? selectedPackage?.installmentCount || 0 : 0;
   const remainingAfterDepositEUR = Math.max(0, tripTotalEUR - depositAmountEUR);
   const perInstallmentEUR = installmentCount > 0 ? remainingAfterDepositEUR / installmentCount : 0;
   const effectivePaymentAmountType = hasDepositPlan ? paymentAmountType : "full";
-  const amountDueEUR = effectivePaymentAmountType === "deposit" ? Math.min(depositAmountEUR, tripTotalEUR) : tripTotalEUR;
+  const amountDueEUR =
+    effectivePaymentAmountType === "deposit"
+      ? Math.min(depositAmountEUR, tripTotalEUR)
+      : tripTotalEUR;
 
   const fmt = (eurAmount: number) => {
     const val = eurAmount * currObj.rate;
@@ -529,11 +556,13 @@ function BookingForm() {
   };
 
   const now = Date.now();
-  const departure = trip.departures?.find(
-    (d) =>
-      new Date(d.date).getTime() >= now &&
-      ((selectedTourId && d.tourId === selectedTourId) || (selectedDate && d.date === selectedDate))
-  ) || trip.departures?.[0];
+  const departure =
+    trip.departures?.find(
+      (d) =>
+        new Date(d.date).getTime() >= now &&
+        ((selectedTourId && d.tourId === selectedTourId) ||
+          (selectedDate && d.date === selectedDate)),
+    ) || trip.departures?.[0];
 
   const handleApplyDiscount = async () => {
     const code = discountInput.trim().toUpperCase();
@@ -542,10 +571,15 @@ function BookingForm() {
     try {
       const result = await validatePublicDiscount(code, trip.slug);
       if (result.valid && result.type && result.value != null) {
-        const amount = result.type === "percent" ? Math.round(rawTotalEUR * (result.value / 100)) : result.value;
+        const amount =
+          result.type === "percent" ? Math.round(rawTotalEUR * (result.value / 100)) : result.value;
         setDiscountApplied(amount);
         setAppliedDiscountCode(code);
-        setDiscountMsg(result.type === "percent" ? `${result.value}% discount applied!` : `€${result.value} discount applied!`);
+        setDiscountMsg(
+          result.type === "percent"
+            ? `${result.value}% discount applied!`
+            : `€${result.value} discount applied!`,
+        );
       } else {
         setDiscountApplied(0);
         setAppliedDiscountCode(null);
@@ -559,8 +593,6 @@ function BookingForm() {
       setDiscountLoading(false);
     }
   };
-
-
 
   function handleAddonQtyChange(index: number, quantity: number) {
     setAddonQuantities((prev) => ({ ...prev, [index]: quantity }));
@@ -617,11 +649,18 @@ function BookingForm() {
         const cardElement = elements.getElement(CardElement);
         if (!cardElement) throw new Error("Card details are missing.");
         const nameOnCard = cardHolderName.trim() || `${buyerFirstName} ${buyerLastName}`;
-        const { error: stripeError, paymentIntent } = await stripe.confirmCardPayment(booking.clientSecret, {
-          payment_method: { card: cardElement, billing_details: { name: nameOnCard, email: buyerEmail } },
-        });
+        const { error: stripeError, paymentIntent } = await stripe.confirmCardPayment(
+          booking.clientSecret,
+          {
+            payment_method: {
+              card: cardElement,
+              billing_details: { name: nameOnCard, email: buyerEmail },
+            },
+          },
+        );
         if (stripeError) throw new Error(stripeError.message);
-        if (paymentIntent?.status !== "succeeded") throw new Error("Payment could not be completed.");
+        if (paymentIntent?.status !== "succeeded")
+          throw new Error("Payment could not be completed.");
         await confirmBookingPayment(paymentIntent.id);
       }
 
@@ -646,21 +685,23 @@ function BookingForm() {
         <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)]">
           {submitted ? (
             <div className="flex flex-col gap-4 items-start">
-              <span className="inline-block bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-3 py-1 text-[10px] tracking-[0.22em] uppercase">
+              <span className="inline-block bg-[var(--coral)] text-[var(--ink)] border border-[var(--ink)] px-3 py-1 text-[10px] tracking-[0.22em] uppercase">
                 Request received
               </span>
               <h2 className="text-2xl md:text-3xl font-bold uppercase leading-[0.95]">
                 Thanks — you're almost booked.
               </h2>
               <p className="text-sm leading-relaxed max-w-md">
-                We've received your details for {trip.destination}. Our team will confirm availability
-                against the {departure ? formatDepartureDate(departure.date) : trip.dates.toLowerCase()} departure and follow up by email.
+                We've received your details for {trip.destination}. Our team will confirm
+                availability against the{" "}
+                {departure ? formatDepartureDate(departure.date) : trip.dates.toLowerCase()}{" "}
+                departure and follow up by email.
               </p>
               <div className="flex flex-wrap items-center gap-4 mt-2">
                 <Link
                   to="/trips/$slug"
                   params={{ slug: trip.slug }}
-                  className="bg-[var(--ink)] text-[var(--paper)] px-6 py-3 uppercase tracking-[0.05em] text-sm font-bold hover:bg-neutral-800 transition-colors"
+                  className="bg-[var(--ink)] text-[var(--ink)] px-6 py-3 uppercase tracking-[0.05em] text-sm font-bold hover:bg-neutral-800 transition-colors"
                 >
                   Back to {trip.destination}
                 </Link>
@@ -668,11 +709,16 @@ function BookingForm() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="grid gap-8">
-              
               {/* TOP HEADER: LANGUAGE DROPDOWN */}
               <div className="flex items-center justify-between border-b border-[var(--ink)] pb-4">
                 <div className={KICKER}>
-                  {step === 1 ? t.package : step === 2 ? t.participantInfo : step === 3 ? t.addons : t.payment}
+                  {step === 1
+                    ? t.package
+                    : step === 2
+                      ? t.participantInfo
+                      : step === 3
+                        ? t.addons
+                        : t.payment}
                 </div>
 
                 {/* ISOLATED FORM LANGUAGE SELECTOR */}
@@ -696,7 +742,7 @@ function BookingForm() {
                             setLangDropdownOpen(false);
                           }}
                           className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-[var(--coral)] hover:text-white uppercase font-bold ${
-                            formLang === l.code ? "bg-[var(--coral)] text-white" : ""
+                            formLang === l.code ? "bg-[var(--coral)] text-[var(--ink)]" : ""
                           }`}
                         >
                           <span>{l.label}</span>
@@ -722,7 +768,9 @@ function BookingForm() {
                               key={pkg.id}
                               className={
                                 "flex items-start gap-3 p-4 border border-[var(--ink)] cursor-pointer transition-colors " +
-                                (active ? "bg-[oklch(0.96_0.004_90)]" : "bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)]")
+                                (active
+                                  ? "bg-[oklch(0.96_0.004_90)]"
+                                  : "bg-[var(--paper)] hover:bg-[oklch(0.97_0.008_235)]")
                               }
                             >
                               <input
@@ -734,11 +782,17 @@ function BookingForm() {
                               />
                               <div className="flex-1">
                                 <div className="flex justify-between gap-3">
-                                  <span className="uppercase tracking-[0.05em] font-bold text-sm">{pkg.name}</span>
-                                  <span className="font-bold text-sm whitespace-nowrap">{fmt(pkg.price)}</span>
+                                  <span className="uppercase tracking-[0.05em] font-bold text-sm">
+                                    {pkg.name}
+                                  </span>
+                                  <span className="font-bold text-sm whitespace-nowrap">
+                                    {fmt(pkg.price)}
+                                  </span>
                                 </div>
                                 {pkg.description && (
-                                  <div className="text-[var(--ink)]/80 text-sm mt-1 leading-relaxed">{pkg.description}</div>
+                                  <div className="text-[var(--ink)]/80 text-sm mt-1 leading-relaxed">
+                                    {pkg.description}
+                                  </div>
                                 )}
                               </div>
                             </label>
@@ -767,7 +821,9 @@ function BookingForm() {
                           <div className={KICKER}>{t.totalPricePerPerson}</div>
                           <div className="text-xl font-bold uppercase">{fmt(basePriceEUR)}</div>
                           {hasDepositPlan && (
-                            <div className="text-sm font-semibold text-[var(--ink)]/80">{t.deposit}: {fmt(selectedPackage!.depositAmount!)}</div>
+                            <div className="text-sm font-semibold text-[var(--ink)]/80">
+                              {t.deposit}: {fmt(selectedPackage!.depositAmount!)}
+                            </div>
                           )}
                         </div>
                       </div>
@@ -775,34 +831,43 @@ function BookingForm() {
                       <div className="text-sm text-[var(--ink)]/85 space-y-1 mb-6 font-medium">
                         <div>{t.availableUntil}</div>
                         <div>{t.totalPriceIncluded}</div>
-                        {((trip.bookingConditions?.length ?? 0) > 0 || (trip.cancellation?.length ?? 0) > 0) && (
+                        {((trip.bookingConditions?.length ?? 0) > 0 ||
+                          (trip.cancellation?.length ?? 0) > 0) && (
                           <button
                             type="button"
                             onClick={() => setShowMoreInfo((v) => !v)}
                             aria-expanded={showMoreInfo}
-                            className="text-[var(--coral)] font-bold uppercase tracking-wider hover:underline cursor-pointer"
+                            className="text-[var(--coral-ink)] font-bold uppercase tracking-wider hover:underline cursor-pointer"
                           >
-                            {showMoreInfo ? t.readLess ?? "Read less" : t.readMore}
+                            {showMoreInfo ? (t.readLess ?? "Read less") : t.readMore}
                           </button>
                         )}
                         {showMoreInfo && (
                           <div className="pt-3 space-y-4 normal-case font-normal text-[var(--ink)]">
                             {(trip.bookingConditions?.length ?? 0) > 0 && (
                               <div>
-                                <div className="text-xs uppercase tracking-wider font-extrabold mb-1.5">Booking conditions</div>
+                                <div className="text-xs uppercase tracking-wider font-extrabold mb-1.5">
+                                  Booking conditions
+                                </div>
                                 <ul className="space-y-1">
                                   {trip.bookingConditions!.map((item, i) => (
-                                    <li key={i} className="text-sm leading-relaxed">{cleanRawMarkup(item)}</li>
+                                    <li key={i} className="text-sm leading-relaxed">
+                                      {cleanRawMarkup(item)}
+                                    </li>
                                   ))}
                                 </ul>
                               </div>
                             )}
                             {(trip.cancellation?.length ?? 0) > 0 && (
                               <div>
-                                <div className="text-xs uppercase tracking-wider font-extrabold mb-1.5">Cancellation</div>
+                                <div className="text-xs uppercase tracking-wider font-extrabold mb-1.5">
+                                  Cancellation
+                                </div>
                                 <ul className="space-y-1">
                                   {trip.cancellation!.map((item, i) => (
-                                    <li key={i} className="text-sm leading-relaxed">{cleanRawMarkup(item)}</li>
+                                    <li key={i} className="text-sm leading-relaxed">
+                                      {cleanRawMarkup(item)}
+                                    </li>
                                   ))}
                                 </ul>
                               </div>
@@ -823,11 +888,18 @@ function BookingForm() {
                               className="accent-[var(--coral)] w-4 h-4 mt-0.5"
                             />
                             <div className="flex-1 text-xs uppercase tracking-[0.05em]">
-                              <div className="font-bold text-sm md:text-base">{t.payAmountDue} — {fmt(depositAmountEUR)}</div>
+                              <div className="font-bold text-sm md:text-base">
+                                {t.payAmountDue} — {fmt(depositAmountEUR)}
+                              </div>
                               <div className="mt-1 space-y-1 text-xs md:text-sm text-[var(--ink)]/80 font-medium">
-                                <div>• {fmt(depositAmountEUR)} — {t.depositDueAtBooking}</div>
+                                <div>
+                                  • {fmt(depositAmountEUR)} — {t.depositDueAtBooking}
+                                </div>
                                 {installmentCount > 0 && (
-                                  <div>• {fmt(perInstallmentEUR)} × {installmentCount} — {t.finalPaymentDue}</div>
+                                  <div>
+                                    • {fmt(perInstallmentEUR)} × {installmentCount} —{" "}
+                                    {t.finalPaymentDue}
+                                  </div>
                                 )}
                                 <div className="italic">{t.autoChargeNotice}</div>
                               </div>
@@ -864,43 +936,98 @@ function BookingForm() {
                       </div>
                       <div className="grid gap-4 sm:grid-cols-2">
                         <label className="grid gap-2">
-                          <span className={KICKER}>{t.firstName} <span className="text-[var(--coral)]">*</span></span>
-                          <input required type="text" value={buyerFirstName} onChange={(e) => setBuyerFirstName(e.target.value)} className={FIELD_CLS} />
+                          <span className={KICKER}>
+                            {t.firstName} <span className="text-[var(--coral-ink)]">*</span>
+                          </span>
+                          <input
+                            required
+                            type="text"
+                            value={buyerFirstName}
+                            onChange={(e) => setBuyerFirstName(e.target.value)}
+                            className={FIELD_CLS}
+                          />
                         </label>
                         <label className="grid gap-2">
-                          <span className={KICKER}>{t.lastName} <span className="text-[var(--coral)]">*</span></span>
-                          <input required type="text" value={buyerLastName} onChange={(e) => setBuyerLastName(e.target.value)} className={FIELD_CLS} />
+                          <span className={KICKER}>
+                            {t.lastName} <span className="text-[var(--coral-ink)]">*</span>
+                          </span>
+                          <input
+                            required
+                            type="text"
+                            value={buyerLastName}
+                            onChange={(e) => setBuyerLastName(e.target.value)}
+                            className={FIELD_CLS}
+                          />
                         </label>
                         <label className="grid gap-2">
-                          <span className={KICKER}>{t.email} <span className="text-[var(--coral)]">*</span></span>
-                          <input required type="email" value={buyerEmail} onChange={(e) => setBuyerEmail(e.target.value)} className={FIELD_CLS} />
+                          <span className={KICKER}>
+                            {t.email} <span className="text-[var(--coral-ink)]">*</span>
+                          </span>
+                          <input
+                            required
+                            type="email"
+                            value={buyerEmail}
+                            onChange={(e) => setBuyerEmail(e.target.value)}
+                            className={FIELD_CLS}
+                          />
                         </label>
                         <label className="grid gap-2">
-                          <span className={KICKER}>{t.confirmEmail} <span className="text-[var(--coral)]">*</span></span>
-                          <input required type="email" value={buyerConfirmEmail} onChange={(e) => setBuyerConfirmEmail(e.target.value)} className={FIELD_CLS} />
+                          <span className={KICKER}>
+                            {t.confirmEmail} <span className="text-[var(--coral-ink)]">*</span>
+                          </span>
+                          <input
+                            required
+                            type="email"
+                            value={buyerConfirmEmail}
+                            onChange={(e) => setBuyerConfirmEmail(e.target.value)}
+                            className={FIELD_CLS}
+                          />
                         </label>
                       </div>
                     </div>
 
                     {/* PARTICIPANTS */}
                     {participants.map((p, idx) => (
-                      <div key={idx} className="border border-[var(--ink)] p-4 sm:p-6 bg-[oklch(0.98_0.002_90)]">
+                      <div
+                        key={idx}
+                        className="border border-[var(--ink)] p-4 sm:p-6 bg-[oklch(0.98_0.002_90)]"
+                      >
                         <div className="text-sm md:text-base font-extrabold uppercase font-mono tracking-wider text-[var(--ink)] mb-4 pb-2 border-b border-[var(--ink)] flex justify-between items-center">
-                          <span>{t.participantInformation} {travelers > 1 ? `#${idx + 1}` : ""}</span>
+                          <span>
+                            {t.participantInformation} {travelers > 1 ? `#${idx + 1}` : ""}
+                          </span>
                           <span>▲</span>
                         </div>
                         <div className="grid gap-4 sm:grid-cols-2">
                           <label className="grid gap-2">
-                            <span className={KICKER}>{t.firstName} <span className="text-[var(--coral)]">*</span></span>
-                            <input required type="text" value={p.firstName} onChange={(e) => updateParticipant(idx, "firstName", e.target.value)} className={FIELD_CLS} />
+                            <span className={KICKER}>
+                              {t.firstName} <span className="text-[var(--coral-ink)]">*</span>
+                            </span>
+                            <input
+                              required
+                              type="text"
+                              value={p.firstName}
+                              onChange={(e) => updateParticipant(idx, "firstName", e.target.value)}
+                              className={FIELD_CLS}
+                            />
                           </label>
                           <label className="grid gap-2">
-                            <span className={KICKER}>{t.lastName} <span className="text-[var(--coral)]">*</span></span>
-                            <input required type="text" value={p.lastName} onChange={(e) => updateParticipant(idx, "lastName", e.target.value)} className={FIELD_CLS} />
+                            <span className={KICKER}>
+                              {t.lastName} <span className="text-[var(--coral-ink)]">*</span>
+                            </span>
+                            <input
+                              required
+                              type="text"
+                              value={p.lastName}
+                              onChange={(e) => updateParticipant(idx, "lastName", e.target.value)}
+                              className={FIELD_CLS}
+                            />
                           </label>
 
                           <div className="grid gap-2 sm:col-span-2">
-                            <span className={KICKER}>{t.email} <span className="text-[var(--coral)]">*</span></span>
+                            <span className={KICKER}>
+                              {t.email} <span className="text-[var(--coral-ink)]">*</span>
+                            </span>
                             <input
                               required
                               type="email"
@@ -911,28 +1038,71 @@ function BookingForm() {
                           </div>
 
                           <label className="grid gap-2 sm:col-span-2">
-                            <span className={KICKER}>{t.vatPassport} <span className="text-[var(--coral)]">*</span></span>
-                            <input required type="text" placeholder={t.yourAnswer} value={p.passportNumber || ""} onChange={(e) => updateParticipant(idx, "passportNumber", e.target.value)} className={FIELD_CLS} />
+                            <span className={KICKER}>
+                              {t.vatPassport} <span className="text-[var(--coral-ink)]">*</span>
+                            </span>
+                            <input
+                              required
+                              type="text"
+                              placeholder={t.yourAnswer}
+                              value={p.passportNumber || ""}
+                              onChange={(e) =>
+                                updateParticipant(idx, "passportNumber", e.target.value)
+                              }
+                              className={FIELD_CLS}
+                            />
                           </label>
 
                           <label className="grid gap-2 sm:col-span-2">
-                            <span className={KICKER}>{t.address} <span className="text-[var(--coral)]">*</span></span>
-                            <input required type="text" placeholder={t.yourAnswer} value={p.address || ""} onChange={(e) => updateParticipant(idx, "address", e.target.value)} className={FIELD_CLS} />
+                            <span className={KICKER}>
+                              {t.address} <span className="text-[var(--coral-ink)]">*</span>
+                            </span>
+                            <input
+                              required
+                              type="text"
+                              placeholder={t.yourAnswer}
+                              value={p.address || ""}
+                              onChange={(e) => updateParticipant(idx, "address", e.target.value)}
+                              className={FIELD_CLS}
+                            />
                           </label>
 
                           <label className="grid gap-2">
-                            <span className={KICKER}>{t.phoneNumber} <span className="text-[var(--coral)]">*</span></span>
-                            <input required type="tel" placeholder={t.yourAnswer} value={p.phone || ""} onChange={(e) => updateParticipant(idx, "phone", e.target.value)} className={FIELD_CLS} />
+                            <span className={KICKER}>
+                              {t.phoneNumber} <span className="text-[var(--coral-ink)]">*</span>
+                            </span>
+                            <input
+                              required
+                              type="tel"
+                              placeholder={t.yourAnswer}
+                              value={p.phone || ""}
+                              onChange={(e) => updateParticipant(idx, "phone", e.target.value)}
+                              className={FIELD_CLS}
+                            />
                           </label>
 
                           <label className="grid gap-2">
-                            <span className={KICKER}>{t.dateOfBirth} <span className="text-[var(--coral)]">*</span></span>
-                            <input required type="date" value={p.dob || ""} onChange={(e) => updateParticipant(idx, "dob", e.target.value)} className={FIELD_CLS} />
+                            <span className={KICKER}>
+                              {t.dateOfBirth} <span className="text-[var(--coral-ink)]">*</span>
+                            </span>
+                            <input
+                              required
+                              type="date"
+                              value={p.dob || ""}
+                              onChange={(e) => updateParticipant(idx, "dob", e.target.value)}
+                              className={FIELD_CLS}
+                            />
                           </label>
 
                           <label className="grid gap-2 sm:col-span-2">
                             <span className={KICKER}>{t.notesToOrganizer}</span>
-                            <input type="text" placeholder={t.yourAnswer} value={p.notes || ""} onChange={(e) => updateParticipant(idx, "notes", e.target.value)} className={FIELD_CLS} />
+                            <input
+                              type="text"
+                              placeholder={t.yourAnswer}
+                              value={p.notes || ""}
+                              onChange={(e) => updateParticipant(idx, "notes", e.target.value)}
+                              className={FIELD_CLS}
+                            />
                           </label>
                         </div>
                       </div>
@@ -954,13 +1124,23 @@ function BookingForm() {
                       const currentQ = addonQuantities[i] || 0;
                       const maxQ = item.limit != null ? item.limit * travelers : travelers;
                       return (
-                        <div key={i} className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border border-[var(--ink)] p-4 bg-[oklch(0.98_0.002_90)]">
+                        <div
+                          key={i}
+                          className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border border-[var(--ink)] p-4 bg-[oklch(0.98_0.002_90)]"
+                        >
                           <div className="flex-1">
-                            <div className="uppercase tracking-[0.05em] font-bold text-sm md:text-base">{item.name} — {fmt(item.price)}</div>
-                            <div className="text-[var(--ink)]/85 text-xs md:text-sm mt-1 leading-relaxed font-medium">{item.sub}</div>
+                            <div className="uppercase tracking-[0.05em] font-bold text-sm md:text-base">
+                              {item.name} — {fmt(item.price)}
+                            </div>
+                            <div className="text-[var(--ink)]/85 text-xs md:text-sm mt-1 leading-relaxed font-medium">
+                              {item.sub}
+                            </div>
                           </div>
                           <div className="flex items-center gap-3">
-                            <Select value={String(currentQ)} onValueChange={(v) => handleAddonQtyChange(i, Number(v))}>
+                            <Select
+                              value={String(currentQ)}
+                              onValueChange={(v) => handleAddonQtyChange(i, Number(v))}
+                            >
                               <SelectTrigger className="border border-[var(--ink)] bg-[var(--paper)] rounded-none px-3 py-2 h-auto text-sm font-mono font-bold min-w-[4.5rem] justify-center gap-2 focus:outline-none focus:bg-[oklch(0.96_0.004_90)] cursor-pointer shadow-sm">
                                 <SelectValue />
                               </SelectTrigger>
@@ -999,17 +1179,28 @@ function BookingForm() {
                               onClick={() => setPaymentMethod(m.id as Method)}
                               className={
                                 "w-full flex items-center justify-between px-4 py-3.5 text-left transition-colors font-bold uppercase text-xs md:text-sm tracking-wider cursor-pointer " +
-                                (active ? "bg-[var(--ink)] text-[var(--paper)]" : "bg-[var(--paper)] text-[var(--ink)] hover:bg-[oklch(0.97_0.008_235)]")
+                                (active
+                                  ? "bg-[var(--ink)] text-[var(--paper)]"
+                                  : "bg-[var(--paper)] text-[var(--ink)] hover:bg-[oklch(0.97_0.008_235)]")
                               }
                             >
                               <span>{m.label}</span>
-                              <span className={"h-3.5 w-3.5 rounded-full border " + (active ? "bg-[var(--paper)] border-[var(--paper)]" : "border-[var(--ink)]")} />
+                              <span
+                                className={
+                                  "h-3.5 w-3.5 rounded-full border " +
+                                  (active
+                                    ? "bg-[var(--paper)] border-[var(--paper)]"
+                                    : "border-[var(--ink)]")
+                                }
+                              />
                             </button>
 
                             {active && m.id === "card" && (
                               <div className="p-4 border-t border-[var(--ink)] bg-[var(--paper)] grid gap-4">
                                 <label className="grid gap-2">
-                                  <span className={KICKER}>Name on card <span className="text-[var(--coral)]">*</span></span>
+                                  <span className={KICKER}>
+                                    Name on card <span className="text-[var(--coral-ink)]">*</span>
+                                  </span>
                                   <input
                                     type="text"
                                     placeholder="First and last name on card"
@@ -1019,9 +1210,13 @@ function BookingForm() {
                                   />
                                 </label>
                                 <label className="grid gap-2">
-                                  <span className={KICKER}>Card details <span className="text-[var(--coral)]">*</span></span>
+                                  <span className={KICKER}>
+                                    Card details <span className="text-[var(--coral-ink)]">*</span>
+                                  </span>
                                   <div className={FIELD_CLS + " normal-case"}>
-                                    <CardElement options={{ style: { base: { fontSize: "15px" } } }} />
+                                    <CardElement
+                                      options={{ style: { base: { fontSize: "15px" } } }}
+                                    />
                                   </div>
                                 </label>
                               </div>
@@ -1056,7 +1251,9 @@ function BookingForm() {
                                   </div>
                                 </div>
                                 <p className="text-[var(--ink)]/85 text-xs md:text-sm leading-relaxed pt-2 border-t border-gray-200 font-medium">
-                                  We'll email wire instructions and a booking reference after you submit. Your spot is held for 48 hours pending transfer confirmation.
+                                  We'll email wire instructions and a booking reference after you
+                                  submit. Your spot is held for 48 hours pending transfer
+                                  confirmation.
                                 </p>
                               </div>
                             )}
@@ -1069,14 +1266,19 @@ function BookingForm() {
               )}
 
               {error && (
-                <div className="text-xs text-red-600 border border-red-600 px-3 py-2 uppercase font-bold">{error}</div>
+                <div className="text-xs text-red-600 border border-red-600 px-3 py-2 uppercase font-bold">
+                  {error}
+                </div>
               )}
 
               <div className="flex gap-4 items-center">
                 {step > 1 && (
                   <button
                     type="button"
-                    onClick={() => { setError(null); setStep((s) => (s - 1) as 1 | 2 | 3 | 4); }}
+                    onClick={() => {
+                      setError(null);
+                      setStep((s) => (s - 1) as 1 | 2 | 3 | 4);
+                    }}
                     className="border border-[var(--ink)] px-6 py-3 uppercase tracking-[0.05em] text-sm font-bold hover:bg-[oklch(0.97_0.008_235)] transition-colors"
                   >
                     {t.back}
@@ -1087,7 +1289,8 @@ function BookingForm() {
                   disabled={submitting}
                   className="bg-[var(--ink)] text-[var(--paper)] px-8 py-3.5 text-sm uppercase font-bold tracking-[0.15em] border border-[var(--ink)] hover:bg-neutral-800 transition-colors cursor-pointer"
                 >
-                  {submitting ? "Sending..." : step < 4 ? t.continue : t.confirmBooking} {!submitting && <span aria-hidden>→</span>}
+                  {submitting ? "Sending..." : step < 4 ? t.continue : t.confirmBooking}{" "}
+                  {!submitting && <span aria-hidden>→</span>}
                 </button>
               </div>
             </form>
@@ -1122,7 +1325,9 @@ function BookingForm() {
                 className="border border-[var(--ink)] bg-[var(--paper)] px-2.5 py-1.5 text-xs md:text-sm font-bold uppercase cursor-pointer"
               >
                 {CURRENCIES.map((c) => (
-                  <option key={c.code} value={c.code}>{c.flag} {c.code}</option>
+                  <option key={c.code} value={c.code}>
+                    {c.flag} {c.code}
+                  </option>
                 ))}
               </select>
             </div>
@@ -1140,31 +1345,42 @@ function BookingForm() {
                 type="button"
                 onClick={handleApplyDiscount}
                 disabled={discountLoading || !discountInput.trim()}
-                className="border border-[var(--ink)] bg-[var(--paper)] px-4 py-2 text-xs md:text-sm font-bold uppercase hover:bg-[var(--coral)] hover:text-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="border border-[var(--ink)] bg-[var(--paper)] px-4 py-2 text-xs md:text-sm font-bold uppercase hover:bg-[var(--coral)] hover:text-[var(--ink)] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {discountLoading ? "…" : t.apply}
               </button>
             </div>
-            {discountMsg && <div className="text-xs md:text-sm text-emerald-700 font-bold">{discountMsg}</div>}
+            {discountMsg && (
+              <div className="text-xs md:text-sm text-emerald-700 font-bold">{discountMsg}</div>
+            )}
 
             {departure && (
               <div className="inline-flex items-center gap-2 w-fit bg-[var(--paleblue)] border border-[var(--ink)] px-3 py-1.5">
                 <span className={KICKER}>Departure</span>
-                <span className="text-xs md:text-sm font-bold uppercase">{formatDepartureDate(departure.date)}</span>
+                <span className="text-xs md:text-sm font-bold uppercase">
+                  {formatDepartureDate(departure.date)}
+                </span>
               </div>
             )}
 
             <div className="flex justify-between items-end border-b border-[var(--ink)] pb-3 mt-2">
               <div className={KICKER}>Travelers x {travelers}</div>
-              <div className="text-sm md:text-base font-bold uppercase">{fmt(basePriceEUR * travelers)}</div>
+              <div className="text-sm md:text-base font-bold uppercase">
+                {fmt(basePriceEUR * travelers)}
+              </div>
             </div>
 
             {selectedAddons.length > 0 && (
               <div className="flex flex-col gap-2 border-b border-[var(--ink)] pb-3">
                 <div className={KICKER}>Add-ons</div>
                 {selectedAddons.map((a, i) => (
-                  <div key={i} className="flex justify-between items-start text-xs md:text-sm font-medium">
-                    <span>{a.name} (x{a.quantity})</span>
+                  <div
+                    key={i}
+                    className="flex justify-between items-start text-xs md:text-sm font-medium"
+                  >
+                    <span>
+                      {a.name} (x{a.quantity})
+                    </span>
                     <span className="font-bold">{fmt((a.price ?? 0) * a.quantity)}</span>
                   </div>
                 ))}
@@ -1179,7 +1395,9 @@ function BookingForm() {
             <div className="flex justify-between items-end bg-[var(--ink)] text-[var(--paper)] p-4 mt-2">
               <div className="text-xs md:text-sm tracking-[0.14em] uppercase flex items-center gap-2 font-bold">
                 {t.dueAtBooking}
-                <span className="w-4 h-4 rounded-full border border-[var(--paper)] inline-flex items-center justify-center text-[10px]">i</span>
+                <span className="w-4 h-4 rounded-full border border-[var(--paper)] inline-flex items-center justify-center text-[10px]">
+                  i
+                </span>
               </div>
               <div className="text-2xl md:text-3xl font-extrabold uppercase">
                 {fmt(amountDueEUR)}

@@ -21,6 +21,7 @@ function hotelTitle(h: HotelItem | string): string {
 // ---- Each tab owns its own dedicated content component ----
 
 import { sanitizeAndFormatParagraphs, cleanRawMarkup } from "@/lib/sanitizeProgramText";
+import { responsiveImg, SIZES } from "@/lib/images";
 
 function ProgramPanel({
   programDays,
@@ -32,7 +33,7 @@ function ProgramPanel({
   if (programDays.length === 0) {
     return (
       <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
-        No itinerary program days returned from API.
+        The day-by-day programme for this trip is available on request.
       </div>
     );
   }
@@ -42,7 +43,7 @@ function ProgramPanel({
         const hasImages = (dayItem.images?.length ?? 0) > 0;
         const cleanTitle = cleanRawMarkup(dayItem.title || "");
         const paragraphs = sanitizeAndFormatParagraphs(
-          dayItem.body || dayItem.title || "No body content for this day."
+          dayItem.body || dayItem.title || "No body content for this day.",
         );
 
         return (
@@ -50,10 +51,11 @@ function ProgramPanel({
             key={index}
             onMouseEnter={() => hasImages && onDayHover(dayItem.images)}
             onMouseLeave={() => hasImages && onDayHover(undefined)}
-            className={`flex flex-col items-start space-y-2.5 -mx-2 px-2.5 py-2.5 rounded-lg transition-colors ${hasImages ? "cursor-pointer hover:bg-[var(--paleblue)]/40" : ""
-              }`}
+            className={`flex flex-col items-start space-y-2.5 -mx-2 px-2.5 py-2.5 rounded-lg transition-colors ${
+              hasImages ? "cursor-pointer hover:bg-[var(--paleblue)]/40" : ""
+            }`}
           >
-            <span className="bg-[var(--coral)] text-[var(--paper)] font-mono font-bold text-xs md:text-sm px-3.5 py-1.5 rounded-full uppercase tracking-wider">
+            <span className="bg-[var(--coral)] text-[var(--ink)] font-mono font-bold text-xs md:text-sm px-3.5 py-1.5 rounded-full uppercase tracking-wider">
               {cleanRawMarkup(dayItem.date) || `Day ${index + 1}`}
               {hasImages && <span className="ml-1.5 opacity-70">📷</span>}
             </span>
@@ -85,15 +87,18 @@ function HighlightsPanel({ highlights }: { highlights: string[] }) {
   if (highlights.length === 0) {
     return (
       <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
-        No highlights returned from API.
+        Highlights for this trip are available on request.
       </div>
     );
   }
   return (
     <ul className="space-y-3.5">
       {highlights.map((h, i) => (
-        <li key={i} className="flex items-start gap-2.5 text-sm md:text-base leading-relaxed font-medium text-[var(--ink)]">
-          <span className="text-[var(--coral)] font-bold shrink-0 text-base">·</span>
+        <li
+          key={i}
+          className="flex items-start gap-2.5 text-sm md:text-base leading-relaxed font-medium text-[var(--ink)]"
+        >
+          <span className="text-[var(--coral-ink)] font-bold shrink-0 text-base">·</span>
           <span>{cleanRawMarkup(h)}</span>
         </li>
       ))}
@@ -105,7 +110,7 @@ function HotelsPanel({ hotels }: { hotels: NonNullable<Trip["hotels"]> }) {
   if (hotels.length === 0) {
     return (
       <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
-        No hotel details returned from API.
+        Hotel details are confirmed on request.
       </div>
     );
   }
@@ -118,19 +123,30 @@ function HotelsPanel({ hotels }: { hotels: NonNullable<Trip["hotels"]> }) {
           <div key={i} className="flex items-start gap-3.5 border-b border-[var(--ink)]/20 pb-3.5">
             {item?.image && (
               <img
-                src={item.image}
+                {...responsiveImg(item.image, SIZES.thumb, 480)}
+                loading="lazy"
                 alt={title}
                 className="w-18 h-18 object-cover shrink-0 border border-[var(--ink)]/30"
               />
             )}
             <div className="flex-1 space-y-1.5">
-              <div className="font-extrabold text-sm md:text-base uppercase tracking-wide text-[var(--ink)]">{title}</div>
+              <div className="font-extrabold text-sm md:text-base uppercase tracking-wide text-[var(--ink)]">
+                {title}
+              </div>
               {item?.location && (
-                <div className="text-xs md:text-sm text-[var(--ink)] font-medium">📍 {cleanRawMarkup(item.location)}</div>
+                <div className="text-xs md:text-sm text-[var(--ink)] font-medium">
+                  📍 {cleanRawMarkup(item.location)}
+                </div>
               )}
-              {item?.rating && <div className="text-xs md:text-sm text-[var(--ink)] font-medium">{cleanRawMarkup(item.rating)}</div>}
+              {item?.rating && (
+                <div className="text-xs md:text-sm text-[var(--ink)] font-medium">
+                  {cleanRawMarkup(item.rating)}
+                </div>
+              )}
               {item?.price && (
-                <div className="text-xs md:text-sm font-bold text-[var(--coral)]">{cleanRawMarkup(item.price)}</div>
+                <div className="text-xs md:text-sm font-bold text-[var(--coral-ink)]">
+                  {cleanRawMarkup(item.price)}
+                </div>
               )}
             </div>
           </div>
@@ -152,19 +168,25 @@ function PriceTermsPanel({
   return (
     <div className="space-y-6">
       <div>
-        <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-1.5">Price</div>
-        <div className="text-2xl md:text-3xl font-black text-[var(--coral)]">{cleanRawMarkup(trip.price || "On request")}</div>
+        <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-1.5">
+          Price
+        </div>
+        <div className="text-2xl md:text-3xl font-black text-[var(--coral-ink)]">
+          {cleanRawMarkup(trip.price || "On request")}
+        </div>
       </div>
 
       {departures.length > 0 && (
         <div>
-          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">Available departures</div>
+          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">
+            Available departures
+          </div>
           <div className="space-y-2">
             {departures.map((d) => (
               <button
                 key={d.tourId}
                 onClick={() => onProceedToBudget(d.date)}
-                className="w-full flex items-center justify-between text-left px-3.5 py-2.5 text-sm font-bold uppercase border border-[var(--ink)]/30 hover:border-[var(--ink)] hover:bg-[var(--coral)] hover:text-[var(--paper)] transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between text-left px-3.5 py-2.5 text-sm font-bold uppercase border border-[var(--ink)]/30 hover:border-[var(--ink)] hover:bg-[var(--coral)] hover:text-[var(--ink)] transition-colors cursor-pointer"
               >
                 <span>{cleanRawMarkup(d.date)}</span>
                 <span className="text-xs font-semibold">{d.availableSlots} spots</span>
@@ -176,10 +198,17 @@ function PriceTermsPanel({
 
       {(trip.included?.length ?? 0) > 0 && (
         <div>
-          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">Included</div>
+          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">
+            Included
+          </div>
           <ul className="space-y-1.5">
             {trip.included!.map((item, i) => (
-              <li key={i} className="text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium">+ {cleanRawMarkup(item)}</li>
+              <li
+                key={i}
+                className="text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium"
+              >
+                + {cleanRawMarkup(item)}
+              </li>
             ))}
           </ul>
         </div>
@@ -187,10 +216,17 @@ function PriceTermsPanel({
 
       {(trip.notIncluded?.length ?? 0) > 0 && (
         <div>
-          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">Not included</div>
+          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">
+            Not included
+          </div>
           <ul className="space-y-1.5">
             {trip.notIncluded!.map((item, i) => (
-              <li key={i} className="text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium">− {cleanRawMarkup(item)}</li>
+              <li
+                key={i}
+                className="text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium"
+              >
+                − {cleanRawMarkup(item)}
+              </li>
             ))}
           </ul>
         </div>
@@ -198,10 +234,17 @@ function PriceTermsPanel({
 
       {(trip.bookingConditions?.length ?? 0) > 0 && (
         <div>
-          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">Booking conditions</div>
+          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">
+            Booking conditions
+          </div>
           <ul className="space-y-1.5">
             {trip.bookingConditions!.map((item, i) => (
-              <li key={i} className="text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium">{cleanRawMarkup(item)}</li>
+              <li
+                key={i}
+                className="text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium"
+              >
+                {cleanRawMarkup(item)}
+              </li>
             ))}
           </ul>
         </div>
@@ -209,10 +252,17 @@ function PriceTermsPanel({
 
       {(trip.cancellation?.length ?? 0) > 0 && (
         <div>
-          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">Cancellation</div>
+          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">
+            Cancellation
+          </div>
           <ul className="space-y-1.5">
             {trip.cancellation!.map((item, i) => (
-              <li key={i} className="text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium">{cleanRawMarkup(item)}</li>
+              <li
+                key={i}
+                className="text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium"
+              >
+                {cleanRawMarkup(item)}
+              </li>
             ))}
           </ul>
         </div>
@@ -225,15 +275,18 @@ function AddOnsPanel({ addons }: { addons: string[] }) {
   if (addons.length === 0) {
     return (
       <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
-        No add-ons returned from API.
+        No optional add-ons for this trip.
       </div>
     );
   }
   return (
     <ul className="space-y-3.5">
       {addons.map((a, i) => (
-        <li key={i} className="flex items-start gap-2.5 text-sm md:text-base leading-relaxed font-medium text-[var(--ink)]">
-          <span className="text-[var(--coral)] font-bold shrink-0 text-base">·</span>
+        <li
+          key={i}
+          className="flex items-start gap-2.5 text-sm md:text-base leading-relaxed font-medium text-[var(--ink)]"
+        >
+          <span className="text-[var(--coral-ink)] font-bold shrink-0 text-base">·</span>
           <span>{cleanRawMarkup(a)}</span>
         </li>
       ))}
@@ -269,7 +322,9 @@ export function TripGridDetail({
     return (
       <div className="p-10 flex flex-col items-center justify-center min-h-[500px] border-2 border-[var(--ink)] font-mono bg-[var(--paper)]">
         <div className="animate-spin w-8 h-8 border-4 border-[var(--ink)] border-t-transparent rounded-full mb-4" />
-        <span className="text-xs uppercase tracking-[0.2em] font-bold">Fetching dynamic tour data from API...</span>
+        <span className="text-xs uppercase tracking-[0.2em] font-bold">
+          Fetching dynamic tour data from API...
+        </span>
       </div>
     );
   }
@@ -286,7 +341,7 @@ export function TripGridDetail({
         {onRetry && (
           <button
             onClick={onRetry}
-            className="bg-[var(--ink)] text-[var(--paper)] px-4 py-2 text-xs font-bold uppercase tracking-widest border border-[var(--ink)] hover:bg-neutral-800 transition-colors"
+            className="bg-[var(--ink)] text-[var(--ink)] px-4 py-2 text-xs font-bold uppercase tracking-widest border border-[var(--ink)] hover:bg-neutral-800 transition-colors"
           >
             Retry API Request
           </button>
@@ -322,7 +377,13 @@ export function TripGridDetail({
       case "hotels":
         return <HotelsPanel hotels={hotels} />;
       case "price":
-        return <PriceTermsPanel trip={safeTrip} departures={departures} onProceedToBudget={handleProceedToBudget} />;
+        return (
+          <PriceTermsPanel
+            trip={safeTrip}
+            departures={departures}
+            onProceedToBudget={handleProceedToBudget}
+          />
+        );
       case "addons":
         return <AddOnsPanel addons={addons} />;
     }
@@ -337,23 +398,25 @@ export function TripGridDetail({
         <div className="lg:w-1/2 shrink-0 h-72 lg:h-full overflow-hidden bg-neutral-900 border-b-2 lg:border-b-0 lg:border-r-2 border-[var(--ink)] relative">
           {trip.image || hoveredDayImages?.[0] ? (
             <img
-              src={hoveredDayImages?.[0] || trip.image}
+              {...responsiveImg(hoveredDayImages?.[0] || trip.image, SIZES.half, 1200)}
               alt={trip.destination}
+              width={1200}
+              height={900}
+              fetchPriority="high"
+              decoding="async"
               className="w-full h-full object-cover object-center transition-opacity duration-200"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-white text-xs uppercase p-4 text-center">
-              No hero image returned from API
-            </div>
+            <div aria-hidden className="w-full h-full" />
           )}
           {hoveredDayImages && hoveredDayImages.length > 0 && (
-            <span className="absolute bottom-3 left-3 bg-[var(--ink)]/80 text-[var(--paper)] font-mono text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full">
+            <span className="absolute bottom-3 left-3 bg-[var(--ink)]/80 text-[var(--ink)] font-mono text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full">
               Day photo
             </span>
           )}
           <button
             onClick={() => handleProceedToBudget(departures[0]?.date)}
-            className="absolute bottom-4 right-4 bg-[var(--coral)] hover:opacity-90 text-[var(--paper)] font-mono font-extrabold text-sm md:text-base uppercase px-6 py-2.5 rounded-full border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] transition-transform active:translate-y-0.5 tracking-wide cursor-pointer"
+            className="absolute bottom-4 right-4 bg-[var(--coral)] hover:opacity-90 text-[var(--ink)] font-mono font-extrabold text-sm md:text-base uppercase px-6 py-2.5 rounded-full border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] transition-transform active:translate-y-0.5 tracking-wide cursor-pointer"
           >
             • {(trip.bookingCtaLabel ?? "GET MY BUDGET").toUpperCase()} •
           </button>
@@ -375,7 +438,11 @@ export function TripGridDetail({
               >
                 {/* Content area: grows to fill when expanded, shrinks to 0 when collapsed */}
                 <div
-                  className={`h-full overflow-y-auto ${expanded ? "border-r border-[var(--ink)]/20" : ""}`}
+                  // Scrollable panel must be reachable by keyboard (WCAG 2.1.1).
+                  tabIndex={expanded ? 0 : -1}
+                  role={expanded ? "region" : undefined}
+                  aria-label={expanded ? tab.label : undefined}
+                  className={`h-full overflow-y-auto focus-visible:outline-2 focus-visible:outline-[var(--ink)] ${expanded ? "border-r border-[var(--ink)]/20" : ""}`}
                   style={{
                     flex: expanded ? "1 1 0%" : "0 0 0px",
                     transition: "flex 350ms ease-in-out",
@@ -390,13 +457,16 @@ export function TripGridDetail({
 
                 {/* Vertical Label Area */}
                 <button
+                  type="button"
+                  aria-expanded={expanded}
                   onClick={() => setActiveTab(expanded ? null : tab.key)}
                   className="h-full shrink-0 flex items-center justify-center group cursor-pointer"
                   style={{ width: `${COLLAPSED_PX}px` }}
                 >
                   <span
-                    className={`font-mono font-extrabold text-xs md:text-sm tracking-[0.14em] uppercase whitespace-nowrap rounded-2xl px-2 py-3 transition-colors ${expanded ? "" : "bg-[var(--paleblue)] group-hover:opacity-80"
-                      }`}
+                    className={`font-mono font-extrabold text-xs md:text-sm tracking-[0.14em] uppercase whitespace-nowrap rounded-2xl px-2 py-3 transition-colors ${
+                      expanded ? "" : "bg-[var(--paleblue)] group-hover:opacity-80"
+                    }`}
                     style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
                   >
                     {tab.label} ·
@@ -415,23 +485,34 @@ export function TripGridDetail({
               <div key={tab.key} className="flex flex-col">
                 {/* Tab Header Button */}
                 <button
+                  type="button"
+                  aria-expanded={expanded}
+                  aria-controls={`trip-panel-${tab.key}`}
                   onClick={() => setActiveTab(expanded ? null : tab.key)}
                   className={`w-full flex items-center justify-between px-5 py-4 text-left font-mono font-extrabold text-sm md:text-base tracking-[0.15em] uppercase transition-colors duration-150 cursor-pointer ${
-                    expanded ? "bg-[var(--paleblue)] text-[var(--ink)]" : "bg-[var(--paper)] text-[var(--ink)]/80 hover:bg-[var(--paleblue)]/40"
+                    expanded
+                      ? "bg-[var(--paleblue)] text-[var(--ink)]"
+                      : "bg-[var(--paper)] text-[var(--ink)]/80 hover:bg-[var(--paleblue)]/40"
                   }`}
                 >
                   <span>{tab.label}</span>
-                  <span className="text-[14px] font-mono leading-none font-bold shrink-0 ml-4">
+                  <span
+                    aria-hidden
+                    className="text-[14px] font-mono leading-none font-bold shrink-0 ml-4"
+                  >
                     {expanded ? "[-]" : "[+]"}
                   </span>
                 </button>
 
-                {/* Tab Content Panel */}
-                {expanded && (
-                  <div className="p-5 bg-[var(--paper)] border-t border-[var(--ink)]/10 space-y-6 animate-in fade-in slide-in-from-top-2 duration-200">
-                    {renderPanelContent(tab.key)}
-                  </div>
-                )}
+                {/* Tab Content Panel — always rendered (hidden while collapsed) so the
+                    full programme, hotels and conditions are in the server HTML. */}
+                <div
+                  id={`trip-panel-${tab.key}`}
+                  hidden={!expanded}
+                  className="p-5 bg-[var(--paper)] border-t border-[var(--ink)]/10 space-y-6 animate-in fade-in slide-in-from-top-2 duration-200"
+                >
+                  {renderPanelContent(tab.key)}
+                </div>
               </div>
             );
           })}

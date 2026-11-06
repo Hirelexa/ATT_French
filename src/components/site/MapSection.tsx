@@ -1,20 +1,13 @@
 import { useMemo, useState, useRef, useCallback } from "react";
 import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "motion/react";
-import {
-  Compass,
-  ArrowRight,
-  X,
-  ZoomIn,
-  ZoomOut,
-  RotateCcw,
-  Move,
-} from "lucide-react";
+import { Compass, ArrowRight, X, ZoomIn, ZoomOut, RotateCcw, Move } from "lucide-react";
 import { WorldMap } from "@/components/ui/world-map";
 import { useMapHighlight } from "./MapHighlightContext";
 import { latLngToMapPercent, snapMapPercentToLandDot, type LatLng } from "@/lib/mapCoordinates";
 import type { Trip } from "./TripCard";
 import { getTripStatusLabel } from "./TripCard";
+import { responsiveImg, SIZES } from "@/lib/images";
 
 const MSG =
   "DARE TO LIVE A DIFFERENT EXPERIENCE · YOU SEE THE WORLD DIFFERENTLY · ARCHITECTURE IS TO BE EXPERIENCED · EXPLORE THE WORLD'S ARCHITECTURE";
@@ -33,7 +26,12 @@ function categorizeRegion(trip: Trip): "europe" | "americas" | "asia-me" | "othe
   const continent = (trip.continent ?? "").toLowerCase();
   if (continent.includes("europe")) return "europe";
   if (continent.includes("america")) return "americas";
-  if (continent.includes("asia") || continent.includes("middle east") || continent.includes("africa") || continent.includes("oceania")) {
+  if (
+    continent.includes("asia") ||
+    continent.includes("middle east") ||
+    continent.includes("africa") ||
+    continent.includes("oceania")
+  ) {
     return "asia-me";
   }
   return "other";
@@ -49,7 +47,9 @@ export function MapSection({
   bottomMarquee?: string;
 }) {
   const { hovered, setHovered } = useMapHighlight();
-  const [selectedFilter, setSelectedFilter] = useState<"all" | "open" | "europe" | "americas" | "asia-me">("all");
+  const [selectedFilter, setSelectedFilter] = useState<
+    "all" | "open" | "europe" | "americas" | "asia-me"
+  >("all");
 
   // Zoom & Pan state
   const [zoom, setZoom] = useState(1);
@@ -109,10 +109,22 @@ export function MapSection({
   }, [trips]);
 
   // Counts for filter tabs
-  const openCount = useMemo(() => plottedTrips.filter((t) => t.status === "Open").length, [plottedTrips]);
-  const europeCount = useMemo(() => plottedTrips.filter((t) => t.regionGroup === "europe").length, [plottedTrips]);
-  const americasCount = useMemo(() => plottedTrips.filter((t) => t.regionGroup === "americas").length, [plottedTrips]);
-  const asiaCount = useMemo(() => plottedTrips.filter((t) => t.regionGroup === "asia-me").length, [plottedTrips]);
+  const openCount = useMemo(
+    () => plottedTrips.filter((t) => t.status === "Open").length,
+    [plottedTrips],
+  );
+  const europeCount = useMemo(
+    () => plottedTrips.filter((t) => t.regionGroup === "europe").length,
+    [plottedTrips],
+  );
+  const americasCount = useMemo(
+    () => plottedTrips.filter((t) => t.regionGroup === "americas").length,
+    [plottedTrips],
+  );
+  const asiaCount = useMemo(
+    () => plottedTrips.filter((t) => t.regionGroup === "asia-me").length,
+    [plottedTrips],
+  );
 
   const isTripMatching = (t: TripWithCoords) => {
     if (selectedFilter === "all") return true;
@@ -272,7 +284,7 @@ export function MapSection({
       <div className="border-b border-[var(--ink)] bg-[var(--paper)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="font-extrabold uppercase tracking-wider text-[11px] text-[var(--ink)] mr-1 flex items-center gap-1">
-            <Compass className="w-3.5 h-3.5 text-[var(--coral)]" />
+            <Compass className="w-3.5 h-3.5 text-[var(--coral-ink)]" />
             <span>Region Zoom:</span>
           </span>
 
@@ -291,8 +303,8 @@ export function MapSection({
             onClick={() => handleRegionClick("open")}
             className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-all border flex items-center gap-1.5 ${
               selectedFilter === "open"
-                ? "bg-[var(--coral)] text-white border-[var(--coral)] shadow-sm"
-                : "bg-white text-[var(--coral)] border-[var(--coral)]/50 hover:bg-[var(--coral)]/10"
+                ? "bg-[var(--coral)] text-[var(--ink)] border-[var(--coral)] shadow-sm"
+                : "bg-white text-[var(--coral-ink)] border-[var(--coral)]/50 hover:bg-[var(--coral)]/10"
             }`}
           >
             <span className="w-2 h-2 rounded-full bg-current animate-pulse" />
@@ -428,8 +440,8 @@ export function MapSection({
                                 ? "w-10 h-10 bg-[var(--coral)]/45 animate-ping"
                                 : "w-10 h-10 bg-neutral-500/40 animate-ping"
                               : isUpcoming
-                              ? "w-6 h-6 bg-[var(--coral)]/25 group-hover:w-8 group-hover:h-8 group-hover:bg-[var(--coral)]/45"
-                              : "w-5 h-5 bg-neutral-400/20 group-hover:w-7 group-hover:h-7 group-hover:bg-neutral-400/35"
+                                ? "w-6 h-6 bg-[var(--coral)]/25 group-hover:w-8 group-hover:h-8 group-hover:bg-[var(--coral)]/45"
+                                : "w-5 h-5 bg-neutral-400/20 group-hover:w-7 group-hover:h-7 group-hover:bg-neutral-400/35"
                           }`}
                         />
 
@@ -441,8 +453,8 @@ export function MapSection({
                                 ? "w-4.5 h-4.5 bg-[var(--coral)] ring-3 ring-[var(--ink)] scale-125 z-30"
                                 : "w-4.5 h-4.5 bg-neutral-600 ring-3 ring-[var(--ink)] scale-125 z-30"
                               : isUpcoming
-                              ? "w-3.5 h-3.5 bg-[var(--coral)] group-hover:scale-125 ring-2 ring-white"
-                              : "w-3 h-3 bg-neutral-500 group-hover:scale-125 ring-2 ring-white"
+                                ? "w-3.5 h-3.5 bg-[var(--coral)] group-hover:scale-125 ring-2 ring-white"
+                                : "w-3 h-3 bg-neutral-500 group-hover:scale-125 ring-2 ring-white"
                           }`}
                         />
 
@@ -455,7 +467,15 @@ export function MapSection({
                           }`}
                         >
                           <span>{trip.destination}</span>
-                          <span className={isUpcoming ? "text-[var(--coral)] text-[9px]" : "text-neutral-400 text-[9px]"}>→</span>
+                          <span
+                            className={
+                              isUpcoming
+                                ? "text-[var(--coral-ink)] text-[9px]"
+                                : "text-neutral-400 text-[9px]"
+                            }
+                          >
+                            →
+                          </span>
                         </span>
                       </Link>
                     </div>
@@ -487,12 +507,12 @@ export function MapSection({
                       className="block group outline-none"
                     >
                       <div
-                        className={`flex items-center justify-between px-3 py-1.5 text-[10px] tracking-[0.22em] uppercase font-extrabold text-white ${
+                        className={`flex items-center justify-between px-3 py-1.5 text-[10px] tracking-[0.22em] uppercase font-extrabold text-[var(--ink)] ${
                           active.status === "Open"
                             ? "bg-[var(--coral)]"
                             : active.status === "Completed"
-                            ? "bg-neutral-600"
-                            : "bg-neutral-900"
+                              ? "bg-neutral-600"
+                              : "bg-neutral-900"
                         }`}
                       >
                         <span>{active.status ? getTripStatusLabel(active) : active.month}</span>
@@ -504,7 +524,7 @@ export function MapSection({
 
                       <div className="aspect-[16/10] overflow-hidden border-b border-[var(--ink)] bg-neutral-100 relative">
                         <img
-                          src={active.image}
+                          {...responsiveImg(active.image, "320px", 480)}
                           alt={active.destination}
                           width={400}
                           height={250}
@@ -513,7 +533,7 @@ export function MapSection({
                       </div>
 
                       <div className="p-3 bg-[var(--paper)]">
-                        <div className="text-[13px] sm:text-sm uppercase font-extrabold tracking-[0.04em] text-[var(--ink)] leading-snug group-hover:text-[var(--coral)] transition-colors">
+                        <div className="text-[13px] sm:text-sm uppercase font-extrabold tracking-[0.04em] text-[var(--ink)] leading-snug group-hover:text-[var(--coral-ink)] transition-colors">
                           {active.destination}
                         </div>
                         <div className="text-[10px] tracking-[0.18em] uppercase text-[var(--muted-foreground)] mt-1 font-bold">
@@ -522,7 +542,7 @@ export function MapSection({
 
                         <div className="mt-2.5 pt-2 border-t border-[var(--ink)]/15 flex items-center justify-between">
                           {active.price && active.price !== "On request" ? (
-                            <div className="text-[11px] font-extrabold text-[var(--coral)]">
+                            <div className="text-[11px] font-extrabold text-[var(--coral-ink)]">
                               <span>PRICE: {active.price}</span>
                             </div>
                           ) : (
@@ -576,7 +596,7 @@ export function MapSection({
               type="button"
               onClick={handleResetZoom}
               title="Reset View (100%)"
-              className="p-1.5 text-[var(--coral)] hover:bg-[var(--coral)]/10 active:bg-[var(--coral)]/20 transition-colors ml-0.5 border-l border-[var(--ink)]/20 pl-2"
+              className="p-1.5 text-[var(--coral-ink)] hover:bg-[var(--coral)]/10 active:bg-[var(--coral)]/20 transition-colors ml-0.5 border-l border-[var(--ink)]/20 pl-2"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -586,7 +606,7 @@ export function MapSection({
         {/* Dynamic Pan Navigation Hint when Zoomed */}
         {zoom > 1 && (
           <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm border border-[var(--ink)] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] flex items-center gap-1.5 pointer-events-none select-none z-30">
-            <Move className="w-3 h-3 text-[var(--coral)] animate-pulse" />
+            <Move className="w-3 h-3 text-[var(--coral-ink)] animate-pulse" />
             <span>Click & Drag to Pan Map</span>
           </div>
         )}

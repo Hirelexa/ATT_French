@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { privateHead } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { TripGridDetail } from "@/components/site/TripGridDetail";
@@ -11,18 +12,15 @@ export const Route = createFileRoute("/create-trip")({
     const firstTrip = trips[0] ? await fetchTrip(trips[0].slug) : null;
     return { trips, initialTrip: firstTrip ?? null };
   },
-  head: () => ({
-    meta: [
-      { title: "Customize & Create Trip — Artchitectours" },
-      { name: "description", content: "Customize dates, hotel, and transport options for your architectural journey." },
-    ],
-  }),
+  head: () => privateHead("Customise and create your trip"),
   component: CreateTripPage,
 });
 
 function CreateTripPage() {
   const { trips, initialTrip } = Route.useLoaderData();
-  const [selectedSlug, setSelectedSlug] = useState<string>(initialTrip?.slug ?? trips[0]?.slug ?? "");
+  const [selectedSlug, setSelectedSlug] = useState<string>(
+    initialTrip?.slug ?? trips[0]?.slug ?? "",
+  );
   const [currentTrip, setCurrentTrip] = useState<Trip | null>(initialTrip ?? null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +56,10 @@ function CreateTripPage() {
         {/* Destination selector if multiple trips exist */}
         {trips.length > 0 && (
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 border-2 border-black bg-white shadow-[2px_2px_0_0_black]">
-            <label htmlFor="trip-select" className="font-mono font-bold text-xs md:text-sm uppercase tracking-wider text-black">
+            <label
+              htmlFor="trip-select"
+              className="font-mono font-bold text-xs md:text-sm uppercase tracking-wider text-black"
+            >
               Select Architectural Destination:
             </label>
             <select

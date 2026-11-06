@@ -26,24 +26,18 @@ const FAQS = [
   },
 ];
 
-const FAQ_SCHEMA = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: FAQS.map((f) => ({
-    "@type": "Question",
-    name: f.question,
-    acceptedAnswer: { "@type": "Answer", text: f.answer },
-  })),
-};
+// No FAQPage JSON-LD: Google retired FAQ rich results (backlog SEO-22/25). The
+// answers are plain server-rendered text inside <details>, readable without JS.
 
 export function FaqSection() {
   return (
-    <section className="border-b border-[var(--ink)] px-6 md:px-10 py-8 md:py-10">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_SCHEMA) }}
-      />
-      <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">FAQ</div>
+    <section
+      id="faq"
+      className="border-b border-[var(--ink)] px-6 md:px-10 py-8 md:py-10 scroll-mt-4"
+    >
+      <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">
+        FAQ
+      </div>
       <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-6">
         Frequently asked questions
       </h2>

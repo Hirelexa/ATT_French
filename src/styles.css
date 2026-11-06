@@ -53,6 +53,7 @@
   --color-sidebar-ring: var(--sidebar-ring);
   --color-coral: var(--coral);
   --color-coral-foreground: var(--coral-foreground);
+  --color-coral-ink: var(--coral-ink);
   --color-paleblue: var(--paleblue);
   --color-ink: var(--ink);
   --color-paper: var(--paper);
@@ -66,7 +67,10 @@
   --paper: oklch(0.985 0.004 90);            /* warm off-white */
   --ink: oklch(0.14 0 0);                    /* near black */
   --coral: oklch(0.68 0.19 32);              /* coral / red-orange */
-  --coral-foreground: oklch(0.985 0.004 90);
+  /* SEO-13 / WCAG 1.4.3: white on coral measured 2.99:1, so text ON coral is ink
+     (about 7:1) and coral used AS text is the darker --coral-ink (about 5.5:1 on paper). */
+  --coral-foreground: var(--ink);
+  --coral-ink: #c0392b;
   --paleblue: oklch(0.90 0.04 235);          /* pale blue nav highlight */
 
   --background: var(--paper);

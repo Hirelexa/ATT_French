@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { privateHead } from "@/lib/seo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { register, sendOtp } from "@/lib/auth";
@@ -9,11 +10,12 @@ export const Route = createFileRoute("/register")({
   validateSearch: (search: Record<string, unknown>): RegisterSearch => ({
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
   }),
-  head: () => ({ meta: [{ title: "Create an account — Artchitectours" }] }),
+  head: () => privateHead("Create an account"),
   component: RegisterPage,
 });
 
-const fieldLabelClass = "text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]";
+const fieldLabelClass =
+  "text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]";
 const fieldClass =
   "border border-[var(--ink)] bg-[var(--paper)] px-4 py-3.5 text-[15px] uppercase tracking-[0.05em] text-[var(--ink)] focus:outline-none focus:bg-[var(--paleblue)]";
 
@@ -34,10 +36,10 @@ function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
-  
+
   // Step: "details" -> "otp"
   const [step, setStep] = useState<"details" | "otp">("details");
-  
+
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -103,7 +105,9 @@ function RegisterPage() {
   return (
     <PageFrame>
       <div className="max-w-md mx-auto p-6 md:p-10">
-        <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">Trip Registration</div>
+        <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">
+          Trip Registration
+        </div>
         <h1 className="text-3xl md:text-4xl font-bold uppercase leading-[0.95] mb-2">
           Create an account
         </h1>
@@ -182,13 +186,15 @@ function RegisterPage() {
             </label>
 
             {error && (
-              <div className="text-sm text-red-600 border border-red-600 px-3 py-2 font-bold uppercase">{error}</div>
+              <div className="text-sm text-red-600 border border-red-600 px-3 py-2 font-bold uppercase">
+                {error}
+              </div>
             )}
 
             <button
               type="submit"
               disabled={submitting}
-              className="mt-2 w-full btn-coral btn-coral-hover py-3.5 text-sm font-bold uppercase tracking-[0.18em] disabled:opacity-60 text-white bg-[var(--coral)] transition-colors hover:opacity-90 cursor-pointer"
+              className="mt-2 w-full btn-coral btn-coral-hover py-3.5 text-sm font-bold uppercase tracking-[0.18em] disabled:opacity-60 text-[var(--ink)] bg-[var(--coral)] transition-colors hover:opacity-90 cursor-pointer"
             >
               {submitting ? "Sending Verification Code..." : "Send Verification Code"}
             </button>
@@ -218,13 +224,15 @@ function RegisterPage() {
             </label>
 
             {error && (
-              <div className="text-sm text-red-600 border border-red-600 px-3 py-2 font-bold uppercase">{error}</div>
+              <div className="text-sm text-red-600 border border-red-600 px-3 py-2 font-bold uppercase">
+                {error}
+              </div>
             )}
 
             <button
               type="submit"
               disabled={submitting}
-              className="mt-2 w-full btn-coral btn-coral-hover py-3.5 text-sm font-bold uppercase tracking-[0.18em] disabled:opacity-60 text-white bg-[var(--coral)] transition-colors hover:opacity-90 cursor-pointer"
+              className="mt-2 w-full btn-coral btn-coral-hover py-3.5 text-sm font-bold uppercase tracking-[0.18em] disabled:opacity-60 text-[var(--ink)] bg-[var(--coral)] transition-colors hover:opacity-90 cursor-pointer"
             >
               {submitting ? "Verifying..." : "Verify & Create Account"}
             </button>
@@ -241,7 +249,7 @@ function RegisterPage() {
                 type="button"
                 onClick={handleSendOtp}
                 disabled={submitting}
-                className="hover:underline text-[var(--coral)] font-bold cursor-pointer"
+                className="hover:underline text-[var(--coral-ink)] font-bold cursor-pointer"
               >
                 Resend Code
               </button>
@@ -254,7 +262,7 @@ function RegisterPage() {
           <Link
             to="/login"
             search={{ redirect }}
-            className="text-[var(--ink)] font-bold hover:text-[var(--coral)] transition-colors"
+            className="text-[var(--ink)] font-bold hover:text-[var(--coral-ink)] transition-colors"
           >
             Log in
           </Link>

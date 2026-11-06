@@ -9,10 +9,14 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as WorldMapDotsvgRouteImport } from './routes/world-map[.]svg'
 import { Route as TripsRouteImport } from './routes/trips'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ServicesRouteImport } from './routes/services'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as DestinationsRouteImport } from './routes/destinations'
 import { Route as CreateTripRouteImport } from './routes/create-trip'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -21,16 +25,32 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as TripsIndexRouteImport } from './routes/trips.index'
 import { Route as TripsNextDeparturesRouteImport } from './routes/trips.next-departures'
 import { Route as TripsSlugRouteImport } from './routes/trips.$slug'
+import { Route as DestinationsRegionRouteImport } from './routes/destinations_.$region'
 import { Route as BookSlugRouteImport } from './routes/book.$slug'
 
+const WorldMapDotsvgRoute = WorldMapDotsvgRouteImport.update({
+  id: '/world-map.svg',
+  path: '/world-map.svg',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TripsRoute = TripsRouteImport.update({
   id: '/trips',
   path: '/trips',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ServicesRoute = ServicesRouteImport.update({
   id: '/services',
   path: '/services',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -41,6 +61,11 @@ const RegisterRoute = RegisterRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DestinationsRoute = DestinationsRouteImport.update({
@@ -83,6 +108,11 @@ const TripsSlugRoute = TripsSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => TripsRoute,
 } as any)
+const DestinationsRegionRoute = DestinationsRegionRouteImport.update({
+  id: '/destinations_/$region',
+  path: '/destinations/$region',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BookSlugRoute = BookSlugRouteImport.update({
   id: '/book/$slug',
   path: '/book/$slug',
@@ -95,11 +125,16 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/create-trip': typeof CreateTripRoute
   '/destinations': typeof DestinationsRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/services': typeof ServicesRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/trips': typeof TripsRouteWithChildren
+  '/world-map.svg': typeof WorldMapDotsvgRoute
   '/book/$slug': typeof BookSlugRoute
+  '/destinations/$region': typeof DestinationsRegionRoute
   '/trips/$slug': typeof TripsSlugRoute
   '/trips/next-departures': typeof TripsNextDeparturesRoute
   '/trips/': typeof TripsIndexRoute
@@ -110,10 +145,15 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/create-trip': typeof CreateTripRoute
   '/destinations': typeof DestinationsRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/services': typeof ServicesRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/world-map.svg': typeof WorldMapDotsvgRoute
   '/book/$slug': typeof BookSlugRoute
+  '/destinations/$region': typeof DestinationsRegionRoute
   '/trips/$slug': typeof TripsSlugRoute
   '/trips/next-departures': typeof TripsNextDeparturesRoute
   '/trips': typeof TripsIndexRoute
@@ -125,11 +165,16 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/create-trip': typeof CreateTripRoute
   '/destinations': typeof DestinationsRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/services': typeof ServicesRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/trips': typeof TripsRouteWithChildren
+  '/world-map.svg': typeof WorldMapDotsvgRoute
   '/book/$slug': typeof BookSlugRoute
+  '/destinations_/$region': typeof DestinationsRegionRoute
   '/trips/$slug': typeof TripsSlugRoute
   '/trips/next-departures': typeof TripsNextDeparturesRoute
   '/trips/': typeof TripsIndexRoute
@@ -142,11 +187,16 @@ export interface FileRouteTypes {
     | '/contact'
     | '/create-trip'
     | '/destinations'
+    | '/llms.txt'
     | '/login'
     | '/register'
+    | '/robots.txt'
     | '/services'
+    | '/sitemap.xml'
     | '/trips'
+    | '/world-map.svg'
     | '/book/$slug'
+    | '/destinations/$region'
     | '/trips/$slug'
     | '/trips/next-departures'
     | '/trips/'
@@ -157,10 +207,15 @@ export interface FileRouteTypes {
     | '/contact'
     | '/create-trip'
     | '/destinations'
+    | '/llms.txt'
     | '/login'
     | '/register'
+    | '/robots.txt'
     | '/services'
+    | '/sitemap.xml'
+    | '/world-map.svg'
     | '/book/$slug'
+    | '/destinations/$region'
     | '/trips/$slug'
     | '/trips/next-departures'
     | '/trips'
@@ -171,11 +226,16 @@ export interface FileRouteTypes {
     | '/contact'
     | '/create-trip'
     | '/destinations'
+    | '/llms.txt'
     | '/login'
     | '/register'
+    | '/robots.txt'
     | '/services'
+    | '/sitemap.xml'
     | '/trips'
+    | '/world-map.svg'
     | '/book/$slug'
+    | '/destinations_/$region'
     | '/trips/$slug'
     | '/trips/next-departures'
     | '/trips/'
@@ -187,15 +247,27 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   CreateTripRoute: typeof CreateTripRoute
   DestinationsRoute: typeof DestinationsRoute
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
   ServicesRoute: typeof ServicesRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TripsRoute: typeof TripsRouteWithChildren
+  WorldMapDotsvgRoute: typeof WorldMapDotsvgRoute
   BookSlugRoute: typeof BookSlugRoute
+  DestinationsRegionRoute: typeof DestinationsRegionRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/world-map.svg': {
+      id: '/world-map.svg'
+      path: '/world-map.svg'
+      fullPath: '/world-map.svg'
+      preLoaderRoute: typeof WorldMapDotsvgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/trips': {
       id: '/trips'
       path: '/trips'
@@ -203,11 +275,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TripsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/services': {
       id: '/services'
       path: '/services'
       fullPath: '/services'
       preLoaderRoute: typeof ServicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -222,6 +308,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/destinations': {
@@ -280,6 +373,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TripsSlugRouteImport
       parentRoute: typeof TripsRoute
     }
+    '/destinations_/$region': {
+      id: '/destinations_/$region'
+      path: '/destinations/$region'
+      fullPath: '/destinations/$region'
+      preLoaderRoute: typeof DestinationsRegionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/book/$slug': {
       id: '/book/$slug'
       path: '/book/$slug'
@@ -310,11 +410,16 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   CreateTripRoute: CreateTripRoute,
   DestinationsRoute: DestinationsRoute,
+  LlmsDottxtRoute: LlmsDottxtRoute,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
   ServicesRoute: ServicesRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TripsRoute: TripsRouteWithChildren,
+  WorldMapDotsvgRoute: WorldMapDotsvgRoute,
   BookSlugRoute: BookSlugRoute,
+  DestinationsRegionRoute: DestinationsRegionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

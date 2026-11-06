@@ -1,45 +1,214 @@
-// Canonical production origin for this app, used for <link rel="canonical">,
-// robots.txt/sitemap references and JSON-LD @id/url fields. Update if the
-// custom domain changes.
-export const SITE_URL = "https://artchitectours-grid-journey.vercel.app";
+/**
+ * Central builder for <head> metadata used by every route's `head()` option.
+ *
+ *  - SEO-05  robots noindex for non-indexable deployments and private pages
+ *  - SEO-22  JSON-LD (TravelAgency, WebSite, BreadcrumbList, TouristTrip, ItemList)
+ *  - SEO-24  page-specific Open Graph / Twitter cards with absolute image URLs
+ *  - canonical URLs on the configured production origin (not the preview host)
+ */
+import {
+  absoluteAssetUrl,
+  absoluteUrl,
+  DEFAULT_OG_IMAGE_PATH,
+  IS_INDEXABLE,
+  ORGANIZATION,
+  SITE_NAME,
+  SITE_URL,
+} from "./site";
 
-export function canonicalUrl(pathname: string): string {
-  const path = pathname === "/" ? "" : pathname.replace(/\/+$/, "");
-  return `${SITE_URL}${path}`;
+export { SITE_URL } from "./site";
+
+export type JsonLd = Record<string, unknown>;
+
+export interface SeoInput {
+  /** Page title without the brand suffix (appended unless `rawTitle`). */
+  title: string;
+  rawTitle?: boolean;
+  description?: string;
+  /** Site-relative canonical path, optionally with a meaningful query (e.g. ?service=). */
+  path: string;
+  image?: string | null;
+  imageAlt?: string;
+  type?: "website" | "article";
+  /** Force noindex (login, booking, 404, thin utility pages). */
+  noindex?: boolean;
+  jsonLd?: JsonLd | JsonLd[];
 }
 
-// Organization/TravelAgency structured data shared across every page so
-// Search Engines and LLMs can reliably identify the business entity (name,
-// contact points, socials) — see "Local Business Schema" / "Contact
-// Transparency" in the SEO audit.
-export const ORGANIZATION_SCHEMA = {
-  "@context": "https://schema.org",
-  "@type": "TravelAgency",
-  "@id": `${SITE_URL}/#organization`,
-  name: "Artchitectours",
-  url: SITE_URL,
-  description:
-    "Artchitectours is a travel agency specialized in architectural trips, curated by architects.",
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Barcelona",
-    addressCountry: "ES",
-  },
-  telephone: "+34 935 196 690",
-  email: "info@artchitectours.com",
-  sameAs: [
-    "https://www.facebook.com/artchitectourstravel",
-    "https://www.instagram.com/artchitectours/",
-    "https://www.youtube.com/user/artchitectoursEsp",
-    "https://www.tripadvisor.es/Attraction_Review-g187497-d3916526-Reviews-Artchitectours-Barcelona_Catalonia.html",
-  ],
-};
+type Tag = Record<string, string>;
 
-export const WEBSITE_SCHEMA = {
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  "@id": `${SITE_URL}/#website`,
-  url: SITE_URL,
-  name: "Artchitectours",
-  publisher: { "@id": `${SITE_URL}/#organization` },
-};
+/** Collapse whitespace and cut at a word boundary — never mid-word, no dangling "al.". */
+export function clampText(text: string | undefined | null, max = 158): string | undefined {
+  if (!text) return undefined;
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return undefined;
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${cut.slice(0, lastSpace > max / 2 ? lastSpace : cut.length).replace(/[\s,;:.–—-]+$/, "")}…`;
+}
+
+export function canonicalUrl(path: string): string {
+  const [pathname, query] = path.split("?");
+  const clean = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
+  return `${SITE_URL}${clean === "/" ? "/" : clean}${query ? `?${query}` : ""}`;
+}
+
+/** Serialise JSON-LD safely for inline <script> (prevents </script> break-outs). */
+export function serializeJsonLd(data: JsonLd | JsonLd[]): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c").replace(/-->/g, "--\\u003e");
+}
+
+export function buildHead(input: SeoInput) {
+  const canonical = canonicalUrl(input.path);
+  const title = input.rawTitle ? input.title : `${input.title} | ${SITE_NAME}`;
+  const description = clampText(input.description);
+  const image = absoluteAssetUrl(input.image ?? undefined) ?? absoluteUrl(DEFAULT_OG_IMAGE_PATH);
+  const noindex = Boolean(input.noindex) || !IS_INDEXABLE;
+
+  const meta: Tag[] = [
+    { title },
+    ...(description ? [{ name: "description", content: description }] : []),
+    {
+      name: "robots",
+      content: noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large",
+    },
+    { property: "og:site_name", content: SITE_NAME },
+    { property: "og:type", content: input.type ?? "website" },
+    { property: "og:title", content: title },
+    ...(description ? [{ property: "og:description", content: description }] : []),
+    { property: "og:url", content: canonical },
+    { property: "og:image", content: image },
+    ...(input.imageAlt ? [{ property: "og:image:alt", content: input.imageAlt }] : []),
+    { property: "og:locale", content: "en_GB" },
+    { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:title", content: title },
+    ...(description ? [{ name: "twitter:description", content: description }] : []),
+    { name: "twitter:image", content: image },
+  ];
+
+  // A noindexed page must not advertise a canonical (mixed signals); indexable
+  // pages always get a self-referencing absolute canonical.
+  const links: Tag[] = input.noindex ? [] : [{ rel: "canonical", href: canonical }];
+
+  const scripts: Array<{ type: string; children: string }> = [];
+  if (input.jsonLd) {
+    scripts.push({ type: "application/ld+json", children: serializeJsonLd(input.jsonLd) });
+  }
+  return { meta, links, scripts };
+}
+
+/** Head for pages that must never be indexed (login, booking flow, 404). */
+export function privateHead(title: string, description?: string) {
+  return buildHead({ title, description, path: "/", noindex: true });
+}
+
+// ---------------------------------------------------------------------------
+// JSON-LD helpers — only facts visible on the page or published contact data.
+// No ratings, invented offers or availability.
+// ---------------------------------------------------------------------------
+
+export function organizationJsonLd(): JsonLd {
+  return {
+    "@type": "TravelAgency",
+    "@id": `${SITE_URL}/#organization`,
+    name: ORGANIZATION.name,
+    url: `${SITE_URL}/`,
+    logo: absoluteUrl("/favicon-512x512.png"),
+    image: absoluteUrl(DEFAULT_OG_IMAGE_PATH),
+    description:
+      "Travel agency specialised in architecture trips curated and guided by architects: scheduled group departures and tailor-made itineraries worldwide.",
+    email: ORGANIZATION.email,
+    telephone: ORGANIZATION.telephone,
+    address: { "@type": "PostalAddress", ...ORGANIZATION.address },
+    sameAs: [...ORGANIZATION.sameAs],
+  };
+}
+
+export function websiteJsonLd(): JsonLd {
+  return {
+    "@type": "WebSite",
+    "@id": `${SITE_URL}/#website`,
+    url: `${SITE_URL}/`,
+    name: SITE_NAME,
+    inLanguage: "en",
+    publisher: { "@id": `${SITE_URL}/#organization` },
+  };
+}
+
+export interface Crumb {
+  name: string;
+  path?: string;
+}
+
+export function breadcrumbJsonLd(crumbs: Crumb[]): JsonLd {
+  const items = [{ name: "Home", path: "/" }, ...crumbs];
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((crumb, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: crumb.name,
+      ...(crumb.path ? { item: canonicalUrl(crumb.path) } : {}),
+    })),
+  };
+}
+
+export function itemListJsonLd(name: string, items: Array<{ name: string; path: string }>): JsonLd {
+  return {
+    "@type": "ItemList",
+    name,
+    numberOfItems: items.length,
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      url: canonicalUrl(item.path),
+    })),
+  };
+}
+
+export interface TripJsonLdInput {
+  path: string;
+  name: string;
+  description?: string;
+  image?: string;
+  /** Visible itinerary day titles, in order. */
+  itinerary?: string[];
+  touristType?: string;
+}
+
+/**
+ * TouristTrip for a trip page. Offers/prices are deliberately omitted: prices
+ * are text from the CMS ("On request", "from 2.950 €") and availability changes
+ * live, so publishing them as structured Offer data could become inaccurate.
+ */
+export function tripJsonLd(input: TripJsonLdInput): JsonLd {
+  const url = canonicalUrl(input.path);
+  return {
+    "@type": "TouristTrip",
+    "@id": `${url}#trip`,
+    name: input.name,
+    url,
+    ...(input.description ? { description: input.description } : {}),
+    ...(input.image ? { image: absoluteAssetUrl(input.image) } : {}),
+    touristType: input.touristType ?? "Architecture and design travellers",
+    provider: { "@id": `${SITE_URL}/#organization` },
+    ...(input.itinerary?.length
+      ? {
+          itinerary: {
+            "@type": "ItemList",
+            itemListElement: input.itinerary.map((name, index) => ({
+              "@type": "ListItem",
+              position: index + 1,
+              name,
+            })),
+          },
+        }
+      : {}),
+  };
+}
+
+export function graphJsonLd(nodes: JsonLd[]): JsonLd {
+  return { "@context": "https://schema.org", "@graph": nodes };
+}

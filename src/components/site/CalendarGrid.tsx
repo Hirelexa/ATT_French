@@ -5,6 +5,7 @@ import { useMapHighlight } from "./MapHighlightContext";
 import { CTAButton } from "./CTAButton";
 import type { Trip } from "./TripCard";
 import type { CmsSectionItem } from "@/lib/api";
+import { responsiveImg, SIZES } from "@/lib/images";
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
@@ -46,9 +47,10 @@ function SpotlightCard({
   const content = (
     <>
       <img
-        src={displayImage}
+        {...responsiveImg(displayImage, SIZES.card)}
         alt={displayTitle}
         loading="lazy"
+        decoding="async"
         width={800}
         height={1000}
         className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
@@ -64,7 +66,8 @@ function SpotlightCard({
       </div>
     </>
   );
-  const className2 = "group relative block overflow-hidden border-[var(--ink)] animate-fade-in " + className;
+  const className2 =
+    "group relative block overflow-hidden border-[var(--ink)] animate-fade-in " + className;
   const style = { animationDelay: `${delay}ms` };
 
   if (overrideLink && (overrideLink.startsWith("http") || overrideLink.startsWith("//"))) {
@@ -128,8 +131,8 @@ function MonthCard({
 
   if (entries.length === 0) {
     return (
-      <div className="aspect-[3/4.5] md:aspect-[3/4.6] min-h-[340px] md:min-h-[400px] 2xl:min-h-[440px] flex flex-col bg-[var(--ink)]">
-        <div className="flex items-center justify-center gap-3 px-3 py-3.5 text-xs md:text-base tracking-[0.28em] uppercase text-[var(--paper)] font-bold">
+      <div className="min-w-0 sm:aspect-[3/4.5] md:aspect-[3/4.6] min-h-[340px] md:min-h-[400px] 2xl:min-h-[440px] flex flex-col bg-[var(--ink)]">
+        <div className="flex items-center justify-center gap-3 px-3 py-3.5 text-xs md:text-base tracking-[0.28em] uppercase text-[var(--ink)] font-bold">
           <span>{monthName}</span>
           <span className="opacity-70">{year}</span>
         </div>
@@ -149,12 +152,12 @@ function MonthCard({
   return (
     <div
       className={
-        "group aspect-[3/4.5] md:aspect-[3/4.6] min-h-[340px] md:min-h-[400px] 2xl:min-h-[440px] relative flex flex-col bg-[var(--ink)] outline-none transition-shadow duration-300 overflow-hidden " +
+        "group min-w-0 sm:aspect-[3/4.5] md:aspect-[3/4.6] min-h-[340px] md:min-h-[400px] 2xl:min-h-[440px] relative flex flex-col bg-[var(--ink)] outline-none transition-shadow duration-300 overflow-hidden " +
         (isHighlighted ? "ring-2 ring-inset ring-[var(--coral)]" : "")
       }
     >
       {/* Month & Year Header + Trip count badge */}
-      <div className="flex items-center justify-between px-3.5 py-3 text-[13px] md:text-[15px] tracking-[0.28em] uppercase text-[var(--paper)] font-bold z-10 bg-[var(--ink)]">
+      <div className="flex items-center justify-between px-3.5 py-3 text-[13px] md:text-[15px] tracking-[0.28em] uppercase text-[var(--ink)] font-bold z-10 bg-[var(--ink)]">
         <div className="flex items-center gap-2">
           <span>{monthName}</span>
           <span className="opacity-60 text-xs md:text-sm">{activeEntry.year || year}</span>
@@ -164,7 +167,7 @@ function MonthCard({
             <span className="text-xs md:text-sm opacity-80 tracking-normal font-semibold">
               {(currentIndex % entries.length) + 1}/{entries.length}
             </span>
-            <span className="bg-[var(--coral)] text-[var(--paper)] text-xs tracking-[0.12em] px-2.5 py-1 font-bold uppercase rounded-full shadow-sm">
+            <span className="bg-[var(--coral)] text-[var(--ink)] text-xs tracking-[0.12em] px-2.5 py-1 font-bold uppercase rounded-full shadow-sm">
               {entries.length} trips
             </span>
           </div>
@@ -183,7 +186,7 @@ function MonthCard({
           className="absolute inset-0 block"
         >
           {entries.map((entry, idx) => {
-            const isCurrent = idx === (currentIndex % entries.length);
+            const isCurrent = idx === currentIndex % entries.length;
             return (
               <div
                 key={entry.trip.slug}
@@ -193,9 +196,10 @@ function MonthCard({
                 }
               >
                 <img
-                  src={entry.trip.image}
+                  {...responsiveImg(entry.trip.image, SIZES.card)}
                   alt={entry.trip.destination}
                   loading="lazy"
+                  decoding="async"
                   width={500}
                   height={600}
                   className={
@@ -206,7 +210,9 @@ function MonthCard({
                 <div
                   className={
                     "absolute inset-0 bg-[var(--coral)]/0 transition-colors duration-500 mix-blend-multiply pointer-events-none " +
-                    (isHighlighted && isCurrent ? "bg-[var(--coral)]/25" : "group-hover:bg-[var(--coral)]/20")
+                    (isHighlighted && isCurrent
+                      ? "bg-[var(--coral)]/25"
+                      : "group-hover:bg-[var(--coral)]/20")
                   }
                 />
               </div>
@@ -224,7 +230,7 @@ function MonthCard({
               e.stopPropagation();
               setCurrentIndex((prev) => (prev - 1 + entries.length) % entries.length);
             }}
-            className="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 md:w-9 md:h-9 flex items-center justify-center rounded-full bg-[var(--ink)]/85 text-[var(--paper)] hover:bg-[var(--coral)] hover:text-[var(--ink)] transition-all duration-200 border border-[var(--paper)]/40 shadow-lg active:scale-90 cursor-pointer"
+            className="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 md:w-9 md:h-9 flex items-center justify-center rounded-full bg-[var(--ink)]/85 text-[var(--ink)] hover:bg-[var(--coral)] hover:text-[var(--ink)] transition-all duration-200 border border-[var(--paper)]/40 shadow-lg active:scale-90 cursor-pointer"
           >
             <ChevronLeft className="w-4.5 h-4.5 stroke-[2.5]" />
           </button>
@@ -240,7 +246,7 @@ function MonthCard({
               e.stopPropagation();
               setCurrentIndex((prev) => (prev + 1) % entries.length);
             }}
-            className="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 md:w-9 md:h-9 flex items-center justify-center rounded-full bg-[var(--ink)]/85 text-[var(--paper)] hover:bg-[var(--coral)] hover:text-[var(--ink)] transition-all duration-200 border border-[var(--paper)]/40 shadow-lg active:scale-90 cursor-pointer"
+            className="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 md:w-9 md:h-9 flex items-center justify-center rounded-full bg-[var(--ink)]/85 text-[var(--ink)] hover:bg-[var(--coral)] hover:text-[var(--ink)] transition-all duration-200 border border-[var(--paper)]/40 shadow-lg active:scale-90 cursor-pointer"
           >
             <ChevronRight className="w-4.5 h-4.5 stroke-[2.5]" />
           </button>
@@ -252,7 +258,7 @@ function MonthCard({
         to="/trips/$slug"
         params={{ slug: activeTrip.slug }}
         className={
-          "px-3.5 py-3 flex flex-col items-center justify-center gap-1.5 text-[12px] md:text-[13px] tracking-[0.24em] uppercase text-[var(--paper)] font-bold transition-colors duration-300 z-10 " +
+          "px-3.5 py-3 flex flex-col items-center justify-center gap-1.5 text-[12px] md:text-[13px] tracking-[0.24em] uppercase text-[var(--ink)] font-bold transition-colors duration-300 z-10 " +
           (isHighlighted
             ? "bg-[var(--coral)] text-[var(--ink)]"
             : "bg-[var(--ink)] group-hover:bg-[var(--coral)] group-hover:text-[var(--ink)]")
@@ -275,7 +281,7 @@ function MonthCard({
                 }}
                 className={
                   "h-1.5 rounded-full transition-all duration-300 cursor-pointer " +
-                  (dotIdx === (currentIndex % entries.length)
+                  (dotIdx === currentIndex % entries.length
                     ? "w-4 bg-[var(--paper)]"
                     : "w-1.5 bg-[var(--paper)]/40 hover:bg-[var(--paper)]/80")
                 }
@@ -313,7 +319,8 @@ export function CalendarGrid({
   const { hovered, setHovered } = useMapHighlight();
   const marqueeText = copy.scheduledMarquee || TOP;
   const scheduledHeading = copy.scheduledHeading || "Scheduled Open Travel Packages";
-  const scheduledSubtitle = copy.scheduledSubtitle || "The best architectural destinations worldwide";
+  const scheduledSubtitle =
+    copy.scheduledSubtitle || "The best architectural destinations worldwide";
   const proposedHeading = copy.proposedHeading || "Proposed Architecture Trips";
   const proposedSubtitle = copy.proposedSubtitle || "Curated itineraries we're planning next";
   const proposedFooter =
@@ -383,7 +390,10 @@ export function CalendarGrid({
       // environments. Exact slug match must always win when it exists.
       matchedTrip =
         trips.find((t) => t.slug.toLowerCase() === targetSlug) ??
-        trips.find((t) => t.slug.toLowerCase().includes(targetSlug) || targetSlug.includes(t.slug.toLowerCase())) ??
+        trips.find(
+          (t) =>
+            t.slug.toLowerCase().includes(targetSlug) || targetSlug.includes(t.slug.toLowerCase()),
+        ) ??
         trips.find((t) => t.destination.toLowerCase().includes(targetSlug));
     }
 
@@ -392,8 +402,16 @@ export function CalendarGrid({
       const available = (t: Trip) => !matchedSlugs.has(t.slug);
       matchedTrip =
         trips.find((t) => available(t) && fallbackCandidates.some((c) => t.slug === c)) ??
-        trips.find((t) => available(t) && fallbackCandidates.some((c) => t.slug.includes(c) || c.includes(t.slug))) ??
-        trips.find((t) => available(t) && fallbackCandidates.some((c) => t.destination.toLowerCase().includes(c.toLowerCase())));
+        trips.find(
+          (t) =>
+            available(t) &&
+            fallbackCandidates.some((c) => t.slug.includes(c) || c.includes(t.slug)),
+        ) ??
+        trips.find(
+          (t) =>
+            available(t) &&
+            fallbackCandidates.some((c) => t.destination.toLowerCase().includes(c.toLowerCase())),
+        );
     }
 
     if (!matchedTrip) {
@@ -416,10 +434,15 @@ export function CalendarGrid({
     <section className="border-t border-[var(--ink)]">
       {/* Heading */}
       <div className="px-6 md:px-10 py-10 border-b border-[var(--ink)] text-center">
-        <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{scheduledHeading}</h2>
+        <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">
+          {scheduledHeading}
+        </h2>
         <p className="mt-3 text-sm md:text-base uppercase tracking-[0.12em]">{scheduledSubtitle}</p>
         <p className="mt-2 text-[11px] tracking-[0.22em] uppercase">
-          <a href="/contact" className="underline">Contact us</a> for information on current open trips
+          <a href="/contact" className="underline">
+            Contact us
+          </a>{" "}
+          for information on current open trips
         </p>
       </div>
 
@@ -454,10 +477,17 @@ export function CalendarGrid({
       {/* Proposed Architecture Trips (2 big + 2 small layout) */}
       <div className="border-b border-[var(--ink)]">
         <div className="px-6 md:px-10 py-10 border-b border-[var(--ink)] text-center">
-          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{proposedHeading}</h2>
-          <p className="mt-3 text-sm md:text-base uppercase tracking-[0.12em]">{proposedSubtitle}</p>
+          <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">
+            {proposedHeading}
+          </h2>
+          <p className="mt-3 text-sm md:text-base uppercase tracking-[0.12em]">
+            {proposedSubtitle}
+          </p>
           <p className="mt-2 text-[11px] tracking-[0.22em] uppercase">
-            <a href="/contact" className="underline">Contact us</a> to express your interest or suggest a destination
+            <a href="/contact" className="underline">
+              Contact us
+            </a>{" "}
+            to express your interest or suggest a destination
           </p>
         </div>
 
@@ -509,15 +539,24 @@ export function CalendarGrid({
 
         <Link
           to="/trips"
-          className="group relative block overflow-hidden border-t border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] px-6 md:px-10 py-6 md:py-8 text-center transition-colors duration-500 hover:bg-[var(--coral)] hover:text-[var(--paper)]"
+          className="group relative block overflow-hidden border-t border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] px-6 md:px-10 py-6 md:py-8 text-center transition-colors duration-500 hover:bg-[var(--coral)] hover:text-[var(--ink)]"
         >
           <span className="relative z-10 inline-flex items-center justify-center gap-3 text-sm md:text-lg tracking-[0.22em] uppercase font-bold">
-            <span className="transition-transform duration-500 group-hover:-translate-y-0.5">View all trips</span>
-            <span className="inline-block transition-transform duration-500 group-hover:translate-x-2" aria-hidden>→</span>
+            <span className="transition-transform duration-500 group-hover:-translate-y-0.5">
+              View all trips
+            </span>
+            <span
+              className="inline-block transition-transform duration-500 group-hover:translate-x-2"
+              aria-hidden
+            >
+              →
+            </span>
           </span>
         </Link>
         <div className="border-t border-[var(--ink)] px-6 md:px-10 py-8 md:py-10 flex justify-center">
-          <CTAButton to="/contact" hash="form">Customize Your Trip</CTAButton>
+          <CTAButton to="/contact" hash="form">
+            Customize Your Trip
+          </CTAButton>
         </div>
       </div>
 
