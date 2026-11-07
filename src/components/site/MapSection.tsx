@@ -1,19 +1,13 @@
 import { useMemo, useState, useRef, useCallback } from "react";
 import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "motion/react";
-import {
-  Compass,
-  ArrowRight,
-  ZoomIn,
-  ZoomOut,
-  RotateCcw,
-  Move,
-} from "lucide-react";
+import { Compass, ArrowRight, ZoomIn, ZoomOut, RotateCcw, Move } from "lucide-react";
 import { WorldMap } from "@/components/ui/world-map";
 import { useMapHighlight } from "./MapHighlightContext";
 import { latLngToMapPercent, snapMapPercentToLandDot, type LatLng } from "@/lib/mapCoordinates";
 import type { Trip } from "./TripCard";
 import { getTripStatusLabel } from "./TripCard";
+import { responsiveImg, SIZES } from "@/lib/images";
 import { CATALOG_TRIPS_BY_REGION } from "@/lib/api";
 
 // Headings for the catalog list under the map, keyed by CATALOG_TRIPS_BY_REGION.region.
@@ -94,7 +88,8 @@ export function getTripStatusCategory(trip: Trip): MapTripStatusCategory {
     status === "catalog" ||
     status === "on request" ||
     (trip.dates && trip.dates.toLowerCase().includes("dates on request")) ||
-    (!trip.price || trip.price.trim().toLowerCase() === "on request") ||
+    !trip.price ||
+    trip.price.trim().toLowerCase() === "on request" ||
     getTripStatusLabel(trip) === "On Request"
   ) {
     return "catalog";
@@ -165,7 +160,8 @@ type TripWithCoords = Trip & {
   statusCategory: MapTripStatusCategory;
 };
 
-type FilterType = "all" | "open" | "completed" | "catalog" | "customize" | "europe" | "americas" | "asia-me";
+type FilterType =
+  "all" | "open" | "completed" | "catalog" | "customize" | "europe" | "americas" | "asia-me";
 
 // Which pin keeps the exact location when several trips share one spot.
 const STATUS_PLACEMENT_ORDER: Record<MapTripStatusCategory, number> = {
@@ -209,7 +205,12 @@ function categorizeRegion(trip: Trip): "europe" | "americas" | "asia-me" | "othe
   const continent = (trip.continent ?? "").toLowerCase();
   if (continent.includes("europe")) return "europe";
   if (continent.includes("america")) return "americas";
-  if (continent.includes("asia") || continent.includes("middle east") || continent.includes("africa") || continent.includes("oceania")) {
+  if (
+    continent.includes("asia") ||
+    continent.includes("middle east") ||
+    continent.includes("africa") ||
+    continent.includes("oceania")
+  ) {
     return "asia-me";
   }
   return "other";
@@ -249,7 +250,6 @@ export function MapSection({
     customize: customizeColor,
   };
 
-
   // Zoom & Pan state
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -258,11 +258,13 @@ export function MapSection({
   const hasDraggedRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const isTopDisabled = topMarquee === "" || topMarquee === "disabled" || topAnimation === "disabled";
+  const isTopDisabled =
+    topMarquee === "" || topMarquee === "disabled" || topAnimation === "disabled";
   const isTopPaused = topAnimation === "paused";
   const effectiveTop = (!isTopDisabled && (topMarquee || MSG)) || null;
 
-  const isBottomDisabled = bottomMarquee === "" || bottomMarquee === "disabled" || bottomAnimation === "disabled";
+  const isBottomDisabled =
+    bottomMarquee === "" || bottomMarquee === "disabled" || bottomAnimation === "disabled";
   const isBottomPaused = bottomAnimation === "paused";
   const effectiveBottom = (!isBottomDisabled && (bottomMarquee || FOOT)) || null;
 
@@ -271,7 +273,7 @@ export function MapSection({
     const standardSlugs = new Set(
       trips
         .filter((t) => getTripStatusCategory(t) !== "customize")
-        .map((t) => t.slug.toLowerCase().replace(/^(mot-|make-your-own-trip-)/, ""))
+        .map((t) => t.slug.toLowerCase().replace(/^(mot-|make-your-own-trip-)/, "")),
     );
 
     const dedupedTrips = trips.filter((t) => {
@@ -310,7 +312,10 @@ export function MapSection({
     for (const group of groups.values()) {
       if (group.length < 2) continue;
       // Open trips keep the exact spot; the rest take the nearest free land dots.
-      group.sort((a, b) => STATUS_PLACEMENT_ORDER[a.statusCategory] - STATUS_PLACEMENT_ORDER[b.statusCategory]);
+      group.sort(
+        (a, b) =>
+          STATUS_PLACEMENT_ORDER[a.statusCategory] - STATUS_PLACEMENT_ORDER[b.statusCategory],
+      );
       const spots = nearestFreeLandDots(group[0].percent, group.length);
       group.forEach((t, i) => {
         t.percent = spots[i];
@@ -320,13 +325,34 @@ export function MapSection({
   }, [trips]);
 
   // Counts for filter tabs
-  const openCount = useMemo(() => plottedTrips.filter((t) => t.statusCategory === "open").length, [plottedTrips]);
-  const completedCount = useMemo(() => plottedTrips.filter((t) => t.statusCategory === "completed").length, [plottedTrips]);
-  const catalogCount = useMemo(() => plottedTrips.filter((t) => t.statusCategory === "catalog").length, [plottedTrips]);
-  const customizeCount = useMemo(() => plottedTrips.filter((t) => t.statusCategory === "customize").length, [plottedTrips]);
-  const europeCount = useMemo(() => plottedTrips.filter((t) => t.regionGroup === "europe").length, [plottedTrips]);
-  const americasCount = useMemo(() => plottedTrips.filter((t) => t.regionGroup === "americas").length, [plottedTrips]);
-  const asiaCount = useMemo(() => plottedTrips.filter((t) => t.regionGroup === "asia-me").length, [plottedTrips]);
+  const openCount = useMemo(
+    () => plottedTrips.filter((t) => t.statusCategory === "open").length,
+    [plottedTrips],
+  );
+  const completedCount = useMemo(
+    () => plottedTrips.filter((t) => t.statusCategory === "completed").length,
+    [plottedTrips],
+  );
+  const catalogCount = useMemo(
+    () => plottedTrips.filter((t) => t.statusCategory === "catalog").length,
+    [plottedTrips],
+  );
+  const customizeCount = useMemo(
+    () => plottedTrips.filter((t) => t.statusCategory === "customize").length,
+    [plottedTrips],
+  );
+  const europeCount = useMemo(
+    () => plottedTrips.filter((t) => t.regionGroup === "europe").length,
+    [plottedTrips],
+  );
+  const americasCount = useMemo(
+    () => plottedTrips.filter((t) => t.regionGroup === "americas").length,
+    [plottedTrips],
+  );
+  const asiaCount = useMemo(
+    () => plottedTrips.filter((t) => t.regionGroup === "asia-me").length,
+    [plottedTrips],
+  );
 
   const isTripMatching = (t: TripWithCoords) => {
     if (selectedFilter === "all") return true;
@@ -402,7 +428,12 @@ export function MapSection({
     if (filter === "all") {
       setZoom(1);
       setPan({ x: 0, y: 0 });
-    } else if (filter === "open" || filter === "completed" || filter === "catalog" || filter === "customize") {
+    } else if (
+      filter === "open" ||
+      filter === "completed" ||
+      filter === "catalog" ||
+      filter === "customize"
+    ) {
       setZoom(1.2);
     } else if (filter === "europe") {
       setZoom(1.8);
@@ -487,13 +518,15 @@ export function MapSection({
   return (
     <section className="border-t border-[var(--ink)] bg-[var(--paper)]">
       {/* Top marquee header */}
-      {effectiveTop && (
-        topLink ? (
+      {effectiveTop &&
+        (topLink ? (
           <a href={topLink} className="block no-underline">
             <div className="bg-[var(--paper)] text-[var(--ink)] border-b border-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden cursor-pointer hover:opacity-95">
               <div
                 className="marquee-track pl-3 md:pl-4 uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none"
-                style={isTopPaused ? { animation: "none", animationPlayState: "paused" } : undefined}
+                style={
+                  isTopPaused ? { animation: "none", animationPlayState: "paused" } : undefined
+                }
               >
                 <span>{effectiveTop} · </span>
                 <span aria-hidden>{effectiveTop} · </span>
@@ -510,8 +543,7 @@ export function MapSection({
               <span aria-hidden>{effectiveTop} · </span>
             </div>
           </div>
-        )
-      )}
+        ))}
 
       {/* Interactive Toolbar for exploration, status filtering & Region Zooming */}
       <div className="border-b border-[var(--ink)] bg-[var(--paper)] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs md:text-sm">
@@ -553,7 +585,11 @@ export function MapSection({
             style={
               selectedFilter === "completed"
                 ? { backgroundColor: completedColor, borderColor: completedColor, color: "#ffffff" }
-                : { backgroundColor: "#ffffff", borderColor: `${completedColor}80`, color: completedColor }
+                : {
+                    backgroundColor: "#ffffff",
+                    borderColor: `${completedColor}80`,
+                    color: completedColor,
+                  }
             }
             className="px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm flex items-center gap-1.5 shadow-sm"
           >
@@ -569,14 +605,15 @@ export function MapSection({
             style={
               selectedFilter === "catalog"
                 ? { backgroundColor: catalogColor, borderColor: catalogColor, color: "#ffffff" }
-                : { backgroundColor: "#ffffff", borderColor: `${catalogColor}80`, color: catalogColor }
+                : {
+                    backgroundColor: "#ffffff",
+                    borderColor: `${catalogColor}80`,
+                    color: catalogColor,
+                  }
             }
             className="px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm flex items-center gap-1.5 shadow-sm"
           >
-            <span
-              className="w-2.5 h-2.5 rounded-full"
-              style={{ backgroundColor: catalogColor }}
-            />
+            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: catalogColor }} />
             {labels?.otherTrips || "Other Trips"} ({catalogCount})
           </button>
 
@@ -585,7 +622,11 @@ export function MapSection({
             style={
               selectedFilter === "customize"
                 ? { backgroundColor: customizeColor, borderColor: customizeColor, color: "#ffffff" }
-                : { backgroundColor: "#ffffff", borderColor: `${customizeColor}80`, color: customizeColor }
+                : {
+                    backgroundColor: "#ffffff",
+                    borderColor: `${customizeColor}80`,
+                    color: customizeColor,
+                  }
             }
             className="px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm flex items-center gap-1.5 shadow-sm"
           >
@@ -631,8 +672,6 @@ export function MapSection({
             Asia & ME ({asiaCount})
           </button>
         </div>
-
-
       </div>
 
       {/* World Map interactive zoomable viewport container */}
@@ -696,7 +735,11 @@ export function MapSection({
                       {trip.statusCategory === "customize" || isMotMapTrip(trip) ? (
                         <Link
                           to="/make-your-own-trip/$slug"
-                          params={{ slug: trip.slug.replace(/^mot-/, "").replace(/^make-your-own-trip\//, "") }}
+                          params={{
+                            slug: trip.slug
+                              .replace(/^mot-/, "")
+                              .replace(/^make-your-own-trip\//, ""),
+                          }}
                           tabIndex={isMatch ? undefined : -1}
                           aria-disabled={!isMatch || undefined}
                           onClick={(e) => {
@@ -716,7 +759,9 @@ export function MapSection({
                           {/* Animated Pulsing Radar Rings */}
                           <span
                             className={`absolute rounded-full transition-all duration-300 pointer-events-none ${
-                              isActive ? "w-10 h-10 animate-ping" : "w-6 h-6 group-hover:w-8 group-hover:h-8"
+                              isActive
+                                ? "w-10 h-10 animate-ping"
+                                : "w-6 h-6 group-hover:w-8 group-hover:h-8"
                             }`}
                             style={{
                               backgroundColor: pinColor,
@@ -743,7 +788,9 @@ export function MapSection({
                             }`}
                           >
                             <span>{trip.destination}</span>
-                            <span style={{ color: pinColor }} className="text-[9px]">→</span>
+                            <span style={{ color: pinColor }} className="text-[9px]">
+                              →
+                            </span>
                           </span>
                         </Link>
                       ) : (
@@ -769,7 +816,9 @@ export function MapSection({
                           {/* Animated Pulsing Radar Rings */}
                           <span
                             className={`absolute rounded-full transition-all duration-300 pointer-events-none ${
-                              isActive ? "w-10 h-10 animate-ping" : "w-6 h-6 group-hover:w-8 group-hover:h-8"
+                              isActive
+                                ? "w-10 h-10 animate-ping"
+                                : "w-6 h-6 group-hover:w-8 group-hover:h-8"
                             }`}
                             style={{
                               backgroundColor: pinColor,
@@ -796,7 +845,9 @@ export function MapSection({
                             }`}
                           >
                             <span>{trip.destination}</span>
-                            <span style={{ color: pinColor }} className="text-[9px]">→</span>
+                            <span style={{ color: pinColor }} className="text-[9px]">
+                              →
+                            </span>
                           </span>
                         </Link>
                       )}
@@ -804,186 +855,192 @@ export function MapSection({
                   </div>
                 );
               })}
-
             </div>
           </WorldMap>
         </div>
 
         {/* Hover Preview Card (Rendered at root container level for fixed crisp size) */}
         <AnimatePresence>
-          {active && (() => {
-            const style = STATUS_CATEGORY_STYLES[active.statusCategory];
-            const isCompleted = active.statusCategory === "completed";
+          {active &&
+            (() => {
+              const style = STATUS_CATEGORY_STYLES[active.statusCategory];
+              const isCompleted = active.statusCategory === "completed";
 
-            const width = containerRef.current?.clientWidth || 800;
-            const height = containerRef.current?.clientHeight || 500;
-            const pinX = (active.percent.x / 100) * width;
-            const pinY = (active.percent.y / 100) * height;
-            const centerX = width / 2;
-            const centerY = height / 2;
-            const screenX = centerX + (pinX - centerX) * zoom + pan.x;
-            const screenY = centerY + (pinY - centerY) * zoom + pan.y;
+              const width = containerRef.current?.clientWidth || 800;
+              const height = containerRef.current?.clientHeight || 500;
+              const pinX = (active.percent.x / 100) * width;
+              const pinY = (active.percent.y / 100) * height;
+              const centerX = width / 2;
+              const centerY = height / 2;
+              const screenX = centerX + (pinX - centerX) * zoom + pan.x;
+              const screenY = centerY + (pinY - centerY) * zoom + pan.y;
 
-            const cardWidth = 270;
-            const cardHeight = 310;
-            let left = screenX + 16;
-            if (left + cardWidth > width - 16) {
-              left = screenX - cardWidth - 16;
-            }
-            left = Math.max(16, Math.min(left, width - cardWidth - 16));
-            let top = screenY - 60;
-            if (top + cardHeight > height - 16) {
-              top = height - cardHeight - 16;
-            }
-            top = Math.max(16, top);
+              const cardWidth = 270;
+              const cardHeight = 310;
+              let left = screenX + 16;
+              if (left + cardWidth > width - 16) {
+                left = screenX - cardWidth - 16;
+              }
+              left = Math.max(16, Math.min(left, width - cardWidth - 16));
+              let top = screenY - 60;
+              if (top + cardHeight > height - 16) {
+                top = height - cardHeight - 16;
+              }
+              top = Math.max(16, top);
 
-            return (
-              <motion.div
-                key={active.slug}
-                initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 4, scale: 0.96 }}
-                transition={{ duration: 0.18, ease: "easeOut" }}
-                className="absolute z-50 w-64 sm:w-72 border border-[var(--ink)] bg-[var(--paper)] shadow-[8px_8px_0_0_var(--ink)] pointer-events-auto cursor-pointer"
-                style={{
-                  left: `${left}px`,
-                  top: `${top}px`,
-                }}
-                onMouseEnter={() => setHovered(active.slug)}
-                onMouseLeave={() => setHovered(null)}
-              >
-                {active.statusCategory === "customize" || isMotMapTrip(active) ? (
-                  <Link
-                    to="/make-your-own-trip/$slug"
-                    params={{ slug: active.slug.replace(/^mot-/, "").replace(/^make-your-own-trip\//, "") }}
-                    className="block group outline-none"
-                  >
-                    <div
-                      className="flex items-center justify-between px-3 py-1.5 text-[10px] tracking-[0.22em] uppercase font-extrabold text-white"
-                      style={{ backgroundColor: categoryColors[active.statusCategory] || openColor }}
+              return (
+                <motion.div
+                  key={active.slug}
+                  initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 4, scale: 0.96 }}
+                  transition={{ duration: 0.18, ease: "easeOut" }}
+                  className="absolute z-50 w-64 sm:w-72 border border-[var(--ink)] bg-[var(--paper)] shadow-[8px_8px_0_0_var(--ink)] pointer-events-auto cursor-pointer"
+                  style={{
+                    left: `${left}px`,
+                    top: `${top}px`,
+                  }}
+                  onMouseEnter={() => setHovered(active.slug)}
+                  onMouseLeave={() => setHovered(null)}
+                >
+                  {active.statusCategory === "customize" || isMotMapTrip(active) ? (
+                    <Link
+                      to="/make-your-own-trip/$slug"
+                      params={{
+                        slug: active.slug.replace(/^mot-/, "").replace(/^make-your-own-trip\//, ""),
+                      }}
+                      className="block group outline-none"
                     >
-                      <span>{style.cardBannerLabel}</span>
-                      <div className="flex items-center gap-1">
-                        <span>{active.month}</span>
-                        <ArrowRight className="w-3 h-3 ml-1 group-hover:translate-x-0.5 transition-transform" />
-                      </div>
-                    </div>
-
-                    <div className="aspect-[16/10] overflow-hidden border-b border-[var(--ink)] bg-neutral-100 relative">
-                      <img
-                        src={active.image}
-                        alt={active.destination}
-                        width={400}
-                        height={250}
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).src =
-                            "https://images.unsplash.com/photo-1580655653885-65763b2597d0?auto=format&fit=crop&w=1200&q=80";
+                      <div
+                        className="flex items-center justify-between px-3 py-1.5 text-[10px] tracking-[0.22em] uppercase font-extrabold text-white"
+                        style={{
+                          backgroundColor: categoryColors[active.statusCategory] || openColor,
                         }}
-                        className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
-                          isCompleted ? "grayscale filter contrast-125" : ""
-                        }`}
-                      />
-                      {isCompleted && (
-                        <span className="absolute top-2 left-2 z-20 bg-black text-white text-[10px] font-extrabold uppercase px-2 py-0.5 tracking-wider shadow-md">
-                          COMPLETED!
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="p-3 bg-[var(--paper)]">
-                      <div className="text-[13px] sm:text-sm uppercase font-extrabold tracking-[0.04em] text-[var(--ink)] leading-snug group-hover:text-[#f05d3b] transition-colors">
-                        {active.destination}
-                      </div>
-                      <div className="text-[10px] tracking-[0.18em] uppercase text-[var(--muted-foreground)] mt-1 font-bold">
-                        {active.dates}
+                      >
+                        <span>{style.cardBannerLabel}</span>
+                        <div className="flex items-center gap-1">
+                          <span>{active.month}</span>
+                          <ArrowRight className="w-3 h-3 ml-1 group-hover:translate-x-0.5 transition-transform" />
+                        </div>
                       </div>
 
-                      <div className="mt-2.5 pt-2 border-t border-[var(--ink)]/15 flex items-center justify-between">
-                        {active.price && active.price !== "On request" ? (
-                          <div className="text-[11px] font-extrabold text-[#f05d3b]">
-                            <span>PRICE: {active.price}</span>
-                          </div>
-                        ) : (
-                          <div className="text-[10px] font-bold uppercase text-[var(--muted-foreground)]">
-                            Price on request
-                          </div>
+                      <div className="aspect-[16/10] overflow-hidden border-b border-[var(--ink)] bg-neutral-100 relative">
+                        <img
+                          src={active.image}
+                          alt={active.destination}
+                          width={400}
+                          height={250}
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src =
+                              "https://images.unsplash.com/photo-1580655653885-65763b2597d0?auto=format&fit=crop&w=1200&q=80";
+                          }}
+                          className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
+                            isCompleted ? "grayscale filter contrast-125" : ""
+                          }`}
+                        />
+                        {isCompleted && (
+                          <span className="absolute top-2 left-2 z-20 bg-black text-white text-[10px] font-extrabold uppercase px-2 py-0.5 tracking-wider shadow-md">
+                            COMPLETED!
+                          </span>
                         )}
-
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider group-hover:bg-[#f05d3b] transition-colors shadow-sm">
-                          <span>{style.cardBtnLabel}</span>
-                          <ArrowRight className="w-3 h-3" />
-                        </span>
                       </div>
-                    </div>
-                  </Link>
-                ) : (
-                  <Link
-                    to="/trips/$slug"
-                    params={{ slug: active.slug }}
-                    className="block group outline-none"
-                  >
-                    <div
-                      className="flex items-center justify-between px-3 py-1.5 text-[10px] tracking-[0.22em] uppercase font-extrabold text-white"
-                      style={{ backgroundColor: categoryColors[active.statusCategory] || openColor }}
+
+                      <div className="p-3 bg-[var(--paper)]">
+                        <div className="text-[13px] sm:text-sm uppercase font-extrabold tracking-[0.04em] text-[var(--ink)] leading-snug group-hover:text-[#f05d3b] transition-colors">
+                          {active.destination}
+                        </div>
+                        <div className="text-[10px] tracking-[0.18em] uppercase text-[var(--muted-foreground)] mt-1 font-bold">
+                          {active.dates}
+                        </div>
+
+                        <div className="mt-2.5 pt-2 border-t border-[var(--ink)]/15 flex items-center justify-between">
+                          {active.price && active.price !== "On request" ? (
+                            <div className="text-[11px] font-extrabold text-[#f05d3b]">
+                              <span>PRICE: {active.price}</span>
+                            </div>
+                          ) : (
+                            <div className="text-[10px] font-bold uppercase text-[var(--muted-foreground)]">
+                              Price on request
+                            </div>
+                          )}
+
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider group-hover:bg-[#f05d3b] transition-colors shadow-sm">
+                            <span>{style.cardBtnLabel}</span>
+                            <ArrowRight className="w-3 h-3" />
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  ) : (
+                    <Link
+                      to="/trips/$slug"
+                      params={{ slug: active.slug }}
+                      className="block group outline-none"
                     >
-                      <span>{style.cardBannerLabel}</span>
-                      <div className="flex items-center gap-1">
-                        <span>{active.month}</span>
-                        <ArrowRight className="w-3 h-3 ml-1 group-hover:translate-x-0.5 transition-transform" />
-                      </div>
-                    </div>
-
-                    <div className="aspect-[16/10] overflow-hidden border-b border-[var(--ink)] bg-neutral-100 relative">
-                      <img
-                        src={active.image}
-                        alt={active.destination}
-                        width={400}
-                        height={250}
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).src =
-                            "https://images.unsplash.com/photo-1580655653885-65763b2597d0?auto=format&fit=crop&w=1200&q=80";
+                      <div
+                        className="flex items-center justify-between px-3 py-1.5 text-[10px] tracking-[0.22em] uppercase font-extrabold text-white"
+                        style={{
+                          backgroundColor: categoryColors[active.statusCategory] || openColor,
                         }}
-                        className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
-                          isCompleted ? "grayscale filter contrast-125" : ""
-                        }`}
-                      />
-                      {isCompleted && (
-                        <span className="absolute top-2 left-2 z-20 bg-black text-white text-[10px] font-extrabold uppercase px-2 py-0.5 tracking-wider shadow-md">
-                          COMPLETED!
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="p-3 bg-[var(--paper)]">
-                      <div className="text-[13px] sm:text-sm uppercase font-extrabold tracking-[0.04em] text-[var(--ink)] leading-snug group-hover:text-[#f05d3b] transition-colors">
-                        {active.destination}
-                      </div>
-                      <div className="text-[10px] tracking-[0.18em] uppercase text-[var(--muted-foreground)] mt-1 font-bold">
-                        {active.dates}
+                      >
+                        <span>{style.cardBannerLabel}</span>
+                        <div className="flex items-center gap-1">
+                          <span>{active.month}</span>
+                          <ArrowRight className="w-3 h-3 ml-1 group-hover:translate-x-0.5 transition-transform" />
+                        </div>
                       </div>
 
-                      <div className="mt-2.5 pt-2 border-t border-[var(--ink)]/15 flex items-center justify-between">
-                        {active.price && active.price !== "On request" ? (
-                          <div className="text-[11px] font-extrabold text-[#f05d3b]">
-                            <span>PRICE: {active.price}</span>
-                          </div>
-                        ) : (
-                          <div className="text-[10px] font-bold uppercase text-[var(--muted-foreground)]">
-                            Price on request
-                          </div>
+                      <div className="aspect-[16/10] overflow-hidden border-b border-[var(--ink)] bg-neutral-100 relative">
+                        <img
+                          {...responsiveImg(active.image, "320px", 480)}
+                          alt={active.destination}
+                          width={400}
+                          height={250}
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src =
+                              "https://images.unsplash.com/photo-1580655653885-65763b2597d0?auto=format&fit=crop&w=1200&q=80";
+                          }}
+                          className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
+                            isCompleted ? "grayscale filter contrast-125" : ""
+                          }`}
+                        />
+                        {isCompleted && (
+                          <span className="absolute top-2 left-2 z-20 bg-black text-white text-[10px] font-extrabold uppercase px-2 py-0.5 tracking-wider shadow-md">
+                            COMPLETED!
+                          </span>
                         )}
-
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider group-hover:bg-[#f05d3b] transition-colors shadow-sm">
-                          <span>{style.cardBtnLabel}</span>
-                          <ArrowRight className="w-3 h-3" />
-                        </span>
                       </div>
-                    </div>
-                  </Link>
-                )}
-              </motion.div>
-            );
-          })()}
+
+                      <div className="p-3 bg-[var(--paper)]">
+                        <div className="text-[13px] sm:text-sm uppercase font-extrabold tracking-[0.04em] text-[var(--ink)] leading-snug group-hover:text-[var(--coral-ink)] transition-colors">
+                          {active.destination}
+                        </div>
+                        <div className="text-[10px] tracking-[0.18em] uppercase text-[var(--muted-foreground)] mt-1 font-bold">
+                          {active.dates}
+                        </div>
+
+                        <div className="mt-2.5 pt-2 border-t border-[var(--ink)]/15 flex items-center justify-between">
+                          {active.price && active.price !== "On request" ? (
+                            <div className="text-[11px] font-extrabold text-[var(--coral-ink)]">
+                              <span>PRICE: {active.price}</span>
+                            </div>
+                          ) : (
+                            <div className="text-[10px] font-bold uppercase text-[var(--muted-foreground)]">
+                              Price on request
+                            </div>
+                          )}
+
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider group-hover:bg-[#f05d3b] transition-colors shadow-sm">
+                            <span>{style.cardBtnLabel}</span>
+                            <ArrowRight className="w-3 h-3" />
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  )}
+                </motion.div>
+              );
+            })()}
         </AnimatePresence>
 
         {/* Floating Zoom & Pan Controls Widget */}
@@ -1017,7 +1074,7 @@ export function MapSection({
               type="button"
               onClick={handleResetZoom}
               title="Reset View (100%)"
-              className="p-1.5 text-[#f05d3b] hover:bg-[#f05d3b]/10 active:bg-[#f05d3b]/20 transition-colors ml-0.5 border-l border-[var(--ink)]/20 pl-2"
+              className="p-1.5 text-[var(--coral-ink)] hover:bg-[var(--coral)]/10 active:bg-[var(--coral)]/20 transition-colors ml-0.5 border-l border-[var(--ink)]/20 pl-2"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -1027,7 +1084,7 @@ export function MapSection({
         {/* Dynamic Pan Navigation Hint when Zoomed */}
         {zoom > 1 && (
           <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm border border-[var(--ink)] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] flex items-center gap-1.5 pointer-events-none select-none z-30">
-            <Move className="w-3 h-3 text-[#f05d3b] animate-pulse" />
+            <Move className="w-3 h-3 text-[var(--coral-ink)] animate-pulse" />
             <span>Click & Drag to Pan Map</span>
           </div>
         )}
@@ -1053,7 +1110,10 @@ export function MapSection({
                       onBlur={() => setHovered(null)}
                       className="flex items-start gap-2 text-sm text-[var(--ink)] hover:text-blue-600 hover:underline underline-offset-2"
                     >
-                      <span className="mt-1.5 w-2 h-2 rounded-full bg-blue-600 shrink-0" aria-hidden />
+                      <span
+                        className="mt-1.5 w-2 h-2 rounded-full bg-blue-600 shrink-0"
+                        aria-hidden
+                      />
                       <span>{trip.destination}</span>
                     </Link>
                   </li>
@@ -1065,13 +1125,15 @@ export function MapSection({
       )}
 
       {/* Bottom marquee footer */}
-      {effectiveBottom && (
-        bottomLink ? (
+      {effectiveBottom &&
+        (bottomLink ? (
           <a href={bottomLink} className="block no-underline">
             <div className="bg-[var(--paper)] text-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden cursor-pointer hover:opacity-95">
               <div
                 className="marquee-track pl-3 md:pl-4 uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none"
-                style={isBottomPaused ? { animation: "none", animationPlayState: "paused" } : undefined}
+                style={
+                  isBottomPaused ? { animation: "none", animationPlayState: "paused" } : undefined
+                }
               >
                 <span>{effectiveBottom} </span>
                 <span aria-hidden>{effectiveBottom} </span>
@@ -1082,14 +1144,15 @@ export function MapSection({
           <div className="bg-[var(--paper)] text-[var(--ink)] h-[48px] md:h-[56px] flex items-center overflow-hidden">
             <div
               className="marquee-track pl-3 md:pl-4 uppercase font-extrabold text-[15px] md:text-[21px] tracking-[-0.02em] leading-none"
-              style={isBottomPaused ? { animation: "none", animationPlayState: "paused" } : undefined}
+              style={
+                isBottomPaused ? { animation: "none", animationPlayState: "paused" } : undefined
+              }
             >
               <span>{effectiveBottom} </span>
               <span aria-hidden>{effectiveBottom} </span>
             </div>
           </div>
-        )
-      )}
+        ))}
     </section>
   );
 }

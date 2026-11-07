@@ -1,4 +1,12 @@
-import { Compass, Presentation, Users, BookOpen, Briefcase, Ticket, type LucideIcon } from "lucide-react";
+import {
+  Compass,
+  Presentation,
+  Users,
+  BookOpen,
+  Briefcase,
+  Ticket,
+  type LucideIcon,
+} from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import studentTripsImg from "@/assets/student_trips.jpg";
 import tailorMadeImg from "@/assets/tailor_made_trips.jpg";
@@ -7,6 +15,32 @@ import img from "@/assets/trip-porto.jpg";
 import { PageFrame } from "@/components/site/PageFrame";
 import { CTAButton } from "@/components/site/CTAButton";
 import { fetchCmsPage, getCmsSection, getCmsSectionItems } from "@/lib/api";
+import { breadcrumbJsonLd, buildHead, graphJsonLd } from "@/lib/seo";
+import { Breadcrumbs } from "@/components/site/Breadcrumbs";
+
+// Each service view is a distinct, linkable page (old URLs such as
+// /architecture-travel-services/student-trips/ 301 here), so each gets its own
+// title, description and self-canonical including ?service=.
+const SERVICE_SEO: Record<string, { title: string; description: string; crumb: string }> = {
+  "group-trips": {
+    title: "Architecture Student Trips for University Groups",
+    description:
+      "Educational architecture trips for students, planned with universities and teachers: academic credits, budget accommodation, visits and meetings with local architects.",
+    crumb: "Student trips",
+  },
+  "custom-itineraries": {
+    title: "Tailor-Made Architecture Trips and Custom Itineraries",
+    description:
+      "Tailor-made architecture trips for groups and individuals: itinerary design, documentation, meetings with architects and full travel logistics.",
+    crumb: "Custom itineraries",
+  },
+  corporate: {
+    title: "Corporate Architecture Journeys and Professional Seminars",
+    description:
+      "Architecture trips for companies and professional groups: seminars, client relations and team journeys built around architecture and design.",
+    crumb: "Corporate journeys",
+  },
+};
 
 type ServicesSearch = { service?: string };
 
@@ -14,23 +48,25 @@ export const Route = createFileRoute("/services")({
   validateSearch: (search: Record<string, unknown>): ServicesSearch => ({
     service: typeof search.service === "string" ? search.service : undefined,
   }),
-  loader: () => fetchCmsPage("services"),
-  head: () => ({
-    meta: [
-      { title: "Travel Services — Artchitectours" },
-      {
-        name: "description",
-        content:
-          "Educational student trips, custom itineraries, and corporate journeys designed by architectural experts.",
-      },
-      { property: "og:title", content: "Travel Services — Artchitectours" },
-      {
-        property: "og:description",
-        content:
-          "Educational student trips, custom itineraries, and corporate journeys designed by architectural experts.",
-      },
-    ],
-  }),
+  loaderDeps: ({ search }) => ({ service: search.service }),
+  loader: async ({ deps }) => ({ cmsPage: await fetchCmsPage("services"), service: deps.service }),
+  head: ({ loaderData }) => {
+    const active = SERVICE_SEO[loaderData?.service ?? ""];
+    const path = active ? `/services?service=${loaderData?.service}` : "/services";
+    return buildHead({
+      title: active?.title ?? "Architecture Travel Services for Groups and Companies",
+      description:
+        active?.description ??
+        "Architecture travel services: student trips for universities, custom itineraries for professional groups and corporate journeys, designed by architects.",
+      path,
+      jsonLd: graphJsonLd([
+        breadcrumbJsonLd([
+          { name: "Travel services", path: "/services" },
+          ...(active ? [{ name: active.crumb, path }] : []),
+        ]),
+      ]),
+    });
+  },
   component: ServicesPage,
 });
 
@@ -109,14 +145,7 @@ const SERVICES = [
   },
 ];
 
-const HANDLE_ICONS: LucideIcon[] = [
-  Compass,
-  Presentation,
-  Users,
-  BookOpen,
-  Briefcase,
-  Ticket,
-];
+const HANDLE_ICONS: LucideIcon[] = [Compass, Presentation, Users, BookOpen, Briefcase, Ticket];
 
 const WHAT_WE_HANDLE_CARDS = [
   {
@@ -212,7 +241,7 @@ const CORPORATE_COLLECTIVES = [
 
 function ServicesPage() {
   const { service: serviceSlug } = Route.useSearch();
-  const cmsPage = Route.useLoaderData();
+  const { cmsPage } = Route.useLoaderData();
 
   const active = SERVICES.find((s) => s.id === serviceSlug);
   const activeCms = active ? getCmsSection(cmsPage, active.id) : undefined;
@@ -227,57 +256,63 @@ function ServicesPage() {
   const narrativeCms = active ? getCmsSection(cmsPage, `${active.id}_narrative`) : undefined;
   const narrativeParagraphs = narrativeCms?.body
     ? narrativeCms.body.split(/\n\s*\n/).filter(Boolean)
-    : (isStudentTrips
-        ? STUDENT_NARRATIVE
-        : isCustomItineraries
+    : isStudentTrips
+      ? STUDENT_NARRATIVE
+      : isCustomItineraries
         ? CUSTOM_NARRATIVE
         : isCorporate
-        ? CORPORATE_NARRATIVE
-        : []);
+          ? CORPORATE_NARRATIVE
+          : [];
 
   // Callout boxes from CMS (e.g. section "group-trips_callouts")
   const calloutsCmsItems = active ? getCmsSectionItems(cmsPage, `${active.id}_callouts`) : [];
-  const calloutBoxes = calloutsCmsItems.length > 0
-    ? calloutsCmsItems.map((it) => ({ title: it.title || "", body: it.body || "" }))
-    : (isStudentTrips
+  const calloutBoxes =
+    calloutsCmsItems.length > 0
+      ? calloutsCmsItems.map((it) => ({ title: it.title || "", body: it.body || "" }))
+      : isStudentTrips
         ? STUDENT_CALLOUTS
         : isCustomItineraries
-        ? CUSTOM_CALLOUTS
-        : []);
+          ? CUSTOM_CALLOUTS
+          : [];
 
   // Corporate collectives from CMS (e.g. section "corporate_collectives")
   const collectivesCmsSec = getCmsSection(cmsPage, "corporate_collectives");
   const collectivesCmsItems = getCmsSectionItems(cmsPage, "corporate_collectives");
-  const corporateCollectives = collectivesCmsItems.length > 0
-    ? collectivesCmsItems.map((it, i) => ({
-        title: it.title || CORPORATE_COLLECTIVES[i]?.title || "",
-        body: it.body || CORPORATE_COLLECTIVES[i]?.body || "",
-        target: CORPORATE_COLLECTIVES[i]?.target || "custom-itineraries",
-      }))
-    : CORPORATE_COLLECTIVES;
+  const corporateCollectives =
+    collectivesCmsItems.length > 0
+      ? collectivesCmsItems.map((it, i) => ({
+          title: it.title || CORPORATE_COLLECTIVES[i]?.title || "",
+          body: it.body || CORPORATE_COLLECTIVES[i]?.body || "",
+          target: CORPORATE_COLLECTIVES[i]?.target || "custom-itineraries",
+        }))
+      : CORPORATE_COLLECTIVES;
 
   // Care / Scope bullets from CMS (e.g. section "group-trips_care", "custom-itineraries_care", "corporate_care")
   const careCmsItems = active ? getCmsSectionItems(cmsPage, `${active.id}_care`) : [];
-  const careBullets = careCmsItems.length > 0
-    ? careCmsItems.map((it) => it.title || "").filter(Boolean)
-    : (active?.details ?? []);
+  const careBullets =
+    careCmsItems.length > 0
+      ? careCmsItems.map((it) => it.title || "").filter(Boolean)
+      : (active?.details ?? []);
 
   // CTA Card from CMS (e.g. section "group-trips_cta", "custom-itineraries_cta", "corporate_cta")
   const ctaCms = active ? getCmsSection(cmsPage, `${active.id}_cta`) : undefined;
   const ctaEyebrow = ctaCms?.subtitle || "Need a Customized Proposal?";
   const ctaTitle = ctaCms?.title || "Tailor-Made Architectural Travel";
-  const ctaBody = ctaCms?.body || "Our team collaborates directly with university heads, teachers, and corporate leaders to design bespoke itineraries.";
+  const ctaBody =
+    ctaCms?.body ||
+    "Our team collaborates directly with university heads, teachers, and corporate leaders to design bespoke itineraries.";
 
   // What We Handle Section from CMS
   const whatWeHandleCms = getCmsSection(cmsPage, "what_we_handle");
   const whatWeHandleItems = getCmsSectionItems(cmsPage, "what_we_handle");
-  const whatWeHandleCards = whatWeHandleItems.length > 0
-    ? whatWeHandleItems.map((it, i) => ({
-        icon: WHAT_WE_HANDLE_CARDS[i]?.icon || "🏛️",
-        title: it.title || WHAT_WE_HANDLE_CARDS[i]?.title || "",
-        desc: it.body || WHAT_WE_HANDLE_CARDS[i]?.desc || "",
-      }))
-    : WHAT_WE_HANDLE_CARDS;
+  const whatWeHandleCards =
+    whatWeHandleItems.length > 0
+      ? whatWeHandleItems.map((it, i) => ({
+          icon: WHAT_WE_HANDLE_CARDS[i]?.icon || "🏛️",
+          title: it.title || WHAT_WE_HANDLE_CARDS[i]?.title || "",
+          desc: it.body || WHAT_WE_HANDLE_CARDS[i]?.desc || "",
+        }))
+      : WHAT_WE_HANDLE_CARDS;
 
   return (
     <PageFrame>
@@ -303,12 +338,8 @@ function ServicesPage() {
                 <div className="text-[10px] font-bold tracking-[0.22em] uppercase text-[var(--coral)]">
                   {ctaEyebrow}
                 </div>
-                <h3 className="text-xl font-bold uppercase leading-snug">
-                  {ctaTitle}
-                </h3>
-                <p className="text-xs leading-relaxed text-neutral-300">
-                  {ctaBody}
-                </p>
+                <h3 className="text-xl font-bold uppercase leading-snug">{ctaTitle}</h3>
+                <p className="text-xs leading-relaxed text-neutral-300">{ctaBody}</p>
                 <div className="pt-2">
                   <CTAButton to="/contact" hash="form">
                     {active.enquireLabel} →
@@ -321,8 +352,14 @@ function ServicesPage() {
             <div className="lg:col-span-8 space-y-10">
               {/* SERVICE OVERVIEW & INTRO NARRATIVE */}
               <div className="space-y-4 border-b border-[var(--ink)]/20 pb-8">
+                <Breadcrumbs
+                  items={[
+                    { name: "Travel services", path: "/services" },
+                    { name: SERVICE_SEO[active.id]?.crumb ?? active.t },
+                  ]}
+                />
                 <div className="flex items-center gap-3">
-                  <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--coral)] font-mono">
+                  <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--coral-ink)] font-mono">
                     {active.n} / {active.tag}
                   </span>
                   <span className="text-[var(--ink)]/30">•</span>
@@ -330,9 +367,9 @@ function ServicesPage() {
                     {active.subtitle}
                   </span>
                 </div>
-                <h2 className="text-2xl md:text-4xl font-extrabold uppercase leading-tight">
+                <h1 className="text-2xl md:text-4xl font-extrabold uppercase leading-tight">
                   {activeTitle}
-                </h2>
+                </h1>
                 <p className="text-base md:text-lg leading-relaxed text-[var(--ink)]/90 font-medium">
                   {activeBody}
                 </p>
@@ -359,11 +396,13 @@ function ServicesPage() {
                           className="p-5 border border-[var(--ink)] bg-[var(--paleblue)]/30 space-y-2 relative overflow-hidden"
                         >
                           <div className="w-1.5 h-full bg-[var(--coral)] absolute left-0 top-0" />
-                          <span className="text-[10px] font-mono font-bold tracking-[0.2em] uppercase text-[var(--coral)] block">
+                          <span className="text-[10px] font-mono font-bold tracking-[0.2em] uppercase text-[var(--coral-ink)] block">
                             Academic Advantage 0{i + 1}
                           </span>
                           <h4 className="text-base font-bold uppercase">{c.title}</h4>
-                          <p className="text-xs md:text-sm leading-relaxed text-[var(--ink)]/80">{c.body}</p>
+                          <p className="text-xs md:text-sm leading-relaxed text-[var(--ink)]/80">
+                            {c.body}
+                          </p>
                         </div>
                       ))}
                     </div>
@@ -379,7 +418,9 @@ function ServicesPage() {
                           className="p-4 border border-[var(--ink)] bg-[var(--paper)] flex items-start gap-3 hover:border-[var(--coral)] transition-colors"
                         >
                           <span className="h-2 w-2 bg-[var(--coral)] shrink-0 mt-2" />
-                          <span className="text-xs md:text-sm font-medium leading-relaxed">{d}</span>
+                          <span className="text-xs md:text-sm font-medium leading-relaxed">
+                            {d}
+                          </span>
                         </div>
                       ))}
                     </div>
@@ -405,11 +446,13 @@ function ServicesPage() {
                           className="p-5 border border-[var(--ink)] bg-[var(--paleblue)]/30 space-y-2 relative overflow-hidden"
                         >
                           <div className="w-1.5 h-full bg-[var(--coral)] absolute left-0 top-0" />
-                          <span className="text-[10px] font-mono font-bold tracking-[0.2em] uppercase text-[var(--coral)] block">
+                          <span className="text-[10px] font-mono font-bold tracking-[0.2em] uppercase text-[var(--coral-ink)] block">
                             Professional Focus 0{i + 1}
                           </span>
                           <h4 className="text-base font-bold uppercase">{c.title}</h4>
-                          <p className="text-xs md:text-sm leading-relaxed text-[var(--ink)]/80">{c.body}</p>
+                          <p className="text-xs md:text-sm leading-relaxed text-[var(--ink)]/80">
+                            {c.body}
+                          </p>
                         </div>
                       ))}
                     </div>
@@ -425,7 +468,9 @@ function ServicesPage() {
                           className="p-4 border border-[var(--ink)] bg-[var(--paper)] flex items-start gap-3 hover:border-[var(--coral)] transition-colors"
                         >
                           <span className="h-2 w-2 bg-[var(--coral)] shrink-0 mt-2" />
-                          <span className="text-xs md:text-sm font-medium leading-relaxed">{d}</span>
+                          <span className="text-xs md:text-sm font-medium leading-relaxed">
+                            {d}
+                          </span>
                         </div>
                       ))}
                     </div>
@@ -454,16 +499,18 @@ function ServicesPage() {
                           className="p-5 border border-[var(--ink)] bg-[oklch(0.98_0.002_90)] flex flex-col justify-between gap-3"
                         >
                           <div>
-                            <span className="text-[10px] font-mono font-bold tracking-[0.2em] uppercase text-[var(--coral)] block mb-1">
+                            <span className="text-[10px] font-mono font-bold tracking-[0.2em] uppercase text-[var(--coral-ink)] block mb-1">
                               Collective 0{i + 1}
                             </span>
                             <h4 className="text-base md:text-lg font-bold uppercase">{c.title}</h4>
-                            <p className="mt-1 text-xs md:text-sm leading-relaxed text-[var(--ink)]/80">{c.body}</p>
+                            <p className="mt-1 text-xs md:text-sm leading-relaxed text-[var(--ink)]/80">
+                              {c.body}
+                            </p>
                           </div>
                           <Link
                             to="/services"
                             search={{ service: c.target }}
-                            className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.16em] text-[var(--coral)] hover:underline pt-1"
+                            className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.16em] text-[var(--coral-ink)] hover:underline pt-1"
                           >
                             Explore {c.title} →
                           </Link>
@@ -482,7 +529,9 @@ function ServicesPage() {
                           className="p-4 border border-[var(--ink)] bg-[var(--paper)] flex items-start gap-3 hover:border-[var(--coral)] transition-colors"
                         >
                           <span className="h-2 w-2 bg-[var(--coral)] shrink-0 mt-2" />
-                          <span className="text-xs md:text-sm font-medium leading-relaxed">{d}</span>
+                          <span className="text-xs md:text-sm font-medium leading-relaxed">
+                            {d}
+                          </span>
                         </div>
                       ))}
                     </div>
@@ -509,14 +558,15 @@ function ServicesPage() {
           /* OVERVIEW VIEW: 3-COLUMN ARCHITECTURAL EDITORIAL CARDS */
           <div className="space-y-12">
             <div className="text-center max-w-3xl mx-auto space-y-3">
-              <span className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--coral)] font-mono">
+              <span className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--coral-ink)] font-mono">
                 Architecture Travel Services
               </span>
-              <h2 className="text-3xl md:text-5xl font-extrabold uppercase leading-tight">
+              <h1 className="text-3xl md:text-5xl font-extrabold uppercase leading-tight">
                 Specialized Travel Solutions
-              </h2>
+              </h1>
               <p className="text-sm md:text-base text-[var(--ink)]/80 font-medium">
-                Choose a specialized service below to explore customized itineraries, academic agreements, and professional seminars.
+                Choose a specialized service below to explore customized itineraries, academic
+                agreements, and professional seminars.
               </p>
             </div>
 
@@ -549,7 +599,7 @@ function ServicesPage() {
 
                       <div className="p-6 space-y-4">
                         <div className="flex items-center justify-between border-b border-[var(--ink)]/15 pb-2">
-                          <span className="text-xs font-mono font-bold uppercase text-[var(--coral)]">
+                          <span className="text-xs font-mono font-bold uppercase text-[var(--coral-ink)]">
                             Service {s.n}
                           </span>
                           <span className="text-xs uppercase font-medium text-[var(--ink)]/60">
@@ -557,7 +607,7 @@ function ServicesPage() {
                           </span>
                         </div>
 
-                        <h3 className="text-xl font-bold uppercase leading-snug group-hover:text-[var(--coral)] transition-colors">
+                        <h3 className="text-xl font-bold uppercase leading-snug group-hover:text-[var(--coral-ink)] transition-colors">
                           {sTitle}
                         </h3>
 
@@ -585,14 +635,15 @@ function ServicesPage() {
       <section className="border-t border-b border-[var(--ink)] bg-[oklch(0.98_0.002_90)] px-6 md:px-10 lg:px-12 py-12 md:py-16">
         <div className="w-full space-y-10">
           <div className="text-center max-w-2xl mx-auto space-y-2">
-            <span className="text-xs font-mono font-bold tracking-[0.2em] uppercase text-[var(--coral)]">
+            <span className="text-xs font-mono font-bold tracking-[0.2em] uppercase text-[var(--coral-ink)]">
               {whatWeHandleCms?.subtitle || "Full Scope Management"}
             </span>
             <h2 className="text-2xl md:text-4xl font-extrabold uppercase leading-tight">
               {whatWeHandleCms?.title || "End-to-End Architectural Logistics"}
             </h2>
             <p className="text-xs md:text-sm text-[var(--ink)]/75">
-              We handle every detail of your journey so you can focus entirely on the architectural experience.
+              We handle every detail of your journey so you can focus entirely on the architectural
+              experience.
             </p>
           </div>
 
@@ -607,7 +658,9 @@ function ServicesPage() {
                   <div className="w-12 h-12 border border-[var(--ink)] bg-[var(--paleblue)] flex items-center justify-center text-[var(--coral)] group-hover:bg-[var(--coral)] group-hover:text-[var(--paper)] transition-colors">
                     <IconComp className="w-6 h-6 stroke-[1.75]" />
                   </div>
-                  <h4 className="text-base font-bold uppercase tracking-tight leading-snug">{c.title}</h4>
+                  <h4 className="text-base font-bold uppercase tracking-tight leading-snug">
+                    {c.title}
+                  </h4>
                   <p className="text-xs leading-relaxed text-[var(--ink)]/80">{c.desc}</p>
                 </div>
               );

@@ -1,15 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { PageFrame } from "@/components/site/PageFrame";
+import { privateHead } from "@/lib/seo";
 import { fetchCmsPage, getCmsSection, type CmsPage } from "@/lib/api";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 
 export const Route = createFileRoute("/pages/$slug")({
-  head: () => ({
-    meta: [
-      { title: "Artchitectours — Architectural Travel & Curated Trips" },
-    ],
-  }),
+  // Content is fetched in the browser, so the server-rendered HTML has no page
+  // text and every slug would share one title: keep these out of the index
+  // until the page loads its CMS content in a route loader.
+  head: () => privateHead("Architecture travel"),
   component: DynamicCmsPage,
 });
 

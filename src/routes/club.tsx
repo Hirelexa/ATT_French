@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, CheckCircle2, ShieldCheck, Sparkles, Building2, Users, Compass, Award, Star, Globe, Key } from "lucide-react";
 import { PageFrame } from "@/components/site/PageFrame";
+import { buildHead } from "@/lib/seo";
 import { fetchCmsPage, getCmsSection, createInquiry } from "@/lib/api";
 
 export const Route = createFileRoute("/club")({
@@ -9,14 +10,13 @@ export const Route = createFileRoute("/club")({
     const cmsPage = await fetchCmsPage("club").catch(() => null);
     return { cmsPage };
   },
-  head: () => ({
-    meta: [
-      { title: "Architecture Trips CLUB — Artchitectours" },
-      { name: "description", content: "An exclusive private collective for architects, design aficionados, and passionate cultural travellers." },
-      { property: "og:title", content: "Architecture Trips CLUB — Artchitectours" },
-      { property: "og:description", content: "Curated private architectural tours, architect-led salons, and bespoke privileges." },
-    ],
-  }),
+  head: () =>
+    buildHead({
+      title: "Architecture Trips Club",
+      description:
+        "An exclusive private collective for architects, design aficionados, and passionate cultural travellers: curated private architectural tours and architect-led salons.",
+      path: "/club",
+    }),
   component: ClubPage,
 });
 

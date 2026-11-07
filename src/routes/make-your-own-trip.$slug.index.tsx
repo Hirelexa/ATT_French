@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
+import { buildHead, privateHead } from "@/lib/seo";
 import { MotTripHeader } from "@/components/site/MotTripHeader";
+import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { TripGridDetail, type DetailedItem } from "@/components/site/TripGridDetail";
 import type { Trip } from "@/components/site/TripCard";
 import {
@@ -31,15 +33,16 @@ export const Route = createFileRoute("/make-your-own-trip/$slug/")({
     }
     return { trip, availableDates, bankSettings };
   },
-  head: ({ loaderData }) => {
-    if (!loaderData) return { meta: [{ title: "Trip not found — Artchitectours" }] };
+  head: ({ loaderData, params }) => {
+    if (!loaderData) return privateHead("Trip not found");
     const { trip } = loaderData;
-    return {
-      meta: [
-        { title: `${trip.title} — Make Your Own Trip — Artchitectours` },
-        { name: "description", content: trip.summary?.slice(0, 160) ?? `Customise and book ${trip.title}.` },
-      ],
-    };
+    return buildHead({
+      title: `${trip.title}: Make Your Own Trip`,
+      description:
+        trip.summary || `Customise and book ${trip.title}, an architecture trip designed by architects.`,
+      path: `/make-your-own-trip/${params.slug}`,
+      image: trip.hero_image,
+    });
   },
   component: MotLanding,
   notFoundComponent: () => (
@@ -160,6 +163,18 @@ function MotLanding() {
           <span aria-hidden>{trip.title.toUpperCase()} · MAKE YOUR OWN TRIP · CHOOSE YOUR DATES · SELECT HOTELS · </span>
         </div>
       </div>
+
+      <header className="px-4 md:px-8 pt-6 md:pt-8 bg-[var(--paper)]">
+        <Breadcrumbs
+          items={[
+            { name: "Make your own trip", path: "/make-your-own-trip" },
+            { name: trip.title },
+          ]}
+        />
+        <h1 className="mt-3 text-3xl md:text-5xl font-bold uppercase leading-[0.95]">
+          {trip.title}
+        </h1>
+      </header>
 
       <MotTripHeader
         minDays={trip.min_days}

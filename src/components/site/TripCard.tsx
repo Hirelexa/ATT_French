@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { CalendarDays } from "lucide-react";
+import { responsiveImg, SIZES } from "@/lib/images";
 
 export type HotelItem = {
   image?: string | null;
@@ -186,7 +187,7 @@ function DatePickerButton({ trip }: { trip: Trip }) {
           e.stopPropagation();
           setOpen((o) => !o);
         }}
-        className="flex items-center justify-center w-6 h-6 rounded-full bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--coral)] hover:text-[var(--paper)] transition-colors"
+        className="flex items-center justify-center w-6 h-6 rounded-full bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--coral)] hover:text-[var(--ink)] transition-colors"
       >
         <CalendarDays size={13} strokeWidth={2} />
       </button>
@@ -222,10 +223,9 @@ function DatePickerButton({ trip }: { trip: Trip }) {
 }
 
 export function TripCard({ trip }: { trip: Trip }) {
-  const navigate = useNavigate();
   const [hovering, setHovering] = useState(false);
   const [frame, setFrame] = useState(0);
-  const slides = [trip.image, ...(trip.gallery ?? [])];
+  const slides = [trip.image, ...(trip.gallery ?? [])].filter(Boolean);
 
   useEffect(() => {
     if (!hovering || slides.length < 2) return;
@@ -237,43 +237,50 @@ export function TripCard({ trip }: { trip: Trip }) {
     if (!hovering) setFrame(0);
   }, [hovering]);
 
+  // SEO-02 / SEO-14: the whole card is clickable through ONE real <a href>
+  // (the title link, stretched over the card with ::after), so crawlers and
+  // keyboard users get a proper link instead of a click handler on a <div>.
+  // The departure-date picker sits above that overlay (z-10).
   return (
-    <div
-      onClick={() => navigate({ to: "/trips/$slug", params: { slug: trip.slug } })}
+    <article
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
-      className="group flex flex-col h-full border border-[var(--ink)] bg-[var(--paper)] transition-transform duration-300 hover:-translate-y-1 cursor-pointer"
+      className="group relative flex flex-col h-full border border-[var(--ink)] bg-[var(--paper)] transition-transform duration-300 hover:-translate-y-1 focus-within:ring-2 focus-within:ring-[var(--ink)]"
     >
       <div className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3.5 py-2.5 text-xs md:text-sm tracking-[0.14em] uppercase font-bold">
         <span>{trip.country}</span>
-        <div className="flex items-center gap-2">
+        <div className="relative z-10 flex items-center gap-2">
           <span
             className={`px-3 py-1 text-xs md:text-[13px] font-extrabold uppercase tracking-wider rounded-sm ${
               trip.mapCategoryOverride === "catalog"
                 ? "bg-blue-600 text-white"
                 : (trip.status || "").toLowerCase() === "past" || trip.status === "Completed"
-                ? "bg-black text-white border border-white/60 font-mono font-bold"
-                : (trip.status || "").toLowerCase() === "full"
-                ? "bg-amber-600 text-white font-mono font-bold"
-                : (trip.status ?? "Open") === "Open"
-                ? "bg-[var(--coral)] text-white"
-                : "bg-neutral-800 text-neutral-300"
+                  ? "bg-black text-white border border-white/60 font-mono font-bold"
+                  : (trip.status || "").toLowerCase() === "full"
+                    ? "bg-amber-700 text-white font-mono font-bold"
+                    : (trip.status ?? "Open") === "Open"
+                      ? "bg-[var(--coral)] text-[var(--ink)]"
+                      : "bg-neutral-800 text-neutral-200"
             }`}
           >
             {getTripStatusLabel(trip)}
           </span>
-          {(trip.status ?? "Open") !== "Open" && (trip.status !== "Past" && trip.status !== "Completed") && trip.mapCategoryOverride !== "catalog" && (
-            <DatePickerButton trip={trip} />
-          )}
+          {(trip.status ?? "Open") !== "Open" &&
+            trip.status !== "Past" &&
+            trip.status !== "Completed" &&
+            trip.mapCategoryOverride !== "catalog" && <DatePickerButton trip={trip} />}
         </div>
       </div>
       <div className="relative aspect-[4/5] overflow-hidden border-b border-[var(--ink)]">
-        {slides.map((src, i) => (
+        {/* Only the cover is requested until the visitor hovers; the hover
+            slideshow used to download every gallery photo of every card. */}
+        {(hovering ? slides : slides.slice(0, 1)).map((src, i) => (
           <img
             key={src + i}
-            src={src}
-            alt={trip.destination}
+            {...responsiveImg(src, SIZES.card)}
+            alt={i === 0 ? trip.destination : ""}
             loading="lazy"
+            decoding="async"
             width={800}
             height={1000}
             className={
@@ -283,24 +290,33 @@ export function TripCard({ trip }: { trip: Trip }) {
           />
         ))}
         {!isOnRequestPrice(trip.price) && (
-          <span className="absolute top-3 right-3 bg-[var(--coral)] text-[var(--paper)] border border-[var(--ink)] px-2.5 py-1 text-xs md:text-sm tracking-[0.14em] uppercase font-bold">
+          <span className="absolute top-3 right-3 bg-[var(--coral)] text-[var(--ink)] border border-[var(--ink)] px-2.5 py-1 text-xs md:text-sm tracking-[0.14em] uppercase font-bold">
             {trip.price}
           </span>
         )}
       </div>
       <div className="p-4 flex flex-col gap-1 flex-1">
         <h3 className="text-xl md:text-2xl uppercase font-bold tracking-[0.05em]">
-          {trip.destination}
+          <Link
+            to="/trips/$slug"
+            params={{ slug: trip.slug }}
+            className="outline-none after:absolute after:inset-0 after:content-['']"
+          >
+            {trip.destination}
+          </Link>
         </h3>
         <span className="text-xs md:text-sm tracking-[0.12em] uppercase text-[var(--ink)]/80 font-semibold">
           {trip.dates}
           {trip.duration ? ` · ${trip.duration}` : ""}
         </span>
       </div>
-      <div className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3.5 py-2.5 text-xs md:text-sm tracking-[0.14em] uppercase mt-auto font-bold">
+      <div
+        aria-hidden
+        className="flex items-center justify-between bg-[var(--ink)] text-[var(--paper)] px-3.5 py-2.5 text-xs md:text-sm tracking-[0.14em] uppercase mt-auto font-bold"
+      >
         <span>View trip</span>
-        <span aria-hidden>→</span>
+        <span>→</span>
       </div>
-    </div>
+    </article>
   );
 }

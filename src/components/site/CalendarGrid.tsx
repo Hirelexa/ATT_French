@@ -6,6 +6,7 @@ import { useMapHighlight } from "./MapHighlightContext";
 import { CTAButton } from "./CTAButton";
 import type { Trip } from "./TripCard";
 import type { CmsSectionItem } from "@/lib/api";
+import { responsiveImg, SIZES } from "@/lib/images";
 import { TRIPS } from "@/data/trips";
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -99,9 +100,10 @@ function SpotlightCard({
   const content = (
     <>
       <img
-        src={displayImage}
+        {...responsiveImg(displayImage, SIZES.card)}
         alt={displayTitle}
         loading="lazy"
+        decoding="async"
         width={800}
         height={1000}
         className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
@@ -184,7 +186,7 @@ function MonthCard({
 
   if (entries.length === 0) {
     return (
-      <div className="aspect-[3/4.2] min-h-[280px] md:min-h-[340px] relative flex flex-col justify-between p-4 bg-[var(--paper)] border-r border-b border-[var(--ink)] overflow-hidden text-[var(--ink)] group">
+      <div className="min-w-0 sm:aspect-[3/4.2] min-h-[280px] md:min-h-[340px] relative flex flex-col justify-between p-4 bg-[var(--paper)] border-r border-b border-[var(--ink)] overflow-hidden text-[var(--ink)] group">
         <div className="flex items-center justify-between text-xs md:text-sm font-mono font-extrabold tracking-[0.25em] uppercase text-[var(--ink)] z-10 border-b border-[var(--ink)]/15 pb-2">
           <span>{monthName}</span>
           <span className="opacity-50">{year}</span>
@@ -216,7 +218,7 @@ function MonthCard({
   return (
     <div
       className={
-        "group aspect-[3/4.2] min-h-[280px] md:min-h-[340px] relative flex flex-col bg-[var(--paper)] border-r border-b border-[var(--ink)] outline-none transition-all duration-300 overflow-hidden hover:z-20 " +
+        "group min-w-0 sm:aspect-[3/4.2] min-h-[280px] md:min-h-[340px] relative flex flex-col bg-[var(--paper)] border-r border-b border-[var(--ink)] outline-none transition-all duration-300 overflow-hidden hover:z-20 " +
         (isHighlighted ? "ring-2 ring-inset ring-[var(--coral)]" : "")
       }
     >
@@ -231,7 +233,7 @@ function MonthCard({
             <span className="text-[11px] font-mono font-bold opacity-70">
               {(currentIndex % entries.length) + 1}/{entries.length}
             </span>
-            <span className="bg-[var(--coral)] text-[var(--paper)] text-[10px] font-mono font-bold tracking-[0.12em] px-2 py-0.5 uppercase rounded-full shadow-xs">
+            <span className="bg-[var(--coral)] text-[var(--ink)] text-[10px] font-mono font-bold tracking-[0.12em] px-2 py-0.5 uppercase rounded-full shadow-xs">
               {entries.length} {tripsUnitLabel}
             </span>
           </div>
@@ -262,7 +264,10 @@ function MonthCard({
                 (entry.trip.departures &&
                   entry.trip.departures.length > 0 &&
                   entry.trip.departures.every(
-                    (d) => d.availableSlots !== undefined && d.availableSlots !== null && d.availableSlots <= 0
+                    (d) =>
+                      d.availableSlots !== undefined &&
+                      d.availableSlots !== null &&
+                      d.availableSlots <= 0,
                   )));
             return (
               <div
@@ -273,9 +278,10 @@ function MonthCard({
                 }
               >
                 <img
-                  src={entry.trip.image}
+                  {...responsiveImg(entry.trip.image, SIZES.card)}
                   alt={entry.trip.destination}
                   loading="lazy"
+                  decoding="async"
                   width={500}
                   height={600}
                   className={
@@ -316,7 +322,7 @@ function MonthCard({
               e.stopPropagation();
               setCurrentIndex((prev) => (prev - 1 + entries.length) % entries.length);
             }}
-            className="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 md:w-8 md:h-8 flex items-center justify-center rounded-full bg-[var(--paper)]/95 text-[var(--ink)] hover:bg-[var(--coral)] hover:text-white transition-all duration-200 border border-[var(--ink)] shadow-sm active:scale-90 cursor-pointer"
+            className="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 md:w-8 md:h-8 flex items-center justify-center rounded-full bg-[var(--paper)]/95 text-[var(--ink)] hover:bg-[var(--coral)] hover:text-[var(--ink)] transition-all duration-200 border border-[var(--ink)] shadow-sm active:scale-90 cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4 stroke-[2.5]" />
           </button>
@@ -332,7 +338,7 @@ function MonthCard({
               e.stopPropagation();
               setCurrentIndex((prev) => (prev + 1) % entries.length);
             }}
-            className="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 md:w-8 md:h-8 flex items-center justify-center rounded-full bg-[var(--paper)]/95 text-[var(--ink)] hover:bg-[var(--coral)] hover:text-white transition-all duration-200 border border-[var(--ink)] shadow-sm active:scale-90 cursor-pointer"
+            className="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 md:w-8 md:h-8 flex items-center justify-center rounded-full bg-[var(--paper)]/95 text-[var(--ink)] hover:bg-[var(--coral)] hover:text-[var(--ink)] transition-all duration-200 border border-[var(--ink)] shadow-sm active:scale-90 cursor-pointer"
           >
             <ChevronRight className="w-4 h-4 stroke-[2.5]" />
           </button>
@@ -426,7 +432,7 @@ export function CalendarGrid({
     copy.scheduledMarquee === "disabled" ||
     copy.scheduledMarqueeAnimation === "disabled";
   const isFastPaused = copy.scheduledMarqueeAnimation === "paused";
-  const fastText = !isFastDisabled ? (copy.scheduledMarquee || TOP) : null;
+  const fastText = !isFastDisabled ? copy.scheduledMarquee || TOP : null;
   const fastLink = copy.scheduledMarqueeLink;
   const scheduledHeading = copy.scheduledHeading || "Scheduled Open Travel Packages";
   const scheduledSubtitle =
@@ -585,10 +591,34 @@ export function CalendarGrid({
 
   const matchedSlugs = new Set<string>();
   const DEFAULT_PROPOSED_ITEMS = [
-    { title: "See Our Trips Catalogue", subtitle: "Catalogue", linkUrl: "/trips", imageUrl: "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80" },
-    { title: "CO₂ Commitment", subtitle: "Sustainability", linkUrl: "/about#csr", imageUrl: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80" },
-    { title: "Travel CLUB", subtitle: "Architecture Trips CLUB", linkUrl: "/club", imageUrl: "https://images.unsplash.com/photo-1541888946425-d0fbb186c5f7?auto=format&fit=crop&w=1200&q=80" },
-    { title: "REVIEWS", subtitle: "Testimonials", linkUrl: "/about#reviews", imageUrl: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80" },
+    {
+      title: "See Our Trips Catalogue",
+      subtitle: "Catalogue",
+      linkUrl: "/trips",
+      imageUrl:
+        "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80",
+    },
+    {
+      title: "CO₂ Commitment",
+      subtitle: "Sustainability",
+      linkUrl: "/about#csr",
+      imageUrl:
+        "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80",
+    },
+    {
+      title: "Travel CLUB",
+      subtitle: "Architecture Trips CLUB",
+      linkUrl: "/club",
+      imageUrl:
+        "https://images.unsplash.com/photo-1541888946425-d0fbb186c5f7?auto=format&fit=crop&w=1200&q=80",
+    },
+    {
+      title: "REVIEWS",
+      subtitle: "Testimonials",
+      linkUrl: "/about#reviews",
+      imageUrl:
+        "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80",
+    },
   ];
 
   const proposedResolved: {
@@ -641,15 +671,18 @@ export function CalendarGrid({
     }
 
     if (!matchedTrip) {
-      matchedTrip = trips.find((t) => !matchedSlugs.has(t.slug)) || trips[i % (trips.length || 1)] || {
-        slug: `proposed-${i}`,
-        destination: itemTitle,
-        country: itemSubtitle,
-        image: itemImage,
-        dates: "",
-        days: "",
-        price: "",
-      } as Trip;
+      matchedTrip =
+        trips.find((t) => !matchedSlugs.has(t.slug)) ||
+        trips[i % (trips.length || 1)] ||
+        ({
+          slug: `proposed-${i}`,
+          destination: itemTitle,
+          country: itemSubtitle,
+          image: itemImage,
+          dates: "",
+          days: "",
+          price: "",
+        } as Trip);
     }
 
     if (matchedTrip?.slug) {
@@ -667,11 +700,16 @@ export function CalendarGrid({
 
   const renderNotice = () => {
     if (!scheduledNotice) return null;
-    const match = scheduledNotice.match(/^(contact us|contáctenos|contáctanos|contactez-nous)(.*)/i);
+    const match = scheduledNotice.match(
+      /^(contact us|contáctenos|contáctanos|contactez-nous)(.*)/i,
+    );
     if (match) {
       return (
         <>
-          <a href={copy.contactLinkUrl || "/contact"} className="underline hover:text-[var(--coral)] transition-colors">
+          <a
+            href={copy.contactLinkUrl || "/contact"}
+            className="underline hover:text-[var(--coral)] transition-colors"
+          >
             {match[1]}
           </a>
           {match[2]}
@@ -686,7 +724,10 @@ export function CalendarGrid({
       return (
         <>
           {before}
-          <a href={copy.contactLinkUrl || "/contact"} className="underline hover:text-[var(--coral)] transition-colors">
+          <a
+            href={copy.contactLinkUrl || "/contact"}
+            className="underline hover:text-[var(--coral)] transition-colors"
+          >
             {matched}
           </a>
           {after}
@@ -694,7 +735,10 @@ export function CalendarGrid({
       );
     }
     return (
-      <a href={copy.contactLinkUrl || "/contact"} className="underline hover:text-[var(--coral)] transition-colors">
+      <a
+        href={copy.contactLinkUrl || "/contact"}
+        className="underline hover:text-[var(--coral)] transition-colors"
+      >
         {scheduledNotice}
       </a>
     );
@@ -780,7 +824,9 @@ export function CalendarGrid({
 
   const section1Months = buildSectionMonths(section1Year, [6, 7, 8, 9, 10, 11]);
   const section2Months = buildSectionMonths(section2Year, [0, 1, 2, 3, 4, 5]);
-  const hasScheduled = section1Months.some((m) => m.entries.length > 0) || section2Months.some((m) => m.entries.length > 0);
+  const hasScheduled =
+    section1Months.some((m) => m.entries.length > 0) ||
+    section2Months.some((m) => m.entries.length > 0);
 
   const rangeLabel = (months: { month: number; year: number }[]) => {
     const first = months[0];
@@ -829,13 +875,15 @@ export function CalendarGrid({
       </div>
 
       {/* Marquee ticker */}
-      {fastText && (
-        fastLink ? (
+      {fastText &&
+        (fastLink ? (
           <a href={fastLink} className="block no-underline">
             <div className="border-b border-[var(--ink)] overflow-hidden bg-[var(--paper)] h-[48px] md:h-[56px] flex items-center cursor-pointer hover:opacity-95">
               <div
                 className="marquee-fast text-[14px] md:text-[16px] tracking-[0.22em] uppercase font-bold text-[var(--ink)]"
-                style={isFastPaused ? { animation: "none", animationPlayState: "paused" } : undefined}
+                style={
+                  isFastPaused ? { animation: "none", animationPlayState: "paused" } : undefined
+                }
               >
                 <span>{fastText} </span>
                 <span aria-hidden>{fastText} </span>
@@ -852,8 +900,7 @@ export function CalendarGrid({
               <span aria-hidden>{fastText} </span>
             </div>
           </div>
-        )
-      )}
+        ))}
 
       {/* CHRONOLOGICAL CALENDAR MONTH GRID (Scheduled Open Travel Packages) */}
       {hasScheduled ? (
@@ -912,7 +959,10 @@ export function CalendarGrid({
             No scheduled departures at the moment
           </p>
           <p className="mt-2 text-xs md:text-sm tracking-[0.2em] uppercase font-mono text-[var(--ink)]/70">
-            <a href={copy.contactLinkUrl || "/contact"} className="underline hover:text-[var(--coral)] transition-colors">
+            <a
+              href={copy.contactLinkUrl || "/contact"}
+              className="underline hover:text-[var(--coral)] transition-colors"
+            >
               {contactUsLabel}
             </a>{" "}
             for information on upcoming trips
@@ -984,7 +1034,10 @@ export function CalendarGrid({
             {proposedSubtitle}
           </p>
           <p className="mt-2 text-xs md:text-sm tracking-[0.2em] uppercase font-mono text-[var(--ink)]/70">
-            <a href={copy.contactLinkUrl || "/contact"} className="underline hover:text-[var(--coral)] transition-colors">
+            <a
+              href={copy.contactLinkUrl || "/contact"}
+              className="underline hover:text-[var(--coral)] transition-colors"
+            >
               {contactUsLabel}
             </a>{" "}
             {expressInterestLabel}
@@ -1024,7 +1077,7 @@ export function CalendarGrid({
                   overrideLink={proposedResolved[2].overrideLink}
                   overrideImage={proposedResolved[2].overrideImage}
                   overrideTitle={proposedResolved[2].overrideTitle}
-                overrideSubtitle={proposedResolved[2].overrideSubtitle}
+                  overrideSubtitle={proposedResolved[2].overrideSubtitle}
                   className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-1/3 border-b md:border-b-0 md:border-r border-[var(--ink)]"
                 />
                 <SpotlightCard
@@ -1033,7 +1086,7 @@ export function CalendarGrid({
                   overrideLink={proposedResolved[3].overrideLink}
                   overrideImage={proposedResolved[3].overrideImage}
                   overrideTitle={proposedResolved[3].overrideTitle}
-                overrideSubtitle={proposedResolved[3].overrideSubtitle}
+                  overrideSubtitle={proposedResolved[3].overrideSubtitle}
                   className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-2/3"
                 />
               </div>
@@ -1043,7 +1096,7 @@ export function CalendarGrid({
 
         <Link
           to="/trips"
-          className="group relative block overflow-hidden border-t border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] px-6 md:px-10 py-6 md:py-8 text-center transition-colors duration-500 hover:bg-[var(--coral)] hover:text-[var(--paper)]"
+          className="group relative block overflow-hidden border-t border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] px-6 md:px-10 py-6 md:py-8 text-center transition-colors duration-500 hover:bg-[var(--coral)] hover:text-[var(--ink)]"
         >
           <span className="relative z-10 inline-flex items-center justify-center gap-3 text-sm md:text-lg tracking-[0.22em] uppercase font-bold">
             <span className="transition-transform duration-500 group-hover:-translate-y-0.5">

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import hero from "@/assets/hero-architecture.jpg";
 import { PageFrame } from "@/components/site/PageFrame";
 import { NewsletterDialog } from "@/components/site/NewsletterDialog";
@@ -8,8 +8,17 @@ import { BuildYourTripSection } from "@/components/site/BuildYourTripSection";
 import { FaqSection } from "@/components/site/FaqSection";
 import { HomeChatbot } from "@/components/site/HomeChatbot";
 import { MapHighlightProvider } from "@/components/site/MapHighlightContext";
-import { fetchTrips, fetchMapTrips, fetchMotTrips, fetchCmsPage, getCmsSection, parseHeroMedia } from "@/lib/api";
+import {
+  fetchTrips,
+  fetchMapTrips,
+  fetchMotTrips,
+  fetchCmsPage,
+  getCmsSection,
+  parseHeroMedia,
+} from "@/lib/api";
 import { usePageZoom } from "@/lib/usePageZoom";
+import { buildHead } from "@/lib/seo";
+import { responsiveImg, SIZES } from "@/lib/images";
 
 const HERO_FALLBACK_TITLE =
   "EXPLORE THE CLASSICS AND THE NEWEST IN ARCHITECTURE FROM ALL OVER THE WORLD.";
@@ -27,22 +36,15 @@ export const Route = createFileRoute("/")({
     ]);
     return { trips, mapTrips, cmsPage, motTrips };
   },
-  head: () => ({
-    meta: [
-      { title: "Artchitectours — Travel: Live the Architecture Worldwide" },
-      {
-        name: "description",
-        content:
-          "Artchitectours is a travel agency specialized in architectural trips, curated by architects. Explore scheduled and proposed tours worldwide.",
-      },
-      { property: "og:title", content: "Artchitectours — Travel: Live the Architecture Worldwide" },
-      {
-        property: "og:description",
-        content:
-          "Artchitectours is a travel agency specialized in architectural trips, curated by architects. Explore scheduled and proposed tours worldwide.",
-      },
-    ],
-  }),
+  head: () =>
+    buildHead({
+      title: "Architecture Trips Guided by Architects | Artchitectours",
+      rawTitle: true,
+      description:
+        "Architecture trips curated and guided by architects: scheduled group departures and tailor-made itineraries to the world's key buildings, studios and cities.",
+      path: "/",
+      image: hero,
+    }),
   component: Index,
 });
 
@@ -109,26 +111,31 @@ function Index() {
             {[0, 1, 2].map((i) => {
               const src = heroMedia.items[i] ?? heroMedia.items[0];
               const slotLink = heroMedia.links?.[i];
-              const mediaElement = heroMedia.mode === "videos" ? (
-                src ? (
-                  <video
-                    className="absolute inset-0 w-full h-full object-cover"
-                    src={src}
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                  />
+              const mediaElement =
+                heroMedia.mode === "videos" ? (
+                  src ? (
+                    <video
+                      className="absolute inset-0 w-full h-full object-cover"
+                      src={src}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                    />
+                  ) : (
+                    <img
+                      src={hero}
+                      alt=""
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
+                  )
                 ) : (
-                  <img src={hero} alt="" className="absolute inset-0 w-full h-full object-cover" />
-                )
-              ) : (
-                <img
-                  src={src || hero}
-                  alt="Architectural building"
-                  className="absolute inset-0 w-full h-full object-cover"
-                />
-              );
+                  <img
+                    src={src || hero}
+                    alt="Architectural building"
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                );
 
               return (
                 <div
@@ -168,8 +175,12 @@ function Index() {
         ) : (
           <div className="absolute inset-0">
             <img
-              src={heroImage}
-              alt="Architectural building"
+              {...responsiveImg(heroImage, SIZES.full, 1600)}
+              alt=""
+              width={1600}
+              height={1000}
+              fetchPriority="high"
+              decoding="async"
               className="absolute inset-0 w-full h-full object-cover"
             />
             {heroMedia.links?.[0] && (
@@ -200,7 +211,13 @@ function Index() {
                 textTransform: (heroStyle.textTransform as any) || "uppercase",
               }}
             >
-              <span className={heroStyle.fontSize ? "" : "text-[24px] sm:text-[32px] md:text-[42px] lg:text-[50px] font-extrabold tracking-tight"}>
+              <span
+                className={
+                  heroStyle.fontSize
+                    ? ""
+                    : "text-[24px] sm:text-[32px] md:text-[42px] lg:text-[50px] font-extrabold tracking-tight"
+                }
+              >
                 {heroTitle}
               </span>
             </h1>
@@ -216,14 +233,31 @@ function Index() {
                 {heroSection.subtitle}
               </p>
             )}
-            {heroStyle.ctaText && (
+            {heroStyle.ctaText ? (
               <div className="mt-5">
                 <a
                   href={heroStyle.ctaLink || "/trips"}
-                  className="inline-flex items-center gap-2 bg-[var(--coral)] text-[var(--paper)] font-extrabold text-xs md:text-sm uppercase tracking-wider px-6 py-3 border border-[var(--ink)] shadow-[3px_3px_0_0_var(--ink)] hover:translate-x-[1px] hover:translate-y-[1px] transition-all"
+                  className="inline-flex items-center gap-2 bg-[var(--coral)] text-[var(--ink)] font-extrabold text-xs md:text-sm uppercase tracking-wider px-6 py-3 border border-[var(--ink)] shadow-[3px_3px_0_0_var(--ink)] hover:translate-x-[1px] hover:translate-y-[1px] transition-all"
                 >
-                  {heroStyle.ctaText} →
+                  {heroStyle.ctaText} <span aria-hidden>→</span>
                 </a>
+              </div>
+            ) : (
+              /* SEO-15: real calls to action in the first viewport */
+              <div className="mt-5 flex flex-wrap justify-center gap-3">
+                <Link
+                  to="/trips/next-departures"
+                  className="bg-[var(--coral)] text-[var(--ink)] border border-[var(--ink)] px-5 py-3 text-xs md:text-sm font-extrabold uppercase tracking-[0.14em] shadow-[2px_2px_0_0_var(--ink)] hover:-translate-y-0.5 transition-transform"
+                >
+                  See next departures
+                </Link>
+                <Link
+                  to="/contact"
+                  hash="form"
+                  className="bg-[var(--paper)] text-[var(--ink)] border border-[var(--ink)] px-5 py-3 text-xs md:text-sm font-extrabold uppercase tracking-[0.14em] shadow-[2px_2px_0_0_var(--ink)] hover:-translate-y-0.5 transition-transform"
+                >
+                  Plan a group trip
+                </Link>
               </div>
             )}
           </div>
@@ -244,7 +278,11 @@ function Index() {
                   ?.filter((i) => i.title && i.body)
                   .map((i) => ({ title: i.title ?? "", body: i.body ?? "" })),
                 cta: buildYourTripCta?.title ?? undefined,
-                ctaLinkUrl: buildYourTripCta?.subtitle || buildYourTripCta?.linkUrl || buildYourTrip?.linkUrl || undefined,
+                ctaLinkUrl:
+                  buildYourTripCta?.subtitle ||
+                  buildYourTripCta?.linkUrl ||
+                  buildYourTrip?.linkUrl ||
+                  undefined,
                 ctaContentBelow: buildYourTripCta?.body ?? undefined,
                 customizeHeading: customizeYourTrip?.title ?? undefined,
                 customizeSubtitle: customizeYourTrip?.subtitle ?? undefined,
@@ -264,7 +302,8 @@ function Index() {
             />
           }
           copy={{
-            scheduledMarquee: scheduled?.imageUrl !== undefined ? (scheduled.imageUrl || "") : undefined,
+            scheduledMarquee:
+              scheduled?.imageUrl !== undefined ? scheduled.imageUrl || "" : undefined,
             scheduledMarqueeAnimation: (scheduled as any)?.subtitle ?? undefined,
             scheduledMarqueeLink: (scheduled as any)?.linkUrl ?? undefined,
             scheduledHeading: scheduled?.title ?? undefined,

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
+import { buildHead } from "@/lib/seo";
 import { fetchMotTrips, type MotTripListItem } from "@/lib/api";
 
 function MotCard({ trip }: { trip: MotTripListItem }) {
@@ -65,16 +66,13 @@ function MotCard({ trip }: { trip: MotTripListItem }) {
 export const Route = createFileRoute("/make-your-own-trip/")({
   staleTime: 0,
   loader: async () => ({ trips: await fetchMotTrips() }),
-  head: () => ({
-    meta: [
-      { title: "Make Your Own Trip — Artchitectours" },
-      {
-        name: "description",
-        content:
-          "Configurable architecture trips: pick your dates, hotels, add-ons and travellers, then book online.",
-      },
-    ],
-  }),
+  head: () =>
+    buildHead({
+      title: "Make Your Own Architecture Trip",
+      description:
+        "Configurable architecture trips: pick your dates, hotels, add-ons and travellers, then book online.",
+      path: "/make-your-own-trip",
+    }),
   component: MotIndex,
 });
 

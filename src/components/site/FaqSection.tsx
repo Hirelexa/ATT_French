@@ -56,6 +56,8 @@ function FaqColumn({ items }: { items: Array<{ question: string; answer: string 
   );
 }
 
+// No FAQPage JSON-LD: Google retired FAQ rich results (backlog SEO-22/25). The
+// answers are plain server-rendered text inside <details>, readable without JS.
 export function FaqSection({ copy }: { copy?: FaqCopy }) {
   const eyebrow = copy?.eyebrow || "FAQ";
   const heading = copy?.heading || "Frequently asked questions";
@@ -66,30 +68,17 @@ export function FaqSection({ copy }: { copy?: FaqCopy }) {
   const leftFaqs = items.slice(0, mid);
   const rightFaqs = items.slice(mid);
 
-  const faqSchema = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: items.map((f) => ({
-      "@type": "Question",
-      name: f.question,
-      acceptedAnswer: { "@type": "Answer", text: f.answer },
-    })),
-  };
-
   return (
-    <section className="border-b border-[var(--ink)] px-6 md:px-10 py-8 md:py-10">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
-      />
+    <section
+      id="faq"
+      className="border-b border-[var(--ink)] px-6 md:px-10 py-8 md:py-10 scroll-mt-4"
+    >
       {eyebrow && (
         <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">
           {eyebrow}
         </div>
       )}
-      <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-4">
-        {heading}
-      </h2>
+      <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-4">{heading}</h2>
       {intro && (
         <p className="text-sm md:text-base text-[var(--ink)]/80 font-medium mb-6 max-w-3xl leading-relaxed">
           {intro}

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { breadcrumbJsonLd, buildHead, graphJsonLd } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import img from "@/assets/trip-mexico.jpg";
 import brasilia from "@/assets/trip-brasilia.jpg";
@@ -29,28 +30,35 @@ export const Route = createFileRoute("/about")({
     const [siteStats, cmsPage] = await Promise.all([fetchSiteStats(), fetchCmsPage("about")]);
     return { siteStats, cmsPage };
   },
-  head: () => ({
-    meta: [
-      { title: "About Us — Artchitectours" },
-      { name: "description", content: "A travel agency curated by architects. Our mission, reviews, and CSR." },
-      { property: "og:title", content: "About Us — Artchitectours" },
-      { property: "og:description", content: "A travel agency curated by architects." },
-    ],
-  }),
+  head: () =>
+    buildHead({
+      title: "About Artchitectours: Architecture Travel Curated by Architects",
+      description:
+        "Artchitectours designs architecture trips, tours and events with a network of local architects, from its headquarters in Barcelona. Mission, network, reviews and CSR.",
+      path: "/about",
+      jsonLd: graphJsonLd([breadcrumbJsonLd([{ name: "About", path: "/about" }])]),
+    }),
   component: AboutPage,
 });
 
 const DEFAULT_MISSION_PARAGRAPHS = [
-  "Artchitectours is the world's reference travel, tours and events agency related to architecture and urban planning worldwide. We began in 2005 doing guided visits with architects in Barcelona, and since then our vocation has been to expand ourselves, covering new countries and cities all over the world.",
+  "Artchitectours is a travel, tours and events agency specialised in architecture and urban planning. We began in 2005 doing guided visits with architects in Barcelona, and since then our vocation has been to expand ourselves, covering new countries and cities all over the world.",
   "Our team, formed by local collaborator architects around the world, works to spread architecture, urbanism and design through their passion and knowledge. Our headquarters are in Barcelona, where our architects' team designs and prepares your tailor-made journey or event.",
   "We work with architecture firms, colleges and universities, and tourism and event agencies worldwide — building thematic trips around architecture, art and design.",
   "Every itinerary is designed and vetted by a practicing architect, not a generic tour operator — from the first site visit to the final published program, the goal is always the same: get closer to the buildings, the people who made them, and the cities that grew around them.",
   "Today that means a standing network of local collaborators on the ground across Europe, the Americas and beyond, so every trip we run — however far from Barcelona — still opens the doors a purely commercial tour never could.",
 ];
 const DEFAULT_LOGO_MARQUEE = [
-  "COAC · Catalonia", "CTAV · Valencia", "ETSAB Barcelona", "UPC", "UIC Barcelona",
-  "Mackenzie University", "American Institute of Architects", "Mies van der Rohe Foundation",
-  "Boscolo Travel Inside", "American Express",
+  "COAC · Catalonia",
+  "CTAV · Valencia",
+  "ETSAB Barcelona",
+  "UPC",
+  "UIC Barcelona",
+  "Mackenzie University",
+  "American Institute of Architects",
+  "Mies van der Rohe Foundation",
+  "Boscolo Travel Inside",
+  "American Express",
 ];
 const DEFAULT_NETWORK_LINKS = [
   { l: "English", href: "https://www.artchitectours.com/" },
@@ -75,11 +83,26 @@ function siteFlag(label: string): string {
   return "🌐";
 }
 const DEFAULT_CSR_PRINCIPLES = [
-  { t: "Sustainable travel", body: "We prioritize eco-friendly travel options and support local businesses to minimize our carbon footprint." },
-  { t: "Community connection", body: "Our tours are designed to respect local cultures and foster genuine engagement with the communities we visit." },
-  { t: "Education & awareness", body: "We raise awareness about architectural conservation and sustainable design through our travel programs." },
-  { t: "Local partnerships", body: "A portion of our profits is allocated to local organizations focused on conservation, education and community development." },
-  { t: "Employee development", body: "We invest in training our own team, so socially responsible practice runs through every trip we design." },
+  {
+    t: "Sustainable travel",
+    body: "We prioritize eco-friendly travel options and support local businesses to minimize our carbon footprint.",
+  },
+  {
+    t: "Community connection",
+    body: "Our tours are designed to respect local cultures and foster genuine engagement with the communities we visit.",
+  },
+  {
+    t: "Education & awareness",
+    body: "We raise awareness about architectural conservation and sustainable design through our travel programs.",
+  },
+  {
+    t: "Local partnerships",
+    body: "A portion of our profits is allocated to local organizations focused on conservation, education and community development.",
+  },
+  {
+    t: "Employee development",
+    body: "We invest in training our own team, so socially responsible practice runs through every trip we design.",
+  },
 ];
 
 function AboutPage() {
@@ -94,11 +117,16 @@ function AboutPage() {
 
   const missionCms = getCmsSection(cmsPage, "mission");
   const missionHeading = missionCms?.title || "Your travel & event partner around the world";
-  const missionParagraphs = missionCms?.body ? missionCms.body.split("\n\n") : DEFAULT_MISSION_PARAGRAPHS;
+  const missionParagraphs = missionCms?.body
+    ? missionCms.body.split("\n\n")
+    : DEFAULT_MISSION_PARAGRAPHS;
 
   const logoMarqueeCms = getCmsSection(cmsPage, "logo_marquee");
-  const logoMarqueeCaption = logoMarqueeCms?.subtitle || "Trusted by architecture schools, firms and institutions worldwide";
-  const logoMarqueeItems = logoMarqueeCms?.title ? logoMarqueeCms.title.split(" · ") : DEFAULT_LOGO_MARQUEE;
+  const logoMarqueeCaption =
+    logoMarqueeCms?.subtitle || "Trusted by architecture schools, firms and institutions worldwide";
+  const logoMarqueeItems = logoMarqueeCms?.title
+    ? logoMarqueeCms.title.split(" · ")
+    : DEFAULT_LOGO_MARQUEE;
 
   const networkCms = getCmsSection(cmsPage, "network");
   const networkHeading = networkCms?.title || "Local architects, everywhere you land";
@@ -113,7 +141,8 @@ function AboutPage() {
 
   const networkLinksCms = getCmsSection(cmsPage, "network_links");
   const networkLinksCaption =
-    networkLinksCms?.subtitle || "We also run dedicated local-language sites — each link below opens a separate Artchitectours website";
+    networkLinksCms?.subtitle ||
+    "We also run dedicated local-language sites — each link below opens a separate Artchitectours website";
   const networkLinks = networkLinksCms?.items?.length
     ? networkLinksCms.items.map((i) => ({ l: i.title || "", href: i.linkUrl || "#" }))
     : DEFAULT_NETWORK_LINKS;
@@ -157,11 +186,25 @@ function AboutPage() {
   const csrCo2ImagesCms = getCmsSection(cmsPage, "csr_co2_images");
   const csrCo2Images = csrCo2ImagesCms?.items?.length
     ? csrCo2ImagesCms.items.map((i) => i.imageUrl || "").filter(Boolean)
-    : [co2Img, co2Badge, copenhagen, partnerAmazon, partnerWind, partnerMacaws, partnerCoffee, partnerGorilla, partnerLake];
+    : [
+        co2Img,
+        co2Badge,
+        copenhagen,
+        partnerAmazon,
+        partnerWind,
+        partnerMacaws,
+        partnerCoffee,
+        partnerGorilla,
+        partnerLake,
+      ];
 
   const csrCo2TableCms = getCmsSection(cmsPage, "csr_co2_table");
   const csrCo2TableRows = csrCo2TableCms?.items?.length
-    ? csrCo2TableCms.items.map((i) => ({ trip: i.title || "", days: i.subtitle || "", offset: i.body || "" }))
+    ? csrCo2TableCms.items.map((i) => ({
+        trip: i.title || "",
+        days: i.subtitle || "",
+        offset: i.body || "",
+      }))
     : [
         { trip: "Finland · Alvar Aalto", days: "8", offset: "15.625 t" },
         { trip: "Barcelona · Legacy Architecture", days: "7", offset: "26.25 t" },
@@ -175,28 +218,37 @@ function AboutPage() {
 
   return (
     <PageFrame>
-
-      <section id="company" id-alias="agency" className="scroll-mt-14 grid grid-cols-1 lg:grid-cols-2 border-b border-[var(--ink)]">
+      <section
+        id="company"
+        id-alias="agency"
+        className="scroll-mt-14 grid grid-cols-1 lg:grid-cols-2 border-b border-[var(--ink)]"
+      >
         <span id="agency" className="sr-only" />
         <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)] flex flex-col justify-between gap-10">
           <div>
-            <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">1/ Company / Agency</div>
-            <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{missionHeading}</h2>
+            <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">
+              1/ Company / Agency
+            </div>
+            <h1 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">
+              {missionHeading}
+            </h1>
           </div>
           <div className="border-t border-[var(--ink)] pt-4">
             <div className="text-4xl md:text-5xl font-bold leading-none">2005</div>
-            <div className="mt-2 text-xs md:text-sm font-semibold tracking-[0.14em] uppercase text-[var(--ink)]/80">Licensed Travel Agency · Headquartered in Barcelona</div>
+            <div className="mt-2 text-xs md:text-sm font-semibold tracking-[0.14em] uppercase text-[var(--ink)]/80">
+              Licensed Travel Agency · Headquartered in Barcelona
+            </div>
           </div>
         </div>
         <div className="p-6 md:p-10 text-sm md:text-base uppercase tracking-[0.05em] leading-relaxed flex flex-col gap-4 font-medium">
-          {missionParagraphs.map((p, i) => <p key={i}>{p}</p>)}
+          {missionParagraphs.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
         </div>
       </section>
 
       {/* CLIENTS SECTION (#client) */}
       <ClientSection cmsPage={cmsPage} />
-
-      
 
       <section className="border-b border-[var(--ink)] py-6">
         <div className="px-6 md:px-10 text-xs font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-4">
@@ -205,9 +257,14 @@ function AboutPage() {
         <div className="marquee-viewport relative overflow-hidden">
           <div className="marquee-track items-center pl-4">
             {[...logoMarqueeItems, ...logoMarqueeItems].map((c, i) => (
-              <span key={i} className="inline-flex items-center gap-6 text-lg md:text-2xl font-bold uppercase tracking-[0.02em] text-[var(--ink)]">
+              <span
+                key={i}
+                className="inline-flex items-center gap-6 text-lg md:text-2xl font-bold uppercase tracking-[0.02em] text-[var(--ink)]"
+              >
                 {c}
-                <span aria-hidden className="text-[var(--coral)]">·</span>
+                <span aria-hidden className="text-[var(--coral-ink)]">
+                  ·
+                </span>
               </span>
             ))}
           </div>
@@ -222,11 +279,12 @@ function AboutPage() {
         ].map((s, i) => (
           <div key={s.l} className={"p-6 md:p-10 " + (i < 2 ? "border-r border-[var(--ink)]" : "")}>
             <div className="text-4xl md:text-6xl font-bold tabular-nums leading-none">{s.n}</div>
-            <div className="mt-3 text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80">{s.l}</div>
+            <div className="mt-3 text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80">
+              {s.l}
+            </div>
           </div>
         ))}
       </section>
-
 
       <ReviewsSection />
 
@@ -239,11 +297,11 @@ function AboutPage() {
           {csrHeading}
         </h2>
         {csrIntroCms?.subtitle && (
-          <div className="text-[11px] tracking-[0.22em] uppercase text-[var(--muted-foreground)]">{csrIntroCms.subtitle}</div>
+          <div className="text-[11px] tracking-[0.22em] uppercase text-[var(--muted-foreground)]">
+            {csrIntroCms.subtitle}
+          </div>
         )}
-        <p className="text-sm uppercase tracking-[0.05em] leading-relaxed max-w-3xl">
-          {csrIntro}
-        </p>
+        <p className="text-sm uppercase tracking-[0.05em] leading-relaxed max-w-3xl">{csrIntro}</p>
 
         <div className="flex flex-col">
           {/* Tabs Row */}
@@ -255,8 +313,12 @@ function AboutPage() {
               }`}
             >
               <span>
-                <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.05em]">{csrUnicefHeading}</span>
-                <span className="block mt-1.5 text-xs md:text-sm tracking-[0.22em] uppercase text-[var(--muted-foreground)]">{csrUnicefTag}</span>
+                <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.05em]">
+                  {csrUnicefHeading}
+                </span>
+                <span className="block mt-1.5 text-xs md:text-sm tracking-[0.22em] uppercase text-[var(--muted-foreground)]">
+                  {csrUnicefTag}
+                </span>
               </span>
               <span
                 className={`text-4xl font-light leading-none shrink-0 transition-transform duration-300 ease-out ${
@@ -273,8 +335,12 @@ function AboutPage() {
               }`}
             >
               <span>
-                <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.05em]">{csrCo2Heading}</span>
-                <span className="block mt-1.5 text-xs md:text-sm tracking-[0.22em] uppercase text-[var(--muted-foreground)]">{csrCo2Tag}</span>
+                <span className="block text-xl md:text-3xl font-bold uppercase tracking-[0.05em]">
+                  {csrCo2Heading}
+                </span>
+                <span className="block mt-1.5 text-xs md:text-sm tracking-[0.22em] uppercase text-[var(--muted-foreground)]">
+                  {csrCo2Tag}
+                </span>
               </span>
               <span
                 className={`text-4xl font-light leading-none shrink-0 transition-transform duration-300 ease-out ${
@@ -316,14 +382,20 @@ function AboutPage() {
                       {/* Right: Content */}
                       <div className="lg:col-span-2 xl:col-span-3 flex flex-col gap-8">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm normal-case tracking-normal leading-relaxed">
-                          {csrUnicefParagraphs.map((p, i) => <p key={i}>{p}</p>)}
+                          {csrUnicefParagraphs.map((p, i) => (
+                            <p key={i}>{p}</p>
+                          ))}
                         </div>
 
                         <div className="grid grid-cols-2 divide-x divide-[var(--ink)] border border-[var(--ink)]">
                           {csrUnicefStats.map((stat, i) => (
                             <div key={i} className="p-4 md:p-6">
-                              <div className="text-3xl md:text-5xl font-bold leading-none">{stat.n}</div>
-                              <div className="mt-2 text-[10px] md:text-xs tracking-[0.15em] uppercase text-[var(--muted-foreground)]">{stat.l}</div>
+                              <div className="text-3xl md:text-5xl font-bold leading-none">
+                                {stat.n}
+                              </div>
+                              <div className="mt-2 text-[10px] md:text-xs tracking-[0.15em] uppercase text-[var(--muted-foreground)]">
+                                {stat.l}
+                              </div>
                             </div>
                           ))}
                         </div>
@@ -348,7 +420,8 @@ function AboutPage() {
                             </div>
                           </div>
                           <p className="mt-3 text-[11px] italic text-[var(--muted-foreground)]">
-                            The CEO of Artchitectours, Mr. Jordi Puig, with the Member of the Board of Trustees of UNICEF Spanish Committee, Mrs. Anna Folch.
+                            The CEO of Artchitectours, Mr. Jordi Puig, with the Member of the Board
+                            of Trustees of UNICEF Spanish Committee, Mrs. Anna Folch.
                           </p>
                         </div>
                       </div>
@@ -396,14 +469,21 @@ function AboutPage() {
                                   >
                                     <td className="px-3 py-2">{row.trip}</td>
                                     <td className="px-3 py-2">{row.days}</td>
-                                    <td className="px-3 py-2 text-right font-bold text-[var(--coral)]">{row.offset}</td>
+                                    <td className="px-3 py-2 text-right font-bold text-[var(--coral-ink)]">
+                                      {row.offset}
+                                    </td>
                                   </tr>
                                 ))}
                               </tbody>
                             </table>
                           </div>
                           <p>
-                            Beyond offsetting, we choose hotels, restaurants and transport providers with responsible practices, favor walkable itineraries and paperless documentation, and build in visits to buildings certified <strong>LEED</strong> or <strong>BREEAM</strong> — exploring green architecture and urban regeneration first-hand in cities like Copenhagen, Vienna and Medellín.
+                            Beyond offsetting, we choose hotels, restaurants and transport providers
+                            with responsible practices, favor walkable itineraries and paperless
+                            documentation, and build in visits to buildings certified{" "}
+                            <strong>LEED</strong> or <strong>BREEAM</strong> — exploring green
+                            architecture and urban regeneration first-hand in cities like
+                            Copenhagen, Vienna and Medellín.
                           </p>
                         </div>
 
@@ -413,13 +493,41 @@ function AboutPage() {
                           </div>
                           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2">
                             {[
-                              { src: csrCo2Images[2], alt: "Green architecture in Copenhagen", label: "Copenhagen" },
-                              { src: csrCo2Images[3], alt: "Amazon river community conservation", label: "Amazon" },
-                              { src: csrCo2Images[4], alt: "Wind farm renewable energy", label: "Wind farm" },
-                              { src: csrCo2Images[5], alt: "Macaw habitat conservation", label: "Macaws" },
-                              { src: csrCo2Images[6], alt: "Sustainable coffee growing", label: "Coffee" },
-                              { src: csrCo2Images[7], alt: "Gorilla habitat conservation", label: "Gorillas" },
-                              { src: csrCo2Images[8], alt: "Lakeside habitat conservation", label: "Wetlands" },
+                              {
+                                src: csrCo2Images[2],
+                                alt: "Green architecture in Copenhagen",
+                                label: "Copenhagen",
+                              },
+                              {
+                                src: csrCo2Images[3],
+                                alt: "Amazon river community conservation",
+                                label: "Amazon",
+                              },
+                              {
+                                src: csrCo2Images[4],
+                                alt: "Wind farm renewable energy",
+                                label: "Wind farm",
+                              },
+                              {
+                                src: csrCo2Images[5],
+                                alt: "Macaw habitat conservation",
+                                label: "Macaws",
+                              },
+                              {
+                                src: csrCo2Images[6],
+                                alt: "Sustainable coffee growing",
+                                label: "Coffee",
+                              },
+                              {
+                                src: csrCo2Images[7],
+                                alt: "Gorilla habitat conservation",
+                                label: "Gorillas",
+                              },
+                              {
+                                src: csrCo2Images[8],
+                                alt: "Lakeside habitat conservation",
+                                label: "Wetlands",
+                              },
                             ].map((p) => (
                               <div
                                 key={p.alt}
@@ -451,7 +559,9 @@ function AboutPage() {
           {csrPrinciples.map((c) => (
             <div key={c.t} className="border-t border-[var(--ink)] pt-4">
               <div className="text-sm font-bold uppercase tracking-[0.05em]">{c.t}</div>
-              <p className="mt-2 text-sm normal-case tracking-normal leading-relaxed text-[var(--muted-foreground)]">{c.body}</p>
+              <p className="mt-2 text-sm normal-case tracking-normal leading-relaxed text-[var(--muted-foreground)]">
+                {c.body}
+              </p>
             </div>
           ))}
         </div>
@@ -460,43 +570,159 @@ function AboutPage() {
   );
 }
 
-const CLIENT_LIST: { name: string; category: "Institutions & Colleges" | "Universities & Schools" | "Architecture & Design Firms" | "Corporate & Travel Networks"; location: string }[] = [
+const CLIENT_LIST: {
+  name: string;
+  category:
+    | "Institutions & Colleges"
+    | "Universities & Schools"
+    | "Architecture & Design Firms"
+    | "Corporate & Travel Networks";
+  location: string;
+}[] = [
   // Colleges & Institutions
-  { name: "American Institute of Architecture (AIA)", category: "Institutions & Colleges", location: "USA" },
-  { name: "Col·legi d’Arquitectes de Catalunya (COAC)", category: "Institutions & Colleges", location: "Spain" },
-  { name: "Col·legi d’arquitectes i aparelladors de Girona", category: "Institutions & Colleges", location: "Spain" },
-  { name: "Official Associate of Architects of the Balearic Islands (COAIB)", category: "Institutions & Colleges", location: "Spain" },
-  { name: "Territorial College of Architects of Valencia (CTAV)", category: "Institutions & Colleges", location: "Spain" },
-  { name: "Official College of Architects of Zaragoza", category: "Institutions & Colleges", location: "Spain" },
-  { name: "College of architects of Castilla la Mancha", category: "Institutions & Colleges", location: "Spain" },
-  { name: "Colegio de Arquitectos de Jaén", category: "Institutions & Colleges", location: "Spain" },
+  {
+    name: "American Institute of Architecture (AIA)",
+    category: "Institutions & Colleges",
+    location: "USA",
+  },
+  {
+    name: "Col·legi d’Arquitectes de Catalunya (COAC)",
+    category: "Institutions & Colleges",
+    location: "Spain",
+  },
+  {
+    name: "Col·legi d’arquitectes i aparelladors de Girona",
+    category: "Institutions & Colleges",
+    location: "Spain",
+  },
+  {
+    name: "Official Associate of Architects of the Balearic Islands (COAIB)",
+    category: "Institutions & Colleges",
+    location: "Spain",
+  },
+  {
+    name: "Territorial College of Architects of Valencia (CTAV)",
+    category: "Institutions & Colleges",
+    location: "Spain",
+  },
+  {
+    name: "Official College of Architects of Zaragoza",
+    category: "Institutions & Colleges",
+    location: "Spain",
+  },
+  {
+    name: "College of architects of Castilla la Mancha",
+    category: "Institutions & Colleges",
+    location: "Spain",
+  },
+  {
+    name: "Colegio de Arquitectos de Jaén",
+    category: "Institutions & Colleges",
+    location: "Spain",
+  },
   { name: "ASBEA (Brazil)", category: "Institutions & Colleges", location: "Brazil" },
   { name: "Mies Van Der Rohe Foundation", category: "Institutions & Colleges", location: "Spain" },
-  { name: "Center for Technological Education of Luxemburg (CTEL)", category: "Institutions & Colleges", location: "Luxembourg" },
-  { name: "Ministère de l’Éducation nationale et Formation professionnelle (MEF)", category: "Institutions & Colleges", location: "France" },
-  { name: "General Mutuality of Civil Servants (MUFACE)", category: "Institutions & Colleges", location: "Spain" },
+  {
+    name: "Center for Technological Education of Luxemburg (CTEL)",
+    category: "Institutions & Colleges",
+    location: "Luxembourg",
+  },
+  {
+    name: "Ministère de l’Éducation nationale et Formation professionnelle (MEF)",
+    category: "Institutions & Colleges",
+    location: "France",
+  },
+  {
+    name: "General Mutuality of Civil Servants (MUFACE)",
+    category: "Institutions & Colleges",
+    location: "Spain",
+  },
 
   // Universities & Schools
-  { name: "Higher Technical School of Architecture of Barcelona (ETSAB)", category: "Universities & Schools", location: "Spain" },
-  { name: "Universitat Politècnica de Catalunya (UPC)", category: "Universities & Schools", location: "Spain" },
-  { name: "Universitat Internacional de Catalunya (UIC)", category: "Universities & Schools", location: "Spain" },
-  { name: "ELISAVA (Higher School of Design)", category: "Universities & Schools", location: "Spain" },
-  { name: "School of Architecture of the UCAM (Murcia)", category: "Universities & Schools", location: "Spain" },
+  {
+    name: "Higher Technical School of Architecture of Barcelona (ETSAB)",
+    category: "Universities & Schools",
+    location: "Spain",
+  },
+  {
+    name: "Universitat Politècnica de Catalunya (UPC)",
+    category: "Universities & Schools",
+    location: "Spain",
+  },
+  {
+    name: "Universitat Internacional de Catalunya (UIC)",
+    category: "Universities & Schools",
+    location: "Spain",
+  },
+  {
+    name: "ELISAVA (Higher School of Design)",
+    category: "Universities & Schools",
+    location: "Spain",
+  },
+  {
+    name: "School of Architecture of the UCAM (Murcia)",
+    category: "Universities & Schools",
+    location: "Spain",
+  },
   { name: "European University of Madrid", category: "Universities & Schools", location: "Spain" },
-  { name: "DEDAB Delegació d'Estudiants de l'ETSAB", category: "Universities & Schools", location: "Spain" },
-  { name: "IED European Design Institute – Barcelona", category: "Universities & Schools", location: "Spain" },
-  { name: "Technische Universität Carolo-Wilhelmina", category: "Universities & Schools", location: "Germany" },
-  { name: "Université de Technologie de Compiègne", category: "Universities & Schools", location: "France" },
-  { name: "Mackenzie University (Sao Paulo)", category: "Universities & Schools", location: "Brazil" },
-  { name: "International University of Architecture of Mexico D.F.", category: "Universities & Schools", location: "Mexico" },
-  { name: "Modern Art Museum & Institute of Chicago", category: "Universities & Schools", location: "USA" },
+  {
+    name: "DEDAB Delegació d'Estudiants de l'ETSAB",
+    category: "Universities & Schools",
+    location: "Spain",
+  },
+  {
+    name: "IED European Design Institute – Barcelona",
+    category: "Universities & Schools",
+    location: "Spain",
+  },
+  {
+    name: "Technische Universität Carolo-Wilhelmina",
+    category: "Universities & Schools",
+    location: "Germany",
+  },
+  {
+    name: "Université de Technologie de Compiègne",
+    category: "Universities & Schools",
+    location: "France",
+  },
+  {
+    name: "Mackenzie University (Sao Paulo)",
+    category: "Universities & Schools",
+    location: "Brazil",
+  },
+  {
+    name: "International University of Architecture of Mexico D.F.",
+    category: "Universities & Schools",
+    location: "Mexico",
+  },
+  {
+    name: "Modern Art Museum & Institute of Chicago",
+    category: "Universities & Schools",
+    location: "USA",
+  },
 
   // Architecture & Design Firms
-  { name: "Rogers Stirk Harbour + Partners", category: "Architecture & Design Firms", location: "UK" },
-  { name: "Mosche Tzur Architects Urbanists", category: "Architecture & Design Firms", location: "Israel" },
+  {
+    name: "Rogers Stirk Harbour + Partners",
+    category: "Architecture & Design Firms",
+    location: "UK",
+  },
+  {
+    name: "Mosche Tzur Architects Urbanists",
+    category: "Architecture & Design Firms",
+    location: "Israel",
+  },
   { name: "ACK arkitekter mnal npa", category: "Architecture & Design Firms", location: "Norway" },
-  { name: "AEBI & Vincent Architecten sia AG", category: "Architecture & Design Firms", location: "Switzerland" },
-  { name: "Arqs. Jason & Zeiguer", category: "Architecture & Design Firms", location: "South America" },
+  {
+    name: "AEBI & Vincent Architecten sia AG",
+    category: "Architecture & Design Firms",
+    location: "Switzerland",
+  },
+  {
+    name: "Arqs. Jason & Zeiguer",
+    category: "Architecture & Design Firms",
+    location: "South America",
+  },
   { name: "Aspan Viak", category: "Architecture & Design Firms", location: "Norway" },
   { name: "BAC Barcelona", category: "Architecture & Design Firms", location: "Spain" },
   { name: "Brunamonti Construzioni", category: "Architecture & Design Firms", location: "Italy" },
@@ -504,7 +730,11 @@ const CLIENT_LIST: { name: string; category: "Institutions & Colleges" | "Univer
   { name: "Håheim Prosjekt as", category: "Architecture & Design Firms", location: "Finland" },
   { name: "Team M architekten", category: "Architecture & Design Firms", location: "Germany" },
   { name: "Technal", category: "Architecture & Design Firms", location: "International" },
-  { name: "Absolute Constructions S.A.", category: "Architecture & Design Firms", location: "Europe" },
+  {
+    name: "Absolute Constructions S.A.",
+    category: "Architecture & Design Firms",
+    location: "Europe",
+  },
   { name: "Habitat Futura Magazine", category: "Architecture & Design Firms", location: "Spain" },
 
   // Corporate & Travel Networks
@@ -513,7 +743,11 @@ const CLIENT_LIST: { name: string; category: "Institutions & Colleges" | "Univer
   { name: "Lastminute.com", category: "Corporate & Travel Networks", location: "Global" },
   { name: "Metrovacesa", category: "Corporate & Travel Networks", location: "Spain" },
   { name: "Boscolo Travel Inside", category: "Corporate & Travel Networks", location: "Italy" },
-  { name: "Grimm Touristik Wetzlar GTW", category: "Corporate & Travel Networks", location: "Germany" },
+  {
+    name: "Grimm Touristik Wetzlar GTW",
+    category: "Corporate & Travel Networks",
+    location: "Germany",
+  },
   { name: "Intercruises", category: "Corporate & Travel Networks", location: "Global" },
   { name: "Ábacco International", category: "Corporate & Travel Networks", location: "Spain" },
   { name: "Acting & Vita", category: "Corporate & Travel Networks", location: "Spain" },
@@ -523,7 +757,11 @@ const CLIENT_LIST: { name: string; category: "Institutions & Colleges" | "Univer
   { name: "ICONO Serveis Culturals", category: "Corporate & Travel Networks", location: "Spain" },
   { name: "OH-Barcelona", category: "Corporate & Travel Networks", location: "Spain" },
   { name: "OKsions", category: "Corporate & Travel Networks", location: "Spain" },
-  { name: "Original Destination Promotors & Consulting", category: "Corporate & Travel Networks", location: "Europe" },
+  {
+    name: "Original Destination Promotors & Consulting",
+    category: "Corporate & Travel Networks",
+    location: "Europe",
+  },
   { name: "Plato Hospital", category: "Corporate & Travel Networks", location: "Spain" },
   { name: "Rock", category: "Corporate & Travel Networks", location: "Europe" },
   { name: "She – Spanish Heritage", category: "Corporate & Travel Networks", location: "Spain" },
@@ -534,7 +772,7 @@ const CLIENT_LIST: { name: string; category: "Institutions & Colleges" | "Univer
 
 function ClientSection({ cmsPage }: { cmsPage?: any }) {
   const [selectedCat, setSelectedCat] = useState<string>("All");
-  const [searchQuery, setSearchQuery] = useState<string>("" );
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
   const categories = [
     { id: "All", label: "All Clients" },
@@ -547,34 +785,52 @@ function ClientSection({ cmsPage }: { cmsPage?: any }) {
   const clientsIntroCms = getCmsSection(cmsPage, "clients_intro");
   const eyebrow = "2/ Clients";
   const title = clientsIntroCms?.title || "Trusted by Colleges, Universities & Global Firms";
-  const preamble = clientsIntroCms?.body || "Our main clients are architecture firms, architects’ colleges and architecture universities, as well as tourism and event agencies — all looking for thematic architectural trips, not just a tourist trip. Our specialized services in architecture, art and design programs are perfectly adapted to the specific needs of our target clients, providing high added value for every program organized.";
+  const preamble =
+    clientsIntroCms?.body ||
+    "Our main clients are architecture firms, architects’ colleges and architecture universities, as well as tourism and event agencies — all looking for thematic architectural trips, not just a tourist trip. Our specialized services in architecture, art and design programs are perfectly adapted to the specific needs of our target clients, providing high added value for every program organized.";
 
   const featuredCmsSec = getCmsSection(cmsPage, "clients_featured");
   const featuredCmsItems = getCmsSectionItems(cmsPage, "clients_featured");
   const featuredTitle = featuredCmsSec?.title || "Featured Institutional Collaborators";
-  const featuredPartners = featuredCmsItems.length > 0
-    ? featuredCmsItems.map((it) => ({ name: it.title || "", tag: it.subtitle || "Collaborator", loc: it.body || "" }))
-    : [
-        { name: "American Institute of Architecture (AIA)", tag: "Professional Association", loc: "USA" },
-        { name: "Col·legi d’Arquitectes de Catalunya (COAC)", tag: "College of Architects", loc: "Spain" },
-        { name: "Mies Van Der Rohe Foundation", tag: "Cultural Foundation", loc: "Barcelona" },
-        { name: "ETSAB — School of Architecture", tag: "University Faculty", loc: "Barcelona" },
-        { name: "Rogers Stirk Harbour + Partners", tag: "Architecture Firm", loc: "UK / Global" },
-        { name: "American Express", tag: "Global Corporate", loc: "Global" },
-      ];
+  const featuredPartners =
+    featuredCmsItems.length > 0
+      ? featuredCmsItems.map((it) => ({
+          name: it.title || "",
+          tag: it.subtitle || "Collaborator",
+          loc: it.body || "",
+        }))
+      : [
+          {
+            name: "American Institute of Architecture (AIA)",
+            tag: "Professional Association",
+            loc: "USA",
+          },
+          {
+            name: "Col·legi d’Arquitectes de Catalunya (COAC)",
+            tag: "College of Architects",
+            loc: "Spain",
+          },
+          { name: "Mies Van Der Rohe Foundation", tag: "Cultural Foundation", loc: "Barcelona" },
+          { name: "ETSAB — School of Architecture", tag: "University Faculty", loc: "Barcelona" },
+          { name: "Rogers Stirk Harbour + Partners", tag: "Architecture Firm", loc: "UK / Global" },
+          { name: "American Express", tag: "Global Corporate", loc: "Global" },
+        ];
 
   const clientsCmsItems = getCmsSectionItems(cmsPage, "clients_list");
-  const clientList = clientsCmsItems.length > 0
-    ? clientsCmsItems.map((it) => ({
-        name: it.title || "",
-        location: it.subtitle || "Global",
-        category: (it.body as any) || "Institutions & Colleges",
-      }))
-    : CLIENT_LIST;
+  const clientList =
+    clientsCmsItems.length > 0
+      ? clientsCmsItems.map((it) => ({
+          name: it.title || "",
+          location: it.subtitle || "Global",
+          category: (it.body as any) || "Institutions & Colleges",
+        }))
+      : CLIENT_LIST;
 
   const clientsCtaCms = getCmsSection(cmsPage, "clients_cta");
   const ctaEyebrow = clientsCtaCms?.subtitle || "Tailor-Made Architectural Programs & Incentives";
-  const ctaQuote = clientsCtaCms?.title || '"Let us work on your activity or incentive and we will exceed your expectations!"';
+  const ctaQuote =
+    clientsCtaCms?.title ||
+    '"Let us work on your activity or incentive and we will exceed your expectations!"';
 
   const filteredClients = clientList.filter((client) => {
     const matchesCat = selectedCat === "All" || client.category === selectedCat;
@@ -585,7 +841,11 @@ function ClientSection({ cmsPage }: { cmsPage?: any }) {
   });
 
   return (
-    <section id="clients" id-alias="client" className="scroll-mt-14 border-b border-[var(--ink)] p-6 md:p-12 flex flex-col gap-10 bg-[var(--paper)]">
+    <section
+      id="clients"
+      id-alias="client"
+      className="scroll-mt-14 border-b border-[var(--ink)] p-6 md:p-12 flex flex-col gap-10 bg-[var(--paper)]"
+    >
       <span id="client" className="sr-only" />
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[var(--ink)] pb-8">
@@ -724,76 +984,142 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
 
   // Travel rules & penalties
   const travelRulesCms = getCmsSectionItems(cmsPage, "booking_travel_rules");
-  const travelRules = travelRulesCms.length > 0
-    ? travelRulesCms.map((it) => ({ title: it.title || "", body: it.body || "" }))
-    : [
-        { title: "1) Written Offer Approval:", body: "The client approves in writing, via registration form or e-mail, the offer issued by Arquitectura Lúdica S.L. communicated via web page or PDF. The approval of the offer is binding for the client." },
-        { title: "2) Circuit Payment:", body: "The customer will have to pay the price of the entire circuit that the client has reserved to Arquitectura Lúdica S.L after it confirms the availability. Upon receipt of this payment, the order is binding for the Tour Operator." },
-        { title: "3) Minimum Participants:", body: "If there is not the minimum number of participants required for the trip at the time specified on each trip, it will be canceled and the payment of the reservation made to Lodic Architecture SL will be refunded." },
-        { title: "4) Non-Payment Cancellation:", body: "If the client does not make the payments of the offer issued by the Tour Operator, after approval of the offer, the tour operator has the right to cancel the agreement. In such case, Arquitectura Lúdica S.L has the right to charge a cancellation fee." },
-        { title: "6) Schedule Adjustments:", body: "The tour operator reserves the right to change schedules according to service availability and weather conditions." },
-        { title: "7) Group Size Pricing:", body: "Prices quoted are per person for a group of a specified minimum size." },
-        { title: "8) VAT Exclusions:", body: "All prices quoted do not add VAT." },
-        { title: "9) Subcontractor Revisions:", body: "Arquitectura Lúdica S.L. reserves the right to change prices according to unforeseen subcontractor price changes." },
-        { title: "10) Force Majeure:", body: "Date modification rights without liability for force majeure circumstances (e.g. airline staff strikes)." },
-        { title: "11) Price Revisions & Dates:", body: "Combined trip prices can be revised up to 20 days before departure for exchange rate, transport, tax or fuel variations." },
-      ];
+  const travelRules =
+    travelRulesCms.length > 0
+      ? travelRulesCms.map((it) => ({ title: it.title || "", body: it.body || "" }))
+      : [
+          {
+            title: "1) Written Offer Approval:",
+            body: "The client approves in writing, via registration form or e-mail, the offer issued by Arquitectura Lúdica S.L. communicated via web page or PDF. The approval of the offer is binding for the client.",
+          },
+          {
+            title: "2) Circuit Payment:",
+            body: "The customer will have to pay the price of the entire circuit that the client has reserved to Arquitectura Lúdica S.L after it confirms the availability. Upon receipt of this payment, the order is binding for the Tour Operator.",
+          },
+          {
+            title: "3) Minimum Participants:",
+            body: "If there is not the minimum number of participants required for the trip at the time specified on each trip, it will be canceled and the payment of the reservation made to Lodic Architecture SL will be refunded.",
+          },
+          {
+            title: "4) Non-Payment Cancellation:",
+            body: "If the client does not make the payments of the offer issued by the Tour Operator, after approval of the offer, the tour operator has the right to cancel the agreement. In such case, Arquitectura Lúdica S.L has the right to charge a cancellation fee.",
+          },
+          {
+            title: "6) Schedule Adjustments:",
+            body: "The tour operator reserves the right to change schedules according to service availability and weather conditions.",
+          },
+          {
+            title: "7) Group Size Pricing:",
+            body: "Prices quoted are per person for a group of a specified minimum size.",
+          },
+          { title: "8) VAT Exclusions:", body: "All prices quoted do not add VAT." },
+          {
+            title: "9) Subcontractor Revisions:",
+            body: "Arquitectura Lúdica S.L. reserves the right to change prices according to unforeseen subcontractor price changes.",
+          },
+          {
+            title: "10) Force Majeure:",
+            body: "Date modification rights without liability for force majeure circumstances (e.g. airline staff strikes).",
+          },
+          {
+            title: "11) Price Revisions & Dates:",
+            body: "Combined trip prices can be revised up to 20 days before departure for exchange rate, transport, tax or fuel variations.",
+          },
+        ];
 
   const travelPenaltiesSec = getCmsSection(cmsPage, "booking_travel_penalties");
   const travelPenaltiesItems = getCmsSectionItems(cmsPage, "booking_travel_penalties");
-  const travelPenaltiesTitle = travelPenaltiesSec?.subtitle || "5) Cancellation Policy & Ground Services Penalty Scale (Travel Services)";
-  const travelPenaltiesFootnote = travelPenaltiesSec?.body || "*Once air tickets are issued, they will generate 100% of the expenses, unless the rate permits changes or full/partial refunds under service provider conditions.";
-  const travelPenalties = travelPenaltiesItems.length > 0
-    ? travelPenaltiesItems.map((it) => ({ period: it.title || "", fee: it.body || "" }))
-    : [
-        { period: "More than 90 days", fee: "15% of the price" },
-        { period: "65 to 90 days", fee: "25% of the price" },
-        { period: "32 to 64 days", fee: "75% of the price" },
-        { period: "15 to 31 days", fee: "85% of the price" },
-        { period: "7 to 14 days", fee: "95% of the price" },
-        { period: "Less than 7 days", fee: "100% of the price" },
-      ];
+  const travelPenaltiesTitle =
+    travelPenaltiesSec?.subtitle ||
+    "5) Cancellation Policy & Ground Services Penalty Scale (Travel Services)";
+  const travelPenaltiesFootnote =
+    travelPenaltiesSec?.body ||
+    "*Once air tickets are issued, they will generate 100% of the expenses, unless the rate permits changes or full/partial refunds under service provider conditions.";
+  const travelPenalties =
+    travelPenaltiesItems.length > 0
+      ? travelPenaltiesItems.map((it) => ({ period: it.title || "", fee: it.body || "" }))
+      : [
+          { period: "More than 90 days", fee: "15% of the price" },
+          { period: "65 to 90 days", fee: "25% of the price" },
+          { period: "32 to 64 days", fee: "75% of the price" },
+          { period: "15 to 31 days", fee: "85% of the price" },
+          { period: "7 to 14 days", fee: "95% of the price" },
+          { period: "Less than 7 days", fee: "100% of the price" },
+        ];
 
   // Guided Tours rules & penalties
   const toursRulesCms = getCmsSectionItems(cmsPage, "booking_tours_rules");
-  const toursRules = toursRulesCms.length > 0
-    ? toursRulesCms.map((it) => ({ title: it.title || "", body: it.body || "" }))
-    : [
-        { title: "1) Written Offer Approval:", body: "The client must approve in writing (via e-mail or contract) the offer issued by Artchitectours. Approval of the offer is binding for the client." },
-        { title: "2) 50% Deposit:", body: "The customer must pay 50% of the price of the entire circuit contracted in writing as a deposit before the tour, after the tour confirms availability." },
-        { title: "3) Second Payment & Surcharges:", body: "The second payment of contracted services must be made no later than 10 days before tour date. Tours on Sundays and holidays carry a 20% surcharge." },
-        { title: "4) Non-Payment Rights:", body: "If the client fails to complete payments, Artchitectours reserves the right to cancel the agreement and charge applicable cancellation fees." },
-      ];
+  const toursRules =
+    toursRulesCms.length > 0
+      ? toursRulesCms.map((it) => ({ title: it.title || "", body: it.body || "" }))
+      : [
+          {
+            title: "1) Written Offer Approval:",
+            body: "The client must approve in writing (via e-mail or contract) the offer issued by Artchitectours. Approval of the offer is binding for the client.",
+          },
+          {
+            title: "2) 50% Deposit:",
+            body: "The customer must pay 50% of the price of the entire circuit contracted in writing as a deposit before the tour, after the tour confirms availability.",
+          },
+          {
+            title: "3) Second Payment & Surcharges:",
+            body: "The second payment of contracted services must be made no later than 10 days before tour date. Tours on Sundays and holidays carry a 20% surcharge.",
+          },
+          {
+            title: "4) Non-Payment Rights:",
+            body: "If the client fails to complete payments, Artchitectours reserves the right to cancel the agreement and charge applicable cancellation fees.",
+          },
+        ];
 
   const toursPenaltiesSec = getCmsSection(cmsPage, "booking_tours_penalties");
   const toursPenaltiesItems = getCmsSectionItems(cmsPage, "booking_tours_penalties");
-  const toursPenaltiesTitle = toursPenaltiesSec?.subtitle || "5) Cancellation Policy & Penalty Scale (Guided Tours & Getaways)";
-  const toursPenaltiesNotice = toursPenaltiesSec?.body || "Legal Jurisdiction: Any dispute shall be resolved exclusively at the Barcelona Court of Justice in Spain.";
-  const toursPenalties = toursPenaltiesItems.length > 0
-    ? toursPenaltiesItems.map((it) => ({ period: it.title || "", fee: it.body || "" }))
-    : [
-        { period: "More than 30 days", fee: "No charge (0%)" },
-        { period: "15 to 30 days", fee: "50% of the price" },
-        { period: "8 to 14 days", fee: "75% of the price" },
-        { period: "2 to 7 days", fee: "90% of the price" },
-        { period: "Less than 2 days", fee: "100% of the price" },
-      ];
+  const toursPenaltiesTitle =
+    toursPenaltiesSec?.subtitle ||
+    "5) Cancellation Policy & Penalty Scale (Guided Tours & Getaways)";
+  const toursPenaltiesNotice =
+    toursPenaltiesSec?.body ||
+    "Legal Jurisdiction: Any dispute shall be resolved exclusively at the Barcelona Court of Justice in Spain.";
+  const toursPenalties =
+    toursPenaltiesItems.length > 0
+      ? toursPenaltiesItems.map((it) => ({ period: it.title || "", fee: it.body || "" }))
+      : [
+          { period: "More than 30 days", fee: "No charge (0%)" },
+          { period: "15 to 30 days", fee: "50% of the price" },
+          { period: "8 to 14 days", fee: "75% of the price" },
+          { period: "2 to 7 days", fee: "90% of the price" },
+          { period: "Less than 2 days", fee: "100% of the price" },
+        ];
 
   // Legal cards
   const legalCardsCms = getCmsSectionItems(cmsPage, "booking_legal");
-  const legalCards = legalCardsCms.length > 0
-    ? legalCardsCms.map((it) => ({ title: it.title || "", body: it.body || "" }))
-    : [
-        { title: "Package Travel Law Notice", body: "The itineraries are not tourist packages within the meaning of the Combined Travel Law; therefore general terms and conditions for package travel do not apply. This mainly applies to the right of participants to cancel a trip for free or against office expenses. Clauses 5 apply to all cancellations." },
-        { title: "Exclusions & Personal Documentation", body: "Exclusions: Visas, airport taxes, entry/exit taxes, vaccination certificates, parking expenses, extras (coffees, wines, spirits, mineral waters), special dietary regimes, laundry and ironing, optional hotel services.\n\nUser Responsibility: All users (including children) must keep in order their personal, family, visa and sanitary documents (passport or ID). The agency declines responsibility for document compliance issues." },
-        { title: "Recommended Travel Insurance", body: "We strongly recommend that all clients and participants purchase comprehensive travel insurance covering cancellation fees, medical emergencies, and trip interruptions prior to departure." },
-      ];
+  const legalCards =
+    legalCardsCms.length > 0
+      ? legalCardsCms.map((it) => ({ title: it.title || "", body: it.body || "" }))
+      : [
+          {
+            title: "Package Travel Law Notice",
+            body: "The itineraries are not tourist packages within the meaning of the Combined Travel Law; therefore general terms and conditions for package travel do not apply. This mainly applies to the right of participants to cancel a trip for free or against office expenses. Clauses 5 apply to all cancellations.",
+          },
+          {
+            title: "Exclusions & Personal Documentation",
+            body: "Exclusions: Visas, airport taxes, entry/exit taxes, vaccination certificates, parking expenses, extras (coffees, wines, spirits, mineral waters), special dietary regimes, laundry and ironing, optional hotel services.\n\nUser Responsibility: All users (including children) must keep in order their personal, family, visa and sanitary documents (passport or ID). The agency declines responsibility for document compliance issues.",
+          },
+          {
+            title: "Recommended Travel Insurance",
+            body: "We strongly recommend that all clients and participants purchase comprehensive travel insurance covering cancellation fees, medical emergencies, and trip interruptions prior to departure.",
+          },
+        ];
 
   return (
-    <section id="conditions" className="scroll-mt-14 border-b border-[var(--ink)] p-6 md:p-10 flex flex-col gap-8 bg-[var(--paper)]">
+    <section
+      id="conditions"
+      className="scroll-mt-14 border-b border-[var(--ink)] p-6 md:p-10 flex flex-col gap-8 bg-[var(--paper)]"
+    >
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--ink)] pb-6">
         <div>
-          <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--coral)] mb-2">{eyebrow}</div>
+          <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--coral)] mb-2">
+            {eyebrow}
+          </div>
           <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{title}</h2>
         </div>
         <div className="px-3 py-1.5 border border-[var(--ink)] bg-[var(--paleblue)] text-xs font-bold uppercase tracking-[0.1em] text-[var(--ink)]">
@@ -804,7 +1130,10 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
       {/* Preamble Box */}
       <div className="p-6 border border-[var(--ink)] bg-[oklch(0.98_0.002_90)] flex flex-col gap-3 text-xs md:text-sm uppercase tracking-[0.05em] leading-relaxed font-medium">
         {preambleParagraphs.map((p, i) => (
-          <p key={i} className={i === preambleParagraphs.length - 1 ? "text-[var(--coral)] font-bold" : ""}>
+          <p
+            key={i}
+            className={i === preambleParagraphs.length - 1 ? "text-[var(--coral)] font-bold" : ""}
+          >
             {p}
           </p>
         ))}
@@ -815,7 +1144,9 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
         <button
           onClick={() => setActiveTab("travel")}
           className={`p-4 text-left font-bold text-xs md:text-sm uppercase tracking-[0.1em] border-b md:border-b-0 md:border-r border-[var(--ink)] transition-colors ${
-            activeTab === "travel" ? "bg-[var(--ink)] text-[var(--paper)]" : "hover:bg-[var(--paleblue)]"
+            activeTab === "travel"
+              ? "bg-[var(--ink)] text-[var(--paper)]"
+              : "hover:bg-[var(--paleblue)]"
           }`}
         >
           01. Travel Services (Package Programs)
@@ -823,7 +1154,9 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
         <button
           onClick={() => setActiveTab("getaways")}
           className={`p-4 text-left font-bold text-xs md:text-sm uppercase tracking-[0.1em] border-b md:border-b-0 md:border-r border-[var(--ink)] transition-colors ${
-            activeTab === "getaways" ? "bg-[var(--ink)] text-[var(--paper)]" : "hover:bg-[var(--paleblue)]"
+            activeTab === "getaways"
+              ? "bg-[var(--ink)] text-[var(--paper)]"
+              : "hover:bg-[var(--paleblue)]"
           }`}
         >
           02. Guided Tours & Getaways
@@ -831,7 +1164,9 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
         <button
           onClick={() => setActiveTab("legal")}
           className={`p-4 text-left font-bold text-xs md:text-sm uppercase tracking-[0.1em] transition-colors ${
-            activeTab === "legal" ? "bg-[var(--ink)] text-[var(--paper)]" : "hover:bg-[var(--paleblue)]"
+            activeTab === "legal"
+              ? "bg-[var(--ink)] text-[var(--paper)]"
+              : "hover:bg-[var(--paleblue)]"
           }`}
         >
           03. Legal Jurisdiction & Exclusions
@@ -850,7 +1185,7 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
             ))}
           </div>
 
-                    {/* Redesigned Penalty Fee Section */}
+          {/* Redesigned Penalty Fee Section */}
           <div className="border border-[var(--ink)] bg-[var(--paper)] overflow-hidden">
             <div className="p-4 md:p-5 bg-[var(--ink)] text-[var(--paper)] flex flex-wrap items-center justify-between gap-3">
               <div className="font-bold text-xs md:text-sm uppercase tracking-[0.14em]">
@@ -870,7 +1205,9 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
                     <span>Written Notice Requirement</span>
                   </div>
                   <p className="text-xs md:text-sm font-sans normal-case tracking-normal leading-relaxed text-[var(--ink)]/85">
-                    The customer has the right to cancel the order in writing. The client must pay a cancellation fee determined by the timeframe prior to the program departure date.
+                    The customer has the right to cancel the order in writing. The client must pay a
+                    cancellation fee determined by the timeframe prior to the program departure
+                    date.
                   </p>
                 </div>
 
@@ -889,7 +1226,9 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
               <div className="lg:col-span-7 flex flex-col justify-between">
                 <div className="grid grid-cols-12 bg-[var(--paleblue)] border-b border-[var(--ink)] px-5 py-3 text-xs font-bold uppercase tracking-wider">
                   <span className="col-span-7 text-[var(--ink)]">Prior Time Before Departure</span>
-                  <span className="col-span-5 text-right text-[var(--coral)]">Cancellation Fee (% of Price)</span>
+                  <span className="col-span-5 text-right text-[var(--coral)]">
+                    Cancellation Fee (% of Price)
+                  </span>
                 </div>
                 <div className="divide-y divide-[var(--ink)] flex-1">
                   {travelPenalties.map((row, idx) => (
@@ -925,7 +1264,7 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
             ))}
           </div>
 
-                    {/* Redesigned Getaway Penalty Table */}
+          {/* Redesigned Getaway Penalty Table */}
           <div className="border border-[var(--ink)] bg-[var(--paper)] overflow-hidden">
             <div className="p-4 md:p-5 bg-[var(--ink)] text-[var(--paper)] flex flex-wrap items-center justify-between gap-3">
               <div className="font-bold text-xs md:text-sm uppercase tracking-[0.14em]">
@@ -945,7 +1284,8 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
                     <span>Day Tours & Getaways Policy</span>
                   </div>
                   <p className="text-xs md:text-sm font-sans normal-case tracking-normal leading-relaxed text-[var(--ink)]/85">
-                    For day tours, excursions and architectural getaways, cancellation charges apply based on the notice period received prior to the scheduled date.
+                    For day tours, excursions and architectural getaways, cancellation charges apply
+                    based on the notice period received prior to the scheduled date.
                   </p>
                 </div>
 
@@ -964,7 +1304,9 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
               <div className="lg:col-span-7 flex flex-col justify-between">
                 <div className="grid grid-cols-12 bg-[var(--paleblue)] border-b border-[var(--ink)] px-5 py-3 text-xs font-bold uppercase tracking-wider">
                   <span className="col-span-7 text-[var(--ink)]">Prior Time Before Departure</span>
-                  <span className="col-span-5 text-right text-[var(--coral)]">Cancellation Fee (% of Price)</span>
+                  <span className="col-span-5 text-right text-[var(--coral)]">
+                    Cancellation Fee (% of Price)
+                  </span>
                 </div>
                 <div className="divide-y divide-[var(--ink)] flex-1">
                   {toursPenalties.map((row, idx) => (
@@ -995,10 +1337,16 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
             <div
               key={idx}
               className={`p-5 border border-[var(--ink)] ${
-                idx === legalCards.length - 1 ? "bg-[var(--ink)] text-[var(--paper)]" : idx === 0 ? "bg-[var(--paleblue)]" : ""
+                idx === legalCards.length - 1
+                  ? "bg-[var(--ink)] text-[var(--paper)]"
+                  : idx === 0
+                    ? "bg-[var(--paleblue)]"
+                    : ""
               }`}
             >
-              <h4 className={`font-bold text-sm uppercase mb-2 ${idx === 0 || idx === legalCards.length - 1 ? "text-[var(--coral)]" : ""}`}>
+              <h4
+                className={`font-bold text-sm uppercase mb-2 ${idx === 0 || idx === legalCards.length - 1 ? "text-[var(--coral)]" : ""}`}
+              >
                 {card.title}
               </h4>
               {card.body.split("\n\n").map((p, i) => (

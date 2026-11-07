@@ -1,19 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
+import { buildHead } from "@/lib/seo";
 import { ShieldCheck, FileText, Lock, Scale, Building2, Globe, Mail, Phone, MapPin, Cookie, AlertCircle } from "lucide-react";
 
 export const Route = createFileRoute("/legal-note")({
-  head: () => ({
-    meta: [
-      { title: "Legal Note — Artchitectours" },
-      {
-        name: "description",
-        content: "Legal notice, terms of use, intellectual property, and data protection privacy information for Artchitectours Travel.",
-      },
-      { property: "og:title", content: "Legal Note — Artchitectours" },
-      { property: "og:description", content: "Legal notice and terms of use for Artchitectours Travel." },
-    ],
-  }),
+  head: () =>
+    buildHead({
+      title: "Legal Note",
+      description:
+        "Legal notice, terms of use, intellectual property, and data protection privacy information for Artchitectours Travel.",
+      path: "/legal-note",
+    }),
   component: LegalNotePage,
 });
 

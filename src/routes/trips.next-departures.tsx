@@ -1,26 +1,47 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Tag } from "lucide-react";
 import { PageFrame } from "@/components/site/PageFrame";
+import { Breadcrumbs } from "@/components/site/Breadcrumbs";
+import { breadcrumbJsonLd, buildHead, graphJsonLd, itemListJsonLd } from "@/lib/seo";
+import { responsiveImg, SIZES } from "@/lib/images";
 import { fetchTrips, formatPriceWithSymbolAfter } from "@/lib/api";
 import type { Trip } from "@/components/site/TripCard";
 
 const MONTH_MAP: Record<string, number> = {
-  JAN: 1, JANUARY: 1,
-  FEB: 2, FEBRUARY: 2,
-  MAR: 3, MARCH: 3,
-  APR: 4, APRIL: 4,
+  JAN: 1,
+  JANUARY: 1,
+  FEB: 2,
+  FEBRUARY: 2,
+  MAR: 3,
+  MARCH: 3,
+  APR: 4,
+  APRIL: 4,
   MAY: 5,
-  JUN: 6, JUNE: 6,
-  JUL: 7, JULY: 7,
-  AUG: 8, AUGUST: 8,
-  SEP: 9, SEPTEMBER: 9, OCT: 10, OCTOBER: 10,
-  NOV: 11, NOVEMBER: 11,
-  DEC: 12, DECEMBER: 12,
+  JUN: 6,
+  JUNE: 6,
+  JUL: 7,
+  JULY: 7,
+  AUG: 8,
+  AUGUST: 8,
+  SEP: 9,
+  SEPTEMBER: 9,
+  OCT: 10,
+  OCTOBER: 10,
+  NOV: 11,
+  NOVEMBER: 11,
+  DEC: 12,
+  DECEMBER: 12,
 };
 
-function parseTripStartDate(trip: { dates?: string; month?: string; departures?: Array<{ date: string }> }): number {
+function parseTripStartDate(trip: {
+  dates?: string;
+  month?: string;
+  departures?: Array<{ date: string }>;
+}): number {
   if (trip.departures && trip.departures.length > 0) {
-    const validTimes = trip.departures.map((d) => new Date(d.date).getTime()).filter((t) => !isNaN(t));
+    const validTimes = trip.departures
+      .map((d) => new Date(d.date).getTime())
+      .filter((t) => !isNaN(t));
     if (validTimes.length > 0) return Math.min(...validTimes);
   }
   const text = `${trip.dates || ""} ${trip.month || ""}`.toUpperCase();
@@ -53,21 +74,32 @@ export const Route = createFileRoute("/trips/next-departures")({
         (t.departures && t.departures.length > 0) ||
         Boolean(t.departureDate) ||
         Boolean(t.dates && t.dates.trim() !== "" && !t.dates.toLowerCase().includes("on request"));
-      const hasPrice = Boolean(t.price && t.price.trim() !== "" && !t.price.toLowerCase().includes("on request"));
+      const hasPrice = Boolean(
+        t.price && t.price.trim() !== "" && !t.price.toLowerCase().includes("on request"),
+      );
       const isOpen = t.status !== "Completed" && t.status !== "Archived";
       return hasDepartures && hasPrice && isOpen;
     });
 
     return filtered.sort((a, b) => parseTripStartDate(a) - parseTripStartDate(b));
   },
-  head: () => ({
-    meta: [
-      { title: "Next Departures — Artchitectours" },
-      { name: "description", content: "Upcoming architectural trip departures. Book your next journey." },
-      { property: "og:title", content: "Next Departures — Artchitectours" },
-      { property: "og:description", content: "Upcoming architectural trip departures." },
-    ],
-  }),
+  head: ({ loaderData }) =>
+    buildHead({
+      title: "Next Departures: Scheduled Architecture Trips",
+      description:
+        "Upcoming scheduled architecture trips with confirmed dates and prices, guided by architects. Choose a departure and reserve your place.",
+      path: "/trips/next-departures",
+      jsonLd: graphJsonLd([
+        breadcrumbJsonLd([
+          { name: "Trips", path: "/trips" },
+          { name: "Next departures", path: "/trips/next-departures" },
+        ]),
+        itemListJsonLd(
+          "Next departures",
+          (loaderData ?? []).map((t) => ({ name: t.destination, path: `/trips/${t.slug}` })),
+        ),
+      ]),
+    }),
   component: NextDepartures,
 });
 
@@ -94,7 +126,9 @@ function PriceBadge({ trip }: { trip: Trip }) {
   }
 
   const currentFormatted = formatPriceWithSymbolAfter(trimmed);
-  const originalFormatted = trip.originalPrice ? formatPriceWithSymbolAfter(trip.originalPrice) : null;
+  const originalFormatted = trip.originalPrice
+    ? formatPriceWithSymbolAfter(trip.originalPrice)
+    : null;
   const hasDiscount = Boolean(originalFormatted && originalFormatted !== currentFormatted);
 
   return (
@@ -105,9 +139,7 @@ function PriceBadge({ trip }: { trip: Trip }) {
             {originalFormatted}
           </span>
         )}
-        <span className="font-extrabold text-sm sm:text-base">
-          {currentFormatted}
-        </span>
+        <span className="font-extrabold text-sm sm:text-base">{currentFormatted}</span>
       </div>
 
       {(trip.discountCode || trip.discountInfo) && (
@@ -129,6 +161,21 @@ function NextDepartures() {
 
   return (
     <PageFrame marquee="coral" marqueeMessage={M}>
+      <section className="px-6 md:px-10 pt-8 md:pt-10">
+        <Breadcrumbs items={[{ name: "Trips", path: "/trips" }, { name: "Next departures" }]} />
+        <h1 className="mt-3 text-3xl md:text-5xl font-bold uppercase leading-[0.95]">
+          Next departures
+        </h1>
+        <p className="mt-3 text-sm md:text-base leading-relaxed max-w-2xl font-medium">
+          Scheduled architecture trips with confirmed dates and prices, guided by architects. For
+          other dates or a private group,{" "}
+          <Link to="/contact" hash="form" className="underline font-bold">
+            contact us
+          </Link>
+          .
+        </p>
+      </section>
+
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-12 lg:gap-14 px-8 sm:px-12 md:px-14 py-8 md:py-12">
         {open.map((t, i) => {
           const side = i % 2 === 0 ? "right" : "left";
@@ -146,9 +193,10 @@ function NextDepartures() {
               <div className="relative aspect-[3/5] border-b border-[var(--ink)] flex-1">
                 <div className="absolute inset-0 overflow-hidden">
                   <img
-                    src={t.image}
-                    alt={t.destination}
+                    {...responsiveImg(t.image, SIZES.cardThird)}
+                    alt=""
                     loading="lazy"
+                    decoding="async"
                     width={500}
                     height={833}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -156,10 +204,8 @@ function NextDepartures() {
                 </div>
                 <div
                   className={
-                    "absolute -translate-y-1/2 z-10 whitespace-nowrap rounded-2xl bg-[var(--coral)] text-white font-extrabold text-sm sm:text-base px-4 py-2 sm:px-5 sm:py-2.5 shadow-lg tracking-wide " +
-                    (side === "right"
-                      ? "right-0 translate-x-1/2"
-                      : "left-0 -translate-x-1/2")
+                    "absolute -translate-y-1/2 z-10 whitespace-nowrap rounded-2xl bg-[var(--coral)] text-[var(--ink)] font-extrabold text-sm sm:text-base px-4 py-2 sm:px-5 sm:py-2.5 shadow-lg tracking-wide " +
+                    (side === "right" ? "right-0 translate-x-1/2" : "left-0 -translate-x-1/2")
                   }
                   style={{ top }}
                 >

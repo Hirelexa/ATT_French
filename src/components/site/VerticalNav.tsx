@@ -4,7 +4,12 @@ import { ChevronRight } from "lucide-react";
 
 const COLLAPSE_KEY = "nav-collapsed";
 
-export type NavSubItem = { label: string; to: string; hash?: string; search?: Record<string, string> };
+export type NavSubItem = {
+  label: string;
+  to: string;
+  hash?: string;
+  search?: Record<string, string>;
+};
 export type NavItem = { label: string; to: string; sub?: NavSubItem[] };
 
 export const DEFAULT_NAV: NavItem[] = [
@@ -48,9 +53,7 @@ export const DEFAULT_NAV: NavItem[] = [
   {
     label: "CONTACT ·",
     to: "/contact",
-    sub: [
-      { label: "Subscribe Newsletter", to: "/contact", hash: "newsletter" },
-    ],
+    sub: [{ label: "Subscribe Newsletter", to: "/contact", hash: "newsletter" }],
   },
 ];
 
@@ -84,7 +87,10 @@ export function VerticalNav({
   return (
     <nav
       aria-label="Primary"
-      className={"hidden md:flex shrink-0 border-l border-[var(--ink)] self-start sticky top-0 h-[133.334vh] z-30 " + className}
+      className={
+        "hidden md:flex shrink-0 border-l border-[var(--ink)] self-start sticky top-0 h-[133.334vh] z-30 " +
+        className
+      }
     >
       {collapsible && (
         <button
@@ -96,7 +102,7 @@ export function VerticalNav({
         >
           <ChevronRight
             className={
-              "w-8 h-8 md:w-9 md:h-9 text-[#FF5A4E] stroke-[3.5] transition-transform duration-300 " +
+              "w-8 h-8 md:w-9 md:h-9 text-[var(--coral-ink)] stroke-[3.5] transition-transform duration-300 " +
               (collapsed ? "rotate-180" : "")
             }
           />
@@ -106,14 +112,14 @@ export function VerticalNav({
       <div
         className={
           collapsible
-            ? "flex shrink-0 transition-[max-width] duration-300 ease-out " + (collapsed ? "overflow-hidden" : "overflow-visible")
+            ? "flex shrink-0 transition-[max-width] duration-300 ease-out " +
+              (collapsed ? "overflow-hidden" : "overflow-visible")
             : "flex shrink-0 overflow-visible"
         }
         style={collapsible ? { maxWidth: collapsed ? 0 : items.length * 80 + 40 } : undefined}
       >
         {items.map((it) => {
-          const active =
-            pathname === it.to || (it.to !== "/" && pathname.startsWith(it.to));
+          const active = pathname === it.to || (it.to !== "/" && pathname.startsWith(it.to));
           return (
             <div
               key={it.to}
@@ -140,7 +146,7 @@ export function VerticalNav({
                       to={s.to}
                       hash={s.hash}
                       search={s.search}
-                      className="nav-sub-label w-max whitespace-nowrap rounded-xl bg-[var(--coral)] px-5 py-3 text-right text-[13px] md:text-sm font-extrabold uppercase leading-tight text-[var(--paper)] border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_var(--ink)]"
+                      className="nav-sub-label w-max whitespace-nowrap rounded-xl bg-[var(--coral)] px-5 py-3 text-right text-[13px] md:text-sm font-extrabold uppercase leading-tight text-[var(--ink)] border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_var(--ink)]"
                     >
                       {s.label}
                     </Link>
@@ -158,9 +164,11 @@ export function VerticalNav({
 export function MobileNav({ items = DEFAULT_NAV }: { items?: NavItem[] }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
+    // SEO-15: 2×2 grid so every primary section is visible at 320–390 px
+    // (the previous horizontal scroller cut the fourth item off-screen).
     <nav
       aria-label="Primary mobile"
-      className="md:hidden flex overflow-x-auto border-b border-[var(--ink)] bg-[var(--paper)]"
+      className="md:hidden grid grid-cols-2 border-b border-[var(--ink)] bg-[var(--paper)]"
     >
       {items.map((it) => {
         const active = pathname === it.to || (it.to !== "/" && pathname.startsWith(it.to));
@@ -169,7 +177,7 @@ export function MobileNav({ items = DEFAULT_NAV }: { items?: NavItem[] }) {
             key={it.to}
             to={it.to}
             className={
-              "shrink-0 px-4 py-3 text-[11px] tracking-[0.2em] uppercase border-r border-[var(--ink)] " +
+              "px-3 py-3 text-[11px] tracking-[0.16em] uppercase text-center border-[var(--ink)] [&:nth-child(odd)]:border-r [&:nth-child(-n+2)]:border-b " +
               (active ? "bg-[var(--paleblue)] font-semibold" : "")
             }
           >

@@ -83,6 +83,8 @@ type PublicTourListItem = {
   originalPrice?: string | null;
   discountCode?: string | null;
   discountInfo?: string | null;
+  duration?: string | null;
+  duration_days?: number | null;
 };
 
 type PublicTourProgramDay = { date: string; title: string; body: string; images?: string[] };
@@ -230,7 +232,10 @@ export function normalizeTripStatus(
     const allFull = departures.every(
       (d) =>
         (d.availableSlots !== undefined && d.availableSlots !== null && d.availableSlots <= 0) ||
-        (d.capacity !== undefined && d.capacity !== null && d.capacity > 0 && (d.booked ?? 0) >= d.capacity)
+        (d.capacity !== undefined &&
+          d.capacity !== null &&
+          d.capacity > 0 &&
+          (d.booked ?? 0) >= d.capacity),
     );
     if (allFull) {
       return "Full";
@@ -268,6 +273,36 @@ export function fixImageUrl(url?: string | null): string {
     // Not a valid absolute URL — leave as-is.
   }
   return url;
+}
+
+/**
+ * Trip length shown on cards, headers and meta descriptions. The WordPress
+ * import stored a placeholder "4h" Duration on most multi-day trips, so the
+ * real day count (duration_days, or the departure/return dates) wins, then the
+ * first text candidate, and an hours-only value is never shown for a trip.
+ */
+function tripDuration(
+  span: {
+    duration_days?: number | null;
+    departureDate?: string | null;
+    returnDate?: string | null;
+  },
+  ...candidates: Array<string | null | undefined>
+): string | undefined {
+  if (span.duration_days && span.duration_days > 0) {
+    return `${span.duration_days} ${span.duration_days === 1 ? "day" : "days"}`;
+  }
+  if (span.departureDate && span.returnDate) {
+    const start = Date.parse(span.departureDate.slice(0, 10));
+    const end = Date.parse(span.returnDate.slice(0, 10));
+    if (!Number.isNaN(start) && !Number.isNaN(end) && end >= start) {
+      const days = Math.round((end - start) / 86_400_000) + 1;
+      return `${days} ${days === 1 ? "day" : "days"}`;
+    }
+  }
+  const candidate = candidates.find((c) => c && c.trim());
+  if (!candidate || /^\s*\d+(?:[.,]\d+)?\s*h(?:ours?|rs?)?\s*$/i.test(candidate)) return undefined;
+  return candidate;
 }
 
 export function findStaticTrip(slug: string): Trip | undefined {
@@ -320,7 +355,9 @@ export function findStaticTrip(slug: string): Trip | undefined {
     if (southFrance) return southFrance;
   }
   if (cleanSlug.includes("firminy") || cleanSlug.includes("nouvel")) {
-    const firminy = TRIPS.find((t) => t.slug === "french-architecture-firminy-le-corbusier-jean-nouvel");
+    const firminy = TRIPS.find(
+      (t) => t.slug === "french-architecture-firminy-le-corbusier-jean-nouvel",
+    );
     if (firminy) return firminy;
   }
   if (cleanSlug.includes("architecture-of-france")) {
@@ -335,7 +372,11 @@ export function findStaticTrip(slug: string): Trip | undefined {
   }
 
   // Morocco:
-  if (cleanSlug.includes("moroc") || cleanSlug.includes("rabat") || cleanSlug.includes("casablanca")) {
+  if (
+    cleanSlug.includes("moroc") ||
+    cleanSlug.includes("rabat") ||
+    cleanSlug.includes("casablanca")
+  ) {
     const morocco = TRIPS.find(
       (t) => t.slug === "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech",
     );
@@ -360,16 +401,14 @@ export function findStaticTrip(slug: string): Trip | undefined {
 
   // Oslo:
   if (cleanSlug.includes("oslo")) {
-    const oslo = TRIPS.find((t) => t.slug === "oslo" || t.slug === "architecture-trip-to-oslo-norway");
+    const oslo = TRIPS.find(
+      (t) => t.slug === "oslo" || t.slug === "architecture-trip-to-oslo-norway",
+    );
     if (oslo) return oslo;
   }
 
   // 3. Fallback prefix matching (exact slug start only)
-  return TRIPS.find(
-    (t) =>
-      cleanSlug.startsWith(t.slug) ||
-      t.slug.startsWith(cleanSlug),
-  );
+  return TRIPS.find((t) => cleanSlug.startsWith(t.slug) || t.slug.startsWith(cleanSlug));
 }
 
 /**
@@ -692,7 +731,8 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
   const dates = formatTripDates(item.dates, departureDate, returnDate, staticMatch?.dates);
 
   const status =
-    staticMatch?.status ?? normalizeTripStatus(item.status, returnDate ?? departureDate, item.departures ?? departures);
+    staticMatch?.status ??
+    normalizeTripStatus(item.status, returnDate ?? departureDate, item.departures ?? departures);
   const resolvedCoords = resolveTripCoords(item, staticMatch, textSource);
   const resolvedLat = resolvedCoords.lat;
   const resolvedLng = resolvedCoords.lng;
@@ -708,11 +748,7 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
         ? "Voyage d'Architecture"
         : "Architectural Trip";
   const defaultPrice =
-    lang === "es"
-      ? "Bajo petición"
-      : lang === "fr"
-        ? "Sur demande"
-        : "On request";
+    lang === "es" ? "Bajo petición" : lang === "fr" ? "Sur demande" : "On request";
 
   const isNiemeyerOrBrazil =
     (item.slug?.includes("niemeyer") || item.slug?.includes("brazilian-architecture")) &&
@@ -721,18 +757,32 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
 
   const finalPrice = isNiemeyerOrBrazil
     ? defaultPrice
-    : item.price && item.price !== "On request" && item.price !== "A petición" && item.price !== "Sur demande"
+    : item.price &&
+        item.price !== "On request" &&
+        item.price !== "A petición" &&
+        item.price !== "Sur demande"
       ? item.price
-      : staticMatch?.price && staticMatch.price !== "On request" && staticMatch.price !== "A petición" && staticMatch.price !== "Sur demande"
+      : staticMatch?.price &&
+          staticMatch.price !== "On request" &&
+          staticMatch.price !== "A petición" &&
+          staticMatch.price !== "Sur demande"
         ? staticMatch.price
         : (metaValue(item.meta, "Price") ?? staticMatch?.price ?? defaultPrice);
 
   const finalMonth = isNiemeyerOrBrazil
-    ? (lang === "es" ? "Fechas a petición" : lang === "fr" ? "Sur demande" : "Dates on request")
+    ? lang === "es"
+      ? "Fechas a petición"
+      : lang === "fr"
+        ? "Sur demande"
+        : "Dates on request"
     : month;
 
   const finalDates = isNiemeyerOrBrazil
-    ? (lang === "es" ? "Fechas a petición" : lang === "fr" ? "Sur demande" : "Dates on request")
+    ? lang === "es"
+      ? "Fechas a petición"
+      : lang === "fr"
+        ? "Sur demande"
+        : "Dates on request"
     : dates;
 
   const finalDepartures = isNiemeyerOrBrazil ? [] : departures;
@@ -780,11 +830,23 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
     discountCode: isNiemeyerOrBrazil ? undefined : extractedDiscountCode,
     discountInfo: isNiemeyerOrBrazil ? undefined : extractedDiscountInfo,
     status: isNiemeyerOrBrazil
-      ? (lang === "es" ? "Fechas a petición" : lang === "fr" ? "Sur demande" : "Dates on request")
+      ? lang === "es"
+        ? "Fechas a petición"
+        : lang === "fr"
+          ? "Sur demande"
+          : "Dates on request"
       : isCatalog && status === "Completed"
         ? "Open"
         : status,
-    duration: staticMatch?.duration ?? metaValue(item.meta, "Duration"),
+    duration: tripDuration(
+      {
+        duration_days: item.duration_days,
+        departureDate: isNiemeyerOrBrazil ? undefined : departureDate,
+        returnDate: isNiemeyerOrBrazil ? undefined : returnDate,
+      },
+      staticMatch?.duration,
+      metaValue(item.meta, "Duration"),
+    ),
     participants: metaValue(item.meta, "Group size") ?? staticMatch?.participants,
     highlightsTag: metaValue(item.meta, "Category") ?? staticMatch?.highlightsTag,
     program: staticMatch?.program ?? [],
@@ -822,7 +884,9 @@ export function formatPriceWithSymbolAfter(priceStr?: string | null): string {
   }
 
   // Match currency prefix like "€ 2,650", "€2,650", "$ 1,800", "EUR 2,650"
-  const prefixMatch = trimmed.match(/^([€$£\u20AC\u0024\u00A3]|EUR|USD|GBP|CHF|AUD|CAD)\s*([0-9.,\s]+)$/i);
+  const prefixMatch = trimmed.match(
+    /^([€$£\u20AC\u0024\u00A3]|EUR|USD|GBP|CHF|AUD|CAD)\s*([0-9.,\s]+)$/i,
+  );
   if (prefixMatch) {
     const symbol = prefixMatch[1].trim();
     const amount = prefixMatch[2].trim();
@@ -866,9 +930,13 @@ function toTripDetail(item: PublicTourDetail): Trip {
           : base.price,
     status: CATALOG_TRIP_SLUGS.has(item.slug)
       ? base.status
-      : staticMatch?.status ??
-        normalizeTripStatus(item.status ?? base.status, item.returnDate ?? item.departureDate, item.departures ?? base.departures),
-    duration: item.duration ?? staticMatch?.duration ?? base.duration,
+      : (staticMatch?.status ??
+        normalizeTripStatus(
+          item.status ?? base.status,
+          item.returnDate ?? item.departureDate,
+          item.departures ?? base.departures,
+        )),
+    duration: tripDuration(item, item.duration, staticMatch?.duration, base.duration),
     intro: item.description?.map(cleanRawMarkup).filter(Boolean).join("\n\n") || staticMatch?.intro,
     program: item.program?.length
       ? item.program.map((p) => ({
@@ -1024,55 +1092,56 @@ const MAP_COMPLETED_SLUGS: readonly string[] = [
 // Catalog trips — offered on request, blue "CATALOG TRIP" pins on the map and a
 // "Catalog" badge on trip cards. Grouped by the backend's `continent` value, in
 // display order.
-export const CATALOG_TRIPS_BY_REGION: ReadonlyArray<{ region: string; slugs: readonly string[] }> = [
-  {
-    region: "European Architecture",
-    slugs: [
-      "alvar-aalto-architecture", // Finland: Alvar Aalto (on request; destination record, see below)
-      "dutch-architecture",
-      "french-architecture-firminy-le-corbusier-jean-nouvel",
-      "contemporary-architecture-london-olympics",
-      "basel-architecture-ronchamp-le-corbusier",
-      "swedish-danish-architecture",
-      "architecture-of-france", // France and Switzerland: Le Corbusier
-      "switzerland-architecture-peter-zumthor",
-      "german-architecture-mies-van-der-rohe-bauhaus",
-      "glasgow", // Glasgow and Edinburgh: Mackintosh's Modernism
-    ],
-  },
-  {
-    region: "Mediterranean-European Architecture",
-    slugs: [
-      "spanish-architecture-catalan-modernism",
-      "cultural-activities",
-      "portuguese-architecture-of-light-alvaro-siza",
-      "italian-architecture",
-      "greek-architecture",
-    ],
-  },
-  {
-    region: "America",
-    slugs: [
-      "new-york-architecture",
-      "brazilian-architecture-niemeyer",
-      "chile-architecture-landscape",
-      "peru-architecture",
-      "mexican-architecture-luis-barragan",
-    ],
-  },
-  {
-    region: "Asia and Oceania",
-    slugs: [
-      "ancient-indian-architecture-chandigarh-le-corbusier",
-      "modern-japanese-architecture-metabolism-tadao-ando-toyoo-ito",
-      "chinese-architecture",
-    ],
-  },
-  {
-    region: "Africa and Middle East",
-    slugs: ["dubai-abu-dhabi-architecture-buildings"],
-  },
-];
+export const CATALOG_TRIPS_BY_REGION: ReadonlyArray<{ region: string; slugs: readonly string[] }> =
+  [
+    {
+      region: "European Architecture",
+      slugs: [
+        "alvar-aalto-architecture", // Finland: Alvar Aalto (on request; destination record, see below)
+        "dutch-architecture",
+        "french-architecture-firminy-le-corbusier-jean-nouvel",
+        "contemporary-architecture-london-olympics",
+        "basel-architecture-ronchamp-le-corbusier",
+        "swedish-danish-architecture",
+        "architecture-of-france", // France and Switzerland: Le Corbusier
+        "switzerland-architecture-peter-zumthor",
+        "german-architecture-mies-van-der-rohe-bauhaus",
+        "glasgow", // Glasgow and Edinburgh: Mackintosh's Modernism
+      ],
+    },
+    {
+      region: "Mediterranean-European Architecture",
+      slugs: [
+        "spanish-architecture-catalan-modernism",
+        "cultural-activities",
+        "portuguese-architecture-of-light-alvaro-siza",
+        "italian-architecture",
+        "greek-architecture",
+      ],
+    },
+    {
+      region: "America",
+      slugs: [
+        "new-york-architecture",
+        "brazilian-architecture-niemeyer",
+        "chile-architecture-landscape",
+        "peru-architecture",
+        "mexican-architecture-luis-barragan",
+      ],
+    },
+    {
+      region: "Asia and Oceania",
+      slugs: [
+        "ancient-indian-architecture-chandigarh-le-corbusier",
+        "modern-japanese-architecture-metabolism-tadao-ando-toyoo-ito",
+        "chinese-architecture",
+      ],
+    },
+    {
+      region: "Africa and Middle East",
+      slugs: ["dubai-abu-dhabi-architecture-buildings"],
+    },
+  ];
 
 export const CATALOG_TRIP_SLUGS: ReadonlySet<string> = new Set(
   CATALOG_TRIPS_BY_REGION.flatMap((g) => g.slugs),
@@ -1082,7 +1151,10 @@ export const CATALOG_SLUG_TO_REGION: ReadonlyMap<string, string> = new Map(
   CATALOG_TRIPS_BY_REGION.flatMap((g) => g.slugs.map((slug) => [slug, g.region] as const)),
 );
 
-export function isCatalogTrip(trip: { slug?: string; mapCategoryOverride?: string | null }): boolean {
+export function isCatalogTrip(trip: {
+  slug?: string;
+  mapCategoryOverride?: string | null;
+}): boolean {
   if (trip.mapCategoryOverride === "catalog") return true;
   if (trip.slug && CATALOG_TRIP_SLUGS.has(trip.slug)) return true;
   return false;
@@ -1120,7 +1192,9 @@ function catalogDestinationToTrip(d: Destination): Trip {
 async function fetchCatalogDestinationTrips(): Promise<Trip[]> {
   try {
     const destinations = await fetchDestinationsInternal();
-    return destinations.filter((d) => CATALOG_DESTINATION_SLUGS.has(d.slug)).map(catalogDestinationToTrip);
+    return destinations
+      .filter((d) => CATALOG_DESTINATION_SLUGS.has(d.slug))
+      .map(catalogDestinationToTrip);
   } catch {
     return [];
   }
@@ -1659,7 +1733,11 @@ async function fetchMapTripsInternal(): Promise<Trip[]> {
           ...trip,
           status: completed.has(item.slug)
             ? ("Past" as const)
-            : normalizeTripStatus(item.status, item.returnDate ?? item.departureDate, item.departures),
+            : normalizeTripStatus(
+                item.status,
+                item.returnDate ?? item.departureDate,
+                item.departures,
+              ),
         };
       });
 
@@ -2017,7 +2095,9 @@ async function motFetch<T>(path: string, init?: RequestInit): Promise<T> {
     const body = await res.json().catch(() => ({}));
     // Pydantic validator messages arrive as "Value error, <reason>" — show just the reason.
     const detail = Array.isArray(body?.detail)
-      ? body.detail.map((d: { msg?: string }) => (d?.msg ?? "").replace(/^Value error, /, "")).join("; ")
+      ? body.detail
+          .map((d: { msg?: string }) => (d?.msg ?? "").replace(/^Value error, /, ""))
+          .join("; ")
       : body?.detail;
     throw new Error(detail || body?.error || `Request failed with status ${res.status}`);
   }
@@ -2383,7 +2463,10 @@ export async function searchMotHotels(payload: {
     method: "POST",
     body: JSON.stringify(payload),
   });
-  return (r.hotels || []).map((h) => ({ ...h, image_url: h.image_url ? fixImageUrl(h.image_url) : h.image_url }));
+  return (r.hotels || []).map((h) => ({
+    ...h,
+    image_url: h.image_url ? fixImageUrl(h.image_url) : h.image_url,
+  }));
 }
 
 export async function searchMotFlights(payload: {
@@ -2436,9 +2519,7 @@ export async function confirmMotPayment(
   });
 }
 
-export async function confirmMotPaypalPayment(
-  orderId: string,
-): Promise<MotCheckoutResponse> {
+export async function confirmMotPaypalPayment(orderId: string): Promise<MotCheckoutResponse> {
   // No booking_id needed — the backend finds the booking from order_id alone,
   // so this only depends on data.orderID from PayPalButtons' onApprove
   // callback, not on anything remembered client-side across the popup's
@@ -2461,11 +2542,19 @@ export async function fetchMotBankPaymentStatus(bookingId: string): Promise<MotC
 export async function retryMotBankPayment(
   bookingId: string,
   returnUrl: string,
-): Promise<{ bank_transaction_id: string; bank_redirect_url: string; bank_return_reachable: boolean }> {
-  return motFetch<{ bank_transaction_id: string; bank_redirect_url: string; bank_return_reachable: boolean }>(
-    `/checkout/${encodeURIComponent(bookingId)}/bank-retry`,
-    { method: "POST", body: JSON.stringify({ bank_return_url: returnUrl }) },
-  );
+): Promise<{
+  bank_transaction_id: string;
+  bank_redirect_url: string;
+  bank_return_reachable: boolean;
+}> {
+  return motFetch<{
+    bank_transaction_id: string;
+    bank_redirect_url: string;
+    bank_return_reachable: boolean;
+  }>(`/checkout/${encodeURIComponent(bookingId)}/bank-retry`, {
+    method: "POST",
+    body: JSON.stringify({ bank_return_url: returnUrl }),
+  });
 }
 
 export async function retryMotPaypalOrder(bookingId: string): Promise<{ paypal_order_id: string }> {
@@ -2481,9 +2570,13 @@ async function fetchDestinationsInternal(): Promise<Destination[]> {
   const key = `destinations_${getSiteLang()}`;
   return fetchWithMemoryCache(key, async () => {
     const res = await apiFetch<DestinationListResponse>(`/destinations?lang=${getSiteLang()}`);
+    // The raw `description` column carries imported WordPress markup (incl.
+    // base64 FareHarbor embeds) that no page renders; dropping it keeps it out
+    // of every listing page's serialised loader data (~300 KB per page).
     return res.data.map((d) => ({
       ...d,
       image: fixImageUrl(d.image),
+      description: "",
     }));
   });
 }
@@ -2592,8 +2685,14 @@ export function parseHeroMedia(section: CmsSection | undefined): HeroMedia {
   };
   if (!section?.mediaJson) return fallback;
   try {
-    const raw = JSON.parse(section.mediaJson) as { mode?: string; items?: unknown; links?: unknown };
-    const mode = ["image", "images", "video", "videos"].includes(raw.mode as any) ? (raw.mode as any) : "image";
+    const raw = JSON.parse(section.mediaJson) as {
+      mode?: string;
+      items?: unknown;
+      links?: unknown;
+    };
+    const mode = ["image", "images", "video", "videos"].includes(raw.mode as any)
+      ? (raw.mode as any)
+      : "image";
     const urls = Array.isArray(raw.items)
       ? raw.items
           .filter((u): u is string => typeof u === "string" && u.trim().length > 0)
@@ -2603,7 +2702,7 @@ export function parseHeroMedia(section: CmsSection | undefined): HeroMedia {
       ? raw.links.map((l) => (typeof l === "string" ? l.trim() : ""))
       : [];
     if (urls.length === 0) return fallback;
-    const max = (mode === "videos" || mode === "images") ? 3 : 1;
+    const max = mode === "videos" || mode === "images" ? 3 : 1;
     return { mode, items: urls.slice(0, max), links: links.slice(0, max) };
   } catch {
     return fallback;

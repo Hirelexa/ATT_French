@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchCmsPage, getCmsSection } from "@/lib/api";
 
 const DEFAULT_MSG =
-  "ARTCHITECTURAL TRIPS · CURATED BY ARCHITECTS · ARCHITECTURAL, URBANISM AND DESING FOCUS · TRAVEL : LIVE THE ARCHITECTURE · TRAVEL AGENCY EXPERT IN ARTCHITECTURAL TRIPS";
+  "ARTCHITECTURAL TRIPS · CURATED BY ARCHITECTS · ARCHITECTURE, URBANISM AND DESIGN FOCUS · TRAVEL : LIVE THE ARCHITECTURE · TRAVEL AGENCY EXPERT IN ARCHITECTURAL TRIPS";
 
 export function HeaderMarquee({
   variant = "paper",
@@ -57,7 +57,7 @@ export function HeaderMarquee({
     <div
       className={
         "marquee-viewport relative overflow-hidden border-b border-[var(--ink)] h-[48px] md:h-[56px] flex items-center " +
-        (isCoral ? "bg-[var(--coral)] text-[var(--paper)]" : "bg-[var(--paper)] text-[var(--ink)]") +
+        (isCoral ? "bg-[var(--coral)] text-[var(--ink)]" : "bg-[var(--paper)] text-[var(--ink)]") +
         (effectiveLink ? " cursor-pointer hover:opacity-95" : "")
       }
     >
