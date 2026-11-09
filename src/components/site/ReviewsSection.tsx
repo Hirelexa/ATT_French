@@ -5,7 +5,6 @@ import { subscribeRealtime } from "@/lib/realtime";
 
 export type Review = { q: string; a: string };
 
-const PAGE_SIZE = 4;
 const ROTATE_MS = 6000;
 
 function toReview(r: SiteReview): Review {
@@ -21,7 +20,6 @@ function toReview(r: SiteReview): Review {
 
 export function ReviewsSection() {
   const [reviews, setReviews] = useState<Review[]>([]);
-  const [page, setPage] = useState(0);
 
   useEffect(() => {
     fetchReviews().then((data) => setReviews(data.map(toReview)));
@@ -41,55 +39,55 @@ export function ReviewsSection() {
     });
   }, []);
 
-  const pageCount = Math.ceil(reviews.length / PAGE_SIZE);
+  // Carousel: a sliding track of review cards (1 / 2 / 3 visible by screen
+  // width) that holds any number of testimonials. It advances one card every
+  // few seconds, pauses while hovered/focused, and can be swiped or driven
+  // with the arrows.
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [current, setCurrent] = useState(0);
+  const [paused, setPaused] = useState(false);
 
-  // Auto-rotate every 6s. Any manual prev/next/dot interaction resets the timer.
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  useEffect(() => {
-    if (pageCount <= 1) return;
-    intervalRef.current = setInterval(() => {
-      setPage((p) => (p + 1) % pageCount);
-    }, ROTATE_MS);
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [pageCount]);
-
-  useEffect(() => {
-    // Reviews may load after mount / shrink after a realtime update — keep the
-    // current page in range instead of pointing past the end of the array.
-    if (page >= pageCount) setPage(0);
-  }, [pageCount, page]);
-
-  const resetTimer = () => {
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    if (pageCount > 1) {
-      intervalRef.current = setInterval(() => {
-        setPage((p) => (p + 1) % pageCount);
-      }, ROTATE_MS);
-    }
+  const cardStep = () => {
+    const track = trackRef.current;
+    const first = track?.querySelector<HTMLElement>("[data-review]");
+    return first ? first.offsetWidth : 0;
   };
+
+  const scrollToIndex = (i: number) => {
+    const track = trackRef.current;
+    if (!track || reviews.length === 0) return;
+    const step = cardStep();
+    const maxScroll = track.scrollWidth - track.clientWidth;
+    const target = (((i % reviews.length) + reviews.length) % reviews.length) * step;
+    // Past the last full "page": wrap back to the start.
+    track.scrollTo({ left: target > maxScroll + 2 ? 0 : target, behavior: "smooth" });
+  };
+
+  // Keep the counter in sync with manual swipes.
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const onScroll = () => {
+      const step = cardStep();
+      if (step) setCurrent(Math.round(track.scrollLeft / step));
+    };
+    track.addEventListener("scroll", onScroll, { passive: true });
+    return () => track.removeEventListener("scroll", onScroll);
+  }, [reviews.length]);
+
+  useEffect(() => {
+    if (paused || reviews.length < 2) return;
+    const id = setInterval(() => {
+      const track = trackRef.current;
+      if (!track) return;
+      const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+      scrollToIndex(atEnd ? 0 : current + 1);
+    }, ROTATE_MS);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paused, reviews.length, current]);
 
   if (reviews.length === 0) return null;
-
-  // Wrap around the array (rather than slicing) so fewer-than-PAGE_SIZE
-  // remaining reviews still fill four slots by continuing from the start.
-  const visible = Array.from(
-    { length: Math.min(PAGE_SIZE, reviews.length) },
-    (_, i) => reviews[(page * PAGE_SIZE + i) % reviews.length],
-  );
-  const goPrev = () => {
-    setPage((p) => (p - 1 + pageCount) % pageCount);
-    resetTimer();
-  };
-  const goNext = () => {
-    setPage((p) => (p + 1) % pageCount);
-    resetTimer();
-  };
-  const goTo = (p: number) => {
-    setPage(p);
-    resetTimer();
-  };
 
   return (
     <section id="reviews" className="scroll-mt-14 border-b border-[var(--ink)]">
@@ -131,17 +129,35 @@ export function ReviewsSection() {
           </a>
         </div>
       </div>
-      <div className="relative overflow-hidden">
+      <div
+        className="relative border-t border-[var(--ink)]"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocusCapture={() => setPaused(true)}
+        onBlurCapture={() => setPaused(false)}
+      >
         <div
-          key={page}
-          className="reviews-fade grid grid-cols-1 md:grid-cols-2 border-t border-[var(--ink)]"
+          ref={trackRef}
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Testimonials"
+          tabIndex={0}
+          className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-2 focus-visible:outline-[var(--ink)]"
         >
-          {visible.map((r, i) => (
+          {reviews.map((r, i) => (
             <blockquote
-              key={page * PAGE_SIZE + i}
-              className="p-6 md:p-10 border-b md:border-b-0 border-[var(--ink)] [&:nth-child(-n+2)]:md:border-b [&:nth-child(odd)]:md:border-r flex flex-col justify-between gap-6"
+              key={i}
+              data-review
+              aria-roledescription="slide"
+              aria-label={`${i + 1} of ${reviews.length}`}
+              className="snap-start shrink-0 basis-[88%] sm:basis-1/2 lg:basis-1/3 p-6 md:p-10 border-r border-[var(--ink)] flex flex-col justify-between gap-6 min-h-[260px]"
             >
-              <p className="text-lg uppercase leading-tight tracking-[0.02em]">"{r.q}"</p>
+              <p className="text-base md:text-lg uppercase leading-snug tracking-[0.02em]">
+                <span aria-hidden className="block text-4xl leading-none text-[var(--coral-ink)] mb-2">
+                  “
+                </span>
+                {r.q}
+              </p>
               <footer className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 flex items-center gap-1.5">
                 {r.a.includes("Google") && (
                   <img
@@ -155,41 +171,37 @@ export function ReviewsSection() {
             </blockquote>
           ))}
         </div>
-        {pageCount > 1 && (
-          <>
+      </div>
+      {reviews.length > 1 && (
+        <div className="flex items-center justify-between gap-4 px-6 md:px-10 py-4 border-t border-[var(--ink)]">
+          <span className="text-xs md:text-sm font-mono font-bold tracking-[0.14em] uppercase" aria-live="polite">
+            {String(Math.min(current + 1, reviews.length)).padStart(2, "0")} /{" "}
+            {String(reviews.length).padStart(2, "0")}
+          </span>
+          <div className="flex-1 h-1 bg-[var(--ink)]/15 max-w-md" aria-hidden>
+            <div
+              className="h-full bg-[var(--coral)] transition-all duration-500"
+              style={{ width: `${((Math.min(current, reviews.length - 1) + 1) / reviews.length) * 100}%` }}
+            />
+          </div>
+          <div className="flex gap-2">
             <button
               type="button"
-              aria-label="Previous reviews"
-              onClick={goPrev}
-              className="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-full border border-[var(--ink)] bg-[var(--paper)] hover:bg-[var(--coral)] hover:text-[var(--ink)] transition-colors"
+              aria-label="Previous review"
+              onClick={() => scrollToIndex(current - 1)}
+              className="w-10 h-10 flex items-center justify-center rounded-full border border-[var(--ink)] bg-[var(--paper)] hover:bg-[var(--coral)] transition-colors"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
             <button
               type="button"
-              aria-label="Next reviews"
-              onClick={goNext}
-              className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-full border border-[var(--ink)] bg-[var(--paper)] hover:bg-[var(--coral)] hover:text-[var(--ink)] transition-colors"
+              aria-label="Next review"
+              onClick={() => scrollToIndex(current + 1)}
+              className="w-10 h-10 flex items-center justify-center rounded-full border border-[var(--ink)] bg-[var(--paper)] hover:bg-[var(--coral)] transition-colors"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
-          </>
-        )}
-      </div>
-      {pageCount > 1 && (
-        <div className="flex items-center justify-center gap-2 py-4 border-t border-[var(--ink)]">
-          {Array.from({ length: pageCount }).map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              aria-label={`Show page ${i + 1}`}
-              onClick={() => goTo(i)}
-              className={
-                "h-1.5 w-6 rounded-full transition-colors " +
-                (i === page ? "bg-[var(--coral)]" : "bg-[var(--ink)]/20")
-              }
-            />
-          ))}
+          </div>
         </div>
       )}
     </section>

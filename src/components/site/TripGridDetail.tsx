@@ -1,5 +1,5 @@
-import { Building2 } from "lucide-react";
-import { useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { CatalogBudgetDialog } from "@/components/site/CatalogBudgetDialog";
 import type { Trip, HotelItem } from "@/components/site/TripCard";
@@ -29,13 +29,66 @@ import {
 } from "@/lib/sanitizeProgramText";
 import { responsiveImg, SIZES } from "@/lib/images";
 
+/**
+ * Reports which itinerary day the visitor is reading while scrolling — inside
+ * the desktop panel (its own scroll box, marked data-scroll-root) or the page
+ * on mobile. The "reading line" sits at 35% of the visible area.
+ */
+function useActiveDayOnScroll(
+  containerRef: React.RefObject<HTMLDivElement | null>,
+  count: number,
+  onActiveDay?: (index: number) => void,
+) {
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !onActiveDay || count === 0) return;
+    const root = container.closest<HTMLElement>("[data-scroll-root]");
+    const target: HTMLElement | Window = root ?? window;
+    let frame = 0;
+    let last = -1;
+    const measure = () => {
+      frame = 0;
+      if (container.offsetParent === null) return; // panel not displayed
+      const top = root ? root.getBoundingClientRect().top : 0;
+      const height = root ? root.clientHeight : window.innerHeight;
+      const line = top + height * 0.35;
+      const days = container.querySelectorAll<HTMLElement>("[data-day-index]");
+      let active = 0;
+      days.forEach((el, i) => {
+        if (el.getBoundingClientRect().top <= line) active = i;
+      });
+      if (active !== last) {
+        last = active;
+        onActiveDay(active);
+      }
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    target.addEventListener("scroll", onScroll, { passive: true });
+    measure();
+    return () => {
+      target.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [containerRef, count, onActiveDay]);
+}
+
 function ProgramPanel({
   programDays,
   onDayHover,
+  onActiveDay,
+  activeDay,
+  dayImageFor,
 }: {
   programDays: NonNullable<Trip["program"]>;
   onDayHover: (images: string[] | undefined) => void;
+  onActiveDay?: (index: number) => void;
+  activeDay?: number;
+  dayImageFor?: (index: number) => string | undefined;
 }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  useActiveDayOnScroll(containerRef, programDays.length, onActiveDay);
   if (programDays.length === 0) {
     return (
       <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
@@ -44,9 +97,10 @@ function ProgramPanel({
     );
   }
   return (
-    <>
+    <div ref={containerRef} className="space-y-6">
       {programDays.map((dayItem, index) => {
         const hasImages = (dayItem.images?.length ?? 0) > 0;
+        const inlineImage = dayImageFor?.(index);
         const cleanTitle = cleanRawMarkup(dayItem.title || "");
         const paragraphs = sanitizeAndFormatParagraphs(
           dayItem.body || dayItem.title || "No body content for this day.",
@@ -55,11 +109,12 @@ function ProgramPanel({
         return (
           <div
             key={index}
+            data-day-index={index}
             onMouseEnter={() => hasImages && onDayHover(dayItem.images)}
             onMouseLeave={() => hasImages && onDayHover(undefined)}
-            className={`flex flex-col items-start space-y-2.5 -mx-2 px-2.5 py-2.5 rounded-lg transition-colors ${
-              hasImages ? "cursor-pointer hover:bg-[var(--paleblue)]/40" : ""
-            }`}
+            className={`flex flex-col items-start space-y-2.5 -mx-2 px-2.5 py-2.5 rounded-lg transition-colors border-l-4 ${
+              activeDay === index ? "border-[var(--coral)] bg-[var(--paleblue)]/30" : "border-transparent"
+            } ${hasImages ? "cursor-pointer hover:bg-[var(--paleblue)]/40" : ""}`}
           >
             <span className="bg-[var(--coral)] text-[var(--ink)] font-mono font-bold text-xs md:text-sm px-3.5 py-1.5 rounded-full uppercase tracking-wider">
               {cleanRawMarkup(dayItem.date) || `Day ${index + 1}`}
@@ -69,6 +124,17 @@ function ProgramPanel({
                 <div className="font-mono text-sm md:text-base font-extrabold uppercase tracking-wide mb-2 text-[var(--ink)]">
                   {cleanTitle}
                 </div>
+              )}
+              {/* Mobile: the hero image is off-screen while reading, so each
+                  day shows its photo inline. */}
+              {inlineImage && (
+                <img
+                  {...responsiveImg(inlineImage, SIZES.card, 640)}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="lg:hidden w-full aspect-[16/10] object-cover border border-[var(--ink)]/30 mb-3"
+                />
               )}
               <div className="space-y-2.5">
                 {paragraphs.map((para, pIdx) => (
@@ -84,7 +150,7 @@ function ProgramPanel({
           </div>
         );
       })}
-    </>
+    </div>
   );
 }
 
@@ -197,18 +263,6 @@ function HotelsPanel({
           </div>
         );
       })}
-      <div className="mt-6 pt-4 border-t-2 border-[var(--ink)]/20 bg-[var(--paleblue)]/40 p-4 border border-[var(--ink)]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div className="space-y-1">
-          <div className="text-xs font-bold uppercase tracking-wider text-[var(--ink)] flex items-center gap-1.5">
-            <Building2 className="w-4 h-4 text-[var(--coral)]" />
-            Accommodations
-          </div>
-          <p className="text-[11px] text-[var(--ink)]/75 leading-tight">
-            You can select Artchitectours accommodations or choose to arrange your own hotel
-            independently for each travel day during booking.
-          </p>
-        </div>
-      </div>
     </div>
   );
 }
@@ -478,6 +532,25 @@ export function TripGridDetail({
   const [hoveredDayImages, setHoveredDayImages] = useState<string[] | undefined>(undefined);
   // Catalog trips: "Get My Budget" opens the enquiry popup instead of the booking engine.
   const [budgetOpen, setBudgetOpen] = useState(false);
+  // Photo slideshow: cover + the gallery photos uploaded in the admin
+  // ("Photos" in the trip wizard). It auto-advances, and while the visitor
+  // scrolls the itinerary it follows the day being read.
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [activeDay, setActiveDay] = useState<number | undefined>(undefined);
+  const pausedUntil = useRef(0);
+  const slides = Array.from(
+    new Set([trip?.image, ...(trip?.gallery ?? [])].filter((u): u is string => Boolean(u))),
+  );
+  const slideCount = slides.length;
+
+  useEffect(() => {
+    if (slideCount < 2) return;
+    const id = window.setInterval(() => {
+      if (Date.now() < pausedUntil.current) return;
+      setSlideIndex((i) => (i + 1) % slideCount);
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [slideCount]);
 
   if (isLoading) {
     return (
@@ -516,6 +589,32 @@ export function TripGridDetail({
   const addons = trip.addons ?? [];
   const departures = trip.departures ?? [];
 
+  // Photo shown for itinerary day `i`: the day's own photos (WordPress
+  // imports) or, failing that, the gallery photo in the same position — the
+  // gallery is uploaded in itinerary order, so photos follow the trip.
+  const dayImageFor = (i: number): string | undefined =>
+    programDays[i]?.images?.[0] ?? (slideCount > 1 ? slides[i % slideCount] : undefined);
+
+  const handleActiveDay = (i: number) => {
+    setActiveDay(i);
+    const own = programDays[i]?.images?.[0];
+    if (!own && slideCount > 1) setSlideIndex(i % slideCount);
+    pausedUntil.current = Date.now() + 8000;
+  };
+
+  const goSlide = (delta: number) => {
+    if (slideCount < 2) return;
+    pausedUntil.current = Date.now() + 10000;
+    setHoveredDayImages(undefined);
+    setActiveDay(undefined);
+    setSlideIndex((i) => (i + delta + slideCount) % slideCount);
+  };
+
+  const activeDayOwnImage =
+    activeDay !== undefined ? programDays[activeDay]?.images?.[0] : undefined;
+  const heroImage =
+    hoveredDayImages?.[0] ?? activeDayOwnImage ?? slides[slideIndex % Math.max(slideCount, 1)];
+
   const handleProceedToBudget = (date?: string) => {
     if (trip.mapCategoryOverride === "catalog") {
       setBudgetOpen(true);
@@ -538,7 +637,15 @@ export function TripGridDetail({
   function renderPanelContent(key: TabKey) {
     switch (key) {
       case "program":
-        return <ProgramPanel programDays={programDays} onDayHover={setHoveredDayImages} />;
+        return (
+          <ProgramPanel
+            programDays={programDays}
+            onDayHover={setHoveredDayImages}
+            onActiveDay={handleActiveDay}
+            activeDay={activeDay}
+            dayImageFor={dayImageFor}
+          />
+        );
       case "highlights":
         return (
           <HighlightsPanel
@@ -548,7 +655,7 @@ export function TripGridDetail({
           />
         );
       case "hotels":
-        return <HotelsPanel hotels={hotels} destination={trip.destination || trip.country} />;
+        return <HotelsPanel hotels={hotels} destination={safeTrip.destination || safeTrip.country} />;
       case "price":
         return (
           <PriceTermsPanel
@@ -579,23 +686,80 @@ export function TripGridDetail({
             trip has real per-day images) and reverts on mouse-leave; falls
             back to the trip's default cover image otherwise. */}
         <div className="lg:w-1/2 shrink-0 h-72 lg:h-full overflow-hidden bg-neutral-900 border-b-2 lg:border-b-0 lg:border-r-2 border-[var(--ink)] relative">
-          {trip.image || hoveredDayImages?.[0] ? (
-            <img
-              {...responsiveImg(hoveredDayImages?.[0] || trip.image, SIZES.half, 1200)}
-              alt={trip.destination}
-              width={1200}
-              height={900}
-              fetchPriority="high"
-              decoding="async"
-              className="w-full h-full object-cover object-center transition-opacity duration-200"
-            />
+          {heroImage ? (
+            slides.includes(heroImage) ? (
+              // Cross-fading slide stack; only the current and next slide load eagerly.
+              slides.map((src, i) => {
+                const current = src === heroImage;
+                const near = i === slideIndex || i === (slideIndex + 1) % slideCount;
+                return (
+                  <img
+                    key={src}
+                    {...responsiveImg(src, SIZES.half, 1200)}
+                    alt={i === 0 ? trip.destination : ""}
+                    width={1200}
+                    height={900}
+                    fetchPriority={i === 0 ? "high" : undefined}
+                    loading={i === 0 || near ? "eager" : "lazy"}
+                    decoding="async"
+                    className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 ${
+                      current ? "opacity-100" : "opacity-0"
+                    }`}
+                  />
+                );
+              })
+            ) : (
+              <img
+                {...responsiveImg(heroImage, SIZES.half, 1200)}
+                alt={trip.destination}
+                width={1200}
+                height={900}
+                decoding="async"
+                className="absolute inset-0 w-full h-full object-cover object-center"
+              />
+            )
           ) : (
             <div aria-hidden className="w-full h-full" />
           )}
-          {hoveredDayImages && hoveredDayImages.length > 0 && (
-            <span className="absolute bottom-3 left-3 bg-[var(--ink)]/80 text-[var(--paper)] font-mono text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full">
-              Day photo
+          {activeDay !== undefined && programDays[activeDay] && activeTab === "program" && (
+            <span className="absolute top-3 left-3 bg-[var(--ink)]/80 text-[var(--paper)] font-mono text-[10px] md:text-xs uppercase tracking-widest px-2.5 py-1 rounded-full max-w-[80%] truncate">
+              {cleanRawMarkup(programDays[activeDay].date) || `Day ${activeDay + 1}`}
+              {programDays[activeDay].title
+                ? ` · ${cleanRawMarkup(programDays[activeDay].title)}`
+                : ""}
             </span>
+          )}
+          {slideCount > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label="Previous photo"
+                onClick={() => goSlide(-1)}
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-full border border-[var(--ink)] bg-[var(--paper)]/90 hover:bg-[var(--coral)] transition-colors"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next photo"
+                onClick={() => goSlide(1)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-full border border-[var(--ink)] bg-[var(--paper)]/90 hover:bg-[var(--coral)] transition-colors"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+              <div className="absolute bottom-5 left-4 flex gap-1.5" aria-hidden>
+                {slides.map((src, i) => (
+                  <span
+                    key={src}
+                    className={`h-1.5 rounded-full transition-all ${
+                      src === heroImage || (i === slideIndex && !slides.includes(heroImage ?? ""))
+                        ? "w-6 bg-[var(--coral)]"
+                        : "w-2.5 bg-white/70"
+                    }`}
+                  />
+                ))}
+              </div>
+            </>
           )}
           <button
             onClick={() => handleProceedToBudget(departures[0]?.date)}
@@ -623,6 +787,7 @@ export function TripGridDetail({
                 <div
                   // Scrollable panel must be reachable by keyboard (WCAG 2.1.1).
                   tabIndex={expanded ? 0 : -1}
+                  data-scroll-root={expanded ? "" : undefined}
                   role={expanded ? "region" : undefined}
                   aria-label={expanded ? tab.label : undefined}
                   className={`h-full overflow-y-auto focus-visible:outline-2 focus-visible:outline-[var(--ink)] ${expanded ? "border-r border-[var(--ink)]/20" : ""}`}

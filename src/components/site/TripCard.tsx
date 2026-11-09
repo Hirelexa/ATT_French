@@ -87,6 +87,10 @@ export type Trip = {
   addonsDetailed?: TripAddon[];
   postBookingTasks?: any[];
   gallery?: string[];
+  /** "Add custom paragraph" blocks from the admin trip wizard. */
+  customParagraphs?: { title: string; content: string }[];
+  /** An admin-uploaded programme PDF exists (served via the email-gated download). */
+  hasProgramPdf?: boolean;
   lat?: number | null;
   lng?: number | null;
   map?: { x: number; y: number };
@@ -124,10 +128,11 @@ export function isOnRequestPrice(price?: string | null): boolean {
 export function getTripStatusLabel(
   trip: Pick<Trip, "status" | "price"> & Partial<Pick<Trip, "mapCategoryOverride">>,
 ): string {
-  if (trip.mapCategoryOverride === "catalog") return "Other Trips";
+  // Client tags (Nov 2026): Open trip (dated) · Past trip · Catalogue (no dates).
+  if (trip.mapCategoryOverride === "catalog") return "Catalogue";
   const s = (trip.status || "").trim().toLowerCase();
   if (s === "past" || s === "completed") {
-    return "Past";
+    return "Past Trip";
   }
   if (s === "full") {
     return "Full";
@@ -139,9 +144,9 @@ export function getTripStatusLabel(
     return "On Request";
   }
   if ((trip.status ?? "Open") === "Open") {
-    return "Schedule Trip";
+    return "Open Trip";
   }
-  return trip.status ?? "Schedule Trip";
+  return trip.status ?? "Open Trip";
 }
 
 function formatShortDate(iso: string) {
@@ -306,8 +311,7 @@ export function TripCard({ trip }: { trip: Trip }) {
           </Link>
         </h3>
         <span className="text-xs md:text-sm tracking-[0.12em] uppercase text-[var(--ink)]/80 font-semibold">
-          {trip.dates}
-          {trip.duration ? ` · ${trip.duration}` : ""}
+          {[trip.dates, trip.duration].filter(Boolean).join(" · ")}
         </span>
       </div>
       <div

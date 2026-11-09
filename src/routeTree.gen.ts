@@ -34,6 +34,7 @@ import { Route as TripsSlugRouteImport } from './routes/trips.$slug'
 import { Route as TripsNextDeparturesRouteImport } from './routes/trips.next-departures'
 import { Route as MakeYourOwnTripSlugIndexRouteImport } from './routes/make-your-own-trip.$slug.index'
 import { Route as MakeYourOwnTripSlugBookRouteImport } from './routes/make-your-own-trip.$slug.book'
+import { Route as TripsSlugProgrammeRouteImport } from './routes/trips_.$slug.programme'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -161,6 +162,11 @@ const MakeYourOwnTripSlugBookRoute = MakeYourOwnTripSlugBookRouteImport.update({
   path: '/book',
   getParentRoute: () => MakeYourOwnTripSlugRoute,
 } as any)
+const TripsSlugProgrammeRoute = TripsSlugProgrammeRouteImport.update({
+  id: '/trips_/$slug/programme',
+  path: '/trips/$slug/programme',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -187,6 +193,7 @@ export interface FileRoutesByFullPath {
   '/make-your-own-trip/': typeof MakeYourOwnTripIndexRoute
   '/trips/': typeof TripsIndexRoute
   '/make-your-own-trip/$slug/book': typeof MakeYourOwnTripSlugBookRoute
+  '/trips/$slug/programme': typeof TripsSlugProgrammeRoute
   '/make-your-own-trip/$slug/': typeof MakeYourOwnTripSlugIndexRoute
 }
 export interface FileRoutesByTo {
@@ -212,6 +219,7 @@ export interface FileRoutesByTo {
   '/make-your-own-trip': typeof MakeYourOwnTripIndexRoute
   '/trips': typeof TripsIndexRoute
   '/make-your-own-trip/$slug/book': typeof MakeYourOwnTripSlugBookRoute
+  '/trips/$slug/programme': typeof TripsSlugProgrammeRoute
   '/make-your-own-trip/$slug': typeof MakeYourOwnTripSlugIndexRoute
 }
 export interface FileRoutesById {
@@ -240,6 +248,7 @@ export interface FileRoutesById {
   '/make-your-own-trip/': typeof MakeYourOwnTripIndexRoute
   '/trips/': typeof TripsIndexRoute
   '/make-your-own-trip/$slug/book': typeof MakeYourOwnTripSlugBookRoute
+  '/trips_/$slug/programme': typeof TripsSlugProgrammeRoute
   '/make-your-own-trip/$slug/': typeof MakeYourOwnTripSlugIndexRoute
 }
 export interface FileRouteTypes {
@@ -269,6 +278,7 @@ export interface FileRouteTypes {
     | '/make-your-own-trip/'
     | '/trips/'
     | '/make-your-own-trip/$slug/book'
+    | '/trips/$slug/programme'
     | '/make-your-own-trip/$slug/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -294,6 +304,7 @@ export interface FileRouteTypes {
     | '/make-your-own-trip'
     | '/trips'
     | '/make-your-own-trip/$slug/book'
+    | '/trips/$slug/programme'
     | '/make-your-own-trip/$slug'
   id:
     | '__root__'
@@ -321,6 +332,7 @@ export interface FileRouteTypes {
     | '/make-your-own-trip/'
     | '/trips/'
     | '/make-your-own-trip/$slug/book'
+    | '/trips_/$slug/programme'
     | '/make-your-own-trip/$slug/'
   fileRoutesById: FileRoutesById
 }
@@ -345,6 +357,7 @@ export interface RootRouteChildren {
   MakeYourOwnTripSlugRoute: typeof MakeYourOwnTripSlugRouteWithChildren
   PagesSlugRoute: typeof PagesSlugRoute
   MakeYourOwnTripIndexRoute: typeof MakeYourOwnTripIndexRoute
+  TripsSlugProgrammeRoute: typeof TripsSlugProgrammeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -524,6 +537,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MakeYourOwnTripSlugBookRouteImport
       parentRoute: typeof MakeYourOwnTripSlugRoute
     }
+    '/trips_/$slug/programme': {
+      id: '/trips_/$slug/programme'
+      path: '/trips/$slug/programme'
+      fullPath: '/trips/$slug/programme'
+      preLoaderRoute: typeof TripsSlugProgrammeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -575,6 +595,7 @@ const rootRouteChildren: RootRouteChildren = {
   MakeYourOwnTripSlugRoute: MakeYourOwnTripSlugRouteWithChildren,
   PagesSlugRoute: PagesSlugRoute,
   MakeYourOwnTripIndexRoute: MakeYourOwnTripIndexRoute,
+  TripsSlugProgrammeRoute: TripsSlugProgrammeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
