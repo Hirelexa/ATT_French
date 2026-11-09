@@ -1,10 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { track } from "@/lib/analytics";
 import { PageFrame } from "@/components/site/PageFrame";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
-import { fetchTrip, fetchTrips } from "@/lib/api";
+import { fetchTrip, fetchTrips, isCatalogTrip } from "@/lib/api";
 import { TripGridDetail } from "@/components/site/TripGridDetail";
+import { PdfLeadButton } from "@/components/site/PdfLeadDialog";
 import { getTripStatusLabel, type Trip } from "@/components/site/TripCard";
 import { normalizeContinent, slugify } from "@/lib/regions";
 import {
@@ -178,10 +179,17 @@ function TripDetail() {
         ? `${trip.participants.toUpperCase()} PARTICIPANTS`
         : "LIMITED GROUP";
 
-  const marqueeLine =
-    `${trip.destination.toUpperCase()} · ${trip.dates.toUpperCase()} · ` +
-    `${slotsOrParticipants} · ` +
-    `${(trip.highlightsTag ?? "ARCHITECT-LED HIGHLIGHTS").toUpperCase()}`;
+  const marqueeLine = [
+    trip.destination.toUpperCase(),
+    trip.dates ? trip.dates.toUpperCase() : null,
+    slotsOrParticipants,
+    (trip.highlightsTag ?? "ARCHITECT-LED HIGHLIGHTS").toUpperCase(),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  // Programmed (dated) trips offer the programme as an email-gated download.
+  const isProgrammed = !isCatalogTrip(trip) && getTripStatusLabel(trip) !== "Past Trip";
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   const facts = [
     { label: "Destination", value: cleanRawMarkup(trip.country) },
@@ -192,10 +200,16 @@ function TripDetail() {
     { label: "Status", value: getTripStatusLabel(trip) },
   ].filter((f): f is { label: string; value: string } => Boolean(f && f.value));
 
+  // "About this trip" (Admin → trip wizard → Trip Page). Imported texts start
+  // with "Click to download the programme…" — the download button replaces that.
   const introParagraphs = (trip.intro ?? "")
-    .split(/\n{2,}/)
-    .map((p) => p.trim())
+    .split(/\n+/)
+    .map((p) => p.replace(NOISE, " ").replace(/\s+/g, " ").trim())
     .filter(Boolean);
+  const introLong =
+    introParagraphs.join(" ").length +
+      (trip.customParagraphs ?? []).reduce((n, p) => n + p.title.length + p.content.length, 0) >
+    420;
 
   return (
     <PageFrame>
@@ -228,6 +242,55 @@ function TripDetail() {
             </div>
           ))}
         </dl>
+        {isProgrammed && (
+          <div className="mt-4">
+            <PdfLeadButton kind="programme" tripSlug={trip.slug} tripName={name} />
+          </div>
+        )}
+
+        {/* About this trip — the admin's "About this trip" text, shown right
+            under the title so it is the first thing visitors read. */}
+        {(introParagraphs.length > 0 || (trip.customParagraphs?.length ?? 0) > 0) && (
+          <section aria-labelledby="about-trip" className="mt-6 max-w-4xl">
+            <h2
+              id="about-trip"
+              className="text-xs md:text-sm font-extrabold uppercase tracking-[0.16em] text-[var(--ink)]/80"
+            >
+              About this trip
+            </h2>
+            <div
+              id="about-trip-text"
+              className={`mt-2 space-y-3 text-sm md:text-base leading-relaxed ${
+                introLong && !aboutOpen ? "line-clamp-4" : ""
+              }`}
+            >
+              {introParagraphs.map((p, i) => (
+                <p key={i}>{p}</p>
+              ))}
+              {(trip.customParagraphs ?? []).map((cp, i) => (
+                <div key={`cp-${i}`} className="pt-1">
+                  {cp.title && (
+                    <h3 className="text-sm md:text-base font-extrabold uppercase tracking-[0.08em]">
+                      {cp.title}
+                    </h3>
+                  )}
+                  {cp.content && <p className="mt-1">{cp.content}</p>}
+                </div>
+              ))}
+            </div>
+            {introLong && (
+              <button
+                type="button"
+                aria-expanded={aboutOpen}
+                aria-controls="about-trip-text"
+                onClick={() => setAboutOpen((v) => !v)}
+                className="mt-2 text-xs md:text-sm font-bold uppercase tracking-[0.14em] underline underline-offset-4"
+              >
+                {aboutOpen ? "Read less" : "Read more"}
+              </button>
+            )}
+          </section>
+        )}
       </header>
 
       {/* Main 3-Column Reference UI Layout */}
@@ -237,33 +300,25 @@ function TripDetail() {
         <TripGridDetail key={trip.slug} trip={trip} />
       </div>
 
-      {introParagraphs.length > 0 && (
-        <section className="px-6 md:px-10 py-8 md:py-10 border-b border-[var(--ink)]">
-          <h2 className="text-2xl md:text-4xl font-bold uppercase font-mono">About this trip</h2>
-          <div className="mt-5 max-w-3xl space-y-4 text-sm md:text-base leading-relaxed">
-            {introParagraphs.map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
-          </div>
-          <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-xs md:text-sm font-bold uppercase tracking-[0.14em]">
-            {region && (
-              <Link
-                to={region.path as never}
-                className="inline-flex min-h-6 items-center underline underline-offset-4"
-              >
-                More trips: {region.name}
-              </Link>
-            )}
+      <section className="px-6 md:px-10 py-6 border-b border-[var(--ink)]">
+        <p className="flex flex-wrap gap-x-6 gap-y-2 text-xs md:text-sm font-bold uppercase tracking-[0.14em]">
+          {region && (
             <Link
-              to="/contact"
-              hash="form"
+              to={region.path as never}
               className="inline-flex min-h-6 items-center underline underline-offset-4"
             >
-              Ask about this trip
+              More trips: {region.name}
             </Link>
-          </p>
-        </section>
-      )}
+          )}
+          <Link
+            to="/contact"
+            hash="form"
+            className="inline-flex min-h-6 items-center underline underline-offset-4"
+          >
+            Ask about this trip
+          </Link>
+        </p>
+      </section>
 
       {/* More departures section */}
       <section className="border-t border-[var(--ink)]">

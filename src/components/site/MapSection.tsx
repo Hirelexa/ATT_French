@@ -98,6 +98,15 @@ export function getTripStatusCategory(trip: Trip): MapTripStatusCategory {
   return "open";
 }
 
+// Map legend labels can be overridden in Admin → Content → Trips page. The old
+// wording ("Schedule Trip", "Finished", …) is replaced by the client's tag
+// names (Nov 2026) unless the admin has typed something else.
+const LEGACY_TAG_LABELS = /^(schedule[d]? trips?|finish(ed)?|other trips?)$/i;
+function tagLabel(cmsValue: string | undefined, fallback: string): string {
+  const v = (cmsValue || "").trim();
+  return !v || LEGACY_TAG_LABELS.test(v) ? fallback : v;
+}
+
 export const STATUS_CATEGORY_STYLES: Record<
   MapTripStatusCategory,
   {
@@ -112,33 +121,33 @@ export const STATUS_CATEGORY_STYLES: Record<
   }
 > = {
   open: {
-    label: "Schedule Trip",
+    label: "Open Trips",
     dotClass: "bg-[#f05d3b]",
     ringClass: "bg-[#f05d3b]/25 group-hover:w-8 group-hover:h-8 group-hover:bg-[#f05d3b]/45",
     ringActiveClass: "w-10 h-10 bg-[#f05d3b]/45 animate-ping",
     badgeTextClass: "text-[#f05d3b]",
     cardBannerBg: "bg-[#f05d3b]",
-    cardBannerLabel: "SCHEDULE TRIP",
+    cardBannerLabel: "OPEN TRIP",
     cardBtnLabel: "BOOK TRIP",
   },
   completed: {
-    label: "Finish",
+    label: "Past Trips",
     dotClass: "bg-neutral-500",
     ringClass: "bg-neutral-400/20 group-hover:w-7 group-hover:h-7 group-hover:bg-neutral-400/35",
     ringActiveClass: "w-10 h-10 bg-neutral-500/40 animate-ping",
     badgeTextClass: "text-neutral-400",
     cardBannerBg: "bg-neutral-800",
-    cardBannerLabel: "FINISH",
+    cardBannerLabel: "PAST TRIP",
     cardBtnLabel: "VIEW TRIP",
   },
   catalog: {
-    label: "Other Trips",
+    label: "Other Trips / Catalogue",
     dotClass: "bg-blue-600",
     ringClass: "bg-blue-500/25 group-hover:w-8 group-hover:h-8 group-hover:bg-blue-600/45",
     ringActiveClass: "w-10 h-10 bg-blue-600/45 animate-ping",
     badgeTextClass: "text-blue-500",
     cardBannerBg: "bg-blue-600",
-    cardBannerLabel: "OTHER TRIP",
+    cardBannerLabel: "CATALOGUE",
     cardBtnLabel: "ENQUIRE",
   },
   customize: {
@@ -577,7 +586,7 @@ export function MapSection({
               className="w-2.5 h-2.5 rounded-full animate-pulse"
               style={{ backgroundColor: openColor }}
             />
-            {labels?.scheduleTrip || "Schedule Trip"} ({openCount})
+            {tagLabel(labels?.scheduleTrip, "Open Trips")} ({openCount})
           </button>
 
           <button
@@ -597,7 +606,7 @@ export function MapSection({
               className="w-2.5 h-2.5 rounded-full"
               style={{ backgroundColor: completedColor }}
             />
-            {labels?.finish || "Finish"} ({completedCount})
+            {tagLabel(labels?.finish, "Past Trips")} ({completedCount})
           </button>
 
           <button
@@ -614,7 +623,7 @@ export function MapSection({
             className="px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm flex items-center gap-1.5 shadow-sm"
           >
             <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: catalogColor }} />
-            {labels?.otherTrips || "Other Trips"} ({catalogCount})
+            {tagLabel(labels?.otherTrips, "Other Trips / Catalogue")} ({catalogCount})
           </button>
 
           <button
@@ -940,7 +949,7 @@ export function MapSection({
                         />
                         {isCompleted && (
                           <span className="absolute top-2 left-2 z-20 bg-black text-white text-[10px] font-extrabold uppercase px-2 py-0.5 tracking-wider shadow-md">
-                            COMPLETED!
+                            PAST TRIP
                           </span>
                         )}
                       </div>
@@ -1006,7 +1015,7 @@ export function MapSection({
                         />
                         {isCompleted && (
                           <span className="absolute top-2 left-2 z-20 bg-black text-white text-[10px] font-extrabold uppercase px-2 py-0.5 tracking-wider shadow-md">
-                            COMPLETED!
+                            PAST TRIP
                           </span>
                         )}
                       </div>

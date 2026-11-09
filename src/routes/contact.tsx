@@ -23,6 +23,8 @@ import {
 
 const fieldLabelClass =
   "text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]";
+const sectionLabelClass =
+  "text-xs md:text-sm font-extrabold tracking-[0.16em] uppercase text-[var(--ink)]";
 const fieldClass =
   "border border-[var(--ink)] bg-[var(--paper)] px-4 py-3.5 text-[15px] uppercase tracking-[0.05em] text-[var(--ink)] focus:outline-none focus:bg-[var(--paleblue)]";
 
@@ -90,6 +92,43 @@ const DEFAULT_PASSPORT_VISITS: [string, string][] = [
   ["From 5–6 visits", "25% off"],
   ["From 7–8 visits", "Free tour"],
 ];
+
+type ContactGroups = {
+  emails: { label: string; value: string; href: string }[];
+  phones: { label: string; value: string; href: string }[];
+  other: { label: string; value: string }[];
+  notes: string[];
+};
+
+/**
+ * The CMS stores the contact block as "Label · value" lines (Admin → Content →
+ * Contact → Info). Group them so the page can lay them out as cards instead of
+ * one long cramped column: e-mail/Skype, phones per country, office details.
+ */
+function groupContactLines(lines: string[]): ContactGroups {
+  const groups: ContactGroups = { emails: [], phones: [], other: [], notes: [] };
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    const sep = line.indexOf("·");
+    if (sep === -1) {
+      groups.notes.push(line);
+      continue;
+    }
+    const label = line.slice(0, sep).trim();
+    const value = line.slice(sep + 1).trim();
+    if (/@/.test(value)) {
+      groups.emails.push({ label, value, href: `mailto:${value}` });
+    } else if (/skype/i.test(label)) {
+      groups.emails.push({ label, value, href: `skype:${value}?chat` });
+    } else if (/^\+?[\d\s().-]{7,}$/.test(value)) {
+      groups.phones.push({ label, value, href: `tel:${value.replace(/[^\d+]/g, "")}` });
+    } else {
+      groups.other.push({ label, value });
+    }
+  }
+  return groups;
+}
 
 /** Repairs UTF-8 text that was stored double-encoded in the CMS ("LÃºdica" -> "Lúdica"). */
 function fixMojibake(text: string): string {
@@ -220,6 +259,7 @@ function ContactPage() {
     infoCms?.body ||
     "Do you want to receive information about one of our services or destinations? Contact us!";
   const contactInfoLines = infoCms?.subtitle ? infoCms.subtitle.split("\n") : DEFAULT_CONTACT_INFO;
+  const contactGroups = groupContactLines(contactInfoLines.map(fixMojibake));
 
   const socialCms = getCmsSection(cmsPage, "social");
   const socialLinks = (
@@ -552,22 +592,71 @@ function ContactPage() {
             Get in touch
           </div>
           <h1 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{formHeading}</h1>
-          <p className="mt-4 text-sm md:text-base leading-relaxed max-w-sm text-[var(--ink)]/85 font-medium">
+          <p className="mt-4 text-base md:text-lg leading-relaxed max-w-xl text-[var(--ink)]/85 font-medium">
             {formIntro}
           </p>
-          <div className="mt-8 grid gap-3 text-sm md:text-[15px] tracking-[0.15em] uppercase font-semibold">
-            {contactInfoLines.map((line, i) => (
-              <div
-                key={i}
-                className={
-                  i === contactInfoLines.length - 1
-                    ? "normal-case tracking-normal text-[var(--ink)]/80 font-medium"
-                    : undefined
-                }
-              >
-                {line}
+          {/* Contact details as grouped cards (was one long cramped column). */}
+          <div className="mt-8 grid gap-6">
+            {contactGroups.emails.length > 0 && (
+              <div className="grid gap-2">
+                <div className={sectionLabelClass}>Write to us</div>
+                {contactGroups.emails.map((e) => (
+                  <a
+                    key={e.label + e.value}
+                    href={e.href}
+                    className="group flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border border-[var(--ink)] bg-[var(--paper)] px-4 py-3 hover:bg-[var(--paleblue)] transition-colors"
+                  >
+                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--ink)]/70">
+                      {e.label}
+                    </span>
+                    <span className="text-base md:text-lg font-bold break-all group-hover:underline">
+                      {e.value}
+                    </span>
+                  </a>
+                ))}
               </div>
-            ))}
+            )}
+
+            {contactGroups.phones.length > 0 && (
+              <div className="grid gap-2">
+                <div className={sectionLabelClass}>Call us</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 border-t border-l border-[var(--ink)]">
+                  {contactGroups.phones.map((ph) => (
+                    <a
+                      key={ph.label + ph.value}
+                      href={ph.href}
+                      className="flex flex-col gap-0.5 border-r border-b border-[var(--ink)] bg-[var(--paper)] px-4 py-3 hover:bg-[var(--paleblue)] transition-colors"
+                    >
+                      <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--ink)]/70">
+                        {ph.label}
+                      </span>
+                      <span className="text-[15px] md:text-base font-bold tracking-[0.04em] whitespace-nowrap">
+                        {ph.value}
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(contactGroups.other.length > 0 || contactGroups.notes.length > 0) && (
+              <div className="grid gap-2 border border-[var(--ink)] bg-[var(--paleblue)]/40 px-4 py-4">
+                <div className={sectionLabelClass}>Office</div>
+                <dl className="grid gap-1.5">
+                  {contactGroups.other.map((o) => (
+                    <div key={o.label + o.value} className="flex flex-wrap gap-x-2 text-sm md:text-[15px]">
+                      <dt className="font-bold uppercase tracking-[0.1em]">{o.label}</dt>
+                      <dd className="text-[var(--ink)]/85">{o.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {contactGroups.notes.map((n) => (
+                  <p key={n} className="text-sm text-[var(--ink)]/80">
+                    {n}
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

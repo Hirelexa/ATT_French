@@ -16,9 +16,10 @@ import {
 import { groupTripsByRegion, normalizeContinent } from "@/lib/regions";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { usePageZoom } from "@/lib/usePageZoom";
+import { searchTrips } from "@/lib/tripSearch";
 import { breadcrumbJsonLd, buildHead, graphJsonLd, itemListJsonLd } from "@/lib/seo";
 
-type TripsSearch = { region?: string };
+type TripsSearch = { region?: string; type?: string; q?: string };
 
 // Crawlers never see /trips?region=…: the server 301s it to /destinations/<region>
 // (src/lib/redirects.ts), so this page is the single full catalogue.
@@ -35,6 +36,11 @@ export const Route = createFileRoute("/trips/")({
   },
   validateSearch: (search: Record<string, unknown>): TripsSearch => ({
     region: typeof search.region === "string" ? search.region : undefined,
+    type:
+      typeof search.type === "string" && ["open", "catalog", "completed"].includes(search.type)
+        ? search.type
+        : undefined,
+    q: typeof search.q === "string" ? search.q : undefined,
   }),
   head: ({ loaderData }) =>
     buildHead({
@@ -86,6 +92,10 @@ function isCompletedTrip(trip: {
   if (trip.image && COMPLETED_IMAGE_RE.test(trip.image)) return true;
   if (trip.slug && trip.slug.toLowerCase().includes("completed")) return true;
   return false;
+}
+
+function titleCase(s: string): string {
+  return s.replace(/(^|\s)(\S)/g, (_, sp: string, c: string) => sp + c.toUpperCase());
 }
 
 function parsePriceNumber(priceStr?: string | null): number {
@@ -152,13 +162,21 @@ function TripsIndex() {
         parsed.customizeColor,
     };
   }, [mapLabelsSec]);
-  const { region: regionSlug } = Route.useSearch();
+  const { region: regionSlug, type: typeParam, q: queryParam } = Route.useSearch();
 
   const [showFilters, setShowFilters] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(queryParam ?? "");
   const [selectedOrder, setSelectedOrder] = useState<string>("default");
   const [selectedDate, setSelectedDate] = useState<string>("all");
-  const [selectedType, setSelectedType] = useState<string>("all");
+  const [selectedType, setSelectedType] = useState<string>(typeParam ?? "all");
+
+  // City / country searcher: trips that go there, or similar trips when the
+  // destination is not in our catalogue (see lib/tripSearch).
+  const search = useMemo(() => searchTrips(allTrips, searchQuery), [allTrips, searchQuery]);
+  const searchMatchSlugs = useMemo(
+    () => new Set(search.matches.map((t) => t.slug)),
+    [search.matches],
+  );
   const [selectedContinent, setSelectedContinent] = useState<string>("all");
 
   const activeFilterCount = useMemo(() => {
@@ -216,12 +234,8 @@ function TripsIndex() {
           if (!dText.includes(selectedDate.toLowerCase())) return false;
         }
 
-        // 5. Trip search keyword filter
-        if (searchQuery.trim() !== "") {
-          const q = searchQuery.trim().toLowerCase();
-          const fullText = `${t.destination} ${t.country} ${t.slug} ${t.intro || ""}`.toLowerCase();
-          if (!fullText.includes(q)) return false;
-        }
+        // 5. City / country searcher
+        if (searchQuery.trim() !== "" && !searchMatchSlugs.has(t.slug)) return false;
 
         return true;
       })
@@ -247,6 +261,7 @@ function TripsIndex() {
     selectedContinent,
     selectedDate,
     searchQuery,
+    searchMatchSlugs,
     selectedOrder,
     activeFilterCount,
   ]);
@@ -261,6 +276,61 @@ function TripsIndex() {
 
   return (
     <PageFrame>
+      {/* Destination searcher — first thing on the trips page. Enter jumps to the results. */}
+      <form
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          document.getElementById("destinations")?.scrollIntoView({ behavior: "smooth" });
+        }}
+        className="pl-16 pr-6 md:pl-16 md:pr-10 py-5 md:py-6 border-b border-[var(--ink)] bg-[var(--paleblue)]/40"
+      >
+          <label
+            htmlFor="trip-search"
+            className="block text-xs md:text-sm font-extrabold uppercase tracking-[0.16em] text-[var(--ink)] mb-2"
+          >
+            Where do you want to go?
+          </label>
+          <div className="relative max-w-3xl">
+            <Search
+              aria-hidden
+              className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ink)]/60 pointer-events-none"
+            />
+            <input
+              id="trip-search"
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search a city or a country — e.g. Kyoto, Lisbon, Chicago"
+              autoComplete="off"
+              className="w-full bg-white border-2 border-[var(--ink)] pl-11 pr-11 py-3.5 text-sm md:text-base font-medium focus:outline-none focus:ring-2 focus:ring-[var(--coral)]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[var(--ink)]/60 hover:text-[var(--ink)]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          {searchQuery.trim() !== "" && (
+            <p className="mt-2 text-xs md:text-sm font-bold uppercase tracking-[0.12em] text-[var(--ink)]/80">
+              {search.matches.length > 0
+                ? `${search.matches.length} ${search.matches.length === 1 ? "trip goes" : "trips go"} to ${titleCase(search.place?.matchedName ?? searchQuery.trim())}`
+                : search.place
+                  ? `No trip to ${titleCase(search.place.matchedName)} yet — we suggest similar trips`
+                  : "No matching trip — we suggest similar trips"}{" "}
+              <a href="#destinations" className="underline underline-offset-4 whitespace-nowrap">
+                See results ↓
+              </a>
+            </p>
+          )}
+      </form>
+
+
       <MapHighlightProvider>
         <MapSection
           trips={mapTrips || []}
@@ -312,33 +382,7 @@ function TripsIndex() {
         {/* Collapsible Filters Drawer */}
         {showFilters && (
           <div className="border-b border-[var(--ink)] bg-[#f8f6f0] p-6 md:p-8 space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              {/* Filter 1: Search Trip */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--ink)]">
-                  Trip
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search trip name..."
-                    className="w-full bg-white border border-[var(--ink)] px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-1 focus:ring-[var(--ink)] pr-8"
-                  />
-                  {searchQuery ? (
-                    <button
-                      onClick={() => setSearchQuery("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-black"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  ) : (
-                    <Search className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
-                  )}
-                </div>
-              </div>
-
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Filter 2: Order / Sort */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--ink)]">
@@ -368,9 +412,9 @@ function TripsIndex() {
                   className="w-full bg-white border border-[var(--ink)] px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-1 focus:ring-[var(--ink)]"
                 >
                   <option value="all">All Types</option>
-                  <option value="open">Schedule Trip</option>
-                  <option value="catalog">Other Trips</option>
-                  <option value="completed">Finish</option>
+                  <option value="open">Open trips (with dates)</option>
+                  <option value="catalog">Catalogue / other trips</option>
+                  <option value="completed">Past trips</option>
                 </select>
               </div>
 
@@ -403,8 +447,14 @@ function TripsIndex() {
                   className="w-full bg-white border border-[var(--ink)] px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-1 focus:ring-[var(--ink)]"
                 >
                   <option value="all">All Dates</option>
-                  <option value="2026">2026</option>
-                  <option value="2025">2025</option>
+                  {[0, 1].map((n) => {
+                    const y = String(new Date().getFullYear() + n);
+                    return (
+                      <option key={y} value={y}>
+                        {y}
+                      </option>
+                    );
+                  })}
                   <option value="spring">Spring</option>
                   <option value="summer">Summer</option>
                   <option value="autumn">Autumn</option>
@@ -432,7 +482,42 @@ function TripsIndex() {
         )}
 
         {/* Trips Display */}
-        {filteredTrips.length === 0 ? (
+        {filteredTrips.length === 0 && searchQuery.trim() !== "" && search.matches.length === 0 ? (
+          <div className="border-b border-[var(--ink)]">
+            <div className="px-6 md:px-10 py-8 md:py-10 bg-[var(--paper)]">
+              <p className="text-xl md:text-3xl font-bold uppercase leading-tight tracking-tight max-w-3xl">
+                {search.place
+                  ? `We don't have a trip to ${titleCase(search.place.matchedName)} in our catalogue yet`
+                  : `No trip matches “${searchQuery.trim()}”`}
+              </p>
+              <p className="mt-3 text-sm md:text-base text-[var(--ink)]/80 max-w-3xl">
+                {search.suggestionBasis === "country"
+                  ? `These trips also go to ${search.place?.country}:`
+                  : search.suggestionBasis === "region" && search.place
+                    ? `You may like these similar trips in ${search.place.region.replace(/ Architecture$/, "")}:`
+                    : "You may like these trips:"}
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Link
+                  to="/contact"
+                  hash="form"
+                  className="btn-coral btn-coral-hover"
+                >
+                  Ask for a tailor-made trip
+                  {search.place ? ` to ${titleCase(search.place.matchedName)}` : ""}{" "}
+                  <span aria-hidden>→</span>
+                </Link>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-[var(--ink)]">
+              {search.suggestions.map((t) => (
+                <div key={t.slug} className="border-b border-r border-[var(--ink)] flex flex-col h-full">
+                  <TripCard trip={t} />
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : filteredTrips.length === 0 ? (
           <div className="px-6 py-16 text-center space-y-4">
             <p className="text-lg font-bold text-neutral-700 uppercase tracking-wide">
               No trips found matching your selected filters

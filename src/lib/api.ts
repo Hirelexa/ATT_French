@@ -124,6 +124,8 @@ type PublicTourDetail = PublicTourListItem & {
   checkoutQuestions?: unknown[];
   tasks?: unknown[];
   postBookingTasks?: unknown[];
+  customParagraphs?: { title?: string | null; content?: string | null }[];
+  hasProgramPdf?: boolean;
 };
 
 type PublicTourListResponse = {
@@ -730,9 +732,21 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
   const month = deriveMonth(item.month, departureDate, staticMatch?.month);
   const dates = formatTripDates(item.dates, departureDate, returnDate, staticMatch?.dates);
 
-  const status =
-    staticMatch?.status ??
-    normalizeTripStatus(item.status, returnDate ?? departureDate, item.departures ?? departures);
+  // A trip only becomes "Past" once its LAST departure has ended — the first
+  // departure may already be over while a later one is still bookable.
+  const lastEnd = departures
+    .map((d) => (d.returnDate ?? d.date ?? "").slice(0, 10))
+    .filter(Boolean)
+    .sort()
+    .pop();
+  const status = MAP_COMPLETED_SLUGS.includes(item.slug)
+    ? "Past"
+    : (staticMatch?.status ??
+      normalizeTripStatus(
+        item.status,
+        lastEnd ?? returnDate ?? departureDate,
+        item.departures ?? departures,
+      ));
   const resolvedCoords = resolveTripCoords(item, staticMatch, textSource);
   const resolvedLat = resolvedCoords.lat;
   const resolvedLng = resolvedCoords.lng;
@@ -785,9 +799,16 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
         : "Dates on request"
     : dates;
 
-  const finalDepartures = isNiemeyerOrBrazil ? [] : departures;
-  // Catalog trips stay offered on request even after a past edition, so they're never "Completed".
-  const isCatalog = CATALOG_TRIP_SLUGS.has(item.slug);
+  // Trip "tags" (client definition, Nov 2026):
+  //  - Open trip: has specific dates.
+  //  - Past trip: its dates have passed (moved there automatically).
+  //  - Catalogue / other trips: no established date — never shows dates.
+  // Catalogue = the curated catalogue list, or any live trip with no dates at all.
+  const hasDates = departures.length > 0 || Boolean(item.departureDate);
+  const isCatalog =
+    CATALOG_TRIP_SLUGS.has(item.slug) ||
+    (!hasDates && status !== "Past" && !isNiemeyerOrBrazil);
+  const finalDepartures = isNiemeyerOrBrazil || isCatalog ? [] : departures;
 
   const extractedOriginalPrice =
     item.originalPrice ??
@@ -821,10 +842,10 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
     country: resolvedCountry,
     continent: resolvedContinent,
     image: fixImageUrl(item.heroImage),
-    month: finalMonth,
-    dates: finalDates,
-    departureDate: isNiemeyerOrBrazil ? undefined : departureDate,
-    returnDate: isNiemeyerOrBrazil ? undefined : returnDate,
+    month: isCatalog ? "" : finalMonth,
+    dates: isCatalog ? "" : finalDates,
+    departureDate: isNiemeyerOrBrazil || isCatalog ? undefined : departureDate,
+    returnDate: isNiemeyerOrBrazil || isCatalog ? undefined : returnDate,
     price: finalPrice,
     originalPrice: isNiemeyerOrBrazil ? undefined : extractedOriginalPrice,
     discountCode: isNiemeyerOrBrazil ? undefined : extractedDiscountCode,
@@ -835,7 +856,7 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
         : lang === "fr"
           ? "Sur demande"
           : "Dates on request"
-      : isCatalog && status === "Completed"
+      : isCatalog && (status === "Completed" || status === "Past")
         ? "Open"
         : status,
     duration: tripDuration(
@@ -865,7 +886,7 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
         ? latLngToMapPercent(resolvedLat, resolvedLng)
         : undefined,
     departures: finalDepartures,
-    estimatedNextDate: isNiemeyerOrBrazil ? null : (item.estimatedNextDate ?? null),
+    estimatedNextDate: isNiemeyerOrBrazil || isCatalog ? null : (item.estimatedNextDate ?? null),
     bookingCtaLabel: normalizeBookingCtaLabel(item.bookingCtaLabel),
   };
 }
@@ -907,28 +928,30 @@ import { cleanRawMarkup, cleanPriceZeros } from "@/lib/sanitizeProgramText";
 function toTripDetail(item: PublicTourDetail): Trip {
   const base = toTrip(item);
   const staticMatch = findStaticTrip(item.slug);
+  const isCatalog = base.mapCategoryOverride === "catalog";
   return {
     ...base,
     destination: item.title || staticMatch?.destination || base.destination,
     continent: item.continent ?? base.continent,
-    month: deriveMonth(
-      item.month,
-      item.departureDate ?? base.departureDate,
-      staticMatch?.month ?? base.month,
-    ),
-    dates: formatTripDates(
-      item.dates,
-      item.departureDate ?? base.departureDate,
-      item.returnDate ?? base.returnDate,
-      staticMatch?.dates ?? base.dates,
-    ),
+    // Catalogue trips never show dates (see toTrip).
+    month: isCatalog
+      ? ""
+      : deriveMonth(item.month, item.departureDate ?? base.departureDate, staticMatch?.month ?? base.month),
+    dates: isCatalog
+      ? ""
+      : formatTripDates(
+          item.dates,
+          item.departureDate ?? base.departureDate,
+          item.returnDate ?? base.returnDate,
+          staticMatch?.dates ?? base.dates,
+        ),
     price:
       item.price && item.price !== "On request"
         ? item.price
         : staticMatch?.price && staticMatch.price !== "On request"
           ? staticMatch.price
           : base.price,
-    status: CATALOG_TRIP_SLUGS.has(item.slug)
+    status: isCatalog || base.status === "Past"
       ? base.status
       : (staticMatch?.status ??
         normalizeTripStatus(
@@ -981,6 +1004,13 @@ function toTripDetail(item: PublicTourDetail): Trip {
     checkoutQuestions: item.checkoutQuestions,
     tasks: item.tasks,
     postBookingTasks: (item as any).postBookingTasks,
+    customParagraphs: (item.customParagraphs ?? [])
+      .map((p) => ({
+        title: cleanRawMarkup(p.title ?? ""),
+        content: cleanRawMarkup(p.content ?? ""),
+      }))
+      .filter((p) => p.title || p.content),
+    hasProgramPdf: Boolean(item.hasProgramPdf),
   };
 }
 
@@ -3286,4 +3316,44 @@ export async function createInquiry(payload: InquiryPayload) {
 
 export async function subscribeNewsletter(payload: NewsletterPayload) {
   return subscribeNewsletterServer({ data: payload });
+}
+
+// ── Email-gated PDF downloads (trips catalogue / programmed-trip programme) ──
+// trip-service POST /leads/download stores the lead (inquiry + CRM/Brevo
+// contact), emails the link and returns it. The PDF URL is resolved
+// server-side from the CMS / trip record; without an uploaded PDF the link
+// points at the website's own catalogue / printable programme page.
+export type PdfLeadPayload = {
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  kind: "catalogue" | "programme";
+  tripSlug?: string;
+  language?: string;
+  subscribeNewsletter?: boolean;
+};
+
+export type PdfLeadResult = {
+  id: string;
+  status: string;
+  downloadUrl: string;
+  isPdf: boolean;
+  emailSent: boolean;
+};
+
+async function requestPdfDownloadInternal(payload: PdfLeadPayload): Promise<PdfLeadResult> {
+  const result = await apiFetch<PdfLeadResult>(
+    "/leads/download",
+    { method: "POST", body: JSON.stringify(payload) },
+    TRIP_SERVICE_API_BASE_URL,
+  );
+  return { ...result, downloadUrl: fixImageUrl(result.downloadUrl) };
+}
+
+const requestPdfDownloadServer = createServerFn({ method: "POST" })
+  .validator((payload: PdfLeadPayload) => payload)
+  .handler(async ({ data }) => requestPdfDownloadInternal(data));
+
+export async function requestPdfDownload(payload: PdfLeadPayload): Promise<PdfLeadResult> {
+  return requestPdfDownloadServer({ data: payload });
 }

@@ -8,6 +8,8 @@ import type { Trip } from "./TripCard";
 import type { CmsSectionItem } from "@/lib/api";
 import { responsiveImg, SIZES } from "@/lib/images";
 import { TRIPS } from "@/data/trips";
+import { SITE_URL } from "@/lib/site";
+import { PdfLeadButton } from "./PdfLeadDialog";
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const MONTHS_LONG = [
@@ -71,6 +73,24 @@ function extractSlug(urlOrSlug: string): string {
   }
   const parts = cleaned.replace(/^\/+|\/+$/g, "").split("/");
   return parts[parts.length - 1] || cleaned;
+}
+
+/** CMS links are often stored absolute ("https://<this site>/club"); turn links
+ *  to this site back into paths so they don't open a new tab. */
+function sameSitePath(link?: string): string | undefined {
+  if (!link) return link;
+  try {
+    if (/^https?:\/\//i.test(link)) {
+      const url = new URL(link);
+      const own = [SITE_URL, "https://artchitectours-grid-journey.vercel.app"].map(
+        (o) => new URL(o).host,
+      );
+      if (own.includes(url.host)) return `${url.pathname}${url.search}${url.hash}` || "/";
+    }
+  } catch {
+    // leave unparsable links untouched
+  }
+  return link;
 }
 
 /**
@@ -410,8 +430,9 @@ export type CalendarGridCopy = {
   viewAllTripsLabel?: string;
   upcomingScheduleLabel?: string;
   tripsUnitLabel?: string;
-  hiddenPastTripsLabel?: string;
+  showPastTripsLabel?: string;
   hidePastTripsLabel?: string;
+  pastTripsHeading?: string;
 };
 
 export function CalendarGrid({
@@ -439,8 +460,9 @@ export function CalendarGrid({
     copy.scheduledSubtitle || "The best architectural destinations worldwide";
   const scheduledNotice =
     copy.scheduledNotice || "Contact us for information on current open trips";
-  const hiddenPastTripsLabel = copy.hiddenPastTripsLabel || "Hidden Past Trips";
-  const hidePastTripsLabel = copy.hidePastTripsLabel || "Hide Past Trips";
+  const showPastTripsLabel = copy.showPastTripsLabel || "Show past trips";
+  const hidePastTripsLabel = copy.hidePastTripsLabel || "Hide past trips";
+  const pastTripsHeading = copy.pastTripsHeading || "Past trips";
   const proposedHeading = copy.proposedHeading || "Proposed Architecture Trips";
   const proposedSubtitle = copy.proposedSubtitle || "Curated itineraries we're planning next";
   const proposedFooter =
@@ -527,7 +549,6 @@ export function CalendarGrid({
   });
 
   const entriesByKey = new Map<string, MonthEntry[]>();
-  const entriesByMonth = new Map<number, MonthEntry[]>();
 
   const CANONICAL_SLUG_BY_MONTH_KEY = new Map<string, string>([
     ["2026-7", "architecture-trip-to-helsinki-alvar-aalto"],
@@ -554,32 +575,10 @@ export function CalendarGrid({
         listKey.push({ trip, date, year });
       }
       entriesByKey.set(key, listKey);
-
-      const listMonth = entriesByMonth.get(month) ?? [];
-      if (
-        !listMonth.some((e) => e.trip.destination === trip.destination || e.trip.slug === trip.slug)
-      ) {
-        listMonth.push({ trip, date, year });
-      }
-      entriesByMonth.set(month, listMonth);
     }
   }
   for (const list of entriesByKey.values()) {
     list.sort((a, b) => a.date.getTime() - b.date.getTime());
-  }
-  for (const list of entriesByMonth.values()) {
-    list.sort((a, b) => a.date.getTime() - b.date.getTime());
-  }
-
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth();
-
-  const section1Year = currentYear > 2026 ? currentYear : 2026;
-
-  let section2Year = 2027;
-  if (currentYear > 2027 || (currentYear === 2027 && currentMonth >= 6)) {
-    section2Year = currentMonth >= 6 ? currentYear + 1 : currentYear;
   }
 
   const PROPOSED_FALLBACK_GROUPS = [
@@ -691,11 +690,38 @@ export function CalendarGrid({
 
     proposedResolved.push({
       trip: matchedTrip,
-      overrideLink: linkUrl || undefined,
+      overrideLink: sameSitePath(linkUrl) || undefined,
       overrideImage: itemImage,
       overrideTitle: itemTitle,
       overrideSubtitle: itemSubtitle,
     });
+  }
+
+  // Client layout (Nov 2026): Travel Club is the first, big tile; the trips
+  // catalogue is the smaller tile on the bottom row. Tiles are identified by
+  // role (title/link), so whatever images/links the CMS holds stay with their
+  // own tile. Final order: [club (big), CO₂ (small)] / [catalogue (small), reviews (big)].
+  const roleOf = (p: (typeof proposedResolved)[number]) => {
+    const text = `${p.overrideTitle ?? ""} ${p.overrideSubtitle ?? ""}`.toLowerCase();
+    if (/club/.test(text) || /\/club\b/.test(p.overrideLink ?? "")) return "club";
+    if (/catalog/.test(text)) return "catalogue";
+    return null;
+  };
+  const clubIdx = proposedResolved.findIndex((p) => roleOf(p) === "club");
+  const catalogueIdx = proposedResolved.findIndex((p) => roleOf(p) === "catalogue");
+  if (clubIdx >= 0 && catalogueIdx >= 0) {
+    const club = proposedResolved[clubIdx];
+    proposedResolved[clubIdx] = proposedResolved[0];
+    proposedResolved[0] = club;
+    const cat = proposedResolved.findIndex((p) => roleOf(p) === "catalogue");
+    const tmp = proposedResolved[2];
+    proposedResolved[2] = proposedResolved[cat];
+    proposedResolved[cat] = tmp;
+  }
+  const catalogueTile = proposedResolved.find((p) => roleOf(p) === "catalogue");
+  // The catalogue tile must open the catalogue, whatever stale link the CMS holds.
+  if (catalogueTile && !/trip|catalog/i.test(catalogueTile.overrideLink ?? "")) {
+    catalogueTile.overrideLink = "/trips?type=catalog";
   }
 
   const renderNotice = () => {
@@ -779,11 +805,10 @@ export function CalendarGrid({
     return entry.date.getTime() < today.getTime();
   };
 
-  const resolveMonthEntries = (year: number, month: number): MonthEntry[] => {
-    const all = entriesByKey.get(`${year}-${month}`) || entriesByMonth.get(month) || [];
-    if (showPastTrips) return all;
-    return all.filter((e) => !isPastEntry(e));
-  };
+  // Past departures never sit in the month grid — they live in the
+  // "Show past trips" shelf at the end of the calendar.
+  const resolveMonthEntries = (year: number, month: number): MonthEntry[] =>
+    (entriesByKey.get(`${year}-${month}`) || []).filter((e) => !isPastEntry(e));
 
   const pastTripsList: Trip[] = [];
   const seenPastSlugs = new Set<string>();
@@ -822,8 +847,27 @@ export function CalendarGrid({
       entries: resolveMonthEntries(year, month),
     }));
 
-  const section1Months = buildSectionMonths(section1Year, [6, 7, 8, 9, 10, 11]);
-  const section2Months = buildSectionMonths(section2Year, [0, 1, 2, 3, 4, 5]);
+  // Rolling 12-month window that starts at the month of the NEXT departure, so
+  // the calendar moves forward on its own every month (no hard-coded years).
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  let nextDeparture: MonthEntry | undefined;
+  for (const list of entriesByKey.values()) {
+    for (const e of list) {
+      if (isPastEntry(e) || e.date.getTime() < todayStart.getTime()) continue;
+      if (!nextDeparture || e.date.getTime() < nextDeparture.date.getTime()) nextDeparture = e;
+    }
+  }
+  const startYear = nextDeparture ? nextDeparture.date.getUTCFullYear() : todayStart.getFullYear();
+  const startMonth = nextDeparture ? nextDeparture.date.getUTCMonth() : todayStart.getMonth();
+  const windowMonths = Array.from({ length: 12 }, (_, i) => {
+    const abs = startMonth + i;
+    return { year: startYear + Math.floor(abs / 12), month: abs % 12 };
+  });
+  const toSection = (slice: { year: number; month: number }[]) =>
+    slice.flatMap(({ year, month }) => buildSectionMonths(year, [month]));
+  const section1Months = toSection(windowMonths.slice(0, 6));
+  const section2Months = toSection(windowMonths.slice(6, 12));
   const hasScheduled =
     section1Months.some((m) => m.entries.length > 0) ||
     section2Months.some((m) => m.entries.length > 0);
@@ -834,6 +878,33 @@ export function CalendarGrid({
     const startLbl = `${MONTHS_LONG[first.month]} ${first.year}`;
     const endLbl = `${MONTHS_LONG[last.month]} ${last.year}`;
     return startLbl === endLbl ? startLbl : `${startLbl} — ${endLbl}`;
+  };
+
+  const renderTile = (idx: number, delay: number, sizeClass: string) => {
+    const p = proposedResolved[idx];
+    if (!p) return null;
+    const card = (
+      <SpotlightCard
+        trip={p.trip}
+        delay={delay}
+        overrideLink={p.overrideLink}
+        overrideImage={p.overrideImage}
+        overrideTitle={p.overrideTitle}
+        overrideSubtitle={p.overrideSubtitle}
+        className={p === catalogueTile ? "h-full w-full" : sizeClass}
+      />
+    );
+    if (p !== catalogueTile) return <div key={idx} className="contents">{card}</div>;
+    // Catalogue tile: the card stays one link; the PDF download is a sibling
+    // button layered on top (a button cannot live inside a link).
+    return (
+      <div key={idx} className={"relative overflow-hidden " + sizeClass}>
+        {card}
+        <div className="absolute top-3 right-3 md:top-4 md:right-4 z-10">
+          <PdfLeadButton kind="catalogue" />
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -849,29 +920,6 @@ export function CalendarGrid({
         <p className="mt-2 text-xs md:text-sm tracking-[0.2em] uppercase font-mono text-[var(--ink)]/70">
           {renderNotice()}
         </p>
-
-        {pastTripsList.length > 0 && (
-          <div className="mt-5 flex items-center justify-center">
-            <button
-              type="button"
-              onClick={() => setShowPastTrips((prev) => !prev)}
-              className={`inline-flex items-center gap-2 px-5 py-2.5 border border-[var(--ink)] text-xs md:text-sm font-mono font-extrabold uppercase tracking-[0.2em] transition-all cursor-pointer shadow-xs active:scale-95 ${
-                showPastTrips
-                  ? "bg-[var(--ink)] text-white"
-                  : "bg-white hover:bg-[var(--paleblue)]/50 text-[var(--ink)]"
-              }`}
-            >
-              <span
-                className={`w-2.5 h-2.5 rounded-full ${showPastTrips ? "bg-[var(--coral)]" : "bg-neutral-400"}`}
-              />
-              <span>
-                {showPastTrips
-                  ? hidePastTripsLabel
-                  : `${hiddenPastTripsLabel} (${pastTripsList.length})`}
-              </span>
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Marquee ticker */}
@@ -970,13 +1018,31 @@ export function CalendarGrid({
         </div>
       )}
 
-      {/* Hidden Past Trips Shelf */}
+      {/* Past trips are secondary: an opt-in toggle at the END of the calendar. */}
+      {pastTripsList.length > 0 && (
+        <div className="border-b border-[var(--ink)] bg-[var(--paper)] px-6 md:px-10 py-4 flex items-center justify-center">
+          <button
+            type="button"
+            aria-expanded={showPastTrips}
+            aria-controls="past-trips-shelf"
+            onClick={() => setShowPastTrips((prev) => !prev)}
+            className="inline-flex items-center gap-2 px-4 py-2 border border-[var(--ink)]/40 text-[11px] md:text-xs font-mono font-bold uppercase tracking-[0.2em] text-[var(--ink)]/80 hover:border-[var(--ink)] hover:text-[var(--ink)] transition-colors cursor-pointer"
+          >
+            <span aria-hidden>{showPastTrips ? "−" : "+"}</span>
+            <span>
+              {showPastTrips
+                ? hidePastTripsLabel
+                : `${showPastTripsLabel} (${pastTripsList.length})`}
+            </span>
+          </button>
+        </div>
+      )}
       {showPastTrips && pastTripsList.length > 0 && (
-        <div className="border-b border-[var(--ink)] bg-[#f4f1ea]">
+        <div id="past-trips-shelf" className="border-b border-[var(--ink)] bg-[#f4f1ea]">
           <div className="px-6 md:px-10 py-6 border-b border-[var(--ink)]/40 flex items-center justify-between flex-wrap gap-3">
             <div>
               <h3 className="text-xl md:text-2xl font-bold uppercase tracking-tight text-[var(--ink)]">
-                {hiddenPastTripsLabel}
+                {pastTripsHeading}
               </h3>
               <p className="text-xs uppercase font-mono tracking-wider text-[var(--ink)]/70">
                 Archived & completed architectural departures
@@ -1046,49 +1112,25 @@ export function CalendarGrid({
 
         {proposedResolved.length >= 2 && (
           <div>
-            {/* Section 1: 1 Big Image (left) + 1 Small Image (right) */}
+            {/* Row 1: big tile (left) + small tile (right) */}
             <div className="flex flex-col md:flex-row border-b border-[var(--ink)]">
-              <SpotlightCard
-                trip={proposedResolved[0].trip}
-                delay={0}
-                overrideLink={proposedResolved[0].overrideLink}
-                overrideImage={proposedResolved[0].overrideImage}
-                overrideTitle={proposedResolved[0].overrideTitle}
-                overrideSubtitle={proposedResolved[0].overrideSubtitle}
-                className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-2/3 border-b md:border-b-0 md:border-r border-[var(--ink)]"
-              />
-              <SpotlightCard
-                trip={proposedResolved[1].trip}
-                delay={120}
-                overrideLink={proposedResolved[1].overrideLink}
-                overrideImage={proposedResolved[1].overrideImage}
-                overrideTitle={proposedResolved[1].overrideTitle}
-                overrideSubtitle={proposedResolved[1].overrideSubtitle}
-                className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-1/3"
-              />
+              {renderTile(
+                0,
+                0,
+                "aspect-[4/3] md:aspect-auto md:h-[420px] md:w-2/3 border-b md:border-b-0 md:border-r border-[var(--ink)]",
+              )}
+              {renderTile(1, 120, "aspect-[4/3] md:aspect-auto md:h-[420px] md:w-1/3")}
             </div>
 
-            {/* Section 2: 1 Small Image (left) + 1 Big Image (right) */}
+            {/* Row 2: small tile (left) + big tile (right) */}
             {proposedResolved.length >= 4 && (
               <div className="flex flex-col md:flex-row border-b border-[var(--ink)]">
-                <SpotlightCard
-                  trip={proposedResolved[2].trip}
-                  delay={240}
-                  overrideLink={proposedResolved[2].overrideLink}
-                  overrideImage={proposedResolved[2].overrideImage}
-                  overrideTitle={proposedResolved[2].overrideTitle}
-                  overrideSubtitle={proposedResolved[2].overrideSubtitle}
-                  className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-1/3 border-b md:border-b-0 md:border-r border-[var(--ink)]"
-                />
-                <SpotlightCard
-                  trip={proposedResolved[3].trip}
-                  delay={360}
-                  overrideLink={proposedResolved[3].overrideLink}
-                  overrideImage={proposedResolved[3].overrideImage}
-                  overrideTitle={proposedResolved[3].overrideTitle}
-                  overrideSubtitle={proposedResolved[3].overrideSubtitle}
-                  className="aspect-[4/3] md:aspect-auto md:h-[420px] md:w-2/3"
-                />
+                {renderTile(
+                  2,
+                  240,
+                  "aspect-[4/3] md:aspect-auto md:h-[420px] md:w-1/3 border-b md:border-b-0 md:border-r border-[var(--ink)]",
+                )}
+                {renderTile(3, 360, "aspect-[4/3] md:aspect-auto md:h-[420px] md:w-2/3")}
               </div>
             )}
           </div>
@@ -1117,9 +1159,28 @@ export function CalendarGrid({
         </div>
       </div>
 
-      <p className="px-6 md:px-10 py-10 border-t border-[var(--ink)] text-sm md:text-base uppercase tracking-[0.12em] leading-relaxed max-w-5xl bg-[var(--paper)] font-medium">
-        {proposedFooter}
-      </p>
+      {/* Brand statement: one centred line per clause instead of a single
+          left-aligned paragraph that left the right half of the page empty. */}
+      <div className="border-t border-[var(--ink)] bg-[var(--paper)] px-6 md:px-10 py-10 md:py-14">
+        <ul className="mx-auto max-w-4xl grid gap-3 md:gap-4 text-center">
+          {proposedFooter
+            .split(/\s+·\s+/)
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .map((line, i) => (
+              <li
+                key={i}
+                className={
+                  i === 0
+                    ? "text-xl md:text-3xl font-bold uppercase leading-tight tracking-tight text-[var(--ink)]"
+                    : "text-sm md:text-base uppercase tracking-[0.12em] leading-relaxed font-medium text-[var(--ink)]/80 text-balance"
+                }
+              >
+                {line.replace(/[.·]\s*$/, "")}
+              </li>
+            ))}
+        </ul>
+      </div>
     </section>
   );
 }
