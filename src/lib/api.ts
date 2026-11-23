@@ -2607,7 +2607,15 @@ async function fetchDestinationsInternal(): Promise<Destination[]> {
     // The raw `description` column carries imported WordPress markup (incl.
     // base64 FareHarbor embeds) that no page renders; dropping it keeps it out
     // of every listing page's serialised loader data (~300 KB per page).
-    return res.data.map((d) => ({
+    // Client feedback 23/11 §8.2: Tours and Trips destinations are separate
+    // records — this site only lists Trips destinations ("both" kept for
+    // legacy rows until they are split by fix_destination_hierarchy.py).
+    return res.data
+      .filter((d) => {
+        const type = (d as { destination_type?: string | null }).destination_type;
+        return !type || type === "trips" || type === "both";
+      })
+      .map((d) => ({
       ...d,
       image: fixImageUrl(d.image),
       description: "",
