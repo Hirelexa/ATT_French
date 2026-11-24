@@ -1,10 +1,10 @@
-import { useState, useMemo } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState, useMemo, useRef } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SlidersHorizontal, Search, RotateCcw, X } from "lucide-react";
 import { PageFrame } from "@/components/site/PageFrame";
 import { MapSection } from "@/components/site/MapSection";
 import { MapHighlightProvider } from "@/components/site/MapHighlightContext";
-import { TripCard, type Trip } from "@/components/site/TripCard";
+import { TripCard, tripKind, tripKindLabel, type Trip } from "@/components/site/TripCard";
 import {
   fetchTrips,
   fetchDestinations,
@@ -16,7 +16,8 @@ import {
 import { groupTripsByRegion, normalizeContinent } from "@/lib/regions";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { usePageZoom } from "@/lib/usePageZoom";
-import { searchTrips } from "@/lib/tripSearch";
+import { searchTrips, suggest, type SearchSuggestion } from "@/lib/tripSearch";
+import { t, tf } from "@/lib/i18n";
 import { breadcrumbJsonLd, buildHead, graphJsonLd, itemListJsonLd } from "@/lib/seo";
 
 type TripsSearch = { region?: string; type?: string; q?: string };
@@ -85,6 +86,8 @@ function isCompletedTrip(trip: {
   mapCategoryOverride?: string | null;
 }): boolean {
   if (trip.mapCategoryOverride === "catalog") return false;
+  if ((trip as { tripType?: string }).tripType === "past") return true;
+  if ((trip as { tripType?: string }).tripType) return false;
   if (trip.slug && COMPLETED_SLUGS.has(trip.slug)) return true;
   const s = (trip.status || "").trim().toLowerCase();
   if (s === "completed" || s === "complete" || s === "past" || s === "archived") return true;
@@ -92,6 +95,18 @@ function isCompletedTrip(trip: {
   if (trip.image && COMPLETED_IMAGE_RE.test(trip.image)) return true;
   if (trip.slug && trip.slug.toLowerCase().includes("completed")) return true;
   return false;
+}
+
+/** Readable region for "Similar trips in …" (catalogue region keys are internal names). */
+function regionName(region: string): string {
+  const names: Record<string, string> = {
+    "European Architecture": "Europe",
+    "Mediterranean-European Architecture": "Mediterranean Europe",
+    America: "the Americas",
+    "Asia and Oceania": "Asia & Oceania",
+    "Africa and Middle East": "Africa & the Middle East",
+  };
+  return names[region] ?? region.replace(/ Architecture$/, "");
 }
 
 function titleCase(s: string): string {
@@ -205,13 +220,14 @@ function TripsIndex() {
           if (!isCatalogTrip(t)) return false;
         }
 
-        // 2. Trip Type filter
+        // 2. Trip Type filter — Open / Catalogue / Past (client 02/11 #16)
+        const kind = tripKind(t);
         if (selectedType === "open") {
-          if (isCatalogTrip(t) || isCompletedTrip(t)) return false;
+          if (kind !== "open" || isCompletedTrip(t)) return false;
         } else if (selectedType === "catalog") {
-          if (!isCatalogTrip(t)) return false;
+          if (kind !== "catalogue") return false;
         } else if (selectedType === "completed") {
-          if (!isCompletedTrip(t)) return false;
+          if (!(kind === "past" || isCompletedTrip(t))) return false;
         } else if (selectedType === "all" && !regionSlug && activeFilterCount === 0) {
           // By default (when no filters applied), hide completed trips
           if (isCompletedTrip(t)) return false;
@@ -276,59 +292,29 @@ function TripsIndex() {
 
   return (
     <PageFrame>
-      {/* Destination searcher — first thing on the trips page. Enter jumps to the results. */}
-      <form
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          document.getElementById("destinations")?.scrollIntoView({ behavior: "smooth" });
-        }}
-        className="pl-16 pr-6 md:pl-16 md:pr-10 py-5 md:py-6 border-b border-[var(--ink)] bg-[var(--paleblue)]/40"
-      >
-        <label
-          htmlFor="trip-search"
-          className="block text-xs md:text-sm font-extrabold uppercase tracking-[0.16em] text-[var(--ink)] mb-2"
-        >
-          Where do you want to go?
-        </label>
-        <div className="relative max-w-3xl">
-          <Search
-            aria-hidden
-            className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ink)]/60 pointer-events-none"
-          />
-          <input
-            id="trip-search"
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search a city or a country — e.g. Kyoto, Lisbon, Chicago"
-            autoComplete="off"
-            className="w-full bg-white border-2 border-[var(--ink)] pl-11 pr-11 py-3.5 text-sm md:text-base font-medium focus:outline-none focus:ring-2 focus:ring-[var(--coral)]"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              aria-label="Clear search"
-              onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[var(--ink)]/60 hover:text-[var(--ink)]"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-        {searchQuery.trim() !== "" && (
-          <p className="mt-2 text-xs md:text-sm font-bold uppercase tracking-[0.12em] text-[var(--ink)]/80">
-            {search.matches.length > 0
-              ? `${search.matches.length} ${search.matches.length === 1 ? "trip goes" : "trips go"} to ${titleCase(search.place?.matchedName ?? searchQuery.trim())}`
+      {/* Destination searcher (client 02/11 #5) — first thing on the trips page:
+          suggestions while typing, Enter jumps to the results. */}
+      <TripSearchBox
+        trips={allTrips}
+        query={searchQuery}
+        onQuery={setSearchQuery}
+        summary={
+          searchQuery.trim() !== ""
+            ? search.matches.length > 0
+              ? search.matches.length === 1
+                ? tf("search.match", {
+                    place: titleCase(search.place?.matchedName ?? searchQuery.trim()),
+                  })
+                : tf("search.matches", {
+                    count: search.matches.length,
+                    place: titleCase(search.place?.matchedName ?? searchQuery.trim()),
+                  })
               : search.place
-                ? `No trip to ${titleCase(search.place.matchedName)} yet — we suggest similar trips`
-                : "No matching trip — we suggest similar trips"}{" "}
-            <a href="#destinations" className="underline underline-offset-4 whitespace-nowrap">
-              See results ↓
-            </a>
-          </p>
-        )}
-      </form>
+                ? tf("search.noTripYet", { place: titleCase(search.place.matchedName) })
+                : tf("search.noMatch", { query: searchQuery.trim() })
+            : ""
+        }
+      />
 
       <MapHighlightProvider>
         <MapSection
@@ -411,9 +397,9 @@ function TripsIndex() {
                   className="w-full bg-white border border-[var(--ink)] px-3 py-2 text-xs md:text-sm font-medium focus:outline-none focus:ring-1 focus:ring-[var(--ink)]"
                 >
                   <option value="all">All Types</option>
-                  <option value="open">Open trips (with dates)</option>
-                  <option value="catalog">Catalogue / other trips</option>
-                  <option value="completed">Past trips</option>
+                  <option value="open">{tripKindLabel("open")}</option>
+                  <option value="catalog">{tripKindLabel("catalogue")}</option>
+                  <option value="completed">{tripKindLabel("past")}</option>
                 </select>
               </div>
 
@@ -484,22 +470,23 @@ function TripsIndex() {
         {filteredTrips.length === 0 && searchQuery.trim() !== "" && search.matches.length === 0 ? (
           <div className="border-b border-[var(--ink)]">
             <div className="px-6 md:px-10 py-8 md:py-10 bg-[var(--paper)]">
-              <p className="text-xl md:text-3xl font-bold uppercase leading-tight tracking-tight max-w-3xl">
+              <p className="text-xl md:text-3xl font-bold uppercase leading-tight tracking-tight max-w-3xl text-balance">
                 {search.place
-                  ? `We don't have a trip to ${titleCase(search.place.matchedName)} in our catalogue yet`
-                  : `No trip matches “${searchQuery.trim()}”`}
+                  ? tf("search.noTripYet", { place: titleCase(search.place.matchedName) })
+                  : tf("search.noMatch", { query: searchQuery.trim() })}
               </p>
               <p className="mt-3 text-sm md:text-base text-[var(--ink)]/80 max-w-3xl">
                 {search.suggestionBasis === "country"
-                  ? `These trips also go to ${search.place?.country}:`
+                  ? tf("search.sameCountry", { country: search.place?.country ?? "" })
                   : search.suggestionBasis === "region" && search.place
-                    ? `You may like these similar trips in ${search.place.region.replace(/ Architecture$/, "")}:`
-                    : "You may like these trips:"}
+                    ? tf("search.sameRegion", { region: regionName(search.place.region) })
+                    : t("search.featured")}
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link to="/contact" hash="form" className="btn-coral btn-coral-hover">
-                  Ask for a tailor-made trip
-                  {search.place ? ` to ${titleCase(search.place.matchedName)}` : ""}{" "}
+                  {search.place
+                    ? tf("search.customizeTo", { place: titleCase(search.place.matchedName) })
+                    : t("cta.customizeTrip")}{" "}
                   <span aria-hidden>→</span>
                 </Link>
               </div>
@@ -522,7 +509,7 @@ function TripsIndex() {
             </p>
             <button
               onClick={clearFilters}
-              className="bg-[var(--ink)] text-white font-bold px-6 py-3 text-xs tracking-[0.2em] uppercase hover:bg-[#f05d3b] transition-colors"
+              className="bg-[var(--ink)] text-white font-bold px-6 py-3 text-xs tracking-[0.2em] uppercase hover:bg-[var(--coral)] transition-colors"
             >
               Clear Filters
             </button>
@@ -582,5 +569,167 @@ function TripsIndex() {
         )}
       </section>
     </PageFrame>
+  );
+}
+
+/** Search box with an accessible autocomplete list (ARIA combobox pattern). */
+function TripSearchBox({
+  trips,
+  query,
+  onQuery,
+  summary,
+}: {
+  trips: Trip[];
+  query: string;
+  onQuery: (q: string) => void;
+  summary: string;
+}) {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const items = useMemo(() => suggest(trips, query), [trips, query]);
+  const showList = open && items.length > 0;
+
+  const choose = (item: SearchSuggestion) => {
+    setOpen(false);
+    setActive(-1);
+    if (item.type === "trip") {
+      navigate({ to: "/trips/$slug", params: { slug: item.trip.slug } });
+      return;
+    }
+    onQuery(item.isCity ? item.label.split(",")[0] : item.country);
+    window.setTimeout(
+      () => document.getElementById("destinations")?.scrollIntoView({ behavior: "smooth" }),
+      50,
+    );
+  };
+
+  return (
+    <form
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (showList && active >= 0) {
+          choose(items[active]);
+          return;
+        }
+        setOpen(false);
+        document.getElementById("destinations")?.scrollIntoView({ behavior: "smooth" });
+      }}
+      className="px-6 md:px-10 py-5 md:py-6 border-b border-[var(--ink)] bg-[var(--paleblue)]/40"
+    >
+      <label
+        htmlFor="trip-search"
+        className="block text-xs md:text-sm font-extrabold uppercase tracking-[0.16em] text-[var(--ink)] mb-2"
+      >
+        {t("search.label")}
+      </label>
+      <div className="relative max-w-3xl">
+        <Search
+          aria-hidden
+          className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ink)]/60 pointer-events-none"
+        />
+        <input
+          ref={inputRef}
+          id="trip-search"
+          type="search"
+          role="combobox"
+          aria-expanded={showList}
+          aria-controls="trip-search-list"
+          aria-autocomplete="list"
+          aria-activedescendant={showList && active >= 0 ? `trip-search-opt-${active}` : undefined}
+          value={query}
+          onChange={(e) => {
+            onQuery(e.target.value);
+            setOpen(true);
+            setActive(-1);
+          }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+          onKeyDown={(e) => {
+            if (!items.length) return;
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setOpen(true);
+              setActive((i) => (i + 1) % items.length);
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setActive((i) => (i <= 0 ? items.length - 1 : i - 1));
+            } else if (e.key === "Escape") {
+              setOpen(false);
+              setActive(-1);
+            }
+          }}
+          placeholder={t("search.placeholder")}
+          autoComplete="off"
+          className="w-full bg-white border-2 border-[var(--ink)] pl-11 pr-11 py-3.5 text-sm md:text-base font-medium focus:outline-none focus:ring-2 focus:ring-[var(--coral)]"
+        />
+        {query && (
+          <button
+            type="button"
+            aria-label={t("search.clear")}
+            onClick={() => {
+              onQuery("");
+              inputRef.current?.focus();
+            }}
+            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[var(--ink)]/60 hover:text-[var(--ink)]"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+        {showList && (
+          <ul
+            id="trip-search-list"
+            role="listbox"
+            aria-label={t("search.suggestions")}
+            className="absolute z-30 left-0 right-0 top-full mt-1 bg-[var(--paper)] border-2 border-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)] max-h-[60vh] overflow-y-auto"
+          >
+            {items.map((item, i) => (
+              <li
+                key={item.type === "trip" ? `t-${item.trip.slug}` : `p-${item.label}`}
+                id={`trip-search-opt-${i}`}
+                role="option"
+                aria-selected={i === active}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  choose(item);
+                }}
+                onMouseEnter={() => setActive(i)}
+                className={`flex items-center justify-between gap-3 px-4 py-2.5 cursor-pointer border-b border-[var(--ink)]/15 last:border-b-0 ${
+                  i === active ? "bg-[var(--paleblue)]" : ""
+                }`}
+              >
+                {item.type === "place" ? (
+                  <>
+                    <span className="text-sm md:text-base font-bold">{item.label}</span>
+                    <span className="shrink-0 text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-[var(--ink)]/70">
+                      {item.count > 0 ? `${item.count} ${t("search.trips")}` : t("search.places")}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="min-w-0 truncate text-sm md:text-base font-bold">
+                      {item.trip.destination}
+                    </span>
+                    <span className="shrink-0 text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-[var(--coral-ink)]">
+                      {tripKindLabel(tripKind(item.trip))}
+                    </span>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {summary && (
+        <p className="mt-2 text-xs md:text-sm font-bold uppercase tracking-[0.12em] text-[var(--ink)]/80">
+          {summary}{" "}
+          <a href="#destinations" className="underline underline-offset-4 whitespace-nowrap">
+            {t("search.seeResults")} ↓
+          </a>
+        </p>
+      )}
+    </form>
   );
 }

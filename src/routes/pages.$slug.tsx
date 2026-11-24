@@ -1,3 +1,4 @@
+import { cmsLang } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { PageFrame } from "@/components/site/PageFrame";
@@ -15,14 +16,10 @@ export const Route = createFileRoute("/pages/$slug")({
 
 function DynamicCmsPage() {
   const { slug } = Route.useParams();
-  const [lang, setLang] = useState("ENG");
+  const lang = cmsLang();
   const [page, setPage] = useState<CmsPage | null | undefined>(undefined);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const match = document.cookie.match(/trips_lang=([^;]+)/);
-    if (match) setLang(match[1]);
-  }, []);
 
   useEffect(() => {
     setLoading(true);
@@ -91,7 +88,7 @@ function DynamicCmsPage() {
       {/* Hero Banner */}
       <section className="bg-[var(--ink)] text-[var(--paper)] px-6 md:px-12 py-12 md:py-16 border-b border-[var(--ink)]">
         <div className="max-w-5xl mx-auto space-y-4">
-          <div className="text-xs md:text-sm font-bold uppercase tracking-widest text-[#f05d3b]">
+          <div className="text-xs md:text-sm font-bold uppercase tracking-widest text-[var(--coral)]">
             Artchitectours · Special Pages
           </div>
           <h1 className="text-3xl md:text-5xl lg:text-6xl font-black uppercase tracking-tight leading-tight">
@@ -179,7 +176,7 @@ function DynamicCmsPage() {
                     />
                   )}
                   {card.subtitle && (
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#f05d3b]">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--coral)]">
                       {card.subtitle}
                     </span>
                   )}
@@ -197,7 +194,7 @@ function DynamicCmsPage() {
                     <div className="pt-2">
                       <Link
                         to={card.linkUrl}
-                        className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[var(--ink)] hover:text-[#f05d3b] transition-colors"
+                        className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[var(--ink)] hover:text-[var(--coral)] transition-colors"
                       >
                         Explore <ArrowUpRight className="w-4 h-4" />
                       </Link>

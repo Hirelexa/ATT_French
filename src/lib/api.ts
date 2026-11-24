@@ -85,6 +85,10 @@ type PublicTourListItem = {
   discountInfo?: string | null;
   duration?: string | null;
   duration_days?: number | null;
+  /** Client trip type computed by the backend (we_travel crud.trip_type_of). */
+  tripType?: "open" | "past" | "catalogue" | null;
+  /** Itinerary places (day titles, overnight cities, hotels) for the searcher. */
+  searchText?: string | null;
 };
 
 type PublicTourProgramDay = { date: string; title: string; body: string; images?: string[] };
@@ -124,8 +128,21 @@ type PublicTourDetail = PublicTourListItem & {
   checkoutQuestions?: unknown[];
   tasks?: unknown[];
   postBookingTasks?: unknown[];
-  customParagraphs?: { title?: string | null; content?: string | null }[];
+  customParagraphs?: {
+    title?: string | null;
+    content?: string | null;
+    contentHtml?: string | null;
+  }[];
   hasProgramPdf?: boolean;
+  /** "About this trip" exactly as written in the admin editor (sanitized HTML). */
+  descriptionHtml?: string | null;
+  galleryItems?: {
+    url: string;
+    caption?: string | null;
+    alt?: string | null;
+    day?: number | null;
+  }[];
+  allowOwnAccommodation?: boolean;
 };
 
 type PublicTourListResponse = {
@@ -805,8 +822,19 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
   //  - Catalogue / other trips: no established date — never shows dates.
   // Catalogue = the curated catalogue list, or any live trip with no dates at all.
   const hasDates = departures.length > 0 || Boolean(item.departureDate);
-  const isCatalog =
-    CATALOG_TRIP_SLUGS.has(item.slug) || (!hasDates && status !== "Past" && !isNiemeyerOrBrazil);
+  // The backend's tripType (admin "Trip type" + dates, Past set automatically)
+  // wins; the slug lists below only cover payloads from before that field.
+  // Legacy WordPress editions in MAP_COMPLETED_SLUGS stay Past either way —
+  // their dates were never imported, so they would otherwise read as Catalogue.
+  const backendType =
+    item.tripType === "open" || item.tripType === "past" || item.tripType === "catalogue"
+      ? MAP_COMPLETED_SLUGS.includes(item.slug)
+        ? "past"
+        : item.tripType
+      : null;
+  const isCatalog = backendType
+    ? backendType === "catalogue"
+    : CATALOG_TRIP_SLUGS.has(item.slug) || (!hasDates && status !== "Past" && !isNiemeyerOrBrazil);
   const finalDepartures = isNiemeyerOrBrazil || isCatalog ? [] : departures;
 
   const extractedOriginalPrice =
@@ -834,10 +862,14 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
     staticMatch?.discountInfo ??
     undefined;
 
+  const tripType = backendType ?? (isCatalog ? "catalogue" : status === "Past" ? "past" : "open");
+
   return {
     slug: item.slug,
+    tripType,
+    searchText: item.searchText ?? undefined,
     mapCategoryOverride: isCatalog ? "catalog" : undefined,
-    destination: item.title || staticMatch?.destination || defaultDestination,
+    destination: cleanTripTitle(item.title) || staticMatch?.destination || defaultDestination,
     country: resolvedCountry,
     continent: resolvedContinent,
     image: fixImageUrl(item.heroImage),
@@ -849,15 +881,18 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
     originalPrice: isNiemeyerOrBrazil ? undefined : extractedOriginalPrice,
     discountCode: isNiemeyerOrBrazil ? undefined : extractedDiscountCode,
     discountInfo: isNiemeyerOrBrazil ? undefined : extractedDiscountInfo,
-    status: isNiemeyerOrBrazil
-      ? lang === "es"
-        ? "Fechas a petición"
-        : lang === "fr"
-          ? "Sur demande"
-          : "Dates on request"
-      : isCatalog && (status === "Completed" || status === "Past")
-        ? "Open"
-        : status,
+    status:
+      backendType === "past"
+        ? "Past"
+        : isNiemeyerOrBrazil
+          ? lang === "es"
+            ? "Fechas a petición"
+            : lang === "fr"
+              ? "Sur demande"
+              : "Dates on request"
+          : isCatalog && (status === "Completed" || status === "Past")
+            ? "Open"
+            : status,
     duration: tripDuration(
       {
         duration_days: item.duration_days,
@@ -930,7 +965,7 @@ function toTripDetail(item: PublicTourDetail): Trip {
   const isCatalog = base.mapCategoryOverride === "catalog";
   return {
     ...base,
-    destination: item.title || staticMatch?.destination || base.destination,
+    destination: cleanTripTitle(item.title) || staticMatch?.destination || base.destination,
     continent: item.continent ?? base.continent,
     // Catalogue trips never show dates (see toTrip).
     month: isCatalog
@@ -955,8 +990,10 @@ function toTripDetail(item: PublicTourDetail): Trip {
           ? staticMatch.price
           : base.price,
     status:
-      isCatalog || base.status === "Past"
-        ? base.status
+      isCatalog || base.status === "Past" || base.tripType === "past"
+        ? base.tripType === "past"
+          ? "Past"
+          : base.status
         : (staticMatch?.status ??
           normalizeTripStatus(
             item.status ?? base.status,
@@ -1012,9 +1049,20 @@ function toTripDetail(item: PublicTourDetail): Trip {
       .map((p) => ({
         title: cleanRawMarkup(p.title ?? ""),
         content: cleanRawMarkup(p.content ?? ""),
+        contentHtml: p.contentHtml ?? undefined,
       }))
       .filter((p) => p.title || p.content),
     hasProgramPdf: Boolean(item.hasProgramPdf),
+    introHtml: item.descriptionHtml ?? undefined,
+    galleryItems: (item.galleryItems ?? [])
+      .filter((g) => g && g.url)
+      .map((g) => ({
+        url: fixImageUrl(g.url),
+        caption: g.caption ?? null,
+        alt: g.alt ?? null,
+        day: typeof g.day === "number" && g.day >= 0 ? g.day : null,
+      })),
+    allowOwnAccommodation: Boolean(item.allowOwnAccommodation),
   };
 }
 
@@ -1711,7 +1759,7 @@ export function motTripToMapTrip(mot: MotTripListItem): Trip {
       mot.slug.startsWith("make-your-own-trip") || mot.slug.startsWith("mot")
         ? mot.slug
         : `mot-${mot.slug}`,
-    destination: mot.title || destination,
+    destination: cleanTripTitle(mot.title) || destination,
     country,
     continent,
     image: getMotFallbackImage(mot),
@@ -2603,15 +2651,30 @@ export async function retryMotPaypalOrder(bookingId: string): Promise<{ paypal_o
 async function fetchDestinationsInternal(): Promise<Destination[]> {
   const key = `destinations_${getSiteLang()}`;
   return fetchWithMemoryCache(key, async () => {
-    const res = await apiFetch<DestinationListResponse>(`/destinations?lang=${getSiteLang()}`);
+    // Destinations only group the trips by region: if the call fails the
+    // trips pages still render (grouped by continent) instead of a 500.
+    const res = await apiFetch<DestinationListResponse>(
+      `/destinations?lang=${getSiteLang()}`,
+    ).catch((err) => {
+      console.warn("[fetchDestinations] falling back to no destinations:", err);
+      return { data: [], meta: { total: 0, page: null, limit: null } } as DestinationListResponse;
+    });
     // The raw `description` column carries imported WordPress markup (incl.
     // base64 FareHarbor embeds) that no page renders; dropping it keeps it out
     // of every listing page's serialised loader data (~300 KB per page).
-    return res.data.map((d) => ({
-      ...d,
-      image: fixImageUrl(d.image),
-      description: "",
-    }));
+    // Client feedback 23/11 §8.2: Tours and Trips destinations are separate
+    // records — this site only lists Trips destinations ("both" kept for
+    // legacy rows until they are split by fix_destination_hierarchy.py).
+    return res.data
+      .filter((d) => {
+        const type = (d as { destination_type?: string | null }).destination_type;
+        return !type || type === "trips" || type === "both";
+      })
+      .map((d) => ({
+        ...d,
+        image: fixImageUrl(d.image),
+        description: "",
+      }));
   });
 }
 
@@ -2626,10 +2689,63 @@ export type SiteReview = {
   month?: string | null;
   year?: number | null;
   content: string;
-  // Present only for Google-sourced reviews — manually entered ones never set these.
   authorName?: string | null;
   rating?: number | null;
+  /** Country / city of the traveller (Admin → Content → Reviews). */
+  location?: string | null;
+  tripSlug?: string | null;
+  photoUrl?: string | null;
+  source?: "manual" | "google" | string | null;
 };
+
+/** Duplicated trips were saved as "… (COPY)" in the Admin; never show that
+ *  suffix to visitors (client 27/10 #2.4). */
+export function cleanTripTitle(title?: string | null): string {
+  return (title || "")
+    .replace(/\s*[([]\s*(copy|copia|copie)\s*(\d+)?\s*[)\]]\s*$/i, "")
+    .replace(/\s+-\s*(copy|copia|copie)\s*$/i, "")
+    .trim();
+}
+
+/** Reviews were often typed with their own quotation marks; the page adds one
+ *  big opening quote, so strip them (client 27/10 #6.2 "doubled quotes"). */
+export function stripReviewQuotes(text: string): string {
+  return (text || "")
+    .trim()
+    .replace(/^["“”«»„‘'\s]+/, "")
+    .replace(/["“”«»„\s]+$/, "")
+    .trim();
+}
+
+export type ReviewsSummary = {
+  rating: number | null;
+  total: number | null;
+  url: string;
+  source: string;
+};
+
+/** Google rating + total for the Reviews box (client 27/10 #6.3): live from
+ *  Google when the server is connected, else the Admin figures. */
+async function fetchReviewsSummaryInternal(): Promise<ReviewsSummary | null> {
+  try {
+    const r = await apiFetch<{
+      rating?: number | string | null;
+      total?: number | string | null;
+      url?: string | null;
+      source?: string | null;
+    }>("/site-reviews/summary", undefined, WE_TRAVEL_API_ROOT_URL);
+    const rating = Number(String(r.rating ?? "").replace(",", "."));
+    const total = Number(String(r.total ?? "").replace(/[^\d]/g, ""));
+    return {
+      rating: Number.isFinite(rating) && rating > 0 ? rating : null,
+      total: Number.isFinite(total) && total > 0 ? total : null,
+      url: r.url || "https://www.google.com/maps/search/?api=1&query=Artchitectours",
+      source: r.source || "none",
+    };
+  } catch {
+    return null;
+  }
+}
 
 async function fetchReviewsInternal(): Promise<SiteReview[]> {
   try {
@@ -2642,16 +2758,29 @@ async function fetchReviewsInternal(): Promise<SiteReview[]> {
         content: string;
         author_name?: string | null;
         rating?: number | null;
+        location?: string | null;
+        trip_slug?: string | null;
+        photo_url?: string | null;
+        source?: string | null;
       }[]
-    >("/site-reviews", undefined, WE_TRAVEL_API_ROOT_URL);
+    >(
+      // Testimonials stay in the traveller's own words (not machine-translated).
+      "/site-reviews",
+      undefined,
+      WE_TRAVEL_API_ROOT_URL,
+    );
     return res.map((r) => ({
       id: r.id,
       tripTitle: r.trip_title,
       month: r.month,
       year: r.year,
-      content: r.content,
+      content: stripReviewQuotes(r.content),
       authorName: r.author_name,
       rating: r.rating,
+      location: r.location,
+      tripSlug: r.trip_slug,
+      photoUrl: r.photo_url ? fixImageUrl(r.photo_url) : null,
+      source: r.source ?? (r.id.startsWith("google-") ? "google" : "manual"),
     }));
   } catch {
     return [];
@@ -3125,6 +3254,10 @@ const getReviewsServer = createServerFn({ method: "GET" }).handler(async () => {
   return fetchReviewsInternal();
 });
 
+const getReviewsSummaryServer = createServerFn({ method: "GET" }).handler(async () => {
+  return fetchReviewsSummaryInternal();
+});
+
 const getCmsPageServer = createServerFn({ method: "GET" })
   .validator((params: { slug: string; lang?: string }) => params)
   .handler(async ({ data, context }) => {
@@ -3208,6 +3341,10 @@ export async function fetchSiteStats(): Promise<SiteStats> {
 
 export async function fetchReviews(): Promise<SiteReview[]> {
   return getReviewsServer();
+}
+
+export async function fetchReviewsSummary(): Promise<ReviewsSummary | null> {
+  return getReviewsSummaryServer();
 }
 
 export function getLanguageFromCookie(): string {
@@ -3334,7 +3471,12 @@ export type PdfLeadPayload = {
   kind: "catalogue" | "programme";
   tripSlug?: string;
   language?: string;
+  /** Site language code (en / es / fr) — picks the PDF language. */
+  lang?: string;
   subscribeNewsletter?: boolean;
+  /** GDPR: privacy policy accepted (required by the backend). */
+  privacyConsent?: boolean;
+  pageUrl?: string;
 };
 
 export type PdfLeadResult = {
@@ -3360,4 +3502,102 @@ const requestPdfDownloadServer = createServerFn({ method: "POST" })
 
 export async function requestPdfDownload(payload: PdfLeadPayload): Promise<PdfLeadResult> {
   return requestPdfDownloadServer({ data: payload });
+}
+
+// ── Participant tasks ("My trip tasks", client feedback 02/11 #4) ──
+// The booking's private token is the only credential; calls go straight from
+// the browser to we_travel (same as the Make Your Own Trip checkout calls).
+export type ParticipantTaskType = "text" | "textarea" | "file" | "checkbox" | "select" | "date";
+
+export type ParticipantTask = {
+  id: string;
+  title: string;
+  description?: string | null;
+  stage: "registration" | "post_deposit" | "health_medical" | "pre_departure";
+  is_mandatory: boolean;
+  task_type: ParticipantTaskType;
+  options: string[];
+  optionLabels?: string[];
+};
+
+export type ParticipantTaskStage = {
+  key: ParticipantTask["stage"];
+  label: string;
+  unlockRule: string;
+  unlocked: boolean;
+  unlockedAt: string | null;
+  tasks: ParticipantTask[];
+};
+
+export type ParticipantTaskAnswer = {
+  taskId: string;
+  participantKey: string;
+  participantName?: string | null;
+  text?: string | null;
+  fileUrl?: string | null;
+  completed: boolean;
+  updatedAt?: string;
+};
+
+export type ParticipantTasksPage = {
+  trip: {
+    title: string;
+    slug?: string | null;
+    image?: string | null;
+    departureDate?: string | null;
+  };
+  booking: { ref: string; contactName: string; cancelled: boolean };
+  participants: { key: string; name: string }[];
+  stages: ParticipantTaskStage[];
+  responses: ParticipantTaskAnswer[];
+};
+
+const TASKS_URL = `${WE_TRAVEL_API_BASE_URL}/participant-tasks`;
+
+export async function fetchParticipantTasks(token: string): Promise<ParticipantTasksPage> {
+  const lang = getSiteLang();
+  const res = await fetch(
+    `${TASKS_URL}/${encodeURIComponent(token)}${lang !== "en" ? `?lang=${lang}` : ""}`,
+  );
+  if (!res.ok) throw new Error(String(res.status));
+  return res.json();
+}
+
+export async function saveParticipantTaskAnswer(
+  token: string,
+  answer: {
+    taskId: string;
+    participantKey: string;
+    text?: string;
+    fileName?: string;
+    completed?: boolean;
+  },
+): Promise<ParticipantTaskAnswer> {
+  const res = await fetch(`${TASKS_URL}/${encodeURIComponent(token)}/responses`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(answer),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.detail || `Request failed (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function uploadParticipantTaskFile(
+  token: string,
+  file: File,
+): Promise<{ fileName: string; url: string }> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch(`${TASKS_URL}/${encodeURIComponent(token)}/upload`, {
+    method: "POST",
+    body: form,
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.detail || `Upload failed (${res.status})`);
+  }
+  return res.json();
 }

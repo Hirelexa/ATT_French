@@ -3,6 +3,7 @@ import { privateHead } from "@/lib/seo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { register, sendOtp } from "@/lib/auth";
+import { friendlyError } from "@/lib/friendlyError";
 
 type RegisterSearch = { redirect?: string };
 
@@ -69,7 +70,7 @@ function RegisterPage() {
       setStep("otp");
       setInfoMessage(`Verification code sent to ${email}. Please check your inbox.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to send verification code.");
+      setError(friendlyError(err, "Failed to send verification code."));
     } finally {
       setSubmitting(false);
     }
@@ -96,7 +97,7 @@ function RegisterPage() {
       });
       navigate({ to: redirect || "/trips" });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Registration failed. Please try again.");
+      setError(friendlyError(err, "Registration failed. Please try again."));
     } finally {
       setSubmitting(false);
     }

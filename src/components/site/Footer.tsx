@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
-import { fetchCmsPage, getCmsSection } from "@/lib/api";
+import { fetchCmsPage, fetchReviewsSummary, getCmsSection, type ReviewsSummary } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import {
   Phone,
   Mail,
@@ -78,6 +79,15 @@ const CALL_CENTER_NUMBERS = [
 export function Footer({ lang }: { lang?: string }) {
   const [copyright, setCopyright] = useState<string | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
+  // Real Google figures (client 27/10 #6.3) — the badge used to say "4.9 ·
+  // 250+ verified Google reviews" while Google lists 38.
+  const [reviews, setReviews] = useState<ReviewsSummary | null>(null);
+  useEffect(() => {
+    if (isExpanded && !reviews)
+      fetchReviewsSummary()
+        .then(setReviews)
+        .catch(() => {});
+  }, [isExpanded, reviews]);
 
   useEffect(() => {
     fetchCmsPage("global-footer", lang)
@@ -94,15 +104,14 @@ export function Footer({ lang }: { lang?: string }) {
           <div className="bg-neutral-950/90 px-4 sm:px-6 md:px-8 py-6 md:py-8">
             <div className="w-full flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 md:gap-8">
               <div className="space-y-2 max-w-3xl">
-                <span className="text-xs md:text-sm font-bold uppercase tracking-wider text-[#f05d3b]">
-                  Bespoke Architectural Journeys
+                <span className="text-xs md:text-sm font-bold uppercase tracking-wider text-[var(--coral)]">
+                  {t("footer.eyebrow")}
                 </span>
                 <h3 className="text-lg md:text-2xl font-bold text-white tracking-tight leading-snug">
-                  Planning a group, corporate study, or custom itinerary?
+                  {t("footer.heading")}
                 </h3>
                 <p className="text-sm md:text-base text-neutral-200 font-normal leading-relaxed">
-                  Our practicing architect travel advisors assist with private study trips,
-                  university groups, and tailored route planning.
+                  {t("footer.intro")}
                 </p>
               </div>
 
@@ -111,24 +120,24 @@ export function Footer({ lang }: { lang?: string }) {
                   href="https://wa.me/34602253053"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-5 py-2.5 rounded-lg bg-[#f05d3b] hover:bg-[#f05d3b]/90 text-white font-bold text-sm tracking-wide uppercase transition-all flex items-center gap-2 shadow-md hover:shadow-lg"
+                  className="px-5 py-2.5 rounded-lg bg-[var(--coral)] hover:bg-[var(--coral)]/90 text-white font-bold text-sm tracking-wide uppercase transition-all flex items-center gap-2 shadow-md hover:shadow-lg"
                 >
                   <MessageSquare className="w-4 h-4" />
-                  <span>WhatsApp Chat</span>
+                  <span>{t("footer.whatsapp")}</span>
                 </a>
                 <Link
                   to="/contact"
                   className="px-5 py-2.5 rounded-lg border-2 border-neutral-600 hover:border-white text-white font-bold text-sm tracking-wide uppercase transition-all flex items-center gap-2 shadow-sm"
                 >
                   <Mail className="w-4 h-4" />
-                  <span>Inquire Now</span>
+                  <span>{t("footer.inquire")}</span>
                 </Link>
                 <a
                   href="tel:+34935196690"
                   className="px-5 py-2.5 rounded-lg border-2 border-neutral-800 hover:border-neutral-600 text-neutral-100 hover:text-white font-bold text-sm tracking-wide transition-all flex items-center gap-2 shadow-sm"
                 >
-                  <Phone className="w-4 h-4 text-[#f05d3b]" />
-                  <span>Call Center</span>
+                  <Phone className="w-4 h-4 text-[var(--coral)]" />
+                  <span>{t("footer.callCenter")}</span>
                 </a>
               </div>
             </div>
@@ -161,47 +170,59 @@ export function Footer({ lang }: { lang?: string }) {
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className="font-extrabold text-white text-base mr-0.5">4.9</span>
+                    {reviews?.rating ? (
+                      <span className="font-extrabold text-white text-base mr-0.5">
+                        {reviews.rating.toFixed(1)}
+                      </span>
+                    ) : null}
                     {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-4 h-4 fill-[#f05d3b] stroke-none" />
+                      <Star key={i} className="w-4 h-4 fill-[var(--coral)] stroke-none" />
                     ))}
                   </div>
-                  <p className="text-xs md:text-sm text-neutral-200 font-semibold">
-                    250+ Verified Google Reviews
-                  </p>
+                  <a
+                    href={
+                      reviews?.url ||
+                      "https://www.google.com/maps/search/?api=1&query=Artchitectours"
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs md:text-sm text-neutral-200 font-semibold hover:text-[var(--coral)]"
+                  >
+                    {reviews?.total ? `${reviews.total} ${t("footer.googleReviews")}` : "Google"}
+                  </a>
                 </div>
               </div>
 
               {/* Official License */}
               <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-full bg-neutral-800 text-[#f05d3b] flex items-center justify-center flex-shrink-0 shadow-sm">
+                <div className="w-10 h-10 rounded-full bg-neutral-800 text-[var(--coral)] flex items-center justify-center flex-shrink-0 shadow-sm">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
                   <p className="text-sm font-bold text-white tracking-wide">License GC-002148</p>
-                  <p className="text-xs text-neutral-300">Official Registered Agency</p>
+                  <p className="text-xs text-neutral-300">{t("footer.license")}</p>
                 </div>
               </div>
 
               {/* Security & SSL */}
               <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-full bg-neutral-800 text-[#f05d3b] flex items-center justify-center flex-shrink-0 shadow-sm">
+                <div className="w-10 h-10 rounded-full bg-neutral-800 text-[var(--coral)] flex items-center justify-center flex-shrink-0 shadow-sm">
                   <Lock className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-white tracking-wide">256-Bit SSL Secured</p>
-                  <p className="text-xs text-neutral-300">PCI-DSS Level 1 Safe</p>
+                  <p className="text-sm font-bold text-white tracking-wide">{t("footer.ssl")}</p>
+                  <p className="text-xs text-neutral-300">{t("footer.pci")}</p>
                 </div>
               </div>
 
               {/* Sustainability */}
               <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-full bg-neutral-800 text-[#f05d3b] flex items-center justify-center flex-shrink-0 shadow-sm">
+                <div className="w-10 h-10 rounded-full bg-neutral-800 text-[var(--coral)] flex items-center justify-center flex-shrink-0 shadow-sm">
                   <Leaf className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-white tracking-wide">100% Carbon Neutral</p>
-                  <p className="text-xs text-neutral-300">Verified Reforestation</p>
+                  <p className="text-sm font-bold text-white tracking-wide">{t("footer.carbon")}</p>
+                  <p className="text-xs text-neutral-300">{t("footer.reforestation")}</p>
                 </div>
               </div>
             </div>
@@ -212,52 +233,49 @@ export function Footer({ lang }: { lang?: string }) {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
               {/* Column 1: Artchitectours & UNICEF Partner */}
               <div className="space-y-4">
-                <h4 className="text-sm md:text-base font-extrabold uppercase tracking-wider text-[#f05d3b] border-b border-neutral-800 pb-2">
+                <h4 className="text-sm md:text-base font-extrabold uppercase tracking-wider text-[var(--coral)] border-b border-neutral-800 pb-2">
                   Artchitectours
                 </h4>
                 <p className="text-neutral-200 text-sm md:text-base leading-relaxed">
-                  Artchitectours is a licensed international travel agency curating specialized
-                  architecture tours and study trips led by practicing architects worldwide.
+                  {t("footer.about")}
                 </p>
                 <div className="p-4 rounded-lg bg-neutral-900/70 border border-neutral-800 space-y-2.5">
                   <div className="flex items-center justify-between gap-3">
                     <UnicefOfficialLogo className="h-6 md:h-7 w-auto text-[#00adef]" />
                     <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-400 font-bold bg-neutral-800 px-2 py-0.5 rounded">
-                      Corporate Partner
+                      {t("footer.partner")}
                     </span>
                   </div>
-                  <p className="text-xs text-neutral-300 leading-relaxed">
-                    Supporting child welfare and sustainable educational travel initiatives internationally.
-                  </p>
+                  <p className="text-xs text-neutral-300 leading-relaxed">{t("footer.unicef")}</p>
                 </div>
                 <div className="text-xs text-neutral-400 flex items-center gap-2 pt-0.5">
-                  <ShieldCheck className="w-4 h-4 text-[#f05d3b] shrink-0" />
-                  <span>Licensed Agency · GC-002148</span>
+                  <ShieldCheck className="w-4 h-4 text-[var(--coral)] shrink-0" />
+                  <span>{t("footer.licensed")} · GC-002148</span>
                 </div>
               </div>
 
               {/* Column 2: Architectural Tours */}
               <div className="space-y-4">
-                <h4 className="text-sm md:text-base font-extrabold uppercase tracking-wider text-[#f05d3b] border-b border-neutral-800 pb-2">
-                  Curated Tours
+                <h4 className="text-sm md:text-base font-extrabold uppercase tracking-wider text-[var(--coral)] border-b border-neutral-800 pb-2">
+                  {t("footer.tours")}
                 </h4>
                 <ul className="space-y-2.5 text-sm md:text-base text-neutral-200 font-medium">
                   <li>
                     <Link
                       to="/trips"
-                      className="hover:text-[#f05d3b] transition-colors flex items-center justify-between group py-1"
+                      className="hover:text-[var(--coral)] transition-colors flex items-center justify-between group py-1"
                     >
-                      <span className="font-bold text-white group-hover:text-[#f05d3b]">
-                        All Scheduled Tours
+                      <span className="font-bold text-white group-hover:text-[var(--coral)]">
+                        {t("footer.allTours")}
                       </span>
-                      <ArrowRight className="w-4 h-4 text-neutral-400 group-hover:text-[#f05d3b] transition-colors" />
+                      <ArrowRight className="w-4 h-4 text-neutral-400 group-hover:text-[var(--coral)] transition-colors" />
                     </Link>
                   </li>
                   <li>
                     <Link
                       to="/make-your-own-trip/$slug"
                       params={{ slug: "southern-france" }}
-                      className="hover:text-[#f05d3b] transition-colors block py-1"
+                      className="hover:text-[var(--coral)] transition-colors block py-1"
                     >
                       Southern France — Marseille to Firminy
                     </Link>
@@ -266,7 +284,7 @@ export function Footer({ lang }: { lang?: string }) {
                     <Link
                       to="/make-your-own-trip/$slug"
                       params={{ slug: "lyon-and-basel" }}
-                      className="hover:text-[#f05d3b] transition-colors block py-1"
+                      className="hover:text-[var(--coral)] transition-colors block py-1"
                     >
                       Lyon & Basel — Le Corbusier & Rhine
                     </Link>
@@ -275,7 +293,7 @@ export function Footer({ lang }: { lang?: string }) {
                     <Link
                       to="/trips/$slug"
                       params={{ slug: "architecture-trip-to-chicago" }}
-                      className="hover:text-[#f05d3b] transition-colors block py-1"
+                      className="hover:text-[var(--coral)] transition-colors block py-1"
                     >
                       Chicago — FLW & Modernism
                     </Link>
@@ -284,7 +302,7 @@ export function Footer({ lang }: { lang?: string }) {
                     <Link
                       to="/trips/$slug"
                       params={{ slug: "architecture-trip-to-helsinki-alvar-aalto" }}
-                      className="hover:text-[#f05d3b] transition-colors block py-1"
+                      className="hover:text-[var(--coral)] transition-colors block py-1"
                     >
                       Finland — Alvar Aalto Architecture
                     </Link>
@@ -293,7 +311,7 @@ export function Footer({ lang }: { lang?: string }) {
                     <Link
                       to="/trips/$slug"
                       params={{ slug: "architectural-trip-to-brazil" }}
-                      className="hover:text-[#f05d3b] transition-colors block py-1"
+                      className="hover:text-[var(--coral)] transition-colors block py-1"
                     >
                       Brazil — Inhotim & Oscar Niemeyer
                     </Link>
@@ -303,64 +321,67 @@ export function Footer({ lang }: { lang?: string }) {
 
               {/* Column 3: Custom Travel & Services */}
               <div className="space-y-4">
-                <h4 className="text-sm md:text-base font-extrabold uppercase tracking-wider text-[#f05d3b] border-b border-neutral-800 pb-2">
-                  Services & Planning
+                <h4 className="text-sm md:text-base font-extrabold uppercase tracking-wider text-[var(--coral)] border-b border-neutral-800 pb-2">
+                  {t("footer.services")}
                 </h4>
                 <ul className="space-y-2.5 text-sm md:text-base text-neutral-200 font-medium">
                   <li>
                     <Link
                       to="/make-your-own-trip"
-                      className="hover:text-[#f05d3b] transition-colors flex items-center justify-between group py-1"
+                      className="hover:text-[var(--coral)] transition-colors flex items-center justify-between group py-1"
                     >
-                      <span className="font-bold text-white group-hover:text-[#f05d3b]">
-                        Make Your Own Trip Builder
+                      <span className="font-bold text-white group-hover:text-[var(--coral)]">
+                        {t("footer.builder")}
                       </span>
-                      <ArrowRight className="w-4 h-4 text-neutral-400 group-hover:text-[#f05d3b] transition-colors" />
+                      <ArrowRight className="w-4 h-4 text-neutral-400 group-hover:text-[var(--coral)] transition-colors" />
                     </Link>
                   </li>
                   <li>
                     <Link
                       to="/services"
-                      className="hover:text-[#f05d3b] transition-colors block py-1"
+                      className="hover:text-[var(--coral)] transition-colors block py-1"
                     >
-                      Private Groups & Architectural Firms
+                      {t("footer.groups")}
                     </Link>
                   </li>
                   <li>
                     <Link
                       to="/services"
-                      className="hover:text-[#f05d3b] transition-colors block py-1"
+                      className="hover:text-[var(--coral)] transition-colors block py-1"
                     >
-                      University & Academic Study Programs
+                      {t("footer.university")}
                     </Link>
                   </li>
                   <li>
                     <Link
                       to="/club"
-                      className="hover:text-[#f05d3b] transition-colors block py-1 font-bold text-white"
+                      className="hover:text-[var(--coral)] transition-colors block py-1 font-bold text-white"
                     >
                       Architecture Trips CLUB
                     </Link>
                   </li>
                   <li>
-                    <Link to="/about" className="hover:text-[#f05d3b] transition-colors block py-1">
-                      About Artchitectours
+                    <Link
+                      to="/about"
+                      className="hover:text-[var(--coral)] transition-colors block py-1"
+                    >
+                      {t("footer.aboutLink")}
                     </Link>
                   </li>
                   <li>
                     <Link
                       to="/contact"
-                      className="hover:text-[#f05d3b] transition-colors block py-1"
+                      className="hover:text-[var(--coral)] transition-colors block py-1"
                     >
-                      Contact & Inquiries
+                      {t("footer.contact")}
                     </Link>
                   </li>
                   <li>
                     <Link
                       to="/legal-note"
-                      className="hover:text-[#f05d3b] transition-colors block py-1 font-semibold text-neutral-300"
+                      className="hover:text-[var(--coral)] transition-colors block py-1 font-semibold text-neutral-300"
                     >
-                      Legal Note & Notice
+                      {t("footer.legal")}
                     </Link>
                   </li>
                 </ul>
@@ -368,13 +389,11 @@ export function Footer({ lang }: { lang?: string }) {
 
               {/* Column 4: Call Center */}
               <div className="space-y-4">
-                <h4 className="text-sm md:text-base font-extrabold uppercase tracking-wider text-[#f05d3b] border-b border-neutral-800 pb-2 flex items-center justify-between">
-                  <span>Call Center</span>
-                  <Phone className="w-4 h-4 text-[#f05d3b]" />
+                <h4 className="text-sm md:text-base font-extrabold uppercase tracking-wider text-[var(--coral)] border-b border-neutral-800 pb-2 flex items-center justify-between">
+                  <span>{t("footer.callCenter")}</span>
+                  <Phone className="w-4 h-4 text-[var(--coral)]" />
                 </h4>
-                <p className="text-xs text-neutral-300">
-                  Direct telephone assistance and international traveler support:
-                </p>
+                <p className="text-xs text-neutral-300">{t("footer.phoneHelp")}</p>
                 <ul className="space-y-1.5 text-xs md:text-sm font-medium">
                   {CALL_CENTER_NUMBERS.map((item, idx) => (
                     <li
@@ -388,7 +407,7 @@ export function Footer({ lang }: { lang?: string }) {
                         href={item.href}
                         target={item.isWa ? "_blank" : undefined}
                         rel={item.isWa ? "noopener noreferrer" : undefined}
-                        className="text-white hover:text-[#f05d3b] transition-colors font-mono font-bold text-xs"
+                        className="text-white hover:text-[var(--coral)] transition-colors font-mono font-bold text-xs"
                       >
                         {item.num}
                       </a>
@@ -396,8 +415,8 @@ export function Footer({ lang }: { lang?: string }) {
                   ))}
                 </ul>
                 <div className="flex items-center gap-2 text-[11px] text-neutral-400 pt-1">
-                  <Clock className="w-3.5 h-3.5 text-[#f05d3b] shrink-0" />
-                  <span>Mon – Fri: 09:00 – 19:00 CET</span>
+                  <Clock className="w-3.5 h-3.5 text-[var(--coral)] shrink-0" />
+                  <span>{t("footer.hours")}</span>
                 </div>
               </div>
             </div>
@@ -405,13 +424,13 @@ export function Footer({ lang }: { lang?: string }) {
             {/* 4. BASELINE UTILITY STRIP: SOCIAL CHANNELS */}
             <div className="mt-8 pt-6 border-t border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-5">
               <div className="text-xs md:text-sm text-neutral-400 font-medium">
-                {copyright || DEFAULT_COPYRIGHT} · Licensed International Travel Agency
+                {copyright || DEFAULT_COPYRIGHT} · {t("footer.agency")}
               </div>
 
               {/* Social Channels */}
               <div className="flex items-center gap-3.5">
                 <span className="text-sm md:text-base font-bold uppercase tracking-wider text-neutral-100 mr-1">
-                  Follow Us:
+                  {t("footer.follow")}
                 </span>
                 {[
                   {
@@ -471,10 +490,10 @@ export function Footer({ lang }: { lang?: string }) {
           onClick={() => setIsExpanded(!isExpanded)}
           type="button"
           aria-label={isExpanded ? "Collapse footer details" : "Expand footer details"}
-          className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2.5 px-5 sm:px-6 py-2.5 md:py-3 rounded-full border-2 border-[#f05d3b] bg-black text-[#f05d3b] hover:bg-[#f05d3b] hover:text-white transition-all duration-200 cursor-pointer shadow-lg group"
+          className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2.5 px-5 sm:px-6 py-2.5 md:py-3 rounded-full border-2 border-[var(--coral)] bg-black text-[var(--coral)] hover:bg-[var(--coral)] hover:text-white transition-all duration-200 cursor-pointer shadow-lg group"
         >
           <span className="text-xs sm:text-sm font-bold uppercase tracking-wider">
-            {isExpanded ? "Less Info" : "More Info"}
+            {isExpanded ? t("footer.lessInfo") : t("footer.moreInfo")}
           </span>
           {isExpanded ? (
             <ChevronDown className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-y-0.5" />
@@ -484,15 +503,15 @@ export function Footer({ lang }: { lang?: string }) {
         </button>
 
         {/* Right: Copyright & Legal Note */}
-        <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm md:text-base font-medium uppercase tracking-tight text-neutral-200 text-right">
+        <div className="hidden md:flex items-center gap-3 sm:gap-4 text-xs sm:text-sm md:text-base font-medium uppercase tracking-tight text-neutral-200 text-right">
           <Link
             to="/legal-note"
-            className="hover:text-[#f05d3b] transition-colors underline decoration-neutral-600 underline-offset-4"
+            className="hover:text-[var(--coral)] transition-colors underline decoration-neutral-600 underline-offset-4"
           >
-            Legal Note
+            {t("footer.legalShort")}
           </Link>
-          <span className="text-neutral-600">|</span>
-          <span>{copyright || DEFAULT_COPYRIGHT}</span>
+          <span className="hidden xl:inline text-neutral-600">|</span>
+          <span className="hidden xl:inline">{copyright || DEFAULT_COPYRIGHT}</span>
         </div>
       </div>
     </footer>

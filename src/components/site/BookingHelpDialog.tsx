@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { createInquiry } from "@/lib/api";
 import type { Trip } from "./TripCard";
+import { friendlyError } from "@/lib/friendlyError";
 
 const fieldLabelClass = "text-xs font-bold tracking-[0.14em] uppercase text-[var(--ink)]";
 const fieldClass =
@@ -68,7 +69,7 @@ export function BookingHelpDialog({ trips }: { trips: Trip[] }) {
       formEl.reset();
       setSelectedTrip("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      setError(friendlyError(err, "Something went wrong. Please try again."));
     } finally {
       setSubmitting(false);
     }

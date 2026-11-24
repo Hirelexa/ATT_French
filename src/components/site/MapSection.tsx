@@ -6,7 +6,9 @@ import { WorldMap } from "@/components/ui/world-map";
 import { useMapHighlight } from "./MapHighlightContext";
 import { latLngToMapPercent, snapMapPercentToLandDot, type LatLng } from "@/lib/mapCoordinates";
 import type { Trip } from "./TripCard";
-import { getTripStatusLabel } from "./TripCard";
+import { getTripStatusLabel, isOnRequestPrice } from "./TripCard";
+import { usePalette } from "@/lib/palette";
+import { t } from "@/lib/i18n";
 import { responsiveImg, SIZES } from "@/lib/images";
 import { CATALOG_TRIPS_BY_REGION } from "@/lib/api";
 
@@ -18,11 +20,6 @@ const CATALOG_REGION_LABELS: Record<string, string> = {
   "Asia and Oceania": "Asia and Oceania",
   "Africa and Middle East": "Africa and Middle East",
 };
-
-const MSG =
-  "DARE TO LIVE A DIFFERENT EXPERIENCE · YOU SEE THE WORLD DIFFERENTLY · ARCHITECTURE IS TO BE EXPERIENCED · EXPLORE THE WORLD'S ARCHITECTURE";
-const FOOT =
-  "· TRIPS DESIGNED BY ARCHITECTS FOR ARCHITECTS · THE WORLD IS NOT JUST TO BE VISITED; IT IS TO BE UNDERSTOOD, LIVED, AND ENVISIONED ·";
 
 export interface MapLabelsConfig {
   filterZoom?: string;
@@ -90,7 +87,7 @@ export function getTripStatusCategory(trip: Trip): MapTripStatusCategory {
     (trip.dates && trip.dates.toLowerCase().includes("dates on request")) ||
     !trip.price ||
     trip.price.trim().toLowerCase() === "on request" ||
-    getTripStatusLabel(trip) === "On Request"
+    isOnRequestPrice(trip.price)
   ) {
     return "catalog";
   }
@@ -101,7 +98,9 @@ export function getTripStatusCategory(trip: Trip): MapTripStatusCategory {
 // Map legend labels can be overridden in Admin → Content → Trips page. The old
 // wording ("Schedule Trip", "Finished", …) is replaced by the client's tag
 // names (Nov 2026) unless the admin has typed something else.
-const LEGACY_TAG_LABELS = /^(schedule[d]? trips?|finish(ed)?|other trips?)$/i;
+// Old legend wording (EN/ES/FR) is replaced by the client's trip types.
+const LEGACY_TAG_LABELS =
+  /^(schedule[d]? trips?|open trips?|finish(ed)?|past trips?|other trips?( \/ catalogue)?|viajes? programados?|programar viajes?|finalizados?|terminados?|otros viajes|voyages? programm[ée]s?|programmer (le|un) voyage|voyages? planifi[ée]s?|termin[ée]s?|autres voyages)$/i;
 function tagLabel(cmsValue: string | undefined, fallback: string): string {
   const v = (cmsValue || "").trim();
   return !v || LEGACY_TAG_LABELS.test(v) ? fallback : v;
@@ -122,41 +121,41 @@ export const STATUS_CATEGORY_STYLES: Record<
 > = {
   open: {
     label: "Open Trips",
-    dotClass: "bg-[#f05d3b]",
-    ringClass: "bg-[#f05d3b]/25 group-hover:w-8 group-hover:h-8 group-hover:bg-[#f05d3b]/45",
-    ringActiveClass: "w-10 h-10 bg-[#f05d3b]/45 animate-ping",
-    badgeTextClass: "text-[#f05d3b]",
-    cardBannerBg: "bg-[#f05d3b]",
+    dotClass: "bg-[var(--coral)]",
+    ringClass: "bg-[var(--coral)]/25 group-hover:w-8 group-hover:h-8 group-hover:bg-[var(--coral)]/45",
+    ringActiveClass: "w-10 h-10 bg-[var(--coral)]/45 animate-ping",
+    badgeTextClass: "text-[var(--coral)]",
+    cardBannerBg: "bg-[var(--coral)]",
     cardBannerLabel: "OPEN TRIP",
     cardBtnLabel: "BOOK TRIP",
   },
   completed: {
     label: "Past Trips",
-    dotClass: "bg-neutral-500",
-    ringClass: "bg-neutral-400/20 group-hover:w-7 group-hover:h-7 group-hover:bg-neutral-400/35",
-    ringActiveClass: "w-10 h-10 bg-neutral-500/40 animate-ping",
-    badgeTextClass: "text-neutral-400",
-    cardBannerBg: "bg-neutral-800",
+    dotClass: "bg-[var(--tag-past)]",
+    ringClass: "bg-[var(--tag-past)]/20 group-hover:w-7 group-hover:h-7 group-hover:bg-[var(--tag-past)]/35",
+    ringActiveClass: "w-10 h-10 bg-[var(--tag-past)]/40 animate-ping",
+    badgeTextClass: "text-[var(--tag-past)]",
+    cardBannerBg: "bg-[var(--tag-past)]",
     cardBannerLabel: "PAST TRIP",
     cardBtnLabel: "VIEW TRIP",
   },
   catalog: {
     label: "Other Trips / Catalogue",
-    dotClass: "bg-blue-600",
-    ringClass: "bg-blue-500/25 group-hover:w-8 group-hover:h-8 group-hover:bg-blue-600/45",
-    ringActiveClass: "w-10 h-10 bg-blue-600/45 animate-ping",
-    badgeTextClass: "text-blue-500",
-    cardBannerBg: "bg-blue-600",
+    dotClass: "bg-[var(--tag-catalogue)]",
+    ringClass: "bg-[var(--tag-catalogue)]/25 group-hover:w-8 group-hover:h-8 group-hover:bg-[var(--tag-catalogue)]/45",
+    ringActiveClass: "w-10 h-10 bg-[var(--tag-catalogue)]/45 animate-ping",
+    badgeTextClass: "text-[var(--tag-catalogue)]",
+    cardBannerBg: "bg-[var(--tag-catalogue)]",
     cardBannerLabel: "CATALOGUE",
     cardBtnLabel: "ENQUIRE",
   },
   customize: {
     label: "Customize & Book",
-    dotClass: "bg-emerald-600",
-    ringClass: "bg-emerald-500/25 group-hover:w-8 group-hover:h-8 group-hover:bg-emerald-600/45",
-    ringActiveClass: "w-10 h-10 bg-emerald-600/45 animate-ping",
-    badgeTextClass: "text-emerald-500",
-    cardBannerBg: "bg-emerald-600",
+    dotClass: "bg-[var(--tag-customize)]",
+    ringClass: "bg-[var(--tag-customize)]/25 group-hover:w-8 group-hover:h-8 group-hover:bg-[var(--tag-customize)]/45",
+    ringActiveClass: "w-10 h-10 bg-[var(--tag-customize)]/45 animate-ping",
+    badgeTextClass: "text-[var(--tag-customize)]",
+    cardBannerBg: "bg-[var(--tag-customize)]",
     cardBannerLabel: "CUSTOMIZE & BOOK",
     cardBtnLabel: "CUSTOMIZE & BOOK",
   },
@@ -247,10 +246,14 @@ export function MapSection({
   const { hovered, setHovered } = useMapHighlight();
   const [selectedFilter, setSelectedFilter] = useState<FilterType>("all");
 
-  const openColor = labels?.scheduleTripColor || "#f05d3b";
-  const completedColor = labels?.finishColor || "#737373";
-  const catalogColor = labels?.otherTripsColor || "#2563eb";
-  const customizeColor = labels?.customizeBookColor || "#059669";
+  // Admin-set map colours only apply to the classic palette; the softer
+  // palettes (client comments 27/10 #2.1) use their own tokens.
+  const palette = usePalette();
+  const cmsColors = palette === "classic";
+  const openColor = (cmsColors && labels?.scheduleTripColor) || "var(--tag-open)";
+  const completedColor = (cmsColors && labels?.finishColor) || "var(--tag-past)";
+  const catalogColor = (cmsColors && labels?.otherTripsColor) || "var(--tag-catalogue)";
+  const customizeColor = (cmsColors && labels?.customizeBookColor) || "var(--tag-customize)";
 
   const categoryColors: Record<MapTripStatusCategory, string> = {
     open: openColor,
@@ -270,12 +273,12 @@ export function MapSection({
   const isTopDisabled =
     topMarquee === "" || topMarquee === "disabled" || topAnimation === "disabled";
   const isTopPaused = topAnimation === "paused";
-  const effectiveTop = (!isTopDisabled && (topMarquee || MSG)) || null;
+  const effectiveTop = (!isTopDisabled && (topMarquee || t("marquee.map"))) || null;
 
   const isBottomDisabled =
     bottomMarquee === "" || bottomMarquee === "disabled" || bottomAnimation === "disabled";
   const isBottomPaused = bottomAnimation === "paused";
-  const effectiveBottom = (!isBottomDisabled && (bottomMarquee || FOOT)) || null;
+  const effectiveBottom = (!isBottomDisabled && (bottomMarquee || t("marquee.mapFoot"))) || null;
 
   const plottedTrips = useMemo<TripWithCoords[]>(() => {
     // Prevent duplicate "customize" (green) pins from overlapping standard tour pins
@@ -558,7 +561,7 @@ export function MapSection({
       <div className="border-b border-[var(--ink)] bg-[var(--paper)] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs md:text-sm">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="font-extrabold uppercase tracking-wider text-xs md:text-[13px] text-[var(--ink)] mr-1 flex items-center gap-1.5">
-            <Compass className="w-4 h-4 text-[#f05d3b]" />
+            <Compass className="w-4 h-4 text-[var(--coral)]" />
             <span>{labels?.filterZoom || "Filter / Zoom:"}</span>
           </span>
 
@@ -586,7 +589,7 @@ export function MapSection({
               className="w-2.5 h-2.5 rounded-full animate-pulse"
               style={{ backgroundColor: openColor }}
             />
-            {tagLabel(labels?.scheduleTrip, "Open Trips")} ({openCount})
+            {tagLabel(labels?.scheduleTrip, t("map.open"))} ({openCount})
           </button>
 
           <button
@@ -606,7 +609,7 @@ export function MapSection({
               className="w-2.5 h-2.5 rounded-full"
               style={{ backgroundColor: completedColor }}
             />
-            {tagLabel(labels?.finish, "Past Trips")} ({completedCount})
+            {tagLabel(labels?.finish, t("map.past"))} ({completedCount})
           </button>
 
           <button
@@ -623,7 +626,7 @@ export function MapSection({
             className="px-3 py-1.5 text-xs md:text-[13px] font-extrabold uppercase tracking-wider transition-all border rounded-sm flex items-center gap-1.5 shadow-sm"
           >
             <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: catalogColor }} />
-            {tagLabel(labels?.otherTrips, "Other Trips / Catalogue")} ({catalogCount})
+            {tagLabel(labels?.otherTrips, t("map.catalogue"))} ({catalogCount})
           </button>
 
           <button
@@ -643,7 +646,7 @@ export function MapSection({
               className="w-2.5 h-2.5 rounded-full"
               style={{ backgroundColor: customizeColor }}
             />
-            {labels?.customizeBook || "Customize & Book"} ({customizeCount})
+            {labels?.customizeBook || t("map.customize")} ({customizeCount})
           </button>
 
           <div className="h-5 w-[1px] bg-[var(--ink)]/20 mx-1 hidden md:block" />
@@ -791,8 +794,11 @@ export function MapSection({
                           {/* Quick destination badge on hover or active */}
                           <span
                             className={`absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider rounded shadow-md pointer-events-none transition-all duration-150 z-30 flex items-center gap-1 ${
-                              isActive
-                                ? "opacity-100 scale-100"
+                              // The hover preview card already names the trip; the
+                              // badge only labels pins that have no card (filtered
+                              // out), so the two never overlap (client 27/10 #2.1).
+                              isMatch
+                                ? "hidden"
                                 : "opacity-0 group-hover:opacity-100 group-hover:scale-100 scale-95"
                             }`}
                           >
@@ -848,8 +854,11 @@ export function MapSection({
                           {/* Quick destination badge on hover or active */}
                           <span
                             className={`absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider rounded shadow-md pointer-events-none transition-all duration-150 z-30 flex items-center gap-1 ${
-                              isActive
-                                ? "opacity-100 scale-100"
+                              // The hover preview card already names the trip; the
+                              // badge only labels pins that have no card (filtered
+                              // out), so the two never overlap (client 27/10 #2.1).
+                              isMatch
+                                ? "hidden"
                                 : "opacity-0 group-hover:opacity-100 group-hover:scale-100 scale-95"
                             }`}
                           >
@@ -955,7 +964,7 @@ export function MapSection({
                       </div>
 
                       <div className="p-3 bg-[var(--paper)]">
-                        <div className="text-[13px] sm:text-sm uppercase font-extrabold tracking-[0.04em] text-[var(--ink)] leading-snug group-hover:text-[#f05d3b] transition-colors">
+                        <div className="text-[13px] sm:text-sm uppercase font-extrabold tracking-[0.04em] text-[var(--ink)] leading-snug group-hover:text-[var(--coral)] transition-colors">
                           {active.destination}
                         </div>
                         <div className="text-[10px] tracking-[0.18em] uppercase text-[var(--muted-foreground)] mt-1 font-bold">
@@ -964,7 +973,7 @@ export function MapSection({
 
                         <div className="mt-2.5 pt-2 border-t border-[var(--ink)]/15 flex items-center justify-between">
                           {active.price && active.price !== "On request" ? (
-                            <div className="text-[11px] font-extrabold text-[#f05d3b]">
+                            <div className="text-[11px] font-extrabold text-[var(--coral)]">
                               <span>PRICE: {active.price}</span>
                             </div>
                           ) : (
@@ -973,7 +982,7 @@ export function MapSection({
                             </div>
                           )}
 
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider group-hover:bg-[#f05d3b] transition-colors shadow-sm">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider group-hover:bg-[var(--coral)] transition-colors shadow-sm">
                             <span>{style.cardBtnLabel}</span>
                             <ArrowRight className="w-3 h-3" />
                           </span>
@@ -1039,7 +1048,7 @@ export function MapSection({
                             </div>
                           )}
 
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider group-hover:bg-[#f05d3b] transition-colors shadow-sm">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--ink)] text-white text-[10px] font-extrabold uppercase tracking-wider group-hover:bg-[var(--coral)] transition-colors shadow-sm">
                             <span>{style.cardBtnLabel}</span>
                             <ArrowRight className="w-3 h-3" />
                           </span>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays } from "lucide-react";
 import { responsiveImg, SIZES } from "@/lib/images";
+import { t } from "@/lib/i18n";
 
 export type HotelItem = {
   image?: string | null;
@@ -87,8 +88,18 @@ export type Trip = {
   addonsDetailed?: TripAddon[];
   postBookingTasks?: any[];
   gallery?: string[];
-  /** "Add custom paragraph" blocks from the admin trip wizard. */
-  customParagraphs?: { title: string; content: string }[];
+  /** Gallery photos with the admin's caption / alt text and linked itinerary day (0-based). */
+  galleryItems?: GalleryItem[];
+  /** "About this trip" as sanitized HTML (keeps bold, italic, lists, links). */
+  introHtml?: string;
+  /** "Add custom paragraph" blocks from the admin trip wizard (content may be HTML). */
+  customParagraphs?: { title: string; content: string; contentHtml?: string }[];
+  /** Client trip type (Nov 2026): Open (dated) · Past (dates passed, automatic) · Catalogue (no dates). */
+  tripType?: TripKind;
+  /** Per-trip admin switch (off by default): show the "arrange your own hotel" note. */
+  allowOwnAccommodation?: boolean;
+  /** Itinerary places from the backend list payload (searcher only). */
+  searchText?: string;
   /** An admin-uploaded programme PDF exists (served via the email-gated download). */
   hasProgramPdf?: boolean;
   lat?: number | null;
@@ -113,6 +124,41 @@ export type Trip = {
   discountInfo?: string | null;
 };
 
+export type TripKind = "open" | "past" | "catalogue";
+
+export type GalleryItem = {
+  url: string;
+  caption?: string | null;
+  alt?: string | null;
+  /** 0-based itinerary day the photo illustrates, or null. */
+  day?: number | null;
+};
+
+/**
+ * The client's three trip types. The backend sends `tripType` (computed from
+ * the admin's "Trip type" + the departure dates); older payloads fall back to
+ * the status/catalogue flags derived in lib/api.ts.
+ */
+export function tripKind(
+  trip: Pick<Trip, "status"> & Partial<Pick<Trip, "mapCategoryOverride" | "tripType">>,
+): TripKind {
+  if (trip.tripType === "open" || trip.tripType === "past" || trip.tripType === "catalogue")
+    return trip.tripType;
+  if (trip.mapCategoryOverride === "catalog") return "catalogue";
+  const s = (trip.status || "").trim().toLowerCase();
+  if (s === "past" || s === "completed") return "past";
+  return "open";
+}
+
+/** Tag shown on cards, trip pages, the calendar and search results. */
+export function tripKindLabel(kind: TripKind): string {
+  return kind === "catalogue"
+    ? t("tag.catalogue")
+    : kind === "past"
+      ? t("tag.past")
+      : t("tag.open");
+}
+
 // `toTrip()` (lib/api.ts) already swaps the backend's English "On request"
 // placeholder for a localized phrase on the ES/FR sites ("Bajo petición" /
 // "Sur demande") before a Trip ever reaches this component — so matching only
@@ -123,30 +169,17 @@ export function isOnRequestPrice(price?: string | null): boolean {
   return !price || ON_REQUEST_PRICE_RE.test(price.trim());
 }
 
-// Trips with no confirmed price yet are still "Open" internally, but the badge should
-// read "On Request" instead of "Open" so visitors know pricing/dates aren't fixed.
+// Client tags (Nov 2026): every trip is an Open trip (dated), a Past trip or a
+// Catalogue trip. "Full" is availability, shown as an extra marker on cards.
 export function getTripStatusLabel(
-  trip: Pick<Trip, "status" | "price"> & Partial<Pick<Trip, "mapCategoryOverride">>,
+  trip: Pick<Trip, "status" | "price"> & Partial<Pick<Trip, "mapCategoryOverride" | "tripType">>,
 ): string {
-  // Client tags (Nov 2026): Open trip (dated) · Past trip · Catalogue (no dates).
-  if (trip.mapCategoryOverride === "catalog") return "Catalogue";
+  return tripKindLabel(tripKind(trip));
+}
+
+export function isFullTrip(trip: Pick<Trip, "status">): boolean {
   const s = (trip.status || "").trim().toLowerCase();
-  if (s === "past" || s === "completed") {
-    return "Past Trip";
-  }
-  if (s === "full") {
-    return "Full";
-  }
-  if (s === "sold out") {
-    return "Sold Out";
-  }
-  if ((trip.status ?? "Open") === "Open" && isOnRequestPrice(trip.price)) {
-    return "On Request";
-  }
-  if ((trip.status ?? "Open") === "Open") {
-    return "Open Trip";
-  }
-  return trip.status ?? "Open Trip";
+  return s === "full" || s === "sold out";
 }
 
 function formatShortDate(iso: string) {
@@ -231,6 +264,7 @@ export function TripCard({ trip }: { trip: Trip }) {
   const [hovering, setHovering] = useState(false);
   const [frame, setFrame] = useState(0);
   const slides = [trip.image, ...(trip.gallery ?? [])].filter(Boolean);
+  const kind = tripKind(trip);
 
   useEffect(() => {
     if (!hovering || slides.length < 2) return;
@@ -257,23 +291,24 @@ export function TripCard({ trip }: { trip: Trip }) {
         <div className="relative z-10 flex items-center gap-2">
           <span
             className={`px-3 py-1 text-xs md:text-[13px] font-extrabold uppercase tracking-wider rounded-sm ${
-              trip.mapCategoryOverride === "catalog"
-                ? "bg-blue-600 text-white"
-                : (trip.status || "").toLowerCase() === "past" || trip.status === "Completed"
-                  ? "bg-black text-white border border-white/60 font-mono font-bold"
-                  : (trip.status || "").toLowerCase() === "full"
-                    ? "bg-amber-700 text-white font-mono font-bold"
-                    : (trip.status ?? "Open") === "Open"
-                      ? "bg-[var(--coral)] text-[var(--ink)]"
-                      : "bg-neutral-800 text-neutral-200"
+              kind === "catalogue"
+                ? "bg-[var(--tag-catalogue)] text-white"
+                : kind === "past"
+                  ? "bg-[var(--tag-past)] text-white border border-white/60 font-mono font-bold"
+                  : "bg-[var(--coral)] text-[var(--ink)]"
             }`}
           >
-            {getTripStatusLabel(trip)}
+            {tripKindLabel(kind)}
           </span>
-          {(trip.status ?? "Open") !== "Open" &&
-            trip.status !== "Past" &&
-            trip.status !== "Completed" &&
-            trip.mapCategoryOverride !== "catalog" && <DatePickerButton trip={trip} />}
+          {kind === "open" && isFullTrip(trip) && (
+            <span className="px-2 py-1 text-[11px] font-mono font-bold uppercase tracking-wider rounded-sm bg-amber-700 text-white">
+              {t("tag.full")}
+            </span>
+          )}
+          {/* Unchanged behaviour: the date picker only appears on non-"Open" statuses. */}
+          {kind === "open" && (trip.status ?? "Open") !== "Open" && (
+            <DatePickerButton trip={trip} />
+          )}
         </div>
       </div>
       <div className="relative aspect-[4/5] overflow-hidden border-b border-[var(--ink)]">
@@ -311,7 +346,7 @@ export function TripCard({ trip }: { trip: Trip }) {
           </Link>
         </h3>
         <span className="text-xs md:text-sm tracking-[0.12em] uppercase text-[var(--ink)]/80 font-semibold">
-          {[trip.dates, trip.duration].filter(Boolean).join(" · ")}
+          {[kind === "catalogue" ? "" : trip.dates, trip.duration].filter(Boolean).join(" · ")}
         </span>
       </div>
       <div

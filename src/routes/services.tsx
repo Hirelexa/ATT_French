@@ -1,12 +1,14 @@
 import {
-  Compass,
+  Route as RouteIcon,
   Presentation,
-  Users,
+  Handshake,
   BookOpen,
-  Briefcase,
+  Bus,
   Ticket,
   type LucideIcon,
 } from "lucide-react";
+import { siteIcon, isIconImage } from "@/lib/siteIcons";
+import { t } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import studentTripsImg from "@/assets/student_trips.jpg";
 import tailorMadeImg from "@/assets/tailor_made_trips.jpg";
@@ -145,40 +147,31 @@ const SERVICES = [
   },
 ];
 
-const HANDLE_ICONS: LucideIcon[] = [Compass, Presentation, Users, BookOpen, Briefcase, Ticket];
-
-const WHAT_WE_HANDLE_CARDS = [
-  {
-    icon: "🗺️",
-    title: "Itinerary Planning",
-    desc: "Custom advice tailored precisely to the architectural focus and educational purpose of your journey.",
-  },
-  {
-    icon: "🏛️",
-    title: "Expert Access",
-    desc: "Direct contact and private meetings with renowned local architects, urban planners, and designers.",
-  },
-  {
-    icon: "🏨",
-    title: "Full Logistics",
-    desc: "Complete management of transportation, hotel/hostel bookings, visas, and dedicated local guide support.",
-  },
-  {
-    icon: "🎓",
-    title: "Academic Credits",
-    desc: "University agreements and seminar frameworks structured to validate student travel credits.",
-  },
-  {
-    icon: "🎟️",
-    title: "Private Venue Access",
-    desc: "Advance ticket reservations for exclusive architectural sites, exhibitions, museums, and private studios.",
-  },
-  {
-    icon: "🤝",
-    title: "Corporate Networking",
-    desc: "Tailored workshops and strategic networking events designed for professional architectural collectives.",
-  },
+// "What we handle" cards (client 27/10 #5). Each card's description and icon
+// are matched to the card by its TITLE (any language), never by position: the
+// old position-based defaults put the wrong text under most cards. The Admin
+// can set both per card (description; icon from the line-icon set).
+type HandleKey = "itinerary" | "rooms" | "contacts" | "research" | "logistics" | "tickets";
+const HANDLE_KEYS: [HandleKey, RegExp, LucideIcon][] = [
+  ["itinerary", /itinerar|itinéraire/i, RouteIcon],
+  ["rooms", /\broom|\bsala|\bsalle|seminar|séminaire/i, Presentation],
+  ["contacts", /contact/i, Handshake],
+  ["research", /research|investiga|recherche|documenta/i, BookOpen],
+  ["logistics", /logist/i, Bus],
+  ["tickets", /ticket|entrada|billet/i, Ticket],
 ];
+const HANDLE_DEFAULT_TITLES: Record<HandleKey, string> = {
+  itinerary: "Itinerary advice tailored to the purpose of your trip or guided tour",
+  rooms: "Room reservations and organization of presentations and seminars",
+  contacts: "Contacts at destination with renowned architects and designers",
+  research: "Research and documentation of the sites and cities to visit",
+  logistics: "Full logistics management — transportation, accommodation, support, visas and more",
+  tickets: "Ticket purchasing for museums and exhibitions",
+};
+
+function handleKeyOf(title: string, index: number): (typeof HANDLE_KEYS)[number] {
+  return HANDLE_KEYS.find(([, re]) => re.test(title)) ?? HANDLE_KEYS[index % HANDLE_KEYS.length];
+}
 
 const STUDENT_NARRATIVE = [
   "Travel and end-of-course activities, inter-university collaboration, end-of-course for Technical Architecture Schools, Universities, and Postgraduate Courses.",
@@ -305,14 +298,23 @@ function ServicesPage() {
   // What We Handle Section from CMS
   const whatWeHandleCms = getCmsSection(cmsPage, "what_we_handle");
   const whatWeHandleItems = getCmsSectionItems(cmsPage, "what_we_handle");
-  const whatWeHandleCards =
+  const whatWeHandleCards = (
     whatWeHandleItems.length > 0
-      ? whatWeHandleItems.map((it, i) => ({
-          icon: WHAT_WE_HANDLE_CARDS[i]?.icon || "🏛️",
-          title: it.title || WHAT_WE_HANDLE_CARDS[i]?.title || "",
-          desc: it.body || WHAT_WE_HANDLE_CARDS[i]?.desc || "",
+      ? whatWeHandleItems.map((it) => ({
+          title: it.title || "",
+          body: it.body,
+          image: it.imageUrl,
         }))
-      : WHAT_WE_HANDLE_CARDS;
+      : HANDLE_KEYS.map(([key]) => ({ title: HANDLE_DEFAULT_TITLES[key], body: "", image: "" }))
+  ).map((c, i) => {
+    const [key, , defaultIcon] = handleKeyOf(c.title, i);
+    return {
+      title: c.title,
+      desc: c.body?.trim() || t(`services.${key}`),
+      icon: siteIcon(c.image) ?? defaultIcon,
+      customImage: isIconImage(c.image) ? c.image : null,
+    };
+  });
 
   return (
     <PageFrame>
@@ -570,7 +572,7 @@ function ServicesPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 md:gap-8">
               {SERVICES.map((s) => {
                 const sCms = getCmsSection(cmsPage, s.id);
                 const sTitle = sCms?.title || s.t;
@@ -642,21 +644,24 @@ function ServicesPage() {
               {whatWeHandleCms?.title || "End-to-End Architectural Logistics"}
             </h2>
             <p className="text-xs md:text-sm text-[var(--ink)]/75">
-              We handle every detail of your journey so you can focus entirely on the architectural
-              experience.
+              {whatWeHandleCms?.body?.trim() || t("services.intro")}
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
             {whatWeHandleCards.map((c, i) => {
-              const IconComp = (HANDLE_ICONS[i % HANDLE_ICONS.length] || Compass) as LucideIcon;
+              const IconComp = c.icon;
               return (
                 <div
                   key={i}
                   className="group p-6 border border-[var(--ink)] bg-[var(--paper)] space-y-4 shadow-sm hover:border-[var(--coral)] hover:shadow-md transition-all duration-200"
                 >
                   <div className="w-12 h-12 border border-[var(--ink)] bg-[var(--paleblue)] flex items-center justify-center text-[var(--coral)] group-hover:bg-[var(--coral)] group-hover:text-[var(--paper)] transition-colors">
-                    <IconComp className="w-6 h-6 stroke-[1.75]" />
+                    {c.customImage ? (
+                      <img src={c.customImage} alt="" className="w-6 h-6 object-contain" />
+                    ) : (
+                      <IconComp className="w-6 h-6 stroke-[1.75]" />
+                    )}
                   </div>
                   <h4 className="text-base font-bold uppercase tracking-tight leading-snug">
                     {c.title}

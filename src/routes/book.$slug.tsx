@@ -22,6 +22,7 @@ import {
 import { getToken, getUser, sendOtp, verifyOtp } from "@/lib/auth";
 import { getSiteLang } from "@/lib/i18n";
 import { cleanRawMarkup } from "@/lib/sanitizeProgramText";
+import { friendlyError } from "@/lib/friendlyError";
 
 const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID as string;
 
@@ -652,7 +653,7 @@ function BookingForm() {
       setSubmitted(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      setError(friendlyError(err, "Something went wrong. Please try again."));
     } finally {
       setSubmitting(false);
     }
@@ -1406,9 +1407,7 @@ function BookingForm() {
                                     return booking.paypalOrderId;
                                   } catch (err) {
                                     setError(
-                                      err instanceof Error
-                                        ? err.message
-                                        : "Something went wrong. Please try again.",
+                                      friendlyError(err, "Something went wrong. Please try again."),
                                     );
                                     setSubmitting(false);
                                     throw err;
@@ -1432,7 +1431,7 @@ function BookingForm() {
                                       actions.restart();
                                       return;
                                     }
-                                    setError(message);
+                                    setError(friendlyError(err, "Payment confirmation failed."));
                                   } finally {
                                     setSubmitting(false);
                                   }
