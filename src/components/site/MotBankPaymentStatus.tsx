@@ -5,6 +5,7 @@ import {
   retryMotBankPayment,
   type MotCheckoutResponse,
 } from "@/lib/api";
+import { friendlyError } from "@/lib/friendlyError";
 
 // Global Payments Open Banking — shown after the customer authorises at their
 // bank. The backend asks Global Payments for the real status on every poll;
@@ -26,7 +27,8 @@ const COPY = {
     `Your bank is still processing the payment for booking ${ref}. Your reservation is held as Pending Payment — we will email you as soon as the payment is confirmed.`,
   checkAgain: "Check again",
   failedTitle: "Bank payment not completed",
-  failedBody: "The payment was cancelled or declined by your bank. No money has been taken, and your booking is still reserved — you can try the bank payment again.",
+  failedBody:
+    "The payment was cancelled or declined by your bank. No money has been taken, and your booking is still reserved — you can try the bank payment again.",
   tryAgain: "Try bank payment again",
   redirecting: "Redirecting to your bank…",
   errorTitle: "We couldn't check the payment",
@@ -106,7 +108,7 @@ export function MotBankPaymentStatus({
       hasError = true;
       consecutiveErrors.current += 1;
       // Transient lookup failure — keep polling within the window.
-      setError(e instanceof Error ? e.message : "Something went wrong.");
+      setError(friendlyError(e, "Something went wrong."));
     }
     if (Date.now() - startedAt.current < POLL_WINDOW_MS) {
       const delay = hasError
@@ -137,7 +139,10 @@ export function MotBankPaymentStatus({
     setRetrying(true);
     setError(null);
     try {
-      const { bank_redirect_url, bank_return_reachable } = await retryMotBankPayment(bookingId, bankReturnUrl());
+      const { bank_redirect_url, bank_return_reachable } = await retryMotBankPayment(
+        bookingId,
+        bankReturnUrl(),
+      );
       if (bank_return_reachable || !window.open(bank_redirect_url, "_blank")) {
         window.location.assign(bank_redirect_url);
         return;
@@ -147,15 +152,18 @@ export function MotBankPaymentStatus({
       checkAgain();
     } catch (e) {
       setRetrying(false);
-      setError(e instanceof Error ? e.message : "Could not restart the bank payment.");
+      setError(friendlyError(e, "Could not restart the bank payment."));
     }
   };
 
   const ref = booking?.reference || bookingId.slice(0, 8).toUpperCase();
   const ccy = booking?.currency || "EUR";
-  const paidNow = booking ? booking.paid_amount ?? (booking.grand_total || 0) - (booking.pending_balance || 0) : 0;
+  const paidNow = booking
+    ? (booking.paid_amount ?? (booking.grand_total || 0) - (booking.pending_balance || 0))
+    : 0;
 
-  const shell = "max-w-2xl mx-auto border-2 border-[var(--ink)] bg-white p-6 md:p-8 shadow-[5px_5px_0_0_var(--ink)] space-y-5 font-mono";
+  const shell =
+    "max-w-2xl mx-auto border-2 border-[var(--ink)] bg-white p-6 md:p-8 shadow-[5px_5px_0_0_var(--ink)] space-y-5 font-mono";
   const btn =
     "bg-[var(--coral)] text-white border-2 border-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)] px-6 py-3 text-sm uppercase font-bold tracking-[0.14em] disabled:opacity-50 hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0_0_var(--ink)] transition-all cursor-pointer";
   const btnGhost =
@@ -183,18 +191,25 @@ export function MotBankPaymentStatus({
             <p className="text-sm text-[var(--ink)]/80">{COPY.paidBody(ref)}</p>
             <div className="grid sm:grid-cols-2 gap-3 text-sm">
               <div className="p-3 bg-[var(--paper)]/40 border border-[var(--ink)]/15">
-                <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--ink)]/60 block mb-1">{COPY.paidNow}</span>
+                <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--ink)]/60 block mb-1">
+                  {COPY.paidNow}
+                </span>
                 <span className="font-bold">{money(paidNow, ccy)}</span>
               </div>
               <div className="p-3 bg-[var(--paper)]/40 border border-[var(--ink)]/15">
-                <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--ink)]/60 block mb-1">{COPY.balance}</span>
+                <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--ink)]/60 block mb-1">
+                  {COPY.balance}
+                </span>
                 <span className="font-bold">{money(booking.pending_balance || 0, ccy)}</span>
               </div>
             </div>
             {!!booking.schedule?.length && (
               <div className="space-y-2">
                 {booking.schedule.map((s, i) => (
-                  <div key={s.id ?? i} className="flex justify-between border-t border-[var(--ink)]/15 pt-2 text-sm">
+                  <div
+                    key={s.id ?? i}
+                    className="flex justify-between border-t border-[var(--ink)]/15 pt-2 text-sm"
+                  >
                     <span>
                       {s.name}
                       <span className="text-[var(--ink)]/60 text-xs">

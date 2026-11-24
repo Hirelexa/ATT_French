@@ -205,7 +205,11 @@ function NextDepartures() {
                 <div
                   className={
                     "absolute -translate-y-1/2 z-10 whitespace-nowrap rounded-2xl bg-[var(--coral)] text-[var(--ink)] font-extrabold text-sm sm:text-base px-4 py-2 sm:px-5 sm:py-2.5 shadow-lg tracking-wide " +
-                    (side === "right" ? "right-0 translate-x-1/2" : "left-0 -translate-x-1/2")
+                    // On phones the badge stays inside the card (it used to stick out
+                    // past the screen edge); from sm it straddles the card edge.
+                    (side === "right"
+                      ? "right-2 sm:right-0 sm:translate-x-1/2"
+                      : "left-2 sm:left-0 sm:-translate-x-1/2")
                   }
                   style={{ top }}
                 >

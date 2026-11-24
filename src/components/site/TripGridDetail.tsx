@@ -1,20 +1,20 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { t, tf } from "@/lib/i18n";
+import { tripKind } from "@/components/site/TripCard";
 import { useNavigate } from "@tanstack/react-router";
 import { CatalogBudgetDialog } from "@/components/site/CatalogBudgetDialog";
 import type { Trip, HotelItem } from "@/components/site/TripCard";
 
 type TabKey = "program" | "highlights" | "hotels" | "price" | "addons";
 
-const TABS: { key: TabKey; label: string }[] = [
-  { key: "program", label: "PROGRAM" },
-  { key: "highlights", label: "HIGHLIGHTS" },
-  { key: "hotels", label: "HOTELS" },
-  { key: "price", label: "PRICE / TERMS" },
-  { key: "addons", label: "ADD ONS" },
+const TABS: { key: TabKey; labelKey: string }[] = [
+  { key: "program", labelKey: "trip.tabProgram" },
+  { key: "highlights", labelKey: "trip.tabHighlights" },
+  { key: "hotels", labelKey: "trip.tabHotels" },
+  { key: "price", labelKey: "trip.tabPrice" },
+  { key: "addons", labelKey: "trip.tabAddons" },
 ];
-
-const COLLAPSED_PX = 56;
 
 function hotelTitle(h: HotelItem | string): string {
   return typeof h === "string" ? h : h.title;
@@ -39,9 +39,15 @@ function useActiveDayOnScroll(
   count: number,
   onActiveDay?: (index: number) => void,
 ) {
+  // The callback changes on every render of the parent; keep the latest one in
+  // a ref so the scroll listener is attached once and only fires on a real
+  // change of day (re-subscribing used to re-fire it and reset the slideshow).
+  const callbackRef = useRef(onActiveDay);
+  callbackRef.current = onActiveDay;
+  const enabled = Boolean(onActiveDay);
   useEffect(() => {
     const container = containerRef.current;
-    if (!container || !onActiveDay || count === 0) return;
+    if (!container || !enabled || count === 0) return;
     const root = container.closest<HTMLElement>("[data-scroll-root]");
     const target: HTMLElement | Window = root ?? window;
     let frame = 0;
@@ -58,20 +64,25 @@ function useActiveDayOnScroll(
         if (el.getBoundingClientRect().top <= line) active = i;
       });
       if (active !== last) {
+        const first = last === -1;
         last = active;
-        onActiveDay(active);
+        // The first measurement only records the starting day: the slideshow
+        // keeps its own rhythm until the visitor actually scrolls.
+        if (!first) callbackRef.current?.(active);
       }
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(measure);
     };
     target.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
     measure();
     return () => {
       target.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [containerRef, count, onActiveDay]);
+  }, [containerRef, count, enabled]);
 }
 
 function ProgramPanel({
@@ -85,14 +96,14 @@ function ProgramPanel({
   onDayHover: (images: string[] | undefined) => void;
   onActiveDay?: (index: number) => void;
   activeDay?: number;
-  dayImageFor?: (index: number) => string | undefined;
+  dayImageFor?: (index: number) => Slide | undefined;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   useActiveDayOnScroll(containerRef, programDays.length, onActiveDay);
   if (programDays.length === 0) {
     return (
       <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
-        The day-by-day programme for this trip is available on request.
+        {t("trip.programmeSoon")}
       </div>
     );
   }
@@ -118,25 +129,25 @@ function ProgramPanel({
                 : "border-transparent"
             } ${hasImages ? "cursor-pointer hover:bg-[var(--paleblue)]/40" : ""}`}
           >
+            {/* Mobile / tablet: the photo panel is off-screen while reading,
+                so each day shows its own photo inline, above the day. */}
+            {inlineImage && (
+              <img
+                {...responsiveImg(inlineImage.url, SIZES.card, 640)}
+                alt={inlineImage.alt || ""}
+                loading="lazy"
+                decoding="async"
+                className="lg:hidden w-full aspect-[16/10] object-cover border border-[var(--ink)]/30"
+              />
+            )}
             <span className="bg-[var(--coral)] text-[var(--ink)] font-mono font-bold text-xs md:text-sm px-3.5 py-1.5 rounded-full uppercase tracking-wider">
-              {cleanRawMarkup(dayItem.date) || `Day ${index + 1}`}
+              {cleanRawMarkup(dayItem.date) || tf("trip.day", { n: index + 1 })}
             </span>
             <div className="pt-1 w-full">
               {cleanTitle && (
                 <div className="font-mono text-sm md:text-base font-extrabold uppercase tracking-wide mb-2 text-[var(--ink)]">
                   {cleanTitle}
                 </div>
-              )}
-              {/* Mobile: the hero image is off-screen while reading, so each
-                  day shows its photo inline. */}
-              {inlineImage && (
-                <img
-                  {...responsiveImg(inlineImage, SIZES.card, 640)}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="lg:hidden w-full aspect-[16/10] object-cover border border-[var(--ink)]/30 mb-3"
-                />
               )}
               <div className="space-y-2.5">
                 {paragraphs.map((para, pIdx) => (
@@ -157,6 +168,51 @@ function ProgramPanel({
 }
 
 export type DetailedItem = { text: string; image?: string | null };
+
+/** One photo of the trip slideshow. */
+export type Slide = { url: string; caption?: string | null; alt?: string | null };
+
+/**
+ * Slideshow photos, in the admin's order: cover first, then every gallery
+ * photo uploaded in the trip wizard ("Photos"), then any per-day photos from
+ * imported programmes. Duplicates are dropped.
+ */
+export function buildSlides(trip: Trip): { slides: Slide[]; dayPhoto: (i: number) => number } {
+  const slides: Slide[] = [];
+  const indexOf = new Map<string, number>();
+  const add = (sl: Slide | undefined | null) => {
+    if (!sl?.url) return -1;
+    const existing = indexOf.get(sl.url);
+    if (existing !== undefined) {
+      // Keep the richer caption/alt when a photo comes twice (cover = 1st gallery photo).
+      const cur = slides[existing];
+      slides[existing] = { ...cur, caption: cur.caption || sl.caption, alt: cur.alt || sl.alt };
+      return existing;
+    }
+    indexOf.set(sl.url, slides.length);
+    slides.push(sl);
+    return slides.length - 1;
+  };
+  add({ url: trip.image, alt: trip.destination });
+  const items = trip.galleryItems?.length
+    ? trip.galleryItems
+    : (trip.gallery ?? []).map((url) => ({ url, caption: null, alt: null, day: null }));
+  const linked = new Map<number, number>();
+  for (const g of items) {
+    const idx = add({ url: g.url, caption: g.caption, alt: g.alt });
+    if (idx >= 0 && typeof g.day === "number" && !linked.has(g.day)) linked.set(g.day, idx);
+  }
+  const program = trip.program ?? [];
+  program.forEach((d, i) => {
+    const idx = add(d.images?.[0] ? { url: d.images[0], alt: d.title } : null);
+    if (idx >= 0 && !linked.has(i)) linked.set(i, idx);
+  });
+  // Photo for itinerary day i: the photo the admin linked to that day, else the
+  // day's own imported photo, else the gallery photo in the same position.
+  const dayPhoto = (i: number) =>
+    linked.get(i) ?? (slides.length > 1 ? i % slides.length : slides.length ? 0 : -1);
+  return { slides, dayPhoto };
+}
 
 function HighlightsPanel({
   highlights,
@@ -216,14 +272,25 @@ function HighlightsPanel({
 function HotelsPanel({
   hotels,
   destination,
+  note,
 }: {
   hotels: NonNullable<Trip["hotels"]>;
   destination?: string;
+  /** Optional "arrange your own hotel" note (per-trip admin switch, never on Open trips). */
+  note?: string;
 }) {
+  const noteBlock = note ? (
+    <p className="text-xs md:text-sm leading-relaxed text-[var(--ink)]/80 border-t border-[var(--ink)]/20 pt-3">
+      {note}
+    </p>
+  ) : null;
   if (hotels.length === 0) {
     return (
-      <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
-        Hotel details are confirmed on request.
+      <div className="space-y-4">
+        <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
+          {t("trip.hotelsOnRequest")}
+        </div>
+        {noteBlock}
       </div>
     );
   }
@@ -265,6 +332,7 @@ function HotelsPanel({
           </div>
         );
       })}
+      {noteBlock}
     </div>
   );
 }
@@ -528,58 +596,71 @@ export function TripGridDetail({
   // No panel is pre-opened — every tab, including Program, only expands
   // once clicked. Clicking the open tab again collapses it.
   const [activeTab, setActiveTab] = useState<TabKey | null>("program");
-  // Hovering a day with its own photos (real per-day images from the trip's
-  // WordPress content) swaps the hero image; leaving it reverts to the
-  // trip's default cover image.
+  // Highlights / add-ons can carry their own photo: hovering one shows it.
   const [hoveredDayImages, setHoveredDayImages] = useState<string[] | undefined>(undefined);
   // Catalog trips: "Get My Budget" opens the enquiry popup instead of the booking engine.
   const [budgetOpen, setBudgetOpen] = useState(false);
-  // Photo slideshow: cover + the gallery photos uploaded in the admin
-  // ("Photos" in the trip wizard). It auto-advances, and while the visitor
-  // scrolls the itinerary it follows the day being read.
+  // Photo slideshow (client 02/11 #1 + #9): cover + every gallery photo
+  // uploaded in Admin -> trip wizard -> Photos. It auto-advances, can be driven
+  // with the arrows / swipe / keyboard, and while the visitor scrolls the
+  // itinerary it shows the photo of the day being read (cross-fade).
   const [slideIndex, setSlideIndex] = useState(0);
   const [activeDay, setActiveDay] = useState<number | undefined>(undefined);
   const pausedUntil = useRef(0);
-  const slides = Array.from(
-    new Set([trip?.image, ...(trip?.gallery ?? [])].filter((u): u is string => Boolean(u))),
-  );
+  const [hoverPaused, setHoverPaused] = useState(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const { slides, dayPhoto } = trip ? buildSlides(trip) : { slides: [], dayPhoto: () => -1 };
   const slideCount = slides.length;
 
   useEffect(() => {
-    if (slideCount < 2) return;
+    if (slideCount < 2 || hoverPaused) return;
+    const reduce =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) return;
     const id = window.setInterval(() => {
       if (Date.now() < pausedUntil.current) return;
       setSlideIndex((i) => (i + 1) % slideCount);
     }, 5000);
     return () => window.clearInterval(id);
-  }, [slideCount]);
+  }, [slideCount, hoverPaused]);
 
   if (isLoading) {
     return (
       <div className="p-10 flex flex-col items-center justify-center min-h-[500px] border-2 border-[var(--ink)] font-mono bg-[var(--paper)]">
         <div className="animate-spin w-8 h-8 border-4 border-[var(--ink)] border-t-transparent rounded-full mb-4" />
-        <span className="text-xs uppercase tracking-[0.2em] font-bold">Loading trip details…</span>
+        <span className="text-xs uppercase tracking-[0.2em] font-bold">{t("trip.loading")}</span>
       </div>
     );
   }
 
   if (isError || !trip) {
+    // Never show technical messages to visitors (client 27/10): log them instead.
+    if (error && typeof console !== "undefined") console.warn("[trip] load failed:", error);
     return (
-      <div className="p-10 flex flex-col items-center justify-center min-h-[500px] border-2 border-[var(--ink)] font-mono bg-[#FFF5F5]">
-        <div className="text-sm font-bold uppercase tracking-[0.15em] text-red-600 mb-2">
-          {error ?? "Failed to fetch dynamic trip details from backend API"}
+      <div className="p-10 flex flex-col items-center justify-center min-h-[500px] border-2 border-[var(--ink)] font-mono bg-[var(--paper)]">
+        <div className="text-sm font-bold uppercase tracking-[0.15em] text-[var(--ink)] mb-2 text-center">
+          {t("trip.loadError")}
         </div>
-        <p className="text-xs text-black/70 mb-4 max-w-md text-center">
-          Please verify backend service API availability.
+        <p className="text-xs text-[var(--ink)]/75 mb-4 max-w-md text-center">
+          {t("trip.loadErrorHelp")}
         </p>
-        {onRetry && (
-          <button
-            onClick={onRetry}
-            className="bg-[var(--ink)] text-[var(--paper)] px-4 py-2 text-xs font-bold uppercase tracking-widest border border-[var(--ink)] hover:bg-neutral-800 transition-colors"
+        <div className="flex flex-wrap gap-3 justify-center">
+          {onRetry && (
+            <button
+              onClick={onRetry}
+              className="bg-[var(--ink)] text-[var(--paper)] px-4 py-2 text-xs font-bold uppercase tracking-widest border border-[var(--ink)] hover:opacity-90 transition-opacity"
+            >
+              {t("trip.retry")}
+            </button>
+          )}
+          <a
+            href="/contact"
+            className="px-4 py-2 text-xs font-bold uppercase tracking-widest border border-[var(--ink)] hover:bg-[var(--paleblue)] transition-colors"
           >
-            Retry API Request
-          </button>
-        )}
+            {t("nav.contact", "Contact")}
+          </a>
+        </div>
       </div>
     );
   }
@@ -589,18 +670,27 @@ export function TripGridDetail({
   const highlights = trip.highlights ?? [];
   const hotels = trip.hotels ?? [];
   const addons = trip.addons ?? [];
+  // Client 27/10 #2.4: a tab with nothing in it is not shown at all (no
+  // "no data" lines). Program and Price / Terms are always there.
+  const showHotelNote = Boolean(trip.allowOwnAccommodation) && tripKind(trip) !== "open";
+  const visibleTabs = TABS.filter((tab) => {
+    if (tab.key === "highlights")
+      return highlights.length > 0 || (highlightsDetailed?.length ?? 0) > 0;
+    if (tab.key === "hotels") return hotels.length > 0 || showHotelNote;
+    if (tab.key === "addons") return addons.length > 0 || (addonsDetailed?.length ?? 0) > 0;
+    return true;
+  });
   const departures = trip.departures ?? [];
 
-  // Photo shown for itinerary day `i`: the day's own photos (WordPress
-  // imports) or, failing that, the gallery photo in the same position — the
-  // gallery is uploaded in itinerary order, so photos follow the trip.
-  const dayImageFor = (i: number): string | undefined =>
-    programDays[i]?.images?.[0] ?? (slideCount > 1 ? slides[i % slideCount] : undefined);
+  const dayImageFor = (i: number): Slide | undefined => {
+    const idx = dayPhoto(i);
+    return slideCount > 1 && idx >= 0 ? slides[idx] : undefined;
+  };
 
   const handleActiveDay = (i: number) => {
     setActiveDay(i);
-    const own = programDays[i]?.images?.[0];
-    if (!own && slideCount > 1) setSlideIndex(i % slideCount);
+    const idx = dayPhoto(i);
+    if (idx >= 0) setSlideIndex(idx);
     pausedUntil.current = Date.now() + 8000;
   };
 
@@ -612,10 +702,11 @@ export function TripGridDetail({
     setSlideIndex((i) => (i + delta + slideCount) % slideCount);
   };
 
-  const activeDayOwnImage =
-    activeDay !== undefined ? programDays[activeDay]?.images?.[0] : undefined;
-  const heroImage =
-    hoveredDayImages?.[0] ?? activeDayOwnImage ?? slides[slideIndex % Math.max(slideCount, 1)];
+  const hoveredUrl = hoveredDayImages?.[0];
+  const hoveredIndex = hoveredUrl ? slides.findIndex((sl) => sl.url === hoveredUrl) : -1;
+  const shownIndex = hoveredIndex >= 0 ? hoveredIndex : slideIndex % Math.max(slideCount, 1);
+  const extraImage = hoveredUrl && hoveredIndex < 0 ? hoveredUrl : undefined;
+  const shown = slides[shownIndex];
 
   const handleProceedToBudget = (date?: string) => {
     if (trip.mapCategoryOverride === "catalog") {
@@ -658,7 +749,18 @@ export function TripGridDetail({
         );
       case "hotels":
         return (
-          <HotelsPanel hotels={hotels} destination={safeTrip.destination || safeTrip.country} />
+          <HotelsPanel
+            hotels={hotels}
+            destination={safeTrip.destination || safeTrip.country}
+            // Programmed (Open) trips never offer "arrange your own hotel"
+            // (client 02/11 #3); other trips show it only when the admin
+            // switches it on for that trip.
+            note={
+              safeTrip.allowOwnAccommodation && tripKind(safeTrip) !== "open"
+                ? t("trip.accommodationNote")
+                : undefined
+            }
+          />
         );
       case "price":
         return (
@@ -689,74 +791,120 @@ export function TripGridDetail({
         {/* LEFT: hero image — swaps to the hovered day's own photo (when the
             trip has real per-day images) and reverts on mouse-leave; falls
             back to the trip's default cover image otherwise. */}
-        <div className="lg:w-1/2 shrink-0 h-72 lg:h-full overflow-hidden bg-neutral-900 border-b-2 lg:border-b-0 lg:border-r-2 border-[var(--ink)] relative">
-          {heroImage ? (
-            slides.includes(heroImage) ? (
-              // Cross-fading slide stack; only the current and next slide load eagerly.
-              slides.map((src, i) => {
-                const current = src === heroImage;
-                const near = i === slideIndex || i === (slideIndex + 1) % slideCount;
-                return (
-                  <img
-                    key={src}
-                    {...responsiveImg(src, SIZES.half, 1200)}
-                    alt={i === 0 ? trip.destination : ""}
-                    width={1200}
-                    height={900}
-                    fetchPriority={i === 0 ? "high" : undefined}
-                    loading={i === 0 || near ? "eager" : "lazy"}
-                    decoding="async"
-                    className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 ${
-                      current ? "opacity-100" : "opacity-0"
-                    }`}
-                  />
-                );
-              })
-            ) : (
-              <img
-                {...responsiveImg(heroImage, SIZES.half, 1200)}
-                alt={trip.destination}
-                width={1200}
-                height={900}
-                decoding="async"
-                className="absolute inset-0 w-full h-full object-cover object-center"
-              />
-            )
+        <div
+          className="lg:w-[46%] xl:w-[42%] shrink-0 h-72 sm:h-96 lg:h-full overflow-hidden bg-neutral-900 border-b-2 lg:border-b-0 lg:border-r-2 border-[var(--ink)] relative focus-visible:outline-2 focus-visible:outline-[var(--coral)]"
+          role="region"
+          aria-roledescription="carousel"
+          aria-label={trip.destination}
+          tabIndex={slideCount > 1 ? 0 : undefined}
+          onMouseEnter={() => setHoverPaused(true)}
+          onMouseLeave={() => setHoverPaused(false)}
+          onKeyDown={(e) => {
+            if (e.target !== e.currentTarget) return;
+            if (e.key === "ArrowLeft") goSlide(-1);
+            if (e.key === "ArrowRight") goSlide(1);
+          }}
+          onTouchStart={(e) => {
+            const pt = e.touches[0];
+            touchStart.current = { x: pt.clientX, y: pt.clientY };
+          }}
+          onTouchEnd={(e) => {
+            const start = touchStart.current;
+            touchStart.current = null;
+            if (!start) return;
+            const pt = e.changedTouches[0];
+            const dx = pt.clientX - start.x;
+            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(pt.clientY - start.y)) {
+              goSlide(dx < 0 ? 1 : -1);
+            }
+          }}
+        >
+          {slideCount > 0 ? (
+            // Cross-fading slide stack; the current and next photos load eagerly.
+            slides.map((sl, i) => {
+              const current = !extraImage && i === shownIndex;
+              const near = i === shownIndex || i === (shownIndex + 1) % slideCount;
+              return (
+                <img
+                  key={sl.url}
+                  {...responsiveImg(sl.url, SIZES.half, 1200)}
+                  alt={current ? sl.alt || sl.caption || (i === 0 ? trip.destination : "") : ""}
+                  aria-hidden={current ? undefined : true}
+                  width={1200}
+                  height={900}
+                  fetchPriority={i === 0 ? "high" : undefined}
+                  loading={i === 0 || near ? "eager" : "lazy"}
+                  decoding="async"
+                  data-slide={i}
+                  data-current={current ? "true" : undefined}
+                  className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 ease-in-out ${
+                    current ? "opacity-100" : "opacity-0"
+                  }`}
+                />
+              );
+            })
           ) : (
             <div aria-hidden className="w-full h-full" />
           )}
+          {extraImage && (
+            <img
+              {...responsiveImg(extraImage, SIZES.half, 1200)}
+              alt=""
+              width={1200}
+              height={900}
+              decoding="async"
+              className="absolute inset-0 w-full h-full object-cover object-center"
+            />
+          )}
           {activeDay !== undefined && programDays[activeDay] && activeTab === "program" && (
-            <span className="absolute top-3 left-3 bg-[var(--ink)]/80 text-[var(--paper)] font-mono text-[10px] md:text-xs uppercase tracking-widest px-2.5 py-1 rounded-full max-w-[80%] truncate">
-              {cleanRawMarkup(programDays[activeDay].date) || `Day ${activeDay + 1}`}
+            <span
+              data-active-day={activeDay}
+              className="absolute top-3 left-3 bg-[var(--ink)]/80 text-[var(--paper)] font-mono text-[10px] md:text-xs uppercase tracking-widest px-2.5 py-1 rounded-full max-w-[60%] truncate"
+            >
+              {cleanRawMarkup(programDays[activeDay].date) || tf("trip.day", { n: activeDay + 1 })}
               {programDays[activeDay].title
                 ? ` · ${cleanRawMarkup(programDays[activeDay].title)}`
                 : ""}
             </span>
           )}
+          {shown?.caption && !extraImage && (
+            <p className="absolute left-4 right-4 bottom-16 md:bottom-[4.5rem] text-white text-xs md:text-sm font-semibold drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] pointer-events-none">
+              {shown.caption}
+            </p>
+          )}
           {slideCount > 1 && (
             <>
               <button
                 type="button"
-                aria-label="Previous photo"
+                aria-label={t("trip.prevPhoto")}
                 onClick={() => goSlide(-1)}
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-full border border-[var(--ink)] bg-[var(--paper)]/90 hover:bg-[var(--coral)] transition-colors"
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-full border border-[var(--ink)] bg-[var(--paper)]/90 hover:bg-[var(--coral)] transition-colors"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
               <button
                 type="button"
-                aria-label="Next photo"
+                aria-label={t("trip.nextPhoto")}
                 onClick={() => goSlide(1)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-full border border-[var(--ink)] bg-[var(--paper)]/90 hover:bg-[var(--coral)] transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-full border border-[var(--ink)] bg-[var(--paper)]/90 hover:bg-[var(--coral)] transition-colors"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
-              <div className="absolute bottom-5 left-4 flex gap-1.5" aria-hidden>
-                {slides.map((src, i) => (
+              <span
+                className="absolute top-3 right-3 bg-[var(--ink)]/80 text-[var(--paper)] font-mono text-[10px] md:text-xs uppercase tracking-widest px-2.5 py-1 rounded-full"
+                aria-live="polite"
+              >
+                {tf("trip.photo", { n: shownIndex + 1, total: slideCount })}
+              </span>
+              <div
+                className="absolute bottom-5 left-4 flex flex-wrap gap-1.5 max-w-[45%]"
+                aria-hidden
+              >
+                {slides.map((sl, i) => (
                   <span
-                    key={src}
+                    key={sl.url}
                     className={`h-1.5 rounded-full transition-all ${
-                      src === heroImage || (i === slideIndex && !slides.includes(heroImage ?? ""))
+                      i === shownIndex && !extraImage
                         ? "w-6 bg-[var(--coral)]"
                         : "w-2.5 bg-white/70"
                     }`}
@@ -773,65 +921,54 @@ export function TripGridDetail({
           </button>
         </div>
 
-        {/* RIGHT (DESKTOP): horizontal accordion — one panel expands at a time, the
-            other 4 collapse to a fixed-width vertical-label column. */}
-        <div className="hidden lg:flex flex-1 flex-row overflow-hidden">
-          {TABS.map((tab) => {
-            const expanded = activeTab === tab.key;
-            return (
-              <div
-                key={tab.key}
-                className="h-full flex flex-row overflow-hidden border-r border-[var(--ink)]/20 last:border-r-0 shrink-0"
-                style={{
-                  flex: expanded ? "1 1 0%" : `0 0 ${COLLAPSED_PX}px`,
-                  transition: "flex 350ms ease-in-out",
-                }}
-              >
-                {/* Content area: grows to fill when expanded, shrinks to 0 when collapsed */}
-                <div
-                  // Scrollable panel must be reachable by keyboard (WCAG 2.1.1).
-                  tabIndex={expanded ? 0 : -1}
-                  data-scroll-root={expanded ? "" : undefined}
-                  role={expanded ? "region" : undefined}
-                  aria-label={expanded ? tab.label : undefined}
-                  className={`h-full overflow-y-auto focus-visible:outline-2 focus-visible:outline-[var(--ink)] ${expanded ? "border-r border-[var(--ink)]/20" : ""}`}
-                  style={{
-                    flex: expanded ? "1 1 0%" : "0 0 0px",
-                    transition: "flex 350ms ease-in-out",
-                  }}
-                >
-                  {expanded && (
-                    <div className="p-6 md:p-8 space-y-6 min-w-[240px]">
-                      {renderPanelContent(tab.key)}
-                    </div>
-                  )}
-                </div>
-
-                {/* Vertical Label Area */}
+        {/* RIGHT (DESKTOP): tab row + one full-width panel (client 02/11 #17).
+            The former vertical-label accordion left the itinerary text ~270px
+            wide next to five label columns; the panel now uses the whole
+            column, with the photo kept beside it for the scroll-linked images. */}
+        <div className="hidden lg:flex flex-1 min-w-0 flex-col overflow-hidden">
+          <div
+            role="tablist"
+            aria-label={trip.destination}
+            className="flex flex-wrap gap-2 px-6 xl:px-8 pt-5 pb-4 border-b border-[var(--ink)]/20"
+          >
+            {visibleTabs.map((tab) => {
+              const selected = (activeTab ?? "program") === tab.key;
+              return (
                 <button
+                  key={tab.key}
                   type="button"
-                  aria-expanded={expanded}
-                  onClick={() => setActiveTab(expanded ? null : tab.key)}
-                  className="h-full shrink-0 flex items-center justify-center group cursor-pointer"
-                  style={{ width: `${COLLAPSED_PX}px` }}
+                  role="tab"
+                  id={`trip-tab-${tab.key}`}
+                  aria-selected={selected}
+                  aria-controls="trip-desktop-panel"
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`font-mono font-extrabold text-xs xl:text-sm tracking-[0.14em] uppercase rounded-2xl px-3.5 py-2 transition-colors cursor-pointer ${
+                    selected
+                      ? "bg-[var(--ink)] text-[var(--paper)]"
+                      : "bg-[var(--paleblue)] text-[var(--ink)] hover:opacity-80"
+                  }`}
                 >
-                  <span
-                    className={`font-mono font-extrabold text-xs md:text-sm tracking-[0.14em] uppercase whitespace-nowrap rounded-2xl px-2 py-3 transition-colors ${
-                      expanded ? "" : "bg-[var(--paleblue)] group-hover:opacity-80"
-                    }`}
-                    style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
-                  >
-                    {tab.label} ·
-                  </span>
+                  {t(tab.labelKey)}
                 </button>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+          <div
+            id="trip-desktop-panel"
+            role="tabpanel"
+            aria-labelledby={`trip-tab-${activeTab ?? "program"}`}
+            // Scrollable panel must be reachable by keyboard (WCAG 2.1.1).
+            tabIndex={0}
+            data-scroll-root=""
+            className="flex-1 overflow-y-auto px-6 xl:px-10 py-6 xl:py-8 space-y-6 focus-visible:outline-2 focus-visible:outline-[var(--ink)]"
+          >
+            {renderPanelContent(activeTab ?? "program")}
+          </div>
         </div>
 
         {/* RIGHT (MOBILE): vertical accordion — panels stack vertically and expand naturally */}
         <div className="flex lg:hidden flex-col w-full divide-y divide-[var(--ink)] border-t border-[var(--ink)]/20 lg:border-t-0">
-          {TABS.map((tab) => {
+          {visibleTabs.map((tab) => {
             const expanded = activeTab === tab.key;
             return (
               <div key={tab.key} className="flex flex-col">
@@ -847,7 +984,7 @@ export function TripGridDetail({
                       : "bg-[var(--paper)] text-[var(--ink)]/80 hover:bg-[var(--paleblue)]/40"
                   }`}
                 >
-                  <span>{tab.label}</span>
+                  <span>{t(tab.labelKey)}</span>
                   <span
                     aria-hidden
                     className="text-[14px] font-mono leading-none font-bold shrink-0 ml-4"

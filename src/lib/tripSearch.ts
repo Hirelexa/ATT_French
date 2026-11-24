@@ -1,5 +1,6 @@
 import type { Trip } from "@/components/site/TripCard";
-import { CATALOG_SLUG_TO_REGION, isCatalogTrip } from "@/lib/api";
+import { CATALOG_SLUG_TO_REGION } from "@/lib/api";
+import { tripKind } from "@/components/site/TripCard";
 import { normalizeContinent } from "@/lib/regions";
 
 /**
@@ -19,46 +20,46 @@ const AF = "Africa and Middle East";
 
 // country | region | aliases (comma separated)
 const COUNTRIES = `
-Finland|${EU}|suomi
-Sweden|${EU}|sverige
-Denmark|${EU}|danmark
-Norway|${EU}|norge
-Iceland|${EU}|
-Netherlands|${EU}|holland,the netherlands,dutch,paises bajos,pays-bas
-Belgium|${EU}|belgique,belgica
+Finland|${EU}|suomi,finlandia,finlande,finnish,finlandes,finlandais
+Sweden|${EU}|sverige,suecia,suede,suecia,swedish,sueco,suedois
+Denmark|${EU}|danmark,dinamarca,danemark,danish,danes,danois
+Norway|${EU}|norge,noruega,norvege,norwegian,noruego,norvegien
+Iceland|${EU}|islandia,islande
+Netherlands|${EU}|holland,the netherlands,dutch,paises bajos,pays-bas,paisos baixos,neerlandes,neerlandais,holanda,hollande
+Belgium|${EU}|belgique,belgica,belgian,belga,belge
 Luxembourg|${EU}|
-Germany|${EU}|deutschland,alemania,allemagne
-Austria|${EU}|osterreich
-Switzerland|${EU}|suisse,schweiz,suiza
-France|${EU}|francia
-United Kingdom|${EU}|uk,england,scotland,wales,great britain,britain,reino unido
+Germany|${EU}|deutschland,alemania,allemagne,alemanya,german,aleman,allemand
+Austria|${EU}|osterreich,autriche,austrian,austriaco,autrichien
+Switzerland|${EU}|suisse,schweiz,suiza,suissa,swiss,suizo,suisse
+France|${EU}|francia,franca,french,frances,francais
+United Kingdom|${EU}|uk,england,scotland,wales,great britain,britain,reino unido,regne unit,royaume uni,british,britanico,britannique,inglaterra,angleterre,anglaterra,escocia,ecosse,english,scottish
 Ireland|${EU}|irlanda
-Poland|${EU}|polska,polonia
-Czech Republic|${EU}|czechia
-Hungary|${EU}|
+Poland|${EU}|polska,polonia,pologne,polish,polaco,polonais
+Czech Republic|${EU}|czechia,republica checa,republique tcheque,chequia,tchequie,czech
+Hungary|${EU}|hungria,hongrie,hungarian,hungaro,hongrois
 Estonia|${EU}|
 Latvia|${EU}|
 Lithuania|${EU}|
-Russia|${EU}|
-Spain|${MED}|espana,espagne,catalonia,catalunya
-Portugal|${MED}|
-Italy|${MED}|italia,italie
-Greece|${MED}|grecia,grece
+Russia|${EU}|rusia,russie,russian,ruso,russe
+Spain|${MED}|espana,espagne,catalonia,catalunya,espanya,spanish,espanol,espagnol
+Portugal|${MED}|portuguese,portugues,portugais
+Italy|${MED}|italia,italie,italian,italiano,italien
+Greece|${MED}|grecia,grece,grecia,greek,griego,grec
 Malta|${MED}|
 Croatia|${MED}|
 Slovenia|${MED}|
 Cyprus|${MED}|
-Turkey|${MED}|turkiye,turquia
-United States|${AM}|usa,us,united states of america,estados unidos
-Canada|${AM}|
-Mexico|${AM}|
+Turkey|${MED}|turkiye,turquia,turquie,turkish,turco,turc
+United States|${AM}|usa,us,united states of america,estados unidos,estats units,etats unis,eeuu,ee uu,american,americano,americain
+Canada|${AM}|canadian,canadiense,canadien
+Mexico|${AM}|mexic,mexique,mexican,mexicano,mexicain
 Cuba|${AM}|
-Brazil|${AM}|brasil,bresil
-Argentina|${AM}|
+Brazil|${AM}|brasil,bresil,brazilian,brasileno,bresilien
+Argentina|${AM}|argentine,argentinian,argentino
 Uruguay|${AM}|
-Chile|${AM}|
-Peru|${AM}|
-Colombia|${AM}|
+Chile|${AM}|chili,chilean,chileno,chilien
+Peru|${AM}|perou,peruvian,peruano,peruvien
+Colombia|${AM}|colombie,colombian,colombiano
 Ecuador|${AM}|
 Bolivia|${AM}|
 Paraguay|${AM}|
@@ -66,80 +67,80 @@ Venezuela|${AM}|
 Costa Rica|${AM}|
 Panama|${AM}|
 Guatemala|${AM}|
-Japan|${AS}|japon,nippon
-China|${AS}|
+Japan|${AS}|japon,nippon,japo,japanese,japones,japonais
+China|${AS}|xina,chine,chinese,chino,chinois
 Hong Kong|${AS}|
 Taiwan|${AS}|
-South Korea|${AS}|korea,corea
-India|${AS}|
+South Korea|${AS}|korea,corea,corea del sud,corea del sur,coree du sud,coree,korean,coreano,coreen
+India|${AS}|inde,indian,indio,indien
 Sri Lanka|${AS}|
 Nepal|${AS}|
 Bangladesh|${AS}|
-Singapore|${AS}|singapur
-Indonesia|${AS}|
+Singapore|${AS}|singapur,singapour
+Indonesia|${AS}|indonesie,indonesian
 Malaysia|${AS}|
-Thailand|${AS}|
-Vietnam|${AS}|
-Cambodia|${AS}|
+Thailand|${AS}|tailandia,thailande,thai
+Vietnam|${AS}|viet nam
+Cambodia|${AS}|camboya,cambodge
 Philippines|${AS}|
-Australia|${AS}|
-New Zealand|${AS}|
-Morocco|${AF}|maroc,marruecos
-Egypt|${AF}|egipto
+Australia|${AS}|australie,australian,australiano,australien
+New Zealand|${AS}|nueva zelanda,nouvelle zelande
+Morocco|${AF}|maroc,marruecos,marroc,moroccan,marroqui,marocain
+Egypt|${AF}|egipto,egypte,egyptian,egipcio,egyptien
 Tunisia|${AF}|
 Algeria|${AF}|
-South Africa|${AF}|
+South Africa|${AF}|sudafrica,afrique du sud,south african
 Kenya|${AF}|
 Tanzania|${AF}|
 Senegal|${AF}|
 Ethiopia|${AF}|
 Ghana|${AF}|
 Nigeria|${AF}|
-United Arab Emirates|${AF}|uae,emirates,emiratos
+United Arab Emirates|${AF}|uae,emirates,emiratos,emirats arabes unis,emiratos arabes unidos
 Qatar|${AF}|
-Saudi Arabia|${AF}|
+Saudi Arabia|${AF}|arabia saudi,arabia saudita,arabie saoudite
 Oman|${AF}|
-Jordan|${AF}|
+Jordan|${AF}|jordania,jordanie
 Israel|${AF}|
 Lebanon|${AF}|
-Iran|${AF}|
+Iran|${AF}|persia
 Kuwait|${AF}|
 Bahrain|${AF}|
 `;
 
 // city: country
 const CITIES = `
-helsinki,espoo,jyvaskyla,seinajoki,turku,tampere,rovaniemi,muuratsalo:Finland
-stockholm,gothenburg,malmo:Sweden
-copenhagen,aarhus,humlebaek,louisiana:Denmark
+helsinki,helsinky,helsingfors,espoo,jyvaskyla,seinajoki,turku,tampere,rovaniemi,muuratsalo:Finland
+stockholm,estocolmo,gothenburg,goteborg,malmo:Sweden
+copenhagen,copenhague,copenhaguen,kobenhavn,aarhus,humlebaek,louisiana:Denmark
 oslo,bergen,stavanger:Norway
 reykjavik:Iceland
 amsterdam,rotterdam,utrecht,the hague,eindhoven,delft,groningen:Netherlands
-brussels,antwerp,ghent,bruges,liege:Belgium
-berlin,munich,hamburg,frankfurt,cologne,stuttgart,dessau,weimar,dusseldorf,leipzig,dresden,essen,weil am rhein,vitra:Germany
-vienna,salzburg,innsbruck,graz:Austria
-zurich,basel,geneva,lausanne,bern,lucerne,vals,chur,lugano,mendrisio:Switzerland
+brussels,bruselas,bruxelles,brussel·les,antwerp,amberes,anvers,ghent,gante,gand,bruges,brujas,liege:Belgium
+berlin,munich,munchen,munic,hamburg,hamburgo,hambourg,frankfurt,francfort,cologne,colonia,koln,stuttgart,dessau,weimar,dusseldorf,leipzig,dresden,essen,weil am rhein,vitra:Germany
+vienna,viena,vienne,wien,salzburg,salzburgo,innsbruck,graz:Austria
+zurich,basel,basilea,bale,geneva,ginebra,geneve,lausanne,lausana,bern,berna,berne,lucerne,lucerna,luzern,vals,chur,lugano,mendrisio:Switzerland
 paris,lyon,marseille,nice,bordeaux,lille,nantes,toulouse,montpellier,strasbourg,arles,firminy,ronchamp,poissy,eveux,la tourette,cannes,aix-en-provence,avignon:France
-london,manchester,liverpool,birmingham,edinburgh,glasgow,oxford,cambridge,bath:United Kingdom
+london,londres,manchester,liverpool,birmingham,edinburgh,glasgow,oxford,cambridge,bath:United Kingdom
 dublin,cork:Ireland
-warsaw,krakow,gdansk,wroclaw:Poland
-prague,brno:Czech Republic
+warsaw,varsovia,varsovie,krakow,cracovia,cracovie,gdansk,wroclaw:Poland
+prague,praga,praha,brno:Czech Republic
 budapest:Hungary
 tallinn:Estonia
 riga:Latvia
 vilnius:Lithuania
-moscow,saint petersburg,st petersburg:Russia
-barcelona,madrid,seville,sevilla,granada,cordoba,malaga,valencia,bilbao,san sebastian,donostia,girona,toledo,santiago de compostela,salamanca,palma,mallorca,ibiza,menorca,cadiz,zaragoza,andalusia,andalucia:Spain
-lisbon,lisboa,porto,oporto,coimbra,braga,evora,faro,algarve:Portugal
-rome,roma,milan,milano,venice,venezia,florence,firenze,turin,torino,naples,napoli,bologna,verona,genoa,genova,como,palermo,siena,matera:Italy
-athens,thessaloniki,santorini,mykonos,crete:Greece
+moscow,moscu,moscou,saint petersburg,st petersburg,san petersburgo,saint petersbourg:Russia
+barcelona,barcelone,madrid,seville,sevilla,seville,granada,cordoba,malaga,valencia,bilbao,san sebastian,donostia,girona,toledo,santiago de compostela,salamanca,palma,mallorca,ibiza,menorca,cadiz,zaragoza,andalusia,andalucia,andalousie:Spain
+lisbon,lisboa,lisbonne,porto,oporto,coimbra,braga,evora,faro,algarve:Portugal
+rome,roma,milan,milano,milà,venice,venezia,venecia,venise,florence,firenze,florencia,turin,torino,naples,napoli,napoles,bologna,verona,genoa,genova,como,palermo,siena,matera:Italy
+athens,atenas,athenes,thessaloniki,santorini,mykonos,crete:Greece
 valletta:Malta
 dubrovnik,split,zagreb:Croatia
 ljubljana:Slovenia
 istanbul,ankara,izmir,cappadocia:Turkey
-new york,nyc,manhattan,brooklyn,chicago,los angeles,san francisco,seattle,boston,washington,miami,philadelphia,houston,dallas,detroit,phoenix,las vegas,new orleans,pittsburgh,fallingwater,taliesin,palm springs,san diego,portland,minneapolis,columbus:United States
+new york,nueva york,nyc,manhattan,brooklyn,chicago,los angeles,san francisco,seattle,boston,washington,miami,philadelphia,houston,dallas,detroit,phoenix,las vegas,new orleans,pittsburgh,fallingwater,taliesin,palm springs,san diego,portland,minneapolis,columbus:United States
 vancouver,toronto,montreal,quebec,ottawa,calgary:Canada
-mexico city,ciudad de mexico,guadalajara,oaxaca,merida,monterrey,cancun,puebla:Mexico
+mexico city,ciudad de mexico,mexico df,guadalajara,oaxaca,merida,monterrey,cancun,puebla:Mexico
 havana,la habana:Cuba
 sao paulo,rio de janeiro,rio,brasilia,belo horizonte,inhotim,salvador,curitiba,porto alegre,recife:Brazil
 buenos aires,cordoba argentina,rosario,mendoza,la plata:Argentina
@@ -148,11 +149,11 @@ santiago,valparaiso,patagonia,atacama:Chile
 lima,cusco,cuzco,machu picchu,arequipa:Peru
 bogota,medellin,cartagena:Colombia
 quito:Ecuador
-tokyo,kyoto,osaka,naoshima,kanazawa,hiroshima,nara,karuizawa,takamatsu,yokohama,kobe,sapporo,teshima:Japan
-beijing,shanghai,shenzhen,guangzhou,chengdu,xian,hangzhou,suzhou,nanjing:China
+tokyo,tokio,kyoto,kioto,osaka,naoshima,kanazawa,hiroshima,nara,karuizawa,takamatsu,yokohama,kobe,sapporo,teshima:Japan
+beijing,pekin,pequin,shanghai,shanghái,shenzhen,guangzhou,chengdu,xian,hangzhou,suzhou,nanjing:China
 hong kong:Hong Kong
 taipei:Taiwan
-seoul,busan:South Korea
+seoul,seul,busan:South Korea
 delhi,new delhi,mumbai,bombay,chandigarh,ahmedabad,jaipur,agra,bangalore,kolkata,chennai,varanasi,udaipur:India
 colombo:Sri Lanka
 kathmandu:Nepal
@@ -166,10 +167,10 @@ siem reap,angkor,phnom penh:Cambodia
 manila:Philippines
 sydney,melbourne,brisbane,perth,canberra,adelaide:Australia
 auckland,wellington,christchurch:New Zealand
-marrakech,marrakesh,casablanca,rabat,fez,fes,tangier,tanger,chefchaouen,essaouira:Morocco
-cairo,alexandria,luxor,aswan:Egypt
+marrakech,marrakesh,marraquech,casablanca,rabat,fez,fes,tangier,tanger,chefchaouen,essaouira:Morocco
+cairo,le caire,el cairo,alexandria,alejandria,alexandrie,luxor,aswan:Egypt
 tunis:Tunisia
-cape town,johannesburg,durban:South Africa
+cape town,ciudad del cabo,le cap,johannesburg,durban:South Africa
 nairobi:Kenya
 dakar:Senegal
 dubai,abu dhabi,sharjah:United Arab Emirates
@@ -244,6 +245,7 @@ function tripText(trip: Trip): string {
       trip.country,
       trip.slug.replace(/-/g, " "),
       trip.intro ?? "",
+      trip.searchText ?? "",
       ...(trip.program ?? []).map((d) => `${d.title} ${d.body}`),
       ...(trip.highlights ?? []),
     ].join(" "),
@@ -267,15 +269,34 @@ function tripCountries(trip: Trip): string[] {
 }
 
 function isPast(trip: Trip): boolean {
-  const s = (trip.status || "").toLowerCase();
-  return s === "past" || s === "completed";
+  return tripKind(trip) === "past";
 }
 
-/** Open (dated) trips first, then catalogue trips, then the rest; past trips last. */
+/** Open (dated) trips first, then catalogue trips; past trips last. */
 function rank(trip: Trip): number {
-  if (isPast(trip)) return 3;
-  if (!isCatalogTrip(trip) && (trip.departures?.length ?? 0) > 0) return 0;
-  if (isCatalogTrip(trip)) return 1;
+  const kind = tripKind(trip);
+  return kind === "open" ? 0 : kind === "catalogue" ? 1 : 2;
+}
+
+/**
+ * How well a trip matches the searched place (lower = better): the trip's own
+ * country / title is the place (0), the place is in its title or slug (1),
+ * or it only appears in the programme text (2). Exact matches rank first.
+ */
+function matchStrength(trip: Trip, q: string, place: Place | null): number {
+  const country = normalizeText(trip.country || "");
+  const title = normalizeText(`${trip.destination} ${trip.slug.replace(/-/g, " ")}`);
+  if (place) {
+    const name = normalizeText(place.matchedName);
+    if (
+      !place.isCity &&
+      (country === normalizeText(place.country) || tripCountries(trip).includes(place.country))
+    )
+      return 0;
+    if (place.isCity && (country === name || new RegExp(`(^| )${name}( |$)`).test(title))) return 0;
+    if (new RegExp(`(^| )${name}( |$)`).test(title)) return 1;
+  }
+  if (q && new RegExp(`(^| )${q}`).test(title)) return 1;
   return 2;
 }
 
@@ -305,13 +326,20 @@ export function searchTrips(trips: Trip[], query: string, maxSuggestions = 4): T
   const words = q.split(" ").filter((w) => w.length > 1);
   const byRank = (a: Trip, b: Trip) => rank(a) - rank(b);
 
+  // A country search matches every trip in that country. A city search matches
+  // the trips whose itinerary mentions it; trips that only share the country are
+  // offered as "similar trips" instead — except for list payloads without
+  // itinerary places (older backend), where the country is the best signal.
   const matches = trips
     .filter((t) => {
       const text = tripText(t);
-      if (words.every((w) => text.includes(w))) return true;
-      return place ? tripCountries(t).includes(place.country) : false;
+      if (words.length > 0 && words.every((w) => text.includes(w))) return true;
+      if (!place || !tripCountries(t).includes(place.country)) return false;
+      return !place.isCity || !t.searchText;
     })
-    .sort(byRank);
+    .map((t) => ({ t, strength: matchStrength(t, q, place) }))
+    .sort((a, b) => a.strength - b.strength || byRank(a.t, b.t))
+    .map((x) => x.t);
   if (matches.length > 0) return { ...empty, matches };
 
   const live = trips.filter((t) => !isPast(t));
@@ -338,4 +366,48 @@ export function searchTrips(trips: Trip[], query: string, maxSuggestions = 4): T
     suggestions: [...live].sort(byRank).slice(0, maxSuggestions),
     suggestionBasis: "featured",
   };
+}
+
+export type SearchSuggestion =
+  | { type: "place"; label: string; country: string; isCity: boolean; count: number }
+  | { type: "trip"; trip: Trip };
+
+/**
+ * Autocomplete while typing (client 02/11 #5): destinations whose name starts
+ * with what was typed (in any of the site languages, e.g. "Japó" → Japan) and
+ * the best matching trips. Places with trips come first.
+ */
+export function suggest(trips: Trip[], query: string, max = 8): SearchSuggestion[] {
+  const q = normalizeText(query);
+  if (q.length < 2) return [];
+  const seen = new Set<string>();
+  const places: { label: string; place: Place; count: number }[] = [];
+  for (const [key, place] of PLACE_INDEX) {
+    if (!key.startsWith(q)) continue;
+    const id = `${place.isCity ? "c" : "k"}:${place.matchedName}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const count = trips.filter(
+      (t) => !isPast(t) && tripCountries(t).includes(place.country),
+    ).length;
+    const label = place.isCity
+      ? `${place.matchedName.replace(/(^|\s)(\S)/g, (_, sp: string, c: string) => sp + c.toUpperCase())}, ${place.country}`
+      : place.country;
+    places.push({ label, place, count });
+  }
+  places.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  const tripHits = searchTrips(trips, query)
+    .matches.filter((t) => !isPast(t))
+    .slice(0, 5);
+  const out: SearchSuggestion[] = [
+    ...places.slice(0, 4).map((p) => ({
+      type: "place" as const,
+      label: p.label,
+      country: p.place.country,
+      isCity: p.place.isCity,
+      count: p.count,
+    })),
+    ...tripHits.map((trip) => ({ type: "trip" as const, trip })),
+  ];
+  return out.slice(0, max);
 }

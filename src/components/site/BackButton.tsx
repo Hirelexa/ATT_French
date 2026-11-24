@@ -60,11 +60,14 @@ export function BackButton({
         onClick={handleBack}
         aria-label="Go back"
         className={
-          "inline-flex items-center gap-2 text-sm md:text-base font-bold uppercase tracking-wider text-[var(--ink)] hover:text-[var(--coral)] transition-colors cursor-pointer group " +
+          "inline-flex items-center gap-2 min-h-8 text-xs md:text-sm font-bold uppercase tracking-[0.14em] text-[var(--ink)] hover:text-[var(--coral-ink)] transition-colors cursor-pointer group " +
           className
         }
       >
-        <ArrowLeft className="w-[18px] h-[18px] md:w-5 md:h-5 stroke-[3] transition-transform duration-150 group-hover:-translate-x-1" />
+        <ArrowLeft
+          aria-hidden
+          className="w-4 h-4 md:w-[18px] md:h-[18px] stroke-[3] transition-transform duration-150 group-hover:-translate-x-1"
+        />
         <span>{label}</span>
       </button>
     );

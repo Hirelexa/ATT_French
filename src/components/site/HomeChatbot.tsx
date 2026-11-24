@@ -806,7 +806,7 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
           type="button"
           aria-label="Open trip assistant"
           onClick={() => setOpen(true)}
-          className="atc-chat fixed bottom-[6.5rem] right-4 md:right-6 z-[60] flex h-16 w-16 items-center justify-center rounded-full bg-[#f05d3b] text-white shadow-[4px_4px_0_0_var(--ink)] ring-2 ring-[var(--paper)] transition hover:-translate-y-0.5 active:translate-y-0"
+          className="atc-chat fixed bottom-[6.5rem] right-4 md:right-6 z-[60] flex h-16 w-16 items-center justify-center rounded-full bg-[var(--coral)] text-white shadow-[4px_4px_0_0_var(--ink)] ring-2 ring-[var(--paper)] transition hover:-translate-y-0.5 active:translate-y-0"
         >
           <MessageCircle className="h-7 w-7" />
         </button>
@@ -816,7 +816,7 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
         <div className="atc-chat fixed bottom-[5.5rem] right-3 md:right-5 z-[60] flex h-[min(39rem,calc(100vh-11rem))] w-[min(30rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-[var(--ink)] bg-[var(--paper)] shadow-[6px_6px_0_0_var(--ink)]">
           {/* Chat Header */}
           <header className="flex items-center gap-3 bg-[var(--ink)] px-5 py-3.5 text-[var(--paper)] border-b border-neutral-800">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f05d3b] text-white shadow-sm">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--coral)] text-white shadow-sm">
               <MessageCircle className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
@@ -839,7 +839,7 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
                       type="button"
                       onClick={resetLead}
                       title="Edit contact details"
-                      className="text-[#f05d3b] hover:underline ml-1 font-bold inline-flex items-center gap-0.5"
+                      className="text-[var(--coral)] hover:underline ml-1 font-bold inline-flex items-center gap-0.5"
                     >
                       <Edit2 className="w-2.5 h-2.5" />
                       <span>Edit</span>
@@ -890,8 +890,8 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
                         onClick={(e) => handleLinkClick(e, l)}
                         className={`inline-flex items-center justify-between gap-2 px-3.5 py-2 rounded-lg text-[13.5px] font-bold transition shadow-sm ${
                           l.isLeadAction || l.href === "#lead"
-                            ? "bg-[#f05d3b] text-white hover:bg-[#d84e2e]"
-                            : "bg-[var(--paper)] border border-[var(--ink)]/20 text-[var(--ink)] hover:border-[#f05d3b] hover:text-[#f05d3b]"
+                            ? "bg-[var(--coral)] text-white hover:bg-[#d84e2e]"
+                            : "bg-[var(--paper)] border border-[var(--ink)]/20 text-[var(--ink)] hover:border-[var(--coral)] hover:text-[var(--coral)]"
                         }`}
                       >
                         <span>{l.label}</span>
@@ -921,7 +921,7 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
                   type="button"
                   onClick={() => handleSend(s)}
                   disabled={busy}
-                  className="shrink-0 whitespace-nowrap rounded-full border border-[var(--ink)]/25 px-3.5 py-1 text-[13px] font-semibold text-[var(--ink)]/80 transition hover:border-[#f05d3b] hover:bg-[#f05d3b] hover:text-white disabled:opacity-40 cursor-pointer"
+                  className="shrink-0 whitespace-nowrap rounded-full border border-[var(--ink)]/25 px-3.5 py-1 text-[13px] font-semibold text-[var(--ink)]/80 transition hover:border-[var(--coral)] hover:bg-[var(--coral)] hover:text-white disabled:opacity-40 cursor-pointer"
                 >
                   {s}
                 </button>
@@ -944,7 +944,7 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
                 placeholder={inputPlaceholder}
                 type={leadStep === "contact" ? "email" : "text"}
                 autoFocus
-                className="w-full rounded-full border border-[var(--ink)]/25 bg-[var(--paper)] pl-4 pr-10 py-2.5 text-[14.5px] text-[var(--ink)] outline-none transition focus:border-[#f05d3b] focus:ring-1 focus:ring-[#f05d3b]"
+                className="w-full rounded-full border border-[var(--ink)]/25 bg-[var(--paper)] pl-4 pr-10 py-2.5 text-[14.5px] text-[var(--ink)] outline-none transition focus:border-[var(--coral)] focus:ring-1 focus:ring-[var(--coral)]"
               />
               {leadStep === "name" && (
                 <User className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
@@ -957,7 +957,7 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
             <button
               type="submit"
               aria-label="Send"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f05d3b] text-white transition hover:bg-[#d84e2e] disabled:opacity-40 shadow-sm cursor-pointer"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--coral)] text-white transition hover:bg-[#d84e2e] disabled:opacity-40 shadow-sm cursor-pointer"
               disabled={!input.trim() || busy}
             >
               <Send className="h-4 w-4" />

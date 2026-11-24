@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchCmsPage, getCmsSection } from "@/lib/api";
+import { t } from "@/lib/i18n";
 
-const DEFAULT_MSG =
-  "ARTCHITECTURAL TRIPS · CURATED BY ARCHITECTS · ARCHITECTURE, URBANISM AND DESIGN FOCUS · TRAVEL : LIVE THE ARCHITECTURE · TRAVEL AGENCY EXPERT IN ARCHITECTURAL TRIPS";
 
 export function HeaderMarquee({
   variant = "paper",
@@ -47,7 +46,7 @@ export function HeaderMarquee({
     return null;
   }
 
-  const rawMessage = message !== undefined ? message : (cmsSection?.title ?? DEFAULT_MSG);
+  const rawMessage = message !== undefined ? message : (cmsSection?.title ?? t("marquee.header"));
   if (!rawMessage || rawMessage.trim() === "" || rawMessage === "disabled") {
     return null;
   }

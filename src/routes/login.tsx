@@ -3,6 +3,7 @@ import { privateHead } from "@/lib/seo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { login } from "@/lib/auth";
+import { friendlyError } from "@/lib/friendlyError";
 
 type LoginSearch = { redirect?: string };
 
@@ -37,7 +38,7 @@ function LoginPage() {
       });
       navigate({ to: redirect || "/trips" });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed. Please try again.");
+      setError(friendlyError(err, "Login failed. Please try again."));
     } finally {
       setSubmitting(false);
     }

@@ -22,7 +22,7 @@ function LegalNotePage() {
       {/* Header Banner */}
       <section className="bg-[var(--ink)] text-[var(--paper)] px-6 md:px-12 py-12 md:py-16 border-b border-[var(--ink)]">
         <div className="max-w-5xl mx-auto space-y-4">
-          <div className="flex items-center gap-2 text-xs md:text-sm font-bold uppercase tracking-widest text-[#f05d3b]">
+          <div className="flex items-center gap-2 text-xs md:text-sm font-bold uppercase tracking-widest text-[var(--coral)]">
             <ShieldCheck className="w-4 h-4" />
             <span>Official Information & Legal Terms</span>
           </div>
@@ -42,7 +42,7 @@ function LegalNotePage() {
           {/* Section 1: Entity Identification */}
           <div className="p-6 md:p-8 rounded-xl border-2 border-[var(--ink)] bg-neutral-50 shadow-sm space-y-6">
             <div className="flex items-center gap-3 border-b border-neutral-300 pb-4">
-              <Building2 className="w-6 h-6 text-[#f05d3b]" />
+              <Building2 className="w-6 h-6 text-[var(--coral)]" />
               <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight">
                 1. General Information & Identity
               </h2>
@@ -52,33 +52,33 @@ function LegalNotePage() {
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 text-sm md:text-base">
               <div className="flex items-start gap-3 p-4 rounded-lg bg-white border border-neutral-200">
-                <ShieldCheck className="w-5 h-5 text-[#f05d3b] flex-shrink-0 mt-0.5" />
+                <ShieldCheck className="w-5 h-5 text-[var(--coral)] flex-shrink-0 mt-0.5" />
                 <div>
                   <span className="font-bold block text-black">Official License</span>
                   <span className="text-neutral-600">Travel Agency License GC-002148</span>
                 </div>
               </div>
               <div className="flex items-start gap-3 p-4 rounded-lg bg-white border border-neutral-200">
-                <MapPin className="w-5 h-5 text-[#f05d3b] flex-shrink-0 mt-0.5" />
+                <MapPin className="w-5 h-5 text-[var(--coral)] flex-shrink-0 mt-0.5" />
                 <div>
                   <span className="font-bold block text-black">Headquarters</span>
                   <span className="text-neutral-600">Calle Aribau 240, 7º 2ª, 08006 Barcelona, Spain</span>
                 </div>
               </div>
               <div className="flex items-start gap-3 p-4 rounded-lg bg-white border border-neutral-200">
-                <Mail className="w-5 h-5 text-[#f05d3b] flex-shrink-0 mt-0.5" />
+                <Mail className="w-5 h-5 text-[var(--coral)] flex-shrink-0 mt-0.5" />
                 <div>
                   <span className="font-bold block text-black">Direct Contact Email</span>
-                  <a href="mailto:info@artchitectours.com" className="text-[#f05d3b] hover:underline font-medium">
+                  <a href="mailto:info@artchitectours.com" className="text-[var(--coral)] hover:underline font-medium">
                     info@artchitectours.com
                   </a>
                 </div>
               </div>
               <div className="flex items-start gap-3 p-4 rounded-lg bg-white border border-neutral-200">
-                <Phone className="w-5 h-5 text-[#f05d3b] flex-shrink-0 mt-0.5" />
+                <Phone className="w-5 h-5 text-[var(--coral)] flex-shrink-0 mt-0.5" />
                 <div>
                   <span className="font-bold block text-black">Telephone Assistance</span>
-                  <a href="tel:+34934141572" className="text-[#f05d3b] hover:underline font-medium">
+                  <a href="tel:+34934141572" className="text-[var(--coral)] hover:underline font-medium">
                     +34 934 141 572
                   </a>
                 </div>
@@ -89,7 +89,7 @@ function LegalNotePage() {
           {/* Section 2: Conditions of Use */}
           <div className="space-y-4">
             <div className="flex items-center gap-3 border-b-2 border-[var(--ink)] pb-3">
-              <FileText className="w-6 h-6 text-[#f05d3b]" />
+              <FileText className="w-6 h-6 text-[var(--coral)]" />
               <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight">
                 2. General Conditions of Use
               </h2>
@@ -105,7 +105,7 @@ function LegalNotePage() {
           {/* Section 3: Intellectual Property */}
           <div className="space-y-4">
             <div className="flex items-center gap-3 border-b-2 border-[var(--ink)] pb-3">
-              <Globe className="w-6 h-6 text-[#f05d3b]" />
+              <Globe className="w-6 h-6 text-[var(--coral)]" />
               <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight">
                 3. Intellectual & Industrial Property
               </h2>
@@ -121,7 +121,7 @@ function LegalNotePage() {
           {/* Section 4: User Responsibility */}
           <div className="space-y-4">
             <div className="flex items-center gap-3 border-b-2 border-[var(--ink)] pb-3">
-              <AlertCircle className="w-6 h-6 text-[#f05d3b]" />
+              <AlertCircle className="w-6 h-6 text-[var(--coral)]" />
               <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight">
                 4. User Responsibility & Conduct
               </h2>
@@ -139,7 +139,7 @@ function LegalNotePage() {
           {/* Section 5: Limitation of Liability */}
           <div className="space-y-4">
             <div className="flex items-center gap-3 border-b-2 border-[var(--ink)] pb-3">
-              <Scale className="w-6 h-6 text-[#f05d3b]" />
+              <Scale className="w-6 h-6 text-[var(--coral)]" />
               <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight">
                 5. Exemption & Limitations of Liability
               </h2>
@@ -155,7 +155,7 @@ function LegalNotePage() {
           {/* Section 6: Data Protection & Privacy */}
           <div className="p-6 md:p-8 rounded-xl border-2 border-[var(--ink)] bg-neutral-900 text-white space-y-4">
             <div className="flex items-center gap-3 border-b border-neutral-700 pb-3">
-              <Lock className="w-6 h-6 text-[#f05d3b]" />
+              <Lock className="w-6 h-6 text-[var(--coral)]" />
               <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight text-white">
                 6. Data Protection & Privacy (GDPR / LOPD)
               </h2>
@@ -164,14 +164,14 @@ function LegalNotePage() {
               In accordance with Regulation (EU) 2016/679 (GDPR) and Spanish Organic Law 3/2018 (LOPD-GDD), Artchitectours ensures that all personal data submitted through contact forms, booking systems, or newsletter subscriptions are treated with strict confidentiality.
             </p>
             <p className="text-sm md:text-base leading-relaxed text-neutral-200">
-              You have the right to request access, rectification, erasure, restriction of processing, data portability, and opposition regarding your personal data. To exercise your rights, please send a written request to <a href="mailto:info@artchitectours.com" className="text-[#f05d3b] underline font-bold">info@artchitectours.com</a> specifying your request.
+              You have the right to request access, rectification, erasure, restriction of processing, data portability, and opposition regarding your personal data. To exercise your rights, please send a written request to <a href="mailto:info@artchitectours.com" className="text-[var(--coral)] underline font-bold">info@artchitectours.com</a> specifying your request.
             </p>
           </div>
 
           {/* Section 7: Cookies & Jurisdiction */}
           <div className="space-y-4">
             <div className="flex items-center gap-3 border-b-2 border-[var(--ink)] pb-3">
-              <Cookie className="w-6 h-6 text-[#f05d3b]" />
+              <Cookie className="w-6 h-6 text-[var(--coral)]" />
               <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight">
                 7. Cookies Policy & Legal Jurisdiction
               </h2>
@@ -188,7 +188,7 @@ function LegalNotePage() {
           <div className="pt-6 border-t border-neutral-300 flex justify-between items-center">
             <Link
               to="/"
-              className="px-6 py-3 rounded-lg bg-[var(--ink)] text-[var(--paper)] font-bold uppercase tracking-wider text-sm hover:bg-[#f05d3b] transition-colors"
+              className="px-6 py-3 rounded-lg bg-[var(--ink)] text-[var(--paper)] font-bold uppercase tracking-wider text-sm hover:bg-[var(--coral)] transition-colors"
             >
               Back to Home
             </Link>

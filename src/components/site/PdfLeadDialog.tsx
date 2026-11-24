@@ -10,54 +10,33 @@ import {
 import { requestPdfDownload, type PdfLeadResult } from "@/lib/api";
 import { track } from "@/lib/analytics";
 import { LEGAL_NOTE_URL } from "@/lib/site";
+import { getSiteLang, siteLanguageName, t, tf } from "@/lib/i18n";
+import { friendlyError } from "@/lib/friendlyError";
 
 // Email-gated download for the trips catalogue (home page) and the programme
-// of a programmed trip (trip page). Submitting creates a lead in the CRM and
-// emails the link automatically; the link is also offered right away.
-
-const COPY = {
-  catalogue: {
-    button: "Download catalogue (PDF)",
-    title: "Download our trips catalogue",
-    intro: "Leave your email and we'll send you our catalogue of architecture trips.",
-  },
-  programme: {
-    button: "Download programme (PDF)",
-    title: "Download the programme",
-    intro: (trip: string) => `Leave your email and we'll send you the full programme of ${trip}.`,
-  },
-  firstName: "First name",
-  email: "Email",
-  newsletter: "I want to receive the newsletter",
-  submit: "Send me the PDF",
-  sending: "Sending…",
-  sentEmail: "Done! We've sent the link to your inbox.",
-  sentNoEmail: "Done! Your download is ready.",
-  open: "Open the document now",
-  error: "Something went wrong. Please try again.",
-  privacy:
-    "We use your email to send you this document and, only if you tick the box, our newsletter.",
-  legal: "Legal notice",
-};
+// of a programmed trip (trip page). Submitting saves the visitor as a lead
+// (source, trip/catalogue, date, language, consent) in the CRM, emails the PDF
+// automatically and starts the download straight away.
 
 const labelClass = "text-xs font-bold tracking-[0.14em] uppercase text-[var(--ink)]";
 const inputClass =
   "w-full border border-[var(--ink)] bg-[var(--paper)] px-3 py-2.5 text-[15px] text-[var(--ink)] focus:outline-none focus:bg-[var(--paleblue)]";
 
-export function PdfLeadButton({
+type Kind = "catalogue" | "programme";
+
+export function PdfLeadDialog({
   kind,
   tripSlug,
   tripName,
-  className,
-  label,
+  open,
+  onOpenChange,
 }: {
-  kind: "catalogue" | "programme";
+  kind: Kind;
   tripSlug?: string;
   tripName?: string;
-  className?: string;
-  label?: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PdfLeadResult | null>(null);
@@ -65,6 +44,13 @@ export function PdfLeadButton({
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    if (form.get("privacyConsent") !== "on") {
+      setError(t("pdf.consentRequired"));
+      return;
+    }
+    // Open the tab while we still hold the click: browsers block windows
+    // opened after an await. It is pointed at the PDF once the lead is saved.
+    const tab = typeof window !== "undefined" ? window.open("", "_blank") : null;
     setSubmitting(true);
     setError(null);
     try {
@@ -74,31 +60,152 @@ export function PdfLeadButton({
         email: String(form.get("email") ?? "").trim(),
         firstName: String(form.get("firstName") ?? "").trim() || undefined,
         subscribeNewsletter: form.get("subscribeNewsletter") === "on",
-        language: "English",
+        privacyConsent: true,
+        language: siteLanguageName(),
+        lang: getSiteLang(),
+        pageUrl: typeof window !== "undefined" ? window.location.href : undefined,
       });
       setResult(res);
+      if (tab) {
+        tab.location.href = res.downloadUrl;
+      }
       track("generate_lead", { form: `${kind}_download` });
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : COPY.error);
+      tab?.close();
+      setError(friendlyError(err, t("pdf.error")));
       track("form_error", { form: `${kind}_download` });
     } finally {
       setSubmitting(false);
     }
   }
 
-  const title = kind === "catalogue" ? COPY.catalogue.title : COPY.programme.title;
+  const title = kind === "catalogue" ? t("pdf.catalogueTitle") : t("pdf.programmeTitle");
   const intro =
-    kind === "catalogue" ? COPY.catalogue.intro : COPY.programme.intro(tripName || "this trip");
+    kind === "catalogue"
+      ? t("pdf.catalogueIntro")
+      : tf("pdf.programmeIntro", { trip: tripName || "" });
 
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          setResult(null);
+          setError(null);
+        }
+        onOpenChange(next);
+      }}
+    >
+      <DialogContent className="bg-[var(--paper)] border-2 border-[var(--ink)] rounded-none max-w-md">
+        <DialogHeader>
+          <DialogTitle className="text-xl font-bold uppercase tracking-tight">{title}</DialogTitle>
+          <DialogDescription className="text-sm text-[var(--ink)]/80">{intro}</DialogDescription>
+        </DialogHeader>
+
+        {result ? (
+          <div className="grid gap-4" role="status">
+            <p className="text-sm font-bold uppercase tracking-[0.08em] text-[var(--ink)]">
+              {result.emailSent ? t("pdf.sentEmail") : t("pdf.sentNoEmail")}
+            </p>
+            <a
+              href={result.downloadUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-coral btn-coral-hover justify-center"
+            >
+              {t("pdf.open")} <span aria-hidden>→</span>
+            </a>
+          </div>
+        ) : (
+          <form className="grid gap-4" onSubmit={handleSubmit} noValidate={false}>
+            <label className="grid gap-1.5">
+              <span className={labelClass}>{t("pdf.firstName")}</span>
+              <input
+                name="firstName"
+                type="text"
+                autoComplete="given-name"
+                className={inputClass}
+              />
+            </label>
+            <label className="grid gap-1.5">
+              <span className={labelClass}>{t("pdf.email")} *</span>
+              <input
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                className={inputClass}
+              />
+            </label>
+            <label className="flex items-start gap-2 text-xs font-bold tracking-[0.06em] uppercase leading-snug">
+              <input
+                type="checkbox"
+                name="privacyConsent"
+                required
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--coral)]"
+              />
+              <span>
+                {t("pdf.consent")} *{" "}
+                <a
+                  href={LEGAL_NOTE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline normal-case tracking-normal"
+                >
+                  ({t("privacy.policy")})
+                </a>
+              </span>
+            </label>
+            <label className="flex items-start gap-2 text-xs font-bold tracking-[0.06em] uppercase leading-snug">
+              <input
+                type="checkbox"
+                name="subscribeNewsletter"
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--coral)]"
+              />
+              <span>{t("pdf.newsletter")}</span>
+            </label>
+            <p className="text-[12px] leading-snug text-[var(--ink)]/70">{t("pdf.privacy")}</p>
+            {error && (
+              <div
+                role="alert"
+                className="text-sm text-red-700 border border-red-700 px-3 py-2 font-bold"
+              >
+                {error}
+              </div>
+            )}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn-coral btn-coral-hover justify-center disabled:opacity-60"
+            >
+              {submitting ? t("pdf.sending") : t("pdf.submit")} <span aria-hidden>→</span>
+            </button>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function PdfLeadButton({
+  kind,
+  tripSlug,
+  tripName,
+  className,
+  label,
+}: {
+  kind: Kind;
+  tripSlug?: string;
+  tripName?: string;
+  className?: string;
+  label?: string;
+}) {
+  const [open, setOpen] = useState(false);
   return (
     <>
       <button
         type="button"
-        onClick={() => {
-          setResult(null);
-          setError(null);
-          setOpen(true);
-        }}
+        onClick={() => setOpen(true)}
         className={
           className ??
           "inline-flex items-center gap-2 bg-[var(--paper)] text-[var(--ink)] border border-[var(--ink)] px-3.5 py-2 text-[11px] md:text-xs font-extrabold uppercase tracking-[0.14em] shadow-[2px_2px_0_0_var(--ink)] hover:bg-[var(--coral)] transition-colors cursor-pointer"
@@ -106,84 +213,16 @@ export function PdfLeadButton({
       >
         <Download className="w-4 h-4 shrink-0" aria-hidden />
         <span>
-          {label ?? (kind === "catalogue" ? COPY.catalogue.button : COPY.programme.button)}
+          {label ?? (kind === "catalogue" ? t("pdf.catalogueButton") : t("pdf.programmeButton"))}
         </span>
       </button>
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="bg-[var(--paper)] border-2 border-[var(--ink)] rounded-none max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-bold uppercase tracking-tight">
-              {title}
-            </DialogTitle>
-            <DialogDescription className="text-sm text-[var(--ink)]/80">{intro}</DialogDescription>
-          </DialogHeader>
-
-          {result ? (
-            <div className="grid gap-4">
-              <p className="text-sm font-bold uppercase tracking-[0.08em] text-[var(--ink)]">
-                {result.emailSent ? COPY.sentEmail : COPY.sentNoEmail}
-              </p>
-              <a
-                href={result.downloadUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-coral btn-coral-hover justify-center"
-              >
-                {COPY.open} <span aria-hidden>→</span>
-              </a>
-            </div>
-          ) : (
-            <form className="grid gap-4" onSubmit={handleSubmit}>
-              <label className="grid gap-1.5">
-                <span className={labelClass}>{COPY.firstName}</span>
-                <input
-                  name="firstName"
-                  type="text"
-                  autoComplete="given-name"
-                  className={inputClass}
-                />
-              </label>
-              <label className="grid gap-1.5">
-                <span className={labelClass}>{COPY.email} *</span>
-                <input
-                  name="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  className={inputClass}
-                />
-              </label>
-              <label className="flex items-center gap-2 text-xs font-bold tracking-[0.1em] uppercase">
-                <input
-                  type="checkbox"
-                  name="subscribeNewsletter"
-                  className="h-4 w-4 accent-[var(--coral)]"
-                />
-                {COPY.newsletter}
-              </label>
-              <p className="text-[12px] leading-snug text-[var(--ink)]/70">
-                {COPY.privacy}{" "}
-                <a href={LEGAL_NOTE_URL} className="underline font-bold">
-                  {COPY.legal}
-                </a>
-              </p>
-              {error && (
-                <div className="text-sm text-red-700 border border-red-700 px-3 py-2 font-bold">
-                  {error}
-                </div>
-              )}
-              <button
-                type="submit"
-                disabled={submitting}
-                className="btn-coral btn-coral-hover justify-center disabled:opacity-60"
-              >
-                {submitting ? COPY.sending : COPY.submit} <span aria-hidden>→</span>
-              </button>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
+      <PdfLeadDialog
+        kind={kind}
+        tripSlug={tripSlug}
+        tripName={tripName}
+        open={open}
+        onOpenChange={setOpen}
+      />
     </>
   );
 }

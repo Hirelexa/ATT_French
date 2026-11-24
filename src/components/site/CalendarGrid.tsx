@@ -4,12 +4,25 @@ import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMapHighlight } from "./MapHighlightContext";
 import { CTAButton } from "./CTAButton";
-import type { Trip } from "./TripCard";
+import { tripKind, type Trip } from "./TripCard";
+import { t } from "@/lib/i18n";
 import type { CmsSectionItem } from "@/lib/api";
 import { responsiveImg, SIZES } from "@/lib/images";
 import { TRIPS } from "@/data/trips";
 import { SITE_URL } from "@/lib/site";
 import { PdfLeadButton } from "./PdfLeadDialog";
+import csrCo2Image from "@/assets/csr-co2.jpg";
+import architectureTripImg from "@/assets/architecture_trip.jpg";
+import tailorMadeImg from "@/assets/tailor_made_trips.jpg";
+import studentTripsImg from "@/assets/student_trips.jpg";
+
+/** Last-resort tile photos (Artchitectours' own photos bundled with the site). */
+const DEFAULT_TILE_IMAGES = {
+  catalogue: architectureTripImg,
+  co2: csrCo2Image,
+  club: tailorMadeImg,
+  reviews: studentTripsImg,
+} as const;
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const MONTHS_LONG = [
@@ -104,6 +117,8 @@ function SpotlightCard({
   overrideImage,
   overrideTitle,
   overrideSubtitle,
+  fallbackImage,
+  sizes = SIZES.card,
 }: {
   trip: Trip;
   delay: number;
@@ -112,6 +127,8 @@ function SpotlightCard({
   overrideImage?: string | null;
   overrideTitle?: string | null;
   overrideSubtitle?: string | null;
+  fallbackImage?: string;
+  sizes?: string;
 }) {
   const displayImage = overrideImage || trip.image;
   const displayTitle = overrideTitle || trip.destination;
@@ -119,13 +136,24 @@ function SpotlightCard({
 
   const content = (
     <>
+      {/* Decorative: the tile's title is real text below. alt="" also means a
+          failed image never leaves its alt text as a stray label in the corner;
+          a broken CMS image falls back to the tile's default photo. */}
       <img
-        {...responsiveImg(displayImage, SIZES.card)}
-        alt={displayTitle}
+        {...responsiveImg(displayImage, sizes, 1200)}
+        alt=""
         loading="lazy"
         decoding="async"
         width={800}
         height={1000}
+        onError={(e) => {
+          const img = e.currentTarget;
+          if (fallbackImage && img.dataset.fallback !== "1") {
+            img.dataset.fallback = "1";
+            img.removeAttribute("srcset");
+            img.src = fallbackImage;
+          }
+        }}
         className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent transition-colors duration-500" />
@@ -311,12 +339,12 @@ function MonthCard({
                   }
                 />
                 {isPast ? (
-                  <span className="absolute top-2.5 left-2.5 z-30 bg-black text-white border border-white/80 text-[10px] font-mono font-bold tracking-[0.18em] uppercase px-2.5 py-1 shadow-lg">
-                    PAST
+                  <span className="absolute top-2.5 left-2.5 z-30 bg-[var(--tag-past)] text-white border border-white/80 text-[10px] font-mono font-bold tracking-[0.18em] uppercase px-2.5 py-1 shadow-lg">
+                    {t("tag.past")}
                   </span>
                 ) : isFull ? (
                   <span className="absolute top-2.5 left-2.5 z-30 bg-amber-600 text-white border border-white/80 text-[10px] font-mono font-bold tracking-[0.18em] uppercase px-2.5 py-1 shadow-lg">
-                    FULL
+                    {t("tag.full")}
                   </span>
                 ) : null}
                 <div
@@ -379,7 +407,7 @@ function MonthCard({
         <span className="truncate max-w-full text-xs md:text-sm font-extrabold uppercase tracking-[0.18em]">
           {activeTrip.destination}
         </span>
-        <span className="text-[10px] md:text-xs font-semibold text-[#10b981] group-hover:text-white tracking-wider uppercase">
+        <span className="text-[10px] md:text-xs font-semibold text-[var(--coral-ink)] group-hover:text-white tracking-wider uppercase">
           {destinationLabel}
         </span>
 
@@ -460,9 +488,9 @@ export function CalendarGrid({
     copy.scheduledSubtitle || "The best architectural destinations worldwide";
   const scheduledNotice =
     copy.scheduledNotice || "Contact us for information on current open trips";
-  const showPastTripsLabel = copy.showPastTripsLabel || "Show past trips";
-  const hidePastTripsLabel = copy.hidePastTripsLabel || "Hide past trips";
-  const pastTripsHeading = copy.pastTripsHeading || "Past trips";
+  const showPastTripsLabel = copy.showPastTripsLabel || t("calendar.showPast");
+  const hidePastTripsLabel = copy.hidePastTripsLabel || t("calendar.hidePast");
+  const pastTripsHeading = copy.pastTripsHeading || t("calendar.pastHeading");
   const proposedHeading = copy.proposedHeading || "Proposed Architecture Trips";
   const proposedSubtitle = copy.proposedSubtitle || "Curated itineraries we're planning next";
   const proposedFooter =
@@ -473,7 +501,7 @@ export function CalendarGrid({
   const contactUsLabel = copy.contactUsLabel || "Contact us";
   const expressInterestLabel =
     copy.expressInterestLabel || "to express your interest or suggest a destination";
-  const viewAllTripsLabel = copy.viewAllTripsLabel || "View all trips";
+  const viewAllTripsLabel = copy.viewAllTripsLabel || t("cta.viewAllTrips");
   const upcomingScheduleLabel = copy.upcomingScheduleLabel || "Upcoming Schedule";
   const tripsUnitLabel = copy.tripsUnitLabel || "trips";
 
@@ -495,7 +523,11 @@ export function CalendarGrid({
     let found = sourceTrips.find((t) => t.slug === slug) ?? TRIPS.find((t) => t.slug === slug);
     if (found && !seenSlugs.has(found.slug)) {
       seenSlugs.add(found.slug);
-      if (!found.departures || found.departures.length === 0) {
+      // Only Open trips belong in the calendar. Static fallback dates are for
+      // old payloads without a trip type — they must never put dates back on
+      // a trip the admin turned into a Catalogue trip.
+      if (found.tripType && found.tripType !== "open") continue;
+      if (!found.tripType && (!found.departures || found.departures.length === 0)) {
         const staticData = TRIPS.find((t) => t.slug === slug);
         if (staticData?.departures && staticData.departures.length > 0) {
           found = { ...found, departures: staticData.departures };
@@ -543,31 +575,18 @@ export function CalendarGrid({
     }
   }
 
-  const openTrips = calendarTrips.filter((t) => {
-    const hasDepartures = (t.departures?.length ?? 0) > 0 || Boolean(t.departureDate);
+  // Calendar = Open trips (client 02/11 #16): dated, never Catalogue.
+  const openTrips = calendarTrips.filter((trip) => {
+    if (tripKind(trip) === "catalogue") return false;
+    const hasDepartures = (trip.departures?.length ?? 0) > 0 || Boolean(trip.departureDate);
     return hasDepartures;
   });
 
   const entriesByKey = new Map<string, MonthEntry[]>();
 
-  const CANONICAL_SLUG_BY_MONTH_KEY = new Map<string, string>([
-    ["2026-7", "architecture-trip-to-helsinki-alvar-aalto"],
-    ["2026-10", "architecture-trip-to-argentinauruguay"],
-    ["2026-11", "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech"],
-    ["2027-0", "architectural-trip-to-brazil"],
-    ["2027-2", "architecture-trip-to-japan-tradition-contemporary-copy"],
-    ["2027-3", "trip-architecture-south-of-france"],
-    ["2027-4", "architecture-trip-to-chicago"],
-  ]);
-
   for (const trip of openTrips) {
     for (const { month, date, year } of departureMonths(trip)) {
       const key = `${year}-${month}`;
-      const canonicalSlug = CANONICAL_SLUG_BY_MONTH_KEY.get(key);
-      if (canonicalSlug && trip.slug !== canonicalSlug) {
-        continue;
-      }
-
       const listKey = entriesByKey.get(key) ?? [];
       if (
         !listKey.some((e) => e.trip.destination === trip.destination || e.trip.slug === trip.slug)
@@ -581,148 +600,101 @@ export function CalendarGrid({
     list.sort((a, b) => a.date.getTime() - b.date.getTime());
   }
 
-  const PROPOSED_FALLBACK_GROUPS = [
-    ["brazilian-architecture-niemeyer", "brazil", "niemeyer"],
-    ["architecture-of-france", "south-france", "france", "paris"],
-    ["architecture-of-chicago-wright-mies", "chicago", "usa", "new-york"],
-    ["spanish-architecture-catalan-modernism", "andalusia", "barcelona", "spain"],
-  ];
-
-  const matchedSlugs = new Set<string>();
-  const DEFAULT_PROPOSED_ITEMS = [
-    {
-      title: "See Our Trips Catalogue",
-      subtitle: "Catalogue",
-      linkUrl: "/trips",
-      imageUrl:
-        "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80",
-    },
-    {
-      title: "CO₂ Commitment",
-      subtitle: "Sustainability",
-      linkUrl: "/about#csr",
-      imageUrl:
-        "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80",
-    },
-    {
-      title: "Travel CLUB",
-      subtitle: "Architecture Trips CLUB",
-      linkUrl: "/club",
-      imageUrl:
-        "https://images.unsplash.com/photo-1541888946425-d0fbb186c5f7?auto=format&fit=crop&w=1200&q=80",
-    },
-    {
-      title: "REVIEWS",
-      subtitle: "Testimonials",
-      linkUrl: "/about#reviews",
-      imageUrl:
-        "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80",
-    },
-  ];
-
-  const proposedResolved: {
-    trip: Trip;
-    overrideLink?: string;
-    overrideImage?: string | null;
-    overrideTitle?: string | null;
-    overrideSubtitle?: string | null;
-  }[] = [];
+  // ── The 4 tiles of the catalogue section (client comments 27/10 #1) ──
+  // Each tile has a ROLE with a fixed destination, so a tile can never link to
+  // the wrong page again (the catalogue tile used to open the CSR section):
+  // the role comes from the tile's title in the Admin, else its position in
+  // the Admin list (catalogue · CO₂ · club · reviews), else its link. A link
+  // from the Admin is kept only when it points to the right kind of page.
+  type TileRole = "catalogue" | "co2" | "club" | "reviews";
+  const ROLE_ORDER: TileRole[] = ["catalogue", "co2", "club", "reviews"];
+  const ROLE_LINK: Record<TileRole, string> = {
+    catalogue: "/trips?type=catalog",
+    co2: "/about#csr",
+    club: "/club",
+    reviews: "/about#reviews",
+  };
+  const ROLE_LINK_OK: Record<TileRole, RegExp> = {
+    catalogue: /trips|catalog/i,
+    co2: /csr|sustainab|co2/i,
+    club: /\/club\b/i,
+    reviews: /review|google|opinion|avis/i,
+  };
+  const ROLE_TEXT: Record<TileRole, RegExp> = {
+    catalogue: /catalog|catálogo/i,
+    co2: /co₂|co2|sustainab|sostenib|durabil|csr/i,
+    club: /club/i,
+    reviews: /review|testimon|opini|avis|témoign/i,
+  };
+  const roleFromText = (text: string): TileRole | null =>
+    ROLE_ORDER.find((r) => ROLE_TEXT[r].test(text)) ?? null;
+  const roleFromLink = (link: string): TileRole | null =>
+    /\/club\b/i.test(link)
+      ? "club"
+      : /csr|sustainab|co2/i.test(link)
+        ? "co2"
+        : /review/i.test(link)
+          ? "reviews"
+          : /trips|catalog/i.test(link)
+            ? "catalogue"
+            : null;
+  const ROLE_TITLE: Record<TileRole, [string, string]> = {
+    catalogue: [t("tile.catalogue"), t("tile.catalogueSub")],
+    co2: [t("tile.co2"), t("tile.co2Sub")],
+    club: [t("tile.club"), t("tile.clubSub")],
+    reviews: [t("tile.reviews"), t("tile.reviewsSub")],
+  };
+  // Real Artchitectours photos when the Admin has not chosen one (no stock photos).
+  const firstImage = (pred: (trip: Trip) => boolean) =>
+    sourceTrips.find(
+      (trip) => trip && trip.image && !/placeholder|data:image/.test(trip.image) && pred(trip),
+    )?.image;
+  const ROLE_IMAGE: Record<TileRole, string | undefined> = {
+    catalogue: firstImage((trip) => tripKind(trip) === "catalogue"),
+    co2: csrCo2Image,
+    club: firstImage((trip) => tripKind(trip) === "open"),
+    reviews: firstImage((trip) => tripKind(trip) === "past") ?? firstImage(() => true),
+  };
 
   const cmsItems = copy.proposedItems || [];
-
-  for (let i = 0; i < 4; i++) {
+  const taken = new Set<TileRole>();
+  const tiles = ROLE_ORDER.map((_, i) => {
     const item = cmsItems[i];
-    const def = DEFAULT_PROPOSED_ITEMS[i];
-    const linkUrl = item?.linkUrl || copy.proposedLinks?.[i] || def.linkUrl;
-    const isPlaceholderTitle = !item?.title || item.title.toLowerCase().startsWith("image ");
-    const itemTitle = isPlaceholderTitle ? def.title : item.title;
-    const itemSubtitle = item?.subtitle || def.subtitle;
-    const itemImage = item?.imageUrl || def.imageUrl;
-
-    let matchedTrip: Trip | undefined;
-
-    if (linkUrl && !linkUrl.startsWith("/") && !linkUrl.startsWith("http")) {
-      const targetSlug = extractSlug(linkUrl).toLowerCase();
-      matchedTrip =
-        trips.find((t) => t.slug.toLowerCase() === targetSlug) ??
-        trips.find(
-          (t) =>
-            t.slug.toLowerCase().includes(targetSlug) || targetSlug.includes(t.slug.toLowerCase()),
-        ) ??
-        trips.find((t) => t.destination.toLowerCase().includes(targetSlug));
-    }
-
-    if (!matchedTrip) {
-      const fallbackCandidates = PROPOSED_FALLBACK_GROUPS[i] || [];
-      const available = (t: Trip) => !matchedSlugs.has(t.slug);
-      matchedTrip =
-        trips.find((t) => available(t) && fallbackCandidates.some((c) => t.slug === c)) ??
-        trips.find(
-          (t) =>
-            available(t) &&
-            fallbackCandidates.some((c) => t.slug.includes(c) || c.includes(t.slug)),
-        ) ??
-        trips.find(
-          (t) =>
-            available(t) &&
-            fallbackCandidates.some((c) => t.destination.toLowerCase().includes(c.toLowerCase())),
-        );
-    }
-
-    if (!matchedTrip) {
-      matchedTrip =
-        trips.find((t) => !matchedSlugs.has(t.slug)) ||
-        trips[i % (trips.length || 1)] ||
-        ({
-          slug: `proposed-${i}`,
-          destination: itemTitle,
-          country: itemSubtitle,
-          image: itemImage,
-          dates: "",
-          days: "",
-          price: "",
-        } as Trip);
-    }
-
-    if (matchedTrip?.slug) {
-      matchedSlugs.add(matchedTrip.slug);
-    }
-
-    proposedResolved.push({
-      trip: matchedTrip,
-      overrideLink: sameSitePath(linkUrl) || undefined,
-      overrideImage: itemImage,
-      overrideTitle: itemTitle,
-      overrideSubtitle: itemSubtitle,
-    });
-  }
-
-  // Client layout (Nov 2026): Travel Club is the first, big tile; the trips
-  // catalogue is the smaller tile on the bottom row. Tiles are identified by
-  // role (title/link), so whatever images/links the CMS holds stay with their
-  // own tile. Final order: [club (big), CO₂ (small)] / [catalogue (small), reviews (big)].
-  const roleOf = (p: (typeof proposedResolved)[number]) => {
-    const text = `${p.overrideTitle ?? ""} ${p.overrideSubtitle ?? ""}`.toLowerCase();
-    if (/club/.test(text) || /\/club\b/.test(p.overrideLink ?? "")) return "club";
-    if (/catalog/.test(text)) return "catalogue";
-    return null;
-  };
-  const clubIdx = proposedResolved.findIndex((p) => roleOf(p) === "club");
-  const catalogueIdx = proposedResolved.findIndex((p) => roleOf(p) === "catalogue");
-  if (clubIdx >= 0 && catalogueIdx >= 0) {
-    const club = proposedResolved[clubIdx];
-    proposedResolved[clubIdx] = proposedResolved[0];
-    proposedResolved[0] = club;
-    const cat = proposedResolved.findIndex((p) => roleOf(p) === "catalogue");
-    const tmp = proposedResolved[2];
-    proposedResolved[2] = proposedResolved[cat];
-    proposedResolved[cat] = tmp;
-  }
-  const catalogueTile = proposedResolved.find((p) => roleOf(p) === "catalogue");
-  // The catalogue tile must open the catalogue, whatever stale link the CMS holds.
-  if (catalogueTile && !/trip|catalog/i.test(catalogueTile.overrideLink ?? "")) {
-    catalogueTile.overrideLink = "/trips?type=catalog";
-  }
+    const rawTitle = item?.title?.trim() || "";
+    const placeholder = !rawTitle || /^(image|imagen|imatge|imagem|bild)\s*\d*$/i.test(rawTitle);
+    const link = item?.linkUrl || copy.proposedLinks?.[i] || "";
+    const candidates = [
+      placeholder ? null : roleFromText(`${rawTitle} ${item?.subtitle ?? ""}`),
+      ROLE_ORDER[i],
+      roleFromLink(link),
+    ].filter((r): r is TileRole => Boolean(r));
+    const role =
+      candidates.find((r) => !taken.has(r)) ??
+      ROLE_ORDER.find((r) => !taken.has(r)) ??
+      ROLE_ORDER[i];
+    taken.add(role);
+    const ownLink = sameSitePath(link);
+    return {
+      role,
+      overrideLink: ownLink && ROLE_LINK_OK[role].test(ownLink) ? ownLink : ROLE_LINK[role],
+      overrideTitle: placeholder ? ROLE_TITLE[role][0] : rawTitle,
+      overrideSubtitle: item?.subtitle?.trim() || ROLE_TITLE[role][1],
+      overrideImage: item?.imageUrl || ROLE_IMAGE[role] || DEFAULT_TILE_IMAGES[role],
+      fallbackImage: ROLE_IMAGE[role] || DEFAULT_TILE_IMAGES[role],
+    };
+  });
+  const byRole = (r: TileRole) => tiles.find((tile) => tile.role === r)!;
+  // Client layout (02/11 #15): Travel Club big first, CO₂ small; catalogue small, reviews big.
+  const proposedResolved = (["club", "co2", "catalogue", "reviews"] as TileRole[]).map((r) => ({
+    ...byRole(r),
+    trip: {
+      slug: "",
+      destination: byRole(r).overrideTitle,
+      country: "",
+      image: "",
+    } as unknown as Trip,
+  }));
+  const catalogueTile = proposedResolved[2];
 
   const renderNotice = () => {
     if (!scheduledNotice) return null;
@@ -788,6 +760,7 @@ export function CalendarGrid({
   ]);
 
   const isPastEntry = (entry: MonthEntry) => {
+    if (tripKind(entry.trip) === "past") return true;
     if (entry.trip.mapCategoryOverride === "completed") return true;
     if (entry.trip.slug && COMPLETED_SLUGS.has(entry.trip.slug)) return true;
     const s = (entry.trip.status || "").trim().toLowerCase();
@@ -826,6 +799,7 @@ export function CalendarGrid({
     if (!t || seenPastSlugs.has(t.slug)) continue;
     const s = (t.status || "").trim().toLowerCase();
     if (
+      (t.tripType && t.tripType === "past") ||
       s === "completed" ||
       s === "past" ||
       s === "archived" ||
@@ -880,6 +854,11 @@ export function CalendarGrid({
     return startLbl === endLbl ? startLbl : `${startLbl} — ${endLbl}`;
   };
 
+  const statementLines = proposedFooter
+    .split(/\s+[·•|–—-]\s+/)
+    .map((line) => line.trim().replace(/[.·]\s*$/, ""))
+    .filter(Boolean);
+
   const renderTile = (idx: number, delay: number, sizeClass: string) => {
     const p = proposedResolved[idx];
     if (!p) return null;
@@ -891,23 +870,24 @@ export function CalendarGrid({
         overrideImage={p.overrideImage}
         overrideTitle={p.overrideTitle}
         overrideSubtitle={p.overrideSubtitle}
+        fallbackImage={p.fallbackImage}
+        // big tiles are 2/3 of the row on desktop: ask for a full-resolution photo
+        sizes={
+          idx === 0 || idx === 3
+            ? "(min-width: 768px) 67vw, 100vw"
+            : "(min-width: 768px) 34vw, 100vw"
+        }
         className={p === catalogueTile ? "h-full w-full" : sizeClass}
       />
     );
-    if (p !== catalogueTile)
-      return (
-        <div key={idx} className="contents">
-          {card}
-        </div>
-      );
-    // Catalogue tile: the card stays one link; the PDF download is a sibling
-    // button layered on top (a button cannot live inside a link).
+    // The catalogue PDF download sits under the section heading, so every tile
+    // is one plain link.
     return (
-      <div key={idx} className={"relative overflow-hidden " + sizeClass}>
+      <div
+        key={idx}
+        className={p === catalogueTile ? "relative overflow-hidden " + sizeClass : "contents"}
+      >
         {card}
-        <div className="absolute top-3 right-3 md:top-4 md:right-4 z-10">
-          <PdfLeadButton kind="catalogue" />
-        </div>
       </div>
     );
   };
@@ -1050,7 +1030,7 @@ export function CalendarGrid({
                 {pastTripsHeading}
               </h3>
               <p className="text-xs uppercase font-mono tracking-wider text-[var(--ink)]/70">
-                Archived & completed architectural departures
+                {t("calendar.pastSub")}
               </p>
             </div>
             <span className="text-xs font-mono font-bold uppercase px-3 py-1 bg-black text-white tracking-[0.16em]">
@@ -1072,8 +1052,8 @@ export function CalendarGrid({
                     loading="lazy"
                     className="w-full h-full object-cover grayscale contrast-125 transition-transform duration-500 group-hover:scale-105"
                   />
-                  <span className="absolute top-2.5 left-2.5 z-10 bg-black text-white border border-white/80 text-[9px] font-mono font-bold tracking-[0.18em] uppercase px-2 py-0.5 shadow-md">
-                    PAST
+                  <span className="absolute top-2.5 left-2.5 z-10 bg-[var(--tag-past)] text-white border border-white/80 text-[9px] font-mono font-bold tracking-[0.18em] uppercase px-2 py-0.5 shadow-md">
+                    {t("tag.past")}
                   </span>
                 </div>
                 <div className="p-3 bg-[var(--paper)] group-hover:bg-[var(--coral)] group-hover:text-white transition-colors duration-200 border-t border-[var(--ink)]">
@@ -1113,6 +1093,10 @@ export function CalendarGrid({
             </a>{" "}
             {expressInterestLabel}
           </p>
+          {/* Email-gated catalogue PDF (Admin → Content → Home page → Catalogue PDF). */}
+          <div className="mt-5 flex justify-center">
+            <PdfLeadButton kind="catalogue" />
+          </div>
         </div>
 
         {proposedResolved.length >= 2 && (
@@ -1157,34 +1141,34 @@ export function CalendarGrid({
             </span>
           </span>
         </Link>
-        <div className="border-t border-[var(--ink)] px-6 md:px-10 py-8 md:py-10 flex justify-center bg-[var(--paper)]">
-          <CTAButton to="/contact" hash="form">
-            Customize Your Trip
-          </CTAButton>
-        </div>
       </div>
 
-      {/* Brand statement: one centred line per clause instead of a single
-          left-aligned paragraph that left the right half of the page empty. */}
-      <div className="border-t border-[var(--ink)] bg-[var(--paper)] px-6 md:px-10 py-10 md:py-14">
-        <ul className="mx-auto max-w-4xl grid gap-3 md:gap-4 text-center">
-          {proposedFooter
-            .split(/\s+·\s+/)
-            .map((line) => line.trim())
-            .filter(Boolean)
-            .map((line, i) => (
-              <li
+      {/* Brand statement + "Customize your trip" (client 02/11 #17): one
+          balanced block — the statement as a heading on the left, the
+          supporting lines at a comfortable measure on the right, and the
+          button directly under the text it belongs to (it used to float alone
+          above a narrow, cramped paragraph). Stacks on mobile. */}
+      <div className="border-t border-[var(--ink)] bg-[var(--paper)] px-6 md:px-10 py-10 md:py-16">
+        <div className="grid gap-6 md:gap-12 md:grid-cols-2 md:items-center">
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold uppercase leading-[1.05] tracking-tight text-[var(--ink)] text-balance">
+            {statementLines[0]}
+          </h2>
+          <div className="grid gap-4 justify-items-start">
+            {statementLines.slice(1).map((line, i) => (
+              <p
                 key={i}
-                className={
-                  i === 0
-                    ? "text-xl md:text-3xl font-bold uppercase leading-tight tracking-tight text-[var(--ink)]"
-                    : "text-sm md:text-base uppercase tracking-[0.12em] leading-relaxed font-medium text-[var(--ink)]/80 text-balance"
-                }
+                className="text-sm md:text-base uppercase tracking-[0.1em] leading-relaxed font-medium text-[var(--ink)]/80 max-w-[48ch] text-pretty"
               >
-                {line.replace(/[.·]\s*$/, "")}
-              </li>
+                {line}
+              </p>
             ))}
-        </ul>
+            <div className="pt-2">
+              <CTAButton to="/contact" hash="form">
+                {t("cta.customizeTrip")}
+              </CTAButton>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

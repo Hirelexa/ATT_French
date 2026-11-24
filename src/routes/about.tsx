@@ -23,6 +23,8 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { HeroLayout } from "@/components/site/HeroLayout";
 import { CTAButton } from "@/components/site/CTAButton";
 import { ReviewsSection } from "@/components/site/ReviewsSection";
+import { AlertTriangle, FileText, Landmark, Plane } from "lucide-react";
+import { t, getSiteLang } from "@/lib/i18n";
 import { fetchSiteStats, fetchCmsPage, getCmsSection, getCmsSectionItems } from "@/lib/api";
 
 export const Route = createFileRoute("/about")({
@@ -227,7 +229,7 @@ function AboutPage() {
         <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-[var(--ink)] flex flex-col justify-between gap-10">
           <div>
             <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">
-              1/ Company / Agency
+              {sectionEyebrow(1, missionCms?.subtitle, "about.company")}
             </div>
             <h1 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">
               {missionHeading}
@@ -292,7 +294,9 @@ function AboutPage() {
       <BookingConditionsSection cmsPage={cmsPage} />
 
       <section id="csr" className="scroll-mt-14 p-6 md:p-10 flex flex-col gap-6">
-        <div className="text-[11px] tracking-[0.22em] uppercase">5/ CSR</div>
+        <div className="text-[11px] tracking-[0.22em] uppercase">
+          {sectionEyebrow(5, null, "about.csr")}
+        </div>
         <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95] max-w-4xl">
           {csrHeading}
         </h2>
@@ -770,20 +774,63 @@ const CLIENT_LIST: {
   { name: "Trips Olympia – Madrid", category: "Corporate & Travel Networks", location: "Spain" },
 ];
 
+// Place names and partner types shown on the client cards, per site language
+// (client names are proper nouns and stay as written; the category stays the
+// English filter key and is shown translated).
+const PLACE_NAMES: Record<string, [string, string]> = {
+  Spain: ["España", "Espagne"],
+  Europe: ["Europa", "Europe"],
+  Germany: ["Alemania", "Allemagne"],
+  USA: ["EE. UU.", "États-Unis"],
+  Norway: ["Noruega", "Norvège"],
+  Italy: ["Italia", "Italie"],
+  France: ["Francia", "France"],
+  Brazil: ["Brasil", "Brésil"],
+  UK: ["Reino Unido", "Royaume-Uni"],
+  "UK / Global": ["Reino Unido / Global", "Royaume-Uni / Global"],
+  Switzerland: ["Suiza", "Suisse"],
+  "South America": ["Sudamérica", "Amérique du Sud"],
+  Netherlands: ["Países Bajos", "Pays-Bas"],
+  Mexico: ["México", "Mexique"],
+  Luxembourg: ["Luxemburgo", "Luxembourg"],
+  Israel: ["Israel", "Israël"],
+  International: ["Internacional", "International"],
+  Finland: ["Finlandia", "Finlande"],
+  Barcelona: ["Barcelona", "Barcelone"],
+  "Professional Association": ["Asociación profesional", "Association professionnelle"],
+  "College of Architects": ["Colegio de arquitectos", "Ordre des architectes"],
+  "Cultural Foundation": ["Fundación cultural", "Fondation culturelle"],
+  "University Faculty": ["Facultad universitaria", "Faculté universitaire"],
+  "Architecture Firm": ["Estudio de arquitectura", "Agence d'architecture"],
+  "Global Corporate": ["Empresa internacional", "Entreprise internationale"],
+  Collaborator: ["Colaborador", "Collaborateur"],
+};
+function localName(value: string): string {
+  const lang = getSiteLang();
+  const hit = PLACE_NAMES[value];
+  return hit && lang !== "en" ? hit[lang === "es" ? 0 : 1] : value;
+}
+const CATEGORY_KEYS: Record<string, string> = {
+  "Institutions & Colleges": "clients.institutions",
+  "Universities & Schools": "clients.universities",
+  "Architecture & Design Firms": "clients.firms",
+  "Corporate & Travel Networks": "clients.corporate",
+};
+
 function ClientSection({ cmsPage }: { cmsPage?: any }) {
   const [selectedCat, setSelectedCat] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
   const categories = [
-    { id: "All", label: "All Clients" },
-    { id: "Institutions & Colleges", label: "Institutions & Colleges" },
-    { id: "Universities & Schools", label: "Universities & Schools" },
-    { id: "Architecture & Design Firms", label: "Architecture & Design Firms" },
-    { id: "Corporate & Travel Networks", label: "Corporate & Travel Networks" },
+    { id: "All", label: t("clients.all") },
+    { id: "Institutions & Colleges", label: t("clients.institutions") },
+    { id: "Universities & Schools", label: t("clients.universities") },
+    { id: "Architecture & Design Firms", label: t("clients.firms") },
+    { id: "Corporate & Travel Networks", label: t("clients.corporate") },
   ];
 
   const clientsIntroCms = getCmsSection(cmsPage, "clients_intro");
-  const eyebrow = "2/ Clients";
+  const eyebrow = sectionEyebrow(2, clientsIntroCms?.subtitle, "about.clients");
   const title = clientsIntroCms?.title || "Trusted by Colleges, Universities & Global Firms";
   const preamble =
     clientsIntroCms?.body ||
@@ -885,10 +932,10 @@ function ClientSection({ cmsPage }: { cmsPage?: any }) {
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-mono uppercase tracking-widest text-[var(--coral)] font-bold">
-                  {fp.tag}
+                  {localName(fp.tag)}
                 </span>
                 <span className="text-[10px] font-bold tracking-[0.14em] uppercase px-2 py-0.5 border border-[var(--ink)]/40 text-[var(--ink)]/70">
-                  {fp.loc}
+                  {localName(fp.loc)}
                 </span>
               </div>
               <div className="font-bold text-sm uppercase tracking-[0.02em] text-[var(--ink)]">
@@ -919,7 +966,7 @@ function ClientSection({ cmsPage }: { cmsPage?: any }) {
         <div className="relative w-full lg:w-80">
           <input
             type="text"
-            placeholder="Search clients or locations..."
+            placeholder={t("clients.search")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full px-4 py-2 text-xs uppercase font-bold tracking-[0.1em] border border-[var(--ink)] bg-transparent text-[var(--ink)] focus:outline-none focus:bg-[var(--paleblue)] placeholder:text-[var(--ink)]/50"
@@ -937,7 +984,7 @@ function ClientSection({ cmsPage }: { cmsPage?: any }) {
             <div className="flex items-center justify-between gap-2">
               <span className="inline-block w-2 h-2 rounded-full bg-[var(--coral)]" />
               <span className="text-[10px] font-mono font-bold tracking-[0.14em] uppercase px-2 py-0.5 border border-[var(--ink)]/30 text-[var(--ink)]/80">
-                {client.location}
+                {localName(client.location)}
               </span>
             </div>
             <div>
@@ -945,7 +992,9 @@ function ClientSection({ cmsPage }: { cmsPage?: any }) {
                 {client.name}
               </h3>
               <div className="mt-2 text-[10px] font-mono uppercase text-[var(--ink)]/60 tracking-wider">
-                {client.category}
+                {CATEGORY_KEYS[client.category]
+                  ? t(CATEGORY_KEYS[client.category])
+                  : client.category}
               </div>
             </div>
           </div>
@@ -962,17 +1011,26 @@ function ClientSection({ cmsPage }: { cmsPage?: any }) {
             {ctaQuote}
           </p>
         </div>
-        <CTAButton to="/contact" label="Request Client Proposal →" variant="coral" />
+        <CTAButton to="/contact" label={t("clients.cta")} variant="coral" />
       </div>
     </section>
   );
+}
+
+/** About sections are numbered 01–05 in every language (client 27/10 #6.1). A
+ *  label typed in the Admin keeps its text; its number is always the section's. */
+function sectionEyebrow(n: number, cmsLabel: string | null | undefined, fallbackKey: string) {
+  const label = (cmsLabel || "").replace(/^\s*\d+\s*[./)]?\s*\/?\s*/, "").trim() || t(fallbackKey);
+  return `${String(n).padStart(2, "0")} / ${label}`;
 }
 
 function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
   const [activeTab, setActiveTab] = useState<"travel" | "getaways" | "legal">("travel");
 
   const bookingIntroCms = getCmsSection(cmsPage, "booking_intro");
-  const eyebrow = "4/ Booking Conditions";
+  const eyebrow = sectionEyebrow(4, bookingIntroCms?.subtitle, "about.conditions");
+  // Licence number from the Admin (same in every language); the label is translated.
+  const licenseBadge = `${t("booking.licenseLabel")}: ${bookingIntroCms?.imageUrl?.trim() || "GC-002939"} · Arquitectura Lúdica S.L.`;
   const title = bookingIntroCms?.title || "Booking Conditions";
   const preambleParagraphs = bookingIntroCms?.body
     ? bookingIntroCms.body.split("\n\n").filter(Boolean)
@@ -1123,7 +1181,7 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
           <h2 className="text-3xl md:text-5xl font-bold uppercase leading-[0.95]">{title}</h2>
         </div>
         <div className="px-3 py-1.5 border border-[var(--ink)] bg-[var(--paleblue)] text-xs font-bold uppercase tracking-[0.1em] text-[var(--ink)]">
-          Legal Travel Agency License: GC-002939 · Arquitectura Lúdica S.L.
+          {licenseBadge}
         </div>
       </div>
 
@@ -1149,7 +1207,7 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
               : "hover:bg-[var(--paleblue)]"
           }`}
         >
-          01. Travel Services (Package Programs)
+          {getCmsSection(cmsPage, "booking_travel_rules")?.title || t("booking.tabTravel")}
         </button>
         <button
           onClick={() => setActiveTab("getaways")}
@@ -1159,7 +1217,7 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
               : "hover:bg-[var(--paleblue)]"
           }`}
         >
-          02. Guided Tours & Getaways
+          {getCmsSection(cmsPage, "booking_tours_rules")?.title || t("booking.tabTours")}
         </button>
         <button
           onClick={() => setActiveTab("legal")}
@@ -1169,7 +1227,7 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
               : "hover:bg-[var(--paleblue)]"
           }`}
         >
-          03. Legal Jurisdiction & Exclusions
+          {getCmsSection(cmsPage, "booking_legal")?.title || t("booking.tabLegal")}
         </button>
       </div>
 
@@ -1192,7 +1250,7 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
                 {travelPenaltiesTitle}
               </div>
               <span className="px-2.5 py-1 bg-[var(--coral)] text-[var(--paper)] text-[10px] md:text-xs font-mono font-bold uppercase tracking-wider">
-                Scale of Deductions
+                {t("booking.scale")}
               </span>
             </div>
 
@@ -1201,20 +1259,18 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
               <div className="lg:col-span-5 p-5 md:p-6 flex flex-col justify-between gap-6 bg-[oklch(0.99_0.002_90)]">
                 <div className="space-y-3">
                   <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-[var(--paleblue)] border border-[var(--ink)] text-[11px] font-bold uppercase tracking-wider text-[var(--ink)]">
-                    <span>📋</span>
-                    <span>Written Notice Requirement</span>
+                    <FileText className="w-3.5 h-3.5" aria-hidden />
+                    <span>{t("booking.notice")}</span>
                   </div>
                   <p className="text-xs md:text-sm font-sans normal-case tracking-normal leading-relaxed text-[var(--ink)]/85">
-                    The customer has the right to cancel the order in writing. The client must pay a
-                    cancellation fee determined by the timeframe prior to the program departure
-                    date.
+                    {travelPenaltiesSec?.title?.trim() || t("booking.noticeText")}
                   </p>
                 </div>
 
                 <div className="p-4 border border-[var(--ink)] bg-[var(--paleblue)] space-y-2">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--coral)]">
-                    <span>✈️</span>
-                    <span>Airfare & Flight Ticket Conditions</span>
+                    <Plane className="w-3.5 h-3.5" aria-hidden />
+                    <span>{t("booking.airfare")}</span>
                   </div>
                   <p className="text-xs font-mono leading-relaxed text-[var(--ink)]/80">
                     {travelPenaltiesFootnote}
@@ -1225,9 +1281,9 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
               {/* Right Column: Balanced Structured Scale Table */}
               <div className="lg:col-span-7 flex flex-col justify-between">
                 <div className="grid grid-cols-12 bg-[var(--paleblue)] border-b border-[var(--ink)] px-5 py-3 text-xs font-bold uppercase tracking-wider">
-                  <span className="col-span-7 text-[var(--ink)]">Prior Time Before Departure</span>
+                  <span className="col-span-7 text-[var(--ink)]">{t("booking.period")}</span>
                   <span className="col-span-5 text-right text-[var(--coral)]">
-                    Cancellation Fee (% of Price)
+                    {t("booking.fee")}
                   </span>
                 </div>
                 <div className="divide-y divide-[var(--ink)] flex-1">
@@ -1271,7 +1327,7 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
                 {toursPenaltiesTitle}
               </div>
               <span className="px-2.5 py-1 bg-[var(--coral)] text-[var(--paper)] text-[10px] md:text-xs font-mono font-bold uppercase tracking-wider">
-                Scale of Deductions
+                {t("booking.scale")}
               </span>
             </div>
 
@@ -1280,19 +1336,18 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
               <div className="lg:col-span-5 p-5 md:p-6 flex flex-col justify-between gap-6 bg-[oklch(0.99_0.002_90)]">
                 <div className="space-y-3">
                   <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-[var(--paleblue)] border border-[var(--ink)] text-[11px] font-bold uppercase tracking-wider text-[var(--ink)]">
-                    <span>🏛️</span>
-                    <span>Day Tours & Getaways Policy</span>
+                    <Landmark className="w-3.5 h-3.5" aria-hidden />
+                    <span>{t("booking.toursPolicy")}</span>
                   </div>
                   <p className="text-xs md:text-sm font-sans normal-case tracking-normal leading-relaxed text-[var(--ink)]/85">
-                    For day tours, excursions and architectural getaways, cancellation charges apply
-                    based on the notice period received prior to the scheduled date.
+                    {toursPenaltiesSec?.title?.trim() || t("booking.toursText")}
                   </p>
                 </div>
 
                 <div className="p-4 border border-[var(--ink)] bg-[var(--paleblue)] space-y-2">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--coral)]">
-                    <span>⚠️</span>
-                    <span>Important Non-Refundable Notice</span>
+                    <AlertTriangle className="w-3.5 h-3.5" aria-hidden />
+                    <span>{t("booking.toursNotice")}</span>
                   </div>
                   <p className="text-xs font-mono leading-relaxed text-[var(--ink)]/80">
                     {toursPenaltiesNotice}
@@ -1303,9 +1358,9 @@ function BookingConditionsSection({ cmsPage }: { cmsPage?: any }) {
               {/* Right Column: Balanced Scale Table */}
               <div className="lg:col-span-7 flex flex-col justify-between">
                 <div className="grid grid-cols-12 bg-[var(--paleblue)] border-b border-[var(--ink)] px-5 py-3 text-xs font-bold uppercase tracking-wider">
-                  <span className="col-span-7 text-[var(--ink)]">Prior Time Before Departure</span>
+                  <span className="col-span-7 text-[var(--ink)]">{t("booking.period")}</span>
                   <span className="col-span-5 text-right text-[var(--coral)]">
-                    Cancellation Fee (% of Price)
+                    {t("booking.fee")}
                   </span>
                 </div>
                 <div className="divide-y divide-[var(--ink)] flex-1">

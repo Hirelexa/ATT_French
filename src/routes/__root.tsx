@@ -1,4 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { resolvePalette, usePalette } from "@/lib/palette";
+import { fetchCmsPage, getCmsSection } from "@/lib/api";
 import {
   Outlet,
   Link,
@@ -102,6 +104,22 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  // Colour palette (client comments 27/10 #2.1): Admin → Content → Global
+  // Header → Colour palette, or ?palette=… to preview. Read once per visit.
+  loaderDeps: ({ search }) => ({ palette: (search as { palette?: string }).palette }),
+  staleTime: Infinity,
+  loader: async ({ deps }) => {
+    const page = await fetchCmsPage("global-header", "ENG").catch(() => undefined);
+    const theme = getCmsSection(page, "theme");
+    let mirrored: unknown;
+    try {
+      mirrored = theme?.mediaJson ? JSON.parse(theme.mediaJson)?.palette : undefined;
+    } catch {
+      mirrored = undefined;
+    }
+    const preview = (deps as { palette?: string }).palette;
+    return { palette: resolvePalette(preview, mirrored || theme?.title) };
+  },
   head: ({ matches }) => {
     // A 404 (unknown URL or a loader that threw notFound) must never be indexed.
     const isNotFound = matches.some(
@@ -150,8 +168,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const palette = usePalette();
   return (
-    <html lang={getSiteLang()} suppressHydrationWarning>
+    <html lang={getSiteLang()} data-palette={palette} suppressHydrationWarning>
       <head suppressHydrationWarning>
         <HeadContent />
       </head>

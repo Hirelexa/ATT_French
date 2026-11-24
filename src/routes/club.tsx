@@ -1,9 +1,20 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowRight, CheckCircle2, ShieldCheck, Sparkles, Building2, Users, Compass, Award, Star, Globe, Key } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Sparkles,
+  Building2,
+  Users,
+  Compass,
+  CalendarDays,
+  Stamp,
+} from "lucide-react";
 import { PageFrame } from "@/components/site/PageFrame";
 import { buildHead } from "@/lib/seo";
 import { fetchCmsPage, getCmsSection, createInquiry } from "@/lib/api";
+import { siteIcon, isIconImage } from "@/lib/siteIcons";
+import { t } from "@/lib/i18n";
 
 export const Route = createFileRoute("/club")({
   loader: async () => {
@@ -44,34 +55,25 @@ const DEFAULT_PRIVILEGES_EN = [
   },
   {
     tag: "04",
-    title: "Biennale & VIP Accreditation",
-    desc: "Exclusive member access and curated tours during preview days at the Venice Biennale of Architecture, Milan Salone del Mobile, and Chicago Biennial.",
-    icon: Award,
+    // Client 27/10 #3: no accreditation / exclusive-access promise (proposed text).
+    title: "Biennales & architecture events",
+    desc: "Trips built around the major architecture biennials and events — such as the Oslo Architecture Triennale, the Venice Biennale and Milan Design Week — with architect-led visits of the exhibitions and the city.",
+    icon: CalendarDays,
     customImage: null,
   },
 ];
 
 function resolvePrivilegeIcon(iconName?: string | null, fallbackIdx = 0) {
-  const normalized = (iconName || "").toLowerCase().trim();
-  if (normalized.includes("user")) return Users;
-  if (normalized.includes("compass")) return Compass;
-  if (normalized.includes("award")) return Award;
-  if (normalized.includes("shield")) return ShieldCheck;
-  if (normalized.includes("sparkle")) return Sparkles;
-  if (normalized.includes("star")) return Star;
-  if (normalized.includes("globe")) return Globe;
-  if (normalized.includes("key")) return Key;
-  if (normalized.includes("build")) return Building2;
-
-  const fallbackList = [Building2, Users, Compass, Award];
-  return fallbackList[fallbackIdx % fallbackList.length];
+  const fallbackList = [Building2, Users, Compass, CalendarDays];
+  return siteIcon(iconName) ?? fallbackList[fallbackIdx % fallbackList.length];
 }
 
 function ClubPage() {
-  const { cmsPage } = Route.useLoaderData();
+  const cmsPage = Route.useLoaderData().cmsPage ?? undefined;
   const hero = getCmsSection(cmsPage, "hero");
   const heroCta = getCmsSection(cmsPage, "hero_cta");
   const privilegesSec = getCmsSection(cmsPage, "privileges");
+  const passportSec = getCmsSection(cmsPage, "passport_benefit");
   const ctaSec = getCmsSection(cmsPage, "membership_cta");
   const formSec = getCmsSection(cmsPage, "membership_form");
 
@@ -115,8 +117,7 @@ function ClubPage() {
     hero?.body?.trim() ||
     "An exclusive private collective connecting architects, urbanists, and discerning cultural travellers with access to private masterpieces worldwide.";
   const heroEyebrow =
-    (hero?.body && hero?.subtitle ? hero.body.trim() : null) ||
-    "Private Members Collective";
+    (hero?.body && hero?.subtitle ? hero.body.trim() : null) || "Private Members Collective";
   const heroImage =
     hero?.imageUrl?.trim() ||
     "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1920&q=80";
@@ -139,9 +140,19 @@ function ClubPage() {
           title: item.title?.trim() || `Privilege 0${idx + 1}`,
           desc: item.body?.trim() || "",
           icon: resolvePrivilegeIcon(item.imageUrl, idx),
-          customImage: item.imageUrl && item.imageUrl.startsWith("http") ? item.imageUrl : null,
+          customImage: isIconImage(item.imageUrl) ? item.imageUrl : null,
         }))
       : DEFAULT_PRIVILEGES_EN;
+
+  // Client 27/10 #4: the Passport as a club benefit (Admin → Content → Club → Passport benefit card).
+  const passportCard = {
+    tag: passportSec?.subtitle?.trim() || `0${privilegeCards.length + 1}`,
+    title: passportSec?.title?.trim() || t("club.passportTitle"),
+    desc: passportSec?.body?.trim() || t("club.passportText"),
+    icon: siteIcon(passportSec?.imageUrl) ?? Stamp,
+    customImage: isIconImage(passportSec?.imageUrl) ? passportSec?.imageUrl : null,
+    link: "/contact#passport",
+  };
 
   const ctaSubtitle = ctaSec?.subtitle?.trim() || "Membership by Application";
   const ctaTitle = ctaSec?.title?.trim() || "Request Club Membership";
@@ -171,7 +182,7 @@ function ClubPage() {
         <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent" />
 
         <div className="relative max-w-5xl mx-auto px-6 md:px-12 py-20 text-center flex flex-col items-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#f05d3b]/20 border border-[#f05d3b]/40 text-[#f05d3b] text-xs font-mono uppercase tracking-[0.22em] font-extrabold mb-6">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--coral)]/20 border border-[var(--coral)]/40 text-[var(--coral)] text-xs font-mono uppercase tracking-[0.22em] font-extrabold mb-6">
             <Sparkles className="w-3.5 h-3.5" />
             <span>{heroEyebrow}</span>
           </div>
@@ -187,7 +198,7 @@ function ClubPage() {
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
             <a
               href={heroPrimaryLink}
-              className="px-8 py-3.5 bg-[#f05d3b] hover:bg-[#d94a28] text-white font-extrabold uppercase text-xs md:text-sm tracking-wider rounded-sm transition-colors shadow-lg"
+              className="px-8 py-3.5 bg-[var(--coral)] hover:bg-[#d94a28] text-white font-extrabold uppercase text-xs md:text-sm tracking-wider rounded-sm transition-colors shadow-lg"
             >
               {heroPrimaryText}
             </a>
@@ -202,10 +213,13 @@ function ClubPage() {
       </section>
 
       {/* Privileges Section */}
-      <section id="privileges" className="border-b border-[var(--ink)] bg-[var(--paper)] py-16 md:py-24">
+      <section
+        id="privileges"
+        className="border-b border-[var(--ink)] bg-[var(--paper)] py-16 md:py-24"
+      >
         <div className="max-w-7xl mx-auto px-6 md:px-12">
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <span className="text-xs font-mono uppercase tracking-[0.24em] font-extrabold text-[#f05d3b]">
+            <span className="text-xs font-mono uppercase tracking-[0.24em] font-extrabold text-[var(--coral)]">
               {privilegesSubtitle}
             </span>
             <h2 className="mt-2 text-3xl md:text-5xl font-extrabold uppercase tracking-tight text-[var(--ink)]">
@@ -216,7 +230,9 @@ function ClubPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+          {/* 2 columns until there is room for 4 readable cards (they were
+              squeezed to ~150px of text per card at 1440px). */}
+          <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-6 lg:gap-8">
             {privilegeCards.map((p, idx) => {
               const Icon = p.icon;
               return (
@@ -225,14 +241,14 @@ function ClubPage() {
                   className="bg-white border border-[var(--ink)] p-8 flex flex-col justify-between rounded-sm shadow-sm hover:shadow-md transition-shadow"
                 >
                   <div>
-                    <div className="w-12 h-12 rounded-sm bg-[#f05d3b]/10 border border-[#f05d3b]/30 flex items-center justify-center text-[#f05d3b] mb-6">
+                    <div className="w-12 h-12 rounded-sm bg-[var(--coral)]/10 border border-[var(--coral)]/30 flex items-center justify-center text-[var(--coral)] mb-6">
                       {p.customImage ? (
                         <img src={p.customImage} alt={p.title} className="w-6 h-6 object-contain" />
                       ) : (
                         <Icon className="w-6 h-6" />
                       )}
                     </div>
-                    <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#f05d3b] font-bold mb-2">
+                    <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--coral)] font-bold mb-2">
                       {p.tag}
                     </div>
                     <h3 className="text-lg md:text-xl font-bold uppercase tracking-tight text-[var(--ink)] mb-3">
@@ -245,6 +261,35 @@ function ClubPage() {
                 </div>
               );
             })}
+
+            {/* Passport benefit: full row under the 4 cards, links to the Passport section. */}
+            <a
+              href={passportCard.link}
+              className="group md:col-span-2 2xl:col-span-4 bg-white border border-[var(--ink)] p-8 rounded-sm shadow-sm hover:shadow-md transition-shadow flex flex-col sm:flex-row sm:items-center gap-6"
+            >
+              <div className="w-12 h-12 shrink-0 rounded-sm bg-[var(--coral)]/10 border border-[var(--coral)]/30 flex items-center justify-center text-[var(--coral)]">
+                {passportCard.customImage ? (
+                  <img src={passportCard.customImage} alt="" className="w-6 h-6 object-contain" />
+                ) : (
+                  <passportCard.icon className="w-6 h-6" />
+                )}
+              </div>
+              <div className="flex-1">
+                <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--coral)] font-bold mb-2">
+                  {passportCard.tag}
+                </div>
+                <h3 className="text-lg md:text-xl font-bold uppercase tracking-tight text-[var(--ink)] mb-2">
+                  {passportCard.title}
+                </h3>
+                <p className="text-xs md:text-sm text-[var(--ink)]/75 leading-relaxed max-w-3xl">
+                  {passportCard.desc}
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-2 text-xs md:text-sm font-bold uppercase tracking-[0.14em] text-[var(--ink)] border-b border-[var(--ink)] pb-0.5 group-hover:text-[var(--coral-ink)] group-hover:border-[var(--coral-ink)] transition-colors self-start sm:self-center">
+                {t("club.passportLink")}
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+              </span>
+            </a>
           </div>
         </div>
       </section>
@@ -254,7 +299,7 @@ function ClubPage() {
         <div className="max-w-4xl mx-auto px-6 md:px-12">
           <div className="bg-white border border-[var(--ink)] p-8 md:p-12 shadow-sm rounded-sm">
             <div className="text-center max-w-2xl mx-auto mb-10">
-              <span className="text-xs font-mono uppercase tracking-[0.24em] font-extrabold text-[#f05d3b]">
+              <span className="text-xs font-mono uppercase tracking-[0.24em] font-extrabold text-[var(--coral)]">
                 {ctaSubtitle}
               </span>
               <h2 className="mt-2 text-2xl md:text-4xl font-extrabold uppercase tracking-tight text-[var(--ink)]">
@@ -295,7 +340,7 @@ function ClubPage() {
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       placeholder="e.g. Maya Lin"
-                      className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[#f05d3b]"
+                      className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--coral)]"
                     />
                   </div>
                   <div>
@@ -308,7 +353,7 @@ function ClubPage() {
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       placeholder="e.g. maya@example.com"
-                      className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[#f05d3b]"
+                      className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--coral)]"
                     />
                   </div>
                 </div>
@@ -321,7 +366,7 @@ function ClubPage() {
                     <select
                       value={formData.profession}
                       onChange={(e) => setFormData({ ...formData, profession: e.target.value })}
-                      className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[#f05d3b]"
+                      className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--coral)]"
                     >
                       <option value="architect">Practicing Architect</option>
                       <option value="interior_designer">Interior / Landscape Designer</option>
@@ -340,7 +385,7 @@ function ClubPage() {
                       value={formData.city}
                       onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                       placeholder="e.g. New York, USA"
-                      className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[#f05d3b]"
+                      className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--coral)]"
                     />
                   </div>
                 </div>
@@ -354,7 +399,7 @@ function ClubPage() {
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                     placeholder="Tell us about the journeys, styles, or specific architects you are most eager to explore..."
-                    className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[#f05d3b]"
+                    className="w-full bg-[#faf9f6] border border-[var(--ink)] px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-[var(--coral)]"
                   />
                 </div>
 
@@ -362,7 +407,7 @@ function ClubPage() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full py-4 bg-[var(--ink)] hover:bg-[#f05d3b] text-white text-xs md:text-sm font-extrabold uppercase tracking-wider rounded-sm transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
+                    className="w-full py-4 bg-[var(--ink)] hover:bg-[var(--coral)] text-white text-xs md:text-sm font-extrabold uppercase tracking-wider rounded-sm transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
                   >
                     <span>{submitting ? "Submitting..." : formSubmitText}</span>
                     <ArrowRight className="w-4 h-4" />

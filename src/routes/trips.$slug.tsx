@@ -5,8 +5,16 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { fetchTrip, fetchTrips, isCatalogTrip } from "@/lib/api";
 import { TripGridDetail } from "@/components/site/TripGridDetail";
-import { PdfLeadButton } from "@/components/site/PdfLeadDialog";
-import { getTripStatusLabel, type Trip } from "@/components/site/TripCard";
+import { PdfLeadButton, PdfLeadDialog } from "@/components/site/PdfLeadDialog";
+import { getTripStatusLabel, tripKind, type Trip } from "@/components/site/TripCard";
+import { t } from "@/lib/i18n";
+import {
+  htmlTextLength,
+  linkProgrammeDownload,
+  plainTextToHtml,
+  PROGRAMME_LINK_ATTR,
+  sanitizeRichHtml,
+} from "@/lib/richText";
 import { normalizeContinent, slugify } from "@/lib/regions";
 import {
   breadcrumbJsonLd,
@@ -187,29 +195,47 @@ function TripDetail() {
   ]
     .filter(Boolean)
     .join(" · ");
-  // Programmed (dated) trips offer the programme as an email-gated download.
-  const isProgrammed = !isCatalogTrip(trip) && getTripStatusLabel(trip) !== "Past Trip";
+  // Programmed (Open, dated) trips offer the programme as an email-gated download.
+  const kind = tripKind(trip);
+  const isProgrammed = kind === "open" && !isCatalogTrip(trip);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [programmeOpen, setProgrammeOpen] = useState(false);
 
   const facts = [
     { label: "Destination", value: cleanRawMarkup(trip.country) },
-    { label: "Dates", value: cleanRawMarkup(trip.dates) },
+    // Catalogue trips never show dates (client 02/11 #6).
+    { label: "Dates", value: kind === "catalogue" ? "" : cleanRawMarkup(trip.dates) },
     trip.duration ? { label: "Duration", value: cleanRawMarkup(trip.duration) } : null,
     trip.participants ? { label: "Group", value: cleanRawMarkup(trip.participants) } : null,
     { label: "Price", value: cleanRawMarkup(trip.price || "On request") },
     { label: "Status", value: getTripStatusLabel(trip) },
   ].filter((f): f is { label: string; value: string } => Boolean(f && f.value));
 
-  // "About this trip" (Admin → trip wizard → Trip Page). Imported texts start
-  // with "Click to download the programme…" — the download button replaces that.
-  const introParagraphs = (trip.intro ?? "")
-    .split(/\n+/)
-    .map((p) => p.replace(NOISE, " ").replace(/\s+/g, " ").trim())
-    .filter(Boolean);
+  // "About this trip" (Admin → trip wizard → Trip page → About this trip),
+  // shown with its formatting right under the title. "Click to download the
+  // Programme" becomes a link to the email-gated programme download.
+  const introHtml = linkProgrammeDownload(
+    trip.introHtml ? sanitizeRichHtml(trip.introHtml) : plainTextToHtml(trip.intro),
+    isProgrammed,
+  );
+  const customBlocks = (trip.customParagraphs ?? []).map((cp) => ({
+    title: cp.title,
+    html: linkProgrammeDownload(
+      cp.contentHtml ? sanitizeRichHtml(cp.contentHtml) : plainTextToHtml(cp.content),
+      isProgrammed,
+    ),
+  }));
   const introLong =
-    introParagraphs.join(" ").length +
-      (trip.customParagraphs ?? []).reduce((n, p) => n + p.title.length + p.content.length, 0) >
-    420;
+    htmlTextLength(introHtml) +
+      customBlocks.reduce((n, p) => n + p.title.length + htmlTextLength(p.html), 0) >
+    700;
+  const onAboutClick = (e: React.MouseEvent<HTMLElement>) => {
+    const link = (e.target as HTMLElement).closest(`a[${PROGRAMME_LINK_ATTR}]`);
+    if (link) {
+      e.preventDefault();
+      setProgrammeOpen(true);
+    }
+  };
 
   return (
     <PageFrame>
@@ -248,35 +274,50 @@ function TripDetail() {
           </div>
         )}
 
-        {/* About this trip — the admin's "About this trip" text, shown right
-            under the title so it is the first thing visitors read. */}
-        {(introParagraphs.length > 0 || (trip.customParagraphs?.length ?? 0) > 0) && (
-          <section aria-labelledby="about-trip" className="mt-6 max-w-4xl">
+        {/* About this trip — the admin's "About this trip" text and custom
+            paragraphs, shown right under the title as the trip introduction. */}
+        {(introHtml || customBlocks.length > 0) && (
+          <section aria-labelledby="about-trip" className="mt-6 max-w-4xl pb-2">
             <h2
               id="about-trip"
               className="text-xs md:text-sm font-extrabold uppercase tracking-[0.16em] text-[var(--ink)]/80"
             >
-              About this trip
+              {t("trip.about")}
             </h2>
             <div
               id="about-trip-text"
-              className={`mt-2 space-y-3 text-sm md:text-base leading-relaxed ${
-                introLong && !aboutOpen ? "line-clamp-4" : ""
+              onClick={onAboutClick}
+              className={`relative mt-2 ${
+                introLong && !aboutOpen ? "max-h-[13.5rem] overflow-hidden" : ""
               }`}
             >
-              {introParagraphs.map((p, i) => (
-                <p key={i}>{p}</p>
-              ))}
-              {(trip.customParagraphs ?? []).map((cp, i) => (
-                <div key={`cp-${i}`} className="pt-1">
+              {introHtml && (
+                <div
+                  className="rich-text text-sm md:text-base leading-relaxed"
+                  dangerouslySetInnerHTML={{ __html: introHtml }}
+                />
+              )}
+              {customBlocks.map((cp, i) => (
+                <div key={`cp-${i}`} className="pt-4">
                   {cp.title && (
                     <h3 className="text-sm md:text-base font-extrabold uppercase tracking-[0.08em]">
                       {cp.title}
                     </h3>
                   )}
-                  {cp.content && <p className="mt-1">{cp.content}</p>}
+                  {cp.html && (
+                    <div
+                      className="rich-text mt-1 text-sm md:text-base leading-relaxed"
+                      dangerouslySetInnerHTML={{ __html: cp.html }}
+                    />
+                  )}
                 </div>
               ))}
+              {introLong && !aboutOpen && (
+                <div
+                  aria-hidden
+                  className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[var(--paper)] to-transparent pointer-events-none"
+                />
+              )}
             </div>
             {introLong && (
               <button
@@ -286,10 +327,19 @@ function TripDetail() {
                 onClick={() => setAboutOpen((v) => !v)}
                 className="mt-2 text-xs md:text-sm font-bold uppercase tracking-[0.14em] underline underline-offset-4"
               >
-                {aboutOpen ? "Read less" : "Read more"}
+                {aboutOpen ? t("trip.readLess") : t("trip.readMore")}
               </button>
             )}
           </section>
+        )}
+        {isProgrammed && (
+          <PdfLeadDialog
+            kind="programme"
+            tripSlug={trip.slug}
+            tripName={name}
+            open={programmeOpen}
+            onOpenChange={setProgrammeOpen}
+          />
         )}
       </header>
 
