@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select";
 import {
   fetchTrip,
-  fetchBankTransferSettings,
+  fetchPaymentMethods,
   createBooking,
   confirmPaypalOrder,
   validatePublicDiscount,
@@ -44,8 +44,9 @@ export const Route = createFileRoute("/book/$slug")({
     if (trip.tripType === "catalogue") {
       throw redirect({ to: "/trips/$slug", params: { slug: trip.slug } });
     }
-    const bankSettings = await fetchBankTransferSettings();
-    return { trip, bankSettings };
+    // Admin → Payments → Payment methods: which methods to offer + the bank details.
+    const paymentMethods = await fetchPaymentMethods();
+    return { trip, paymentMethods };
   },
   head: ({ loaderData }) =>
     privateHead(loaderData ? `Book ${loaderData.trip.destination}` : "Trip not found"),
@@ -430,7 +431,7 @@ function BookingPage() {
 }
 
 function BookingForm() {
-  const { trip, bankSettings } = Route.useLoaderData();
+  const { trip, paymentMethods } = Route.useLoaderData();
   const { date: selectedDate, tourId: selectedTourId } = Route.useSearch();
   const navigate = useNavigate();
   const router = useRouter();
@@ -501,6 +502,21 @@ function BookingForm() {
   // entirely through PayPal, not Stripe.
   type Method = "paypal" | "card" | "bank";
   const [paymentMethod, setPaymentMethod] = useState<Method>("card");
+
+  // Methods switched on in Admin → Payments → Payment methods. "card" is PayPal's
+  // card funding source, so it follows the PayPal switch. If the settings can't be
+  // loaded every method stays visible (the booking endpoint still refuses one that
+  // is switched off).
+  const paypalAvailable = paymentMethods ? paymentMethods.paypal_enabled : true;
+  const bankAvailable = paymentMethods ? paymentMethods.bank_transfer_enabled : true;
+  const availableMethods: Method[] = [
+    ...(paypalAvailable ? (["card", "paypal"] as Method[]) : []),
+    ...(bankAvailable ? (["bank"] as Method[]) : []),
+  ];
+  const methodAvailable = availableMethods.includes(paymentMethod);
+  useEffect(() => {
+    if (!methodAvailable && availableMethods.length > 0) setPaymentMethod(availableMethods[0]);
+  }, [methodAvailable, availableMethods.length]);
 
   // Sync travelers count with participants array
   useEffect(() => {
@@ -658,6 +674,11 @@ function BookingForm() {
     if (step < 4) {
       setStep((s) => (s + 1) as 1 | 2 | 3 | 4);
       scrollPageToTop();
+      return;
+    }
+
+    if (!methodAvailable) {
+      setError("Online payment isn't available right now. Please contact us to complete this booking.");
       return;
     }
 
@@ -1364,43 +1385,34 @@ function BookingForm() {
                       </div>
                     ) : (
                       <>
-                        <div className="grid grid-cols-3 gap-3">
-                          <button
-                            type="button"
-                            onClick={() => setPaymentMethod("card")}
-                            className={`p-3 text-xs md:text-sm font-bold uppercase tracking-wider border border-[var(--ink)] cursor-pointer transition-colors ${
-                              paymentMethod === "card"
-                                ? "bg-[var(--ink)] text-white"
-                                : "bg-[var(--paper)] hover:bg-neutral-100"
-                            }`}
+                        {availableMethods.length === 0 ? (
+                          <div className="p-4 border border-[var(--coral)] bg-[var(--paper)] text-sm text-[var(--coral)] font-bold">
+                            Online payment isn't available right now. Please contact us to complete
+                            this booking.
+                          </div>
+                        ) : (
+                          <div
+                            className="grid gap-3"
+                            style={{ gridTemplateColumns: `repeat(${availableMethods.length}, minmax(0, 1fr))` }}
                           >
-                            Credit / Debit Card
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setPaymentMethod("paypal")}
-                            className={`p-3 text-xs md:text-sm font-bold uppercase tracking-wider border border-[var(--ink)] cursor-pointer transition-colors ${
-                              paymentMethod === "paypal"
-                                ? "bg-[var(--ink)] text-white"
-                                : "bg-[var(--paper)] hover:bg-neutral-100"
-                            }`}
-                          >
-                            PayPal
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setPaymentMethod("bank")}
-                            className={`p-3 text-xs md:text-sm font-bold uppercase tracking-wider border border-[var(--ink)] cursor-pointer transition-colors ${
-                              paymentMethod === "bank"
-                                ? "bg-[var(--ink)] text-white"
-                                : "bg-[var(--paper)] hover:bg-neutral-100"
-                            }`}
-                          >
-                            Bank Transfer
-                          </button>
-                        </div>
+                            {availableMethods.map((m) => (
+                              <button
+                                key={m}
+                                type="button"
+                                onClick={() => setPaymentMethod(m)}
+                                className={`p-3 text-xs md:text-sm font-bold uppercase tracking-wider border border-[var(--ink)] cursor-pointer transition-colors ${
+                                  paymentMethod === m
+                                    ? "bg-[var(--ink)] text-white"
+                                    : "bg-[var(--paper)] hover:bg-neutral-100"
+                                }`}
+                              >
+                                {m === "card" ? "Credit / Debit Card" : m === "paypal" ? "PayPal" : "Bank Transfer"}
+                              </button>
+                            ))}
+                          </div>
+                        )}
 
-                        {(paymentMethod === "paypal" || paymentMethod === "card") && (
+                        {methodAvailable && (paymentMethod === "paypal" || paymentMethod === "card") && (
                           <div className="pt-3 space-y-3">
                             <p className="text-xs md:text-sm text-[var(--ink)]/85">
                               {paymentMethod === "card"
@@ -1481,31 +1493,46 @@ function BookingForm() {
                           </div>
                         )}
 
-                        {paymentMethod === "bank" && (
+                        {methodAvailable && paymentMethod === "bank" && (
                           <div className="pt-3 p-4 bg-[var(--paper)] border border-[var(--ink)] space-y-2 text-xs md:text-sm font-mono">
                             <div className="font-bold uppercase text-[var(--coral)] border-b border-[var(--ink)]/20 pb-2">
                               Bank Account Details for Wire Transfer
                             </div>
-                            <div>
-                              <span className="font-bold">Account Holder:</span>{" "}
-                              {bankSettings?.bankAccountHolder ||
-                                bankSettings?.account_holder ||
-                                "Artchitectours SL"}
-                            </div>
-                            <div>
-                              <span className="font-bold">IBAN:</span>{" "}
-                              {bankSettings?.bankIban ||
-                                bankSettings?.iban ||
-                                "ES89 2100 0000 0000 0000 0000"}
-                            </div>
-                            <div>
-                              <span className="font-bold">BIC / SWIFT:</span>{" "}
-                              {bankSettings?.bankSwift || bankSettings?.swift_bic || "ESBBESMMXXX"}
-                            </div>
-                            <div>
-                              <span className="font-bold">Bank Name:</span>{" "}
-                              {bankSettings?.bankName || bankSettings?.bank_name || "CaixaBank"}
-                            </div>
+                            {/* Bank details come only from Admin → Payments → Payment methods —
+                                never a hardcoded fallback account. */}
+                            {paymentMethods?.bank_details_configured ? (
+                              <>
+                                <div>
+                                  <span className="font-bold">Account Holder:</span>{" "}
+                                  {paymentMethods.bank_account_holder}
+                                </div>
+                                <div>
+                                  <span className="font-bold">IBAN:</span>{" "}
+                                  <span className="break-all">{paymentMethods.bank_iban}</span>
+                                </div>
+                                {paymentMethods.bank_swift && (
+                                  <div>
+                                    <span className="font-bold">BIC / SWIFT:</span>{" "}
+                                    {paymentMethods.bank_swift}
+                                  </div>
+                                )}
+                                {paymentMethods.bank_name && (
+                                  <div>
+                                    <span className="font-bold">Bank Name:</span>{" "}
+                                    {paymentMethods.bank_name}
+                                  </div>
+                                )}
+                                {paymentMethods.bank_transfer_instructions && (
+                                  <p className="whitespace-pre-line pt-1">
+                                    {paymentMethods.bank_transfer_instructions}
+                                  </p>
+                                )}
+                              </>
+                            ) : (
+                              <p className="font-bold">
+                                Our team will send you the bank transfer details by email.
+                              </p>
+                            )}
                             <p className="text-[var(--ink)]/85 text-xs md:text-sm leading-relaxed pt-2 border-t border-gray-200 font-medium">
                               We'll email wire instructions and a booking reference after you
                               submit. Your spot is held for 48 hours pending transfer confirmation.
@@ -1595,7 +1622,10 @@ function BookingForm() {
                 >
                   {t.back}
                 </button>
-                {!(step === 4 && (paymentMethod === "paypal" || paymentMethod === "card")) && (
+                {!(
+                  step === 4 &&
+                  (!methodAvailable || paymentMethod === "paypal" || paymentMethod === "card")
+                ) && (
                   <button
                     type="submit"
                     disabled={submitting}
