@@ -6,7 +6,7 @@ import { WorldMap } from "@/components/ui/world-map";
 import { useMapHighlight } from "./MapHighlightContext";
 import { latLngToMapPercent, snapMapPercentToLandDot, type LatLng } from "@/lib/mapCoordinates";
 import type { Trip } from "./TripCard";
-import { getTripStatusLabel, isOnRequestPrice } from "./TripCard";
+import { getTripStatusLabel, isOnRequestPrice, isCatalogueTrip } from "./TripCard";
 import { usePalette } from "@/lib/palette";
 import { t } from "@/lib/i18n";
 import { responsiveImg, SIZES } from "@/lib/images";
@@ -1038,7 +1038,10 @@ export function MapSection({
                         </div>
 
                         <div className="mt-2.5 pt-2 border-t border-[var(--ink)]/15 flex items-center justify-between">
-                          {active.price && active.price !== "On request" ? (
+                          {/* Catalogue trips: no price line at all (#1.3). */}
+                          {isCatalogueTrip(active) ? (
+                            <span />
+                          ) : active.price && active.price !== "On request" ? (
                             <div className="text-[11px] font-extrabold text-[var(--coral-ink)]">
                               <span>PRICE: {active.price}</span>
                             </div>

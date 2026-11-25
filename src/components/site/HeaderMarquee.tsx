@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { fetchCmsPage, getCmsSection } from "@/lib/api";
 import { t } from "@/lib/i18n";
 
@@ -9,12 +9,19 @@ export function HeaderMarquee({
   animation,
   linkUrl,
   lang,
+  trailing,
 }: {
   variant?: "paper" | "coral";
   message?: string;
   animation?: string;
   linkUrl?: string;
   lang?: string;
+  /**
+   * Desktop control pinned to the right end of the bar (the language switcher,
+   * client 25/11 #2.17). Rendered outside the marquee link so links never nest;
+   * kept (in a slim desktop-only bar) when the marquee itself is switched off.
+   */
+  trailing?: ReactNode;
 }) {
   const isCoral = variant === "coral";
   const [cmsSection, setCmsSection] = useState<{
@@ -42,13 +49,17 @@ export function HeaderMarquee({
   const effectiveAnimation = animation || cmsSection?.subtitle || "animated";
   const effectiveLink = linkUrl || cmsSection?.imageUrl || "";
 
+  const hiddenBar = trailing ? (
+    <div className="hidden md:block relative h-[56px]">{trailing}</div>
+  ) : null;
+
   if (message === "" || effectiveAnimation === "disabled") {
-    return null;
+    return hiddenBar;
   }
 
   const rawMessage = message !== undefined ? message : (cmsSection?.title ?? t("marquee.header"));
   if (!rawMessage || rawMessage.trim() === "" || rawMessage === "disabled") {
-    return null;
+    return hiddenBar;
   }
 
   const isPaused = effectiveAnimation === "paused";
@@ -70,12 +81,18 @@ export function HeaderMarquee({
     </div>
   );
 
-  if (effectiveLink) {
-    return (
-      <a href={effectiveLink} className="block no-underline">
-        {inner}
-      </a>
-    );
-  }
-  return inner;
+  const bar = effectiveLink ? (
+    <a href={effectiveLink} className="block no-underline">
+      {inner}
+    </a>
+  ) : (
+    inner
+  );
+  if (!trailing) return bar;
+  return (
+    <div className="relative">
+      {bar}
+      {trailing}
+    </div>
+  );
 }

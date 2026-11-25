@@ -3,7 +3,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { fetchTrip } from "@/lib/api";
 import { privateHead } from "@/lib/seo";
 import { cleanRawMarkup, sanitizeAndFormatParagraphs } from "@/lib/sanitizeProgramText";
-import type { HotelItem } from "@/components/site/TripCard";
+import { isCatalogueTrip, showsPrice, type HotelItem } from "@/components/site/TripCard";
 
 /**
  * Printable programme of a programmed trip — the "download the programme"
@@ -47,10 +47,11 @@ function ProgrammePage() {
 
   const facts = [
     ["Destination", cleanRawMarkup(trip.country)],
-    ["Dates", cleanRawMarkup(trip.dates)],
+    // Catalogue trips: no dates and no price line at all (#1.3).
+    ["Dates", isCatalogueTrip(trip) ? "" : cleanRawMarkup(trip.dates)],
     ["Duration", trip.duration ? cleanRawMarkup(trip.duration) : ""],
     ["Group", trip.participants ? cleanRawMarkup(trip.participants) : ""],
-    ["Price", cleanRawMarkup(trip.price || "On request")],
+    ["Price", isCatalogueTrip(trip) ? "" : showsPrice(trip) ? cleanRawMarkup(trip.price) : "On request"],
   ].filter(([, v]) => v);
 
   const intro = (trip.intro ?? "")
@@ -144,7 +145,25 @@ function ProgrammePage() {
       {list("Included", trip.included)}
       {list("Not included", trip.notIncluded)}
       {list("Booking conditions", trip.bookingConditions)}
-      {list("Cancellation", trip.cancellation)}
+      {list(
+        "Transport",
+        (trip.transport ?? [])
+          .filter((tr) => tr && tr.mode && tr.departureCity)
+          .map((tr) =>
+            [String(tr.mode), `from ${tr.departureCity}`, !isCatalogueTrip(trip) && tr.price ? tr.price : ""]
+              .filter(Boolean)
+              .join(" · "),
+          ),
+      )}
+      {list(
+        "Cancellation",
+        trip.cancellation?.length
+          ? trip.cancellation
+          : [
+              ...(trip.cancellationTerms ?? []).map((r) => `${r.period}: ${r.charge}`),
+              ...(trip.cancellationNote ? [trip.cancellationNote] : []),
+            ],
+      )}
 
       <footer className="mt-10 border-t border-black pt-4 text-xs leading-relaxed">
         Artchitectours · info@artchitectours.com · +34 935 196 690 · Barcelona, Spain

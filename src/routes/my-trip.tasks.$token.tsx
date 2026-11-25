@@ -3,13 +3,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckCircle2, Lock, Upload, FileText } from "lucide-react";
 import { PageFrame } from "@/components/site/PageFrame";
 import { privateHead } from "@/lib/seo";
-import { t, tf } from "@/lib/i18n";
+import { getSiteLang, t, tf } from "@/lib/i18n";
 import {
   fetchParticipantTasks,
   saveParticipantTaskAnswer,
   uploadParticipantTaskFile,
   type ParticipantTask,
   type ParticipantTaskAnswer,
+  type ParticipantTaskStage,
   type ParticipantTasksPage,
 } from "@/lib/api";
 import { friendlyError } from "@/lib/friendlyError";
@@ -27,12 +28,70 @@ export const Route = createFileRoute("/my-trip/tasks/$token")({
 
 const STAGE_ORDER = ["registration", "post_deposit", "health_medical", "pre_departure"] as const;
 
+/** Stage as returned by the API, with the mandatory-task gating per traveller
+ *  (platform tests 25/11 §3.2): a later stage opens for a traveller only once
+ *  their required tasks of the earlier stages are done. */
+type GatedStage = ParticipantTaskStage & {
+  milestone?: boolean;
+  blockedBy?: string | null;
+  participants?: Record<string, { unlocked: boolean; blockedBy?: string | null; missing?: string[] }>;
+};
+
+const LOCAL_TEXT: Record<"en" | "es" | "fr", Record<string, string>> = {
+  en: {
+    blocked: "Complete the required tasks of “{stage}” first",
+    waiting: "Waiting for required tasks",
+    datePlaceholder: "DD/MM/YYYY",
+    dateInvalid: "Please enter a date as DD/MM/YYYY",
+  },
+  es: {
+    blocked: "Completa primero las tareas obligatorias de «{stage}»",
+    waiting: "Faltan tareas obligatorias",
+    datePlaceholder: "DD/MM/AAAA",
+    dateInvalid: "Introduce la fecha con el formato DD/MM/AAAA",
+  },
+  fr: {
+    blocked: "Terminez d’abord les tâches obligatoires de « {stage} »",
+    waiting: "Tâches obligatoires en attente",
+    datePlaceholder: "JJ/MM/AAAA",
+    dateInvalid: "Saisissez la date au format JJ/MM/AAAA",
+  },
+};
+
+function lt(key: string, vars: Record<string, string> = {}): string {
+  const text = LOCAL_TEXT[getSiteLang()]?.[key] ?? LOCAL_TEXT.en[key] ?? key;
+  return text.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? vars[name] : m));
+}
+
+/** "YYYY-MM-DD" → "DD/MM/YYYY" (client request: day-first dates everywhere). */
 function formatDate(iso?: string | null): string {
   if (!iso) return "";
-  const d = new Date(`${iso.slice(0, 10)}T00:00:00`);
-  return Number.isNaN(d.getTime())
-    ? iso
-    : d.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+  const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso);
+}
+
+/** Day-first text ("25/12/2026", "25-12-26", "25122026") → "YYYY-MM-DD" or null. */
+function parseDMY(text: string): string | null {
+  const v = text.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+  const m = v.match(/^(\d{1,2})[/.\-\s](\d{1,2})[/.\-\s](\d{2}|\d{4})$/) || v.match(/^(\d{2})(\d{2})(\d{4})$/);
+  if (!m) return null;
+  const d = Number(m[1]);
+  const mo = Number(m[2]);
+  let y = Number(m[3]);
+  if (y < 100) y += 2000;
+  if (mo < 1 || mo > 12 || d < 1 || d > new Date(Date.UTC(y, mo, 0)).getUTCDate()) return null;
+  return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
+/** Is the stage open for this traveller (milestone reached + earlier required tasks done)? */
+function stageOpenFor(stage: GatedStage, traveller: string): boolean {
+  const mine = stage.participants?.[traveller];
+  return mine ? Boolean(mine.unlocked) : Boolean(stage.unlocked);
+}
+
+function stageLabel(key?: string | null): string {
+  return key ? t(`tasks.stage.${key}`) : "";
 }
 
 function MyTripTasks() {
@@ -103,7 +162,8 @@ function MyTripTasks() {
     );
   }
 
-  const openTasks = data.stages.filter((s) => s.unlocked).flatMap((s) => s.tasks);
+  const stages = data.stages as GatedStage[];
+  const openTasks = stages.filter((s) => stageOpenFor(s, traveller)).flatMap((s) => s.tasks);
   const done = openTasks.filter((task) => answers.get(`${task.id}:${traveller}`)?.completed).length;
 
   return (
@@ -166,43 +226,58 @@ function MyTripTasks() {
         <p className="px-6 md:px-10 py-10">{t("tasks.none")}</p>
       ) : (
         <ol className="divide-y divide-[var(--ink)]">
-          {[...data.stages]
+          {[...stages]
             .sort((a, b) => STAGE_ORDER.indexOf(a.key) - STAGE_ORDER.indexOf(b.key))
-            .map((stage) => (
-              <li key={stage.key} className="px-6 md:px-10 py-8">
-                <div className="flex flex-wrap items-center gap-3">
-                  <h2 className="text-lg md:text-2xl font-bold uppercase tracking-tight">
-                    {t(`tasks.stage.${stage.key}`)}
-                  </h2>
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono font-bold uppercase tracking-[0.14em] ${
-                      stage.unlocked
-                        ? "bg-[var(--coral)] text-[var(--ink)]"
-                        : "bg-[var(--ink)]/10 text-[var(--ink)]/70"
-                    }`}
-                  >
-                    {stage.unlocked ? null : <Lock className="w-3 h-3" aria-hidden />}
-                    {stage.unlocked ? t("tasks.open") : t("tasks.locked")}
-                  </span>
-                  <span className="text-xs md:text-sm text-[var(--ink)]/70">
-                    {t(`tasks.rule.${stage.key}`)}
-                  </span>
-                </div>
-                <div className="mt-5 grid gap-4 max-w-3xl">
-                  {stage.tasks.map((task) => (
-                    <TaskField
-                      key={`${task.id}:${traveller}`}
-                      token={token}
-                      task={task}
-                      participantKey={traveller}
-                      answer={answers.get(`${task.id}:${traveller}`)}
-                      disabled={!stage.unlocked || data.booking.cancelled}
-                      onSaved={onSaved}
-                    />
-                  ))}
-                </div>
-              </li>
-            ))}
+            .map((stage) => {
+              const open = stageOpenFor(stage, traveller);
+              const mine = stage.participants?.[traveller];
+              const blockedBy = !open && stage.milestone !== false && mine?.blockedBy ? mine.blockedBy : null;
+              return (
+                <li key={stage.key} className="px-6 md:px-10 py-8">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h2 className="text-lg md:text-2xl font-bold uppercase tracking-tight">
+                      {t(`tasks.stage.${stage.key}`)}
+                    </h2>
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono font-bold uppercase tracking-[0.14em] ${
+                        open
+                          ? "bg-[var(--coral)] text-[var(--ink)]"
+                          : "bg-[var(--ink)]/10 text-[var(--ink)]/70"
+                      }`}
+                    >
+                      {open ? null : <Lock className="w-3 h-3" aria-hidden />}
+                      {open ? t("tasks.open") : blockedBy ? lt("waiting") : t("tasks.locked")}
+                    </span>
+                    <span className="text-xs md:text-sm text-[var(--ink)]/70">
+                      {t(`tasks.rule.${stage.key}`)}
+                    </span>
+                  </div>
+                  {blockedBy && (
+                    <p
+                      className="mt-3 text-sm font-bold text-[var(--coral-ink)]"
+                      role="status"
+                      data-testid={`stage-blocked-${stage.key}`}
+                    >
+                      {lt("blocked", { stage: stageLabel(blockedBy) })}
+                      {mine?.missing?.length ? `: ${mine.missing.join(", ")}` : ""}
+                    </p>
+                  )}
+                  <div className="mt-5 grid gap-4 max-w-3xl">
+                    {stage.tasks.map((task) => (
+                      <TaskField
+                        key={`${task.id}:${traveller}`}
+                        token={token}
+                        task={task}
+                        participantKey={traveller}
+                        answer={answers.get(`${task.id}:${traveller}`)}
+                        disabled={!open || data.booking.cancelled}
+                        onSaved={onSaved}
+                      />
+                    ))}
+                  </div>
+                </li>
+              );
+            })}
         </ol>
       )}
     </PageFrame>
@@ -227,7 +302,9 @@ function TaskField({
   disabled: boolean;
   onSaved: (a: ParticipantTaskAnswer) => void;
 }) {
-  const [value, setValue] = useState(answer?.text ?? "");
+  const [value, setValue] = useState(
+    task.task_type === "date" ? formatDate(answer?.text ?? "") : (answer?.text ?? ""),
+  );
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState("");
   const id = `task-${task.id}-${participantKey}`;
@@ -376,11 +453,50 @@ function TaskField({
               </a>
             )}
           </div>
+        ) : task.task_type === "date" ? (
+          <div className="flex gap-2">
+            <input
+              id={id}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder={lt("datePlaceholder")}
+              value={value}
+              disabled={disabled}
+              onChange={(e) => {
+                let raw = e.target.value.replace(/[^\d/.-]/g, "");
+                // Add the slashes while typing digits: "020" → "02/0", "02/031" → "02/03/1".
+                if (/^\d{3,8}$/.test(raw) || /^\d{2}\/\d{3,6}$/.test(raw)) {
+                  const d = raw.replace(/\D/g, "");
+                  raw =
+                    d.length <= 4
+                      ? `${d.slice(0, 2)}/${d.slice(2)}`
+                      : `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4, 8)}`;
+                }
+                setValue(raw);
+              }}
+              onBlur={() => {
+                if (!value.trim()) {
+                  if (answer?.text) save({ text: "" });
+                  return;
+                }
+                const iso = parseDMY(value);
+                if (!iso) {
+                  setError(lt("dateInvalid"));
+                  setState("error");
+                  return;
+                }
+                setValue(formatDate(iso));
+                if (iso !== (answer?.text ?? "")) save({ text: iso });
+              }}
+              className={inputClass}
+            />
+          </div>
         ) : (
           <div className="flex gap-2">
             <input
               id={id}
-              type={task.task_type === "date" ? "date" : "text"}
+              type="text"
               value={value}
               disabled={disabled}
               onChange={(e) => setValue(e.target.value)}

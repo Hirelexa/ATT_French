@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MessageCircle, X, Send, User, Mail, Sparkles, CheckCircle2, ArrowRight, Edit2 } from "lucide-react";
 import { fetchTrip, createInquiry, DEFAULT_MOT_TRIPS } from "@/lib/api";
 import type { Trip, HotelItem, TripPackage } from "./TripCard";
+import { isCatalogueTrip } from "./TripCard";
+import { formatDateDMY } from "@/lib/dates";
 
 type BotLink = { label: string; href: string; isLeadAction?: boolean };
 type ChatMessage = { role: "user" | "bot"; text: string; links?: BotLink[] };
@@ -113,8 +115,9 @@ function priceNumber(trip: Trip): number | null {
   return m ? Number(m[1]) : null;
 }
 
+// Catalogue trips never show a price (platform tests 25/11 #1.3).
 function hasPrice(trip: Trip): boolean {
-  return Boolean(trip.price) && !/on request/i.test(trip.price);
+  return !isCatalogueTrip(trip) && Boolean(trip.price) && !/on request/i.test(trip.price);
 }
 
 function tripSummaryLine(trip: Trip): string {
@@ -351,7 +354,7 @@ async function respond(
     const links: BotLink[] = [
       { label: `Open ${detail.destination} page`, href: `/trips/${detail.slug}` },
     ];
-    if (isScheduled(detail) || hasPrice(detail)) {
+    if (!isCatalogueTrip(detail) && (isScheduled(detail) || hasPrice(detail))) {
       links.push({ label: "Book this trip", href: `/book/${detail.slug}` });
     }
     links.push({ label: `Request Advisor Quote for ${detail.destination}`, href: "#lead" });
@@ -409,6 +412,12 @@ async function respond(
       );
     }
     if (/price|cost|how much|fee|package|deposit/.test(q)) {
+      if (isCatalogueTrip(detail)) {
+        return bot(
+          `${detail.destination} is organised on request for your group and dates. Ask an advisor for a tailor-made programme and budget.`,
+          links,
+        );
+      }
       const pk = detail.packages ?? [];
       if (pk.length)
         return bot(`Pricing for ${detail.destination}:\n${pk.map(packageLine).join("\n")}`, links);
@@ -432,7 +441,7 @@ async function respond(
           .slice(0, 6)
           .map(
             (d) =>
-              `• ${new Date(d.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}${d.availableSlots ? ` — ${d.availableSlots} places` : ""}`,
+              `• ${formatDateDMY(d.date) || d.date}${d.availableSlots ? ` — ${d.availableSlots} places` : ""}`,
           )
           .join("\n");
         return bot(`Departures for ${detail.destination}:\n${rows}`, links);

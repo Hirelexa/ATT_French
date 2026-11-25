@@ -40,7 +40,10 @@ import { createFileRoute, notFound, useNavigate, useRouter } from "@tanstack/rea
 import { PayPalScriptProvider, PayPalButtons, FUNDING } from "@paypal/react-paypal-js";
 import { PageFrame } from "@/components/site/PageFrame";
 import { MotCalendarPicker } from "@/components/site/MotCalendarPicker";
+import { DateInputDMY } from "@/components/site/DateInputDMY";
 import { getToken, getUser } from "@/lib/auth";
+import { addDaysISO, formatDateDMY, todayISO } from "@/lib/dates";
+import { scrollElementToTop, scrollPageToTop } from "@/lib/scroll";
 import {
   EMPTY_TRAVELLER,
   bedsFor,
@@ -526,6 +529,11 @@ export interface MotBookingWizardProps {
   availableDates?: string[];
   bankSettings?: BankTransferSettings;
   onBookingComplete?: (res: MotCheckoutResponse) => void;
+  /**
+   * Rendered inside the trip page (#customize on /make-your-own-trip/<slug>): a step
+   * change scrolls to the top of the wizard, not to the top of the page.
+   */
+  embedded?: boolean;
 }
 
 export function MotBookingWizard({
@@ -533,6 +541,7 @@ export function MotBookingWizard({
   availableDates = [],
   bankSettings,
   onBookingComplete,
+  embedded = false,
 }: MotBookingWizardProps) {
   return (
     <PayPalScriptProvider
@@ -543,6 +552,7 @@ export function MotBookingWizard({
         availableDates={availableDates}
         bankSettings={bankSettings}
         onBookingComplete={onBookingComplete}
+        embedded={embedded}
       />
     </PayPalScriptProvider>
   );
@@ -553,6 +563,7 @@ function BookInner({
   availableDates = [],
   bankSettings,
   onBookingComplete,
+  embedded = false,
 }: MotBookingWizardProps) {
   const navigate = useNavigate();
   const router = useRouter();
@@ -670,21 +681,14 @@ function BookInner({
   const cityDaysMap = useMemo(() => {
     const map: Record<string, Array<{ dayNumber: number; dateStr: string; dayIndex: number }>> = {};
     let currentDay = 1;
-    const startD = startDate ? new Date(startDate) : null;
 
     for (const c of trip.city_nights) {
       const nights = nightsByCity[c.city] ?? c.nights;
       map[c.city] = [];
       for (let i = 0; i < nights; i++) {
-        let dateFormatted = "";
-        if (startD && !isNaN(startD.getTime())) {
-          const curDate = new Date(startD);
-          curDate.setDate(curDate.getDate() + (currentDay - 1));
-          const dd = String(curDate.getDate()).padStart(2, "0");
-          const mm = String(curDate.getMonth() + 1).padStart(2, "0");
-          const yyyy = curDate.getFullYear();
-          dateFormatted = `${dd}/${mm}/${yyyy}`;
-        }
+        // Local calendar arithmetic: `new Date("YYYY-MM-DD")` is UTC midnight and
+        // showed the previous day west of Greenwich.
+        const dateFormatted = formatDateDMY(addDaysISO(startDate, currentDay - 1));
         map[c.city].push({
           dayNumber: currentDay,
           dateStr: dateFormatted,
@@ -799,14 +803,9 @@ function BookInner({
     setMultiLegs((prev) => {
       if (prev.length >= 6) return prev;
       const last = prev[prev.length - 1];
-      let nextDate = last?.departDate || startDate;
-      if (nextDate) {
-        const d = new Date(nextDate);
-        if (!isNaN(d.getTime())) {
-          d.setDate(d.getDate() + 3);
-          nextDate = d.toISOString().slice(0, 10);
-        }
-      }
+      // +3 calendar days (setDate + toISOString drifted a day across DST / west of UTC).
+      const base = last?.departDate || startDate;
+      const nextDate = addDaysISO(base, 3) || base;
       return [
         ...prev,
         {
@@ -829,11 +828,8 @@ function BookInner({
     setMultiReturn(on);
     if (on && !multiReturnDate) {
       const base = multiLegs[multiLegs.length - 1]?.departDate || startDate;
-      const d = new Date(base);
-      if (base && !isNaN(d.getTime())) {
-        d.setDate(d.getDate() + 3);
-        setMultiReturnDate(d.toISOString().slice(0, 10));
-      }
+      const next = addDaysISO(base, 3);
+      if (next) setMultiReturnDate(next);
     }
   };
 
@@ -951,6 +947,23 @@ function BookInner({
   const [result, setResult] = useState<MotCheckoutResponse | null>(null);
   const [showFlightTicketModal, setShowFlightTicketModal] = useState(false);
   const [showTripTicketModal, setShowTripTicketModal] = useState(false);
+
+  // Client feedback 25/11 #2.14: every step change (Next, Back, the review's "Edit"
+  // links) and the confirmation screen start at the top of the wizard. The window is
+  // the scroll container. Standalone /book page → top of the page; embedded in the
+  // trip page (#customize) → top of the wizard. Focus moves to the step heading
+  // (without scrolling) so keyboard and screen-reader users land there too.
+  const wizardTopRef = useRef<HTMLDivElement>(null);
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const shownStep = useRef({ step, result });
+  useEffect(() => {
+    const prev = shownStep.current;
+    if (prev.step === step && prev.result === result) return; // first render
+    shownStep.current = { step, result };
+    if (embedded) scrollElementToTop(wizardTopRef.current, 8);
+    else scrollPageToTop();
+    stepHeadingRef.current?.focus({ preventScroll: true });
+  }, [step, result, embedded]);
 
   // If the group size changes and the chosen rooms no longer fit it, fall back to a matching layout.
   useEffect(() => {
@@ -1154,13 +1167,10 @@ function BookInner({
     };
   }, [quote, paymentMethod, paymentPlan, trip.currency, trip.flight_card_fee_percent]);
 
-  const standardReturnDate = useMemo(() => {
-    if (!startDate) return "";
-    const d = new Date(startDate);
-    if (isNaN(d.getTime())) return "";
-    d.setDate(d.getDate() + totalNights);
-    return d.toISOString().slice(0, 10);
-  }, [startDate, totalNights]);
+  const standardReturnDate = useMemo(
+    () => addDaysISO(startDate, totalNights),
+    [startDate, totalNights],
+  );
 
   useEffect(() => {
     if (startDate) {
@@ -1279,10 +1289,11 @@ function BookInner({
     if (!startDate) return;
     setHotelLoading(city);
     try {
-      const checkin = startDate;
-      const checkout = new Date(new Date(startDate).getTime() + (nightsByCity[city] ?? 1) * 864e5)
-        .toISOString()
-        .slice(0, 10);
+      // The city's own nights: a later city checks in after the earlier stays.
+      // Calendar-day arithmetic (adding 24 h and toISOString drifted across DST).
+      const firstDay = cityDaysMap[city]?.[0]?.dayNumber ?? 1;
+      const checkin = addDaysISO(startDate, firstDay - 1) || startDate;
+      const checkout = addDaysISO(checkin, nightsByCity[city] ?? 1);
       const list = await searchMotHotels({
         slug: trip.slug,
         city,
@@ -1536,6 +1547,7 @@ function BookInner({
   }
 
   // Steps 1–2 validate on click and explain what is wrong (instead of a silently dead Next button).
+  // The step-change effect above scrolls to the top of the new step.
   const goNext = () => {
     if (canNext()) {
       setStep((s) => s + 1);
@@ -1565,11 +1577,11 @@ function BookInner({
     if (flightMode === "arrange" && flightTripType === "multi_city") {
       const parts = multiLegs.map(
         (leg, idx) =>
-          `Leg ${idx + 1}: ${leg.fromDraft || leg.from?.iata || "?"} → ${leg.toDraft || leg.to?.iata || "?"} on ${leg.departDate || "TBD"}`,
+          `Leg ${idx + 1}: ${leg.fromDraft || leg.from?.iata || "?"} → ${leg.toDraft || leg.to?.iata || "?"} on ${formatDateDMY(leg.departDate) || "TBD"}`,
       );
       if (multiReturn) {
         parts.push(
-          `Return: ${multiReturnFrom?.toDraft || multiReturnFrom?.to?.iata || "?"} → ${multiReturnTo?.fromDraft || multiReturnTo?.from?.iata || "?"} on ${multiReturnDate || "TBD"}`,
+          `Return: ${multiReturnFrom?.toDraft || multiReturnFrom?.to?.iata || "?"} → ${multiReturnTo?.fromDraft || multiReturnTo?.from?.iata || "?"} on ${formatDateDMY(multiReturnDate) || "TBD"}`,
         );
       }
       return `Multi-Destination Flight Request (${parts.length} legs):\n${parts.join("\n")}${flightNotes ? `\n\nNotes: ${flightNotes}` : ""}`;
@@ -1612,8 +1624,8 @@ function BookInner({
     const lines = [
       "FLIGHT REQUEST — please arrange manually",
       `Route: ${from || "—"} → ${to || "—"}`,
-      `Depart: ${flightDepart || "—"}`,
-      flightOneWay ? "" : `Return: ${flightReturn || "—"}`,
+      `Depart: ${formatDateDMY(flightDepart) || "—"}`,
+      flightOneWay ? "" : `Return: ${formatDateDMY(flightReturn) || "—"}`,
       `Travellers: ${paxBits.join(", ")}`,
       `Preferences: ${prefs.join(", ")}`,
       flightNotes.trim() ? `Notes: ${flightNotes.trim()}` : "",
@@ -1779,10 +1791,14 @@ function BookInner({
     const breakdown = quote?.breakdown;
 
     return (
-      <div className="w-full">
+      <div className="w-full" ref={wizardTopRef}>
         <div className="max-w-2xl mx-auto px-5 md:px-8 py-12 md:py-16 font-mono">
           <div className="text-center mb-8">
-            <h1 className="text-4xl md:text-5xl font-bold uppercase mb-3 tracking-tight">
+            <h1
+              ref={stepHeadingRef}
+              tabIndex={-1}
+              className="text-4xl md:text-5xl font-bold uppercase mb-3 tracking-tight outline-none"
+            >
               {SUMMARY_COPY.thankYou}
             </h1>
             <p className="text-base text-[var(--ink)]/70">
@@ -1872,12 +1888,12 @@ function BookInner({
                   <div className="space-y-1 text-sm">
                     <div className="flex justify-between">
                       <span className="text-[var(--ink)]/70">{SUMMARY_COPY.start}:</span>
-                      <span className="font-medium">{startDate}</span>
+                      <span className="font-medium">{formatDateDMY(startDate)}</span>
                     </div>
                     {standardReturnDate && (
                       <div className="flex justify-between">
                         <span className="text-[var(--ink)]/70">{SUMMARY_COPY.returnDate}:</span>
-                        <span className="font-medium">{standardReturnDate}</span>
+                        <span className="font-medium">{formatDateDMY(standardReturnDate)}</span>
                       </div>
                     )}
                     {durationAdjust !== 0 && (
@@ -1887,7 +1903,7 @@ function BookInner({
                     )}
                     {wantsPreNight && (
                       <div className="text-[var(--ink)]/70 text-xs">
-                        {SUMMARY_COPY.preNight(preNightDate)}
+                        {SUMMARY_COPY.preNight(formatDateDMY(preNightDate))}
                       </div>
                     )}
                   </div>
@@ -2059,12 +2075,12 @@ function BookInner({
                       </div>
                       <div className="text-[var(--ink)]/70 flex justify-between">
                         <span>{SUMMARY_COPY.depart}:</span>
-                        <span>{flightDepart || startDate || "—"}</span>
+                        <span>{formatDateDMY(flightDepart || startDate) || "—"}</span>
                       </div>
                       {!flightOneWay && (
                         <div className="text-[var(--ink)]/70 flex justify-between">
                           <span>{SUMMARY_COPY.return}:</span>
-                          <span>{flightReturn || standardReturnDate || "—"}</span>
+                          <span>{formatDateDMY(flightReturn || standardReturnDate) || "—"}</span>
                         </div>
                       )}
                     </>
@@ -2076,12 +2092,12 @@ function BookInner({
                       </div>
                       <div className="text-[var(--ink)]/70 flex justify-between">
                         <span>{SUMMARY_COPY.depart}:</span>
-                        <span>{flightDepart || startDate || "—"}</span>
+                        <span>{formatDateDMY(flightDepart || startDate) || "—"}</span>
                       </div>
                       {!flightOneWay && (
                         <div className="text-[var(--ink)]/70 flex justify-between">
                           <span>{SUMMARY_COPY.return}:</span>
-                          <span>{flightReturn || standardReturnDate || "—"}</span>
+                          <span>{formatDateDMY(flightReturn || standardReturnDate) || "—"}</span>
                         </div>
                       )}
                       {flightNotes && (
@@ -2209,7 +2225,7 @@ function BookInner({
                       <div>
                         <span className="font-medium">{s.name}</span>
                         <span className="text-[var(--ink)]/60 text-xs">
-                          {s.due_date ? ` · ${s.due_date}` : ""}
+                          {s.due_date ? ` · ${formatDateDMY(s.due_date)}` : ""}
                           {s.status ? ` · ${s.status.toUpperCase()}` : ""}
                         </span>
                       </div>
@@ -2323,27 +2339,46 @@ function BookInner({
   }
 
   return (
-    <div className="w-full">
+    <div className="w-full" ref={wizardTopRef} data-mot-wizard>
       <div className="w-full max-w-screen-2xl mx-auto px-5 md:px-10 lg:px-14 py-10 md:py-14 flex flex-col lg:flex-row gap-10 lg:gap-14 font-mono">
         {/* main column — min-w-0 so the calendar can shrink instead of pushing
             the summary panel below it */}
         <div className="min-w-0 lg:flex-1">
-          <h1 className="text-3xl md:text-4xl font-bold uppercase mb-8">Build your trip</h1>
+          <h1
+            ref={stepHeadingRef}
+            tabIndex={-1}
+            className="text-3xl md:text-4xl font-bold uppercase mb-8 outline-none"
+          >
+            Build your trip
+          </h1>
 
-          {/* stepper */}
+          {/* stepper — completed steps can be reopened (the step change scrolls to the top) */}
           <ol className="flex flex-wrap gap-2.5 mb-10 text-sm md:text-base uppercase font-bold">
             {STEPS.map((s, i) => (
               <li
                 key={s}
-                className={`px-4 py-2.5 border-2 ${
+                aria-current={i === step ? "step" : undefined}
+                className={`border-2 ${
                   i === step
-                    ? "bg-[var(--coral)] text-white border-[var(--ink)] shadow-[3px_3px_0_0_var(--ink)]"
+                    ? "px-4 py-2.5 bg-[var(--coral)] text-white border-[var(--ink)] shadow-[3px_3px_0_0_var(--ink)]"
                     : i < step
                       ? "bg-[var(--paleblue)] border-[var(--ink)]"
-                      : "border-[var(--ink)]/30 text-[var(--ink)]/40"
+                      : "px-4 py-2.5 border-[var(--ink)]/30 text-[var(--ink)]/40"
                 }`}
               >
-                {i + 1}. {s}
+                {i < step ? (
+                  <button
+                    type="button"
+                    onClick={() => setStep(i)}
+                    className="px-4 py-2.5 uppercase font-bold cursor-pointer hover:underline underline-offset-4"
+                  >
+                    {i + 1}. {s}
+                  </button>
+                ) : (
+                  <>
+                    {i + 1}. {s}
+                  </>
+                )}
               </li>
             ))}
           </ol>
@@ -2517,18 +2552,21 @@ function BookInner({
                     : ""}
                 </label>
                 {wantsPreNight && (
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-                    <input
-                      type="date"
+                  <div>
+                    <label
+                      htmlFor="pre-night-date"
+                      className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70"
+                    >
+                      Extra night date (DD/MM/YYYY)
+                    </label>
+                    <DateInputDMY
+                      id="pre-night-date"
                       value={preNightDate}
-                      onChange={(e) => setPreNightDate(e.target.value)}
-                      className={FIELD + " w-full sm:w-64"}
+                      min={todayISO()}
+                      onChange={setPreNightDate}
+                      className="w-full sm:w-64"
+                      inputClassName={FIELD}
                     />
-                    {preNightDate && (
-                      <span className="text-xs font-mono font-bold text-[var(--ink)]/80">
-                        ({formatDateDMY(preNightDate)})
-                      </span>
-                    )}
                   </div>
                 )}
               </div>
@@ -2642,7 +2680,8 @@ function BookInner({
                             {c.city}
                           </h3>
                           <span className="text-xs text-[var(--ink)]/60 font-semibold">
-                            {nights} {nights > 1 ? "nights" : "night"} stay · {startDate}
+                            {nights} {nights > 1 ? "nights" : "night"} stay ·{" "}
+                            {cDays[0]?.dateStr || formatDateDMY(startDate)}
                           </span>
                         </div>
                       </div>
@@ -2779,7 +2818,7 @@ function BookInner({
                         )}
                         <span>
                           {isShort
-                            ? `⚠ ${accommodated} of ${numPax} travelers accommodated. Please add rooms for NaN more traveler.`
+                            ? `⚠ ${accommodated} of ${numPax} travelers accommodated. Please add rooms for ${numPax - accommodated} more traveler${numPax - accommodated === 1 ? "" : "s"}.`
                             : accommodated === numPax
                               ? `✓ All ${numPax} travelers accommodated (${accommodated} bed assigned)`
                               : `✓ Accommodates all ${numPax} travelers (${accommodated} beds assigned)`}
@@ -3287,16 +3326,19 @@ function BookInner({
                                 placeholder="Destination airport or city"
                               />
                               <div>
-                                <label className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70">
+                                <label
+                                  htmlFor={`leg-${idx}-date`}
+                                  className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70"
+                                >
                                   Departure date (DD/MM/YYYY)
                                 </label>
-                                <input
-                                  type="date"
+                                <DateInputDMY
+                                  id={`leg-${idx}-date`}
                                   value={leg.departDate}
-                                  onChange={(e) =>
-                                    updateMultiLeg(idx, "departDate", e.target.value)
-                                  }
-                                  className={FIELD + " w-full"}
+                                  min={todayISO()}
+                                  onChange={(iso) => updateMultiLeg(idx, "departDate", iso)}
+                                  className="w-full"
+                                  inputClassName={FIELD}
                                 />
                               </div>
                             </div>
@@ -3366,13 +3408,13 @@ function BookInner({
                                 >
                                   Return date (DD/MM/YYYY)
                                 </label>
-                                <input
+                                <DateInputDMY
                                   id="multi-return-date"
-                                  type="date"
                                   value={multiReturnDate}
-                                  min={multiReturnFrom?.departDate || undefined}
-                                  onChange={(e) => setMultiReturnDate(e.target.value)}
-                                  className={FIELD + " w-full"}
+                                  min={multiReturnFrom?.departDate || todayISO()}
+                                  onChange={setMultiReturnDate}
+                                  className="w-full"
+                                  inputClassName={FIELD}
                                 />
                               </div>
                             </div>
@@ -3396,26 +3438,36 @@ function BookInner({
                           placeholder="Destination airport"
                         />
                         <div>
-                          <label className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70">
+                          <label
+                            htmlFor="flight-depart-date"
+                            className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70"
+                          >
                             Departure date (DD/MM/YYYY)
                           </label>
-                          <input
-                            type="date"
+                          <DateInputDMY
+                            id="flight-depart-date"
                             value={flightDepart}
-                            onChange={(e) => setFlightDepart(e.target.value)}
-                            className={FIELD + " w-full"}
+                            min={todayISO()}
+                            onChange={setFlightDepart}
+                            className="w-full"
+                            inputClassName={FIELD}
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70">
+                          <label
+                            htmlFor="flight-return-date"
+                            className="block text-xs font-bold uppercase mb-1 text-[var(--ink)]/70"
+                          >
                             Return date (DD/MM/YYYY)
                           </label>
-                          <input
-                            type="date"
+                          <DateInputDMY
+                            id="flight-return-date"
                             value={flightReturn}
+                            min={flightDepart || todayISO()}
                             disabled={flightOneWay}
-                            onChange={(e) => setFlightReturn(e.target.value)}
-                            className={FIELD + " w-full disabled:opacity-40"}
+                            onChange={setFlightReturn}
+                            className="w-full"
+                            inputClassName={FIELD}
                           />
                         </div>
                       </div>
@@ -3857,7 +3909,7 @@ function BookInner({
                       Dates & Total Duration
                     </span>
                     <div className="font-bold text-sm text-[var(--ink)]">
-                      {startDate || "—"} → {standardReturnDate || "—"}
+                      {formatDateDMY(startDate) || "—"} → {formatDateDMY(standardReturnDate) || "—"}
                     </div>
                     <span className="text-[11px] text-[var(--coral)] font-semibold">
                       {totalNights} nights total
@@ -4131,7 +4183,7 @@ function BookInner({
                     </div>
                     <p className="text-[11px] text-[var(--ink)]/70">
                       No flights are booked through Artchitectours for this reservation. You will
-                      meet the group directly in the destination on {startDate}.
+                      meet the group directly in the destination on {formatDateDMY(startDate)}.
                     </p>
                   </div>
                 )}
@@ -5146,12 +5198,12 @@ function BookInner({
                 <div className="space-y-0.5 text-xs">
                   <div className="flex justify-between">
                     <span className="text-[var(--ink)]/70">{SUMMARY_COPY.start}:</span>
-                    <span className="font-medium">{startDate}</span>
+                    <span className="font-medium">{formatDateDMY(startDate)}</span>
                   </div>
                   {standardReturnDate && (
                     <div className="flex justify-between">
                       <span className="text-[var(--ink)]/70">{SUMMARY_COPY.returnDate}:</span>
-                      <span className="font-medium">{standardReturnDate}</span>
+                      <span className="font-medium">{formatDateDMY(standardReturnDate)}</span>
                     </div>
                   )}
                   {durationAdjust !== 0 && (
@@ -5161,7 +5213,7 @@ function BookInner({
                   )}
                   {wantsPreNight && (
                     <div className="text-[var(--ink)]/70 text-[11px]">
-                      {SUMMARY_COPY.preNight(preNightDate)}
+                      {SUMMARY_COPY.preNight(formatDateDMY(preNightDate))}
                     </div>
                   )}
                 </div>
@@ -5266,12 +5318,12 @@ function BookInner({
                     </div>
                     <div className="text-[var(--ink)]/70 flex justify-between">
                       <span>{SUMMARY_COPY.depart}:</span>
-                      <span>{flightDepart || startDate || "—"}</span>
+                      <span>{formatDateDMY(flightDepart || startDate) || "—"}</span>
                     </div>
                     {!flightOneWay && (
                       <div className="text-[var(--ink)]/70 flex justify-between">
                         <span>{SUMMARY_COPY.return}:</span>
-                        <span>{flightReturn || standardReturnDate || "—"}</span>
+                        <span>{formatDateDMY(flightReturn || standardReturnDate) || "—"}</span>
                       </div>
                     )}
                     {selectedFlight && (
@@ -5291,12 +5343,12 @@ function BookInner({
                     </div>
                     <div className="text-[var(--ink)]/70 flex justify-between">
                       <span>{SUMMARY_COPY.depart}:</span>
-                      <span>{flightDepart || startDate || "—"}</span>
+                      <span>{formatDateDMY(flightDepart || startDate) || "—"}</span>
                     </div>
                     {!flightOneWay && (
                       <div className="text-[var(--ink)]/70 flex justify-between">
                         <span>{SUMMARY_COPY.return}:</span>
-                        <span>{flightReturn || standardReturnDate || "—"}</span>
+                        <span>{formatDateDMY(flightReturn || standardReturnDate) || "—"}</span>
                       </div>
                     )}
                     {flightNotes && (
@@ -5424,7 +5476,7 @@ function BookInner({
                   <div key={i} className="flex justify-between py-1 text-xs">
                     <span className="text-[var(--ink)]/60">
                       {s.name}
-                      {s.due_date ? ` · ${s.due_date}` : ""}
+                      {s.due_date ? ` · ${formatDateDMY(s.due_date)}` : ""}
                     </span>
                     <span>{money(s.amount, s.currency)}</span>
                   </div>
@@ -5767,36 +5819,7 @@ function AirportPicker({
   );
 }
 
-function formatDateDMY(val?: string | null): string {
-  if (!val) return "";
-  const trimmed = String(val).trim();
-  if (!trimmed) return "";
-
-  if (/^\d{2}\/\d{2}\/\d{4}$/.test(trimmed)) return trimmed;
-
-  const ymdMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(trimmed);
-  if (ymdMatch) {
-    const [, y, m, d] = ymdMatch;
-    return `${d}/${m}/${y}`;
-  }
-
-  const mdyMatch = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(trimmed);
-  if (mdyMatch) {
-    const [, m, d, y] = mdyMatch;
-    return `${d.padStart(2, "0")}/${m.padStart(2, "0")}/${y}`;
-  }
-
-  const parsed = new Date(trimmed);
-  if (!isNaN(parsed.getTime())) {
-    const day = String(parsed.getDate()).padStart(2, "0");
-    const month = String(parsed.getMonth() + 1).padStart(2, "0");
-    const year = parsed.getFullYear();
-    return `${day}/${month}/${year}`;
-  }
-
-  return trimmed;
-}
-
+// Flight times: "DD/MM/YYYY HH:MM" (24 h) with the airport's wall clock kept.
 function fmtDT(v?: string | null) {
   if (!v) return "";
   const trimmed = String(v).trim();
@@ -5914,7 +5937,7 @@ function flightLegLabel(
 function flightLegsProblem(
   legs: Array<{ origin?: string; destination?: string; departure_date: string }>,
 ): string | null {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   for (let i = 0; i < legs.length; i++) {
     const leg = legs[i];
     const label = legs.length > 1 ? `Flight Leg ${i + 1}: ` : "";
@@ -7198,7 +7221,8 @@ function TripTicketModal({
               <div className="text-base font-bold uppercase text-[var(--ink)]">{trip.title}</div>
               <div className="grid sm:grid-cols-2 gap-2 text-[var(--ink)]/80">
                 <div>
-                  <strong>{t.dates}:</strong> {startDate} ➔ {standardReturnDate}
+                  <strong>{t.dates}:</strong> {formatDateDMY(startDate)} ➔{" "}
+                  {formatDateDMY(standardReturnDate)}
                 </div>
                 <div>
                   <strong>{t.roomConfig}:</strong> Single: {rooms.single}, Double: {rooms.double},
@@ -7294,7 +7318,7 @@ function TripTicketModal({
                   {scheduleItems.map((s, idx) => (
                     <div key={idx} className="flex justify-between text-[11px]">
                       <span>
-                        {s.name} {s.due_date ? `(${s.due_date})` : ""}
+                        {s.name} {s.due_date ? `(${formatDateDMY(s.due_date)})` : ""}
                       </span>
                       <span className="font-bold">
                         {Number(s.amount).toFixed(2)} {s.currency || currency}

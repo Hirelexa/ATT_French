@@ -1,7 +1,8 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { t, tf } from "@/lib/i18n";
-import { tripKind } from "@/components/site/TripCard";
+import { tripKind, isCatalogueTrip, showsPrice } from "@/components/site/TripCard";
+import { formatDateDMY } from "@/lib/dates";
 import { useNavigate } from "@tanstack/react-router";
 import { CatalogBudgetDialog } from "@/components/site/CatalogBudgetDialog";
 import type { Trip, HotelItem } from "@/components/site/TripCard";
@@ -273,11 +274,14 @@ function HotelsPanel({
   hotels,
   destination,
   note,
+  hidePrices = false,
 }: {
   hotels: NonNullable<Trip["hotels"]>;
   destination?: string;
   /** Optional "arrange your own hotel" note (per-trip admin switch, never on Open trips). */
   note?: string;
+  /** Catalogue trips never show prices. */
+  hidePrices?: boolean;
 }) {
   const noteBlock = note ? (
     <p className="text-xs md:text-sm leading-relaxed text-[var(--ink)]/80 border-t border-[var(--ink)]/20 pt-3">
@@ -323,7 +327,7 @@ function HotelsPanel({
                   {cleanRawMarkup(item.rating)}
                 </div>
               )}
-              {item?.price && (
+              {item?.price && !hidePrices && (
                 <div className="text-xs md:text-sm font-bold text-[var(--coral-ink)]">
                   {cleanRawMarkup(item.price)}
                 </div>
@@ -337,6 +341,21 @@ function HotelsPanel({
   );
 }
 
+const TRANSPORT_LABEL: Record<string, string> = {
+  FLIGHTS: "Flights",
+  FLIGHT: "Flight",
+  TRAIN: "Train",
+  CAR: "Car",
+};
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">
+      {children}
+    </div>
+  );
+}
+
 function PriceTermsPanel({
   trip,
   departures,
@@ -346,22 +365,51 @@ function PriceTermsPanel({
   departures: NonNullable<Trip["departures"]>;
   onProceedToBudget: (date?: string) => void;
 }) {
+  // Catalogue trips: no price, no deposit, no dates — the conditions and an
+  // enquiry button instead (client decision 25/11, #1.3).
+  const catalogue = isCatalogueTrip(trip);
+  // Make Your Own Trip pages reuse this panel; their single "transportation"
+  // text is not a departure-city option, so the block is for trips only.
+  const isMot = (trip.bookingCtaLabel || "").toLowerCase().includes("customize");
+  const transport = isMot ? [] : (trip.transport ?? []).filter((tr) => tr && tr.mode && tr.departureCity);
+  const cancellationLines = trip.cancellation ?? [];
+  const cancellationTerms = (trip.cancellationTerms ?? []).filter((r) => r && (r.period || r.charge));
   return (
     <div className="space-y-6">
-      <div>
-        <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-1.5">
-          Price
+      {catalogue ? (
+        <div data-testid="catalogue-enquiry">
+          <SectionTitle>Tailor-made trip</SectionTitle>
+          <p className="text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium mb-3">
+            This trip is organised on request for your group and dates. Ask us for a tailor-made
+            programme and budget.
+          </p>
+          <button
+            type="button"
+            onClick={() => onProceedToBudget()}
+            className="bg-[var(--coral)] hover:opacity-90 text-[var(--ink)] font-mono font-extrabold text-sm uppercase px-5 py-2 rounded-full border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] cursor-pointer"
+          >
+            {(trip.bookingCtaLabel || "Get my budget").toUpperCase()}
+          </button>
         </div>
-        <div className="text-2xl md:text-3xl font-black text-[var(--coral-ink)]">
-          {cleanRawMarkup(trip.price || "On request")}
-        </div>
-      </div>
-
-      {departures.length > 0 && (
+      ) : (
         <div>
-          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">
-            Available departures
+          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-1.5">
+            Price
           </div>
+          <div className="text-2xl md:text-3xl font-black text-[var(--coral-ink)]">
+            {showsPrice(trip) ? cleanRawMarkup(trip.price) : "On request"}
+          </div>
+          {trip.bookingLeadDays ? (
+            <p className="mt-1.5 text-xs md:text-sm text-[var(--ink)]/80 font-medium">
+              Bookings close {trip.bookingLeadDays} days before departure.
+            </p>
+          ) : null}
+        </div>
+      )}
+
+      {!catalogue && departures.length > 0 && (
+        <div>
+          <SectionTitle>Available departures</SectionTitle>
           <div className="space-y-2">
             {departures.map((d) => {
               const isFull = (d.availableSlots ?? 0) <= 0;
@@ -376,7 +424,7 @@ function PriceTermsPanel({
                       : "border-[var(--ink)]/30 hover:border-[var(--ink)] hover:bg-[var(--coral)] hover:text-[var(--ink)] cursor-pointer"
                   }`}
                 >
-                  <span>{cleanRawMarkup(d.date)}</span>
+                  <span>{formatDateDMY(d.date) || cleanRawMarkup(d.date)}</span>
                   <span className="text-xs font-semibold">
                     {isFull ? "Full" : `${d.availableSlots} spots`}
                   </span>
@@ -389,9 +437,7 @@ function PriceTermsPanel({
 
       {(trip.included?.length ?? 0) > 0 && (
         <div>
-          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">
-            Included
-          </div>
+          <SectionTitle>Included</SectionTitle>
           <ul className="space-y-1.5">
             {trip.included!.map((item, i) => (
               <li
@@ -407,9 +453,7 @@ function PriceTermsPanel({
 
       {(trip.notIncluded?.length ?? 0) > 0 && (
         <div>
-          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">
-            Not included
-          </div>
+          <SectionTitle>Not included</SectionTitle>
           <ul className="space-y-1.5">
             {trip.notIncluded!.map((item, i) => (
               <li
@@ -423,11 +467,32 @@ function PriceTermsPanel({
         </div>
       )}
 
+      {/* Trip-level transport options (admin wizard → Trip page → Transport, #2.16). */}
+      {transport.length > 0 && (
+        <div data-testid="trip-transport">
+          <SectionTitle>Transport</SectionTitle>
+          <ul className="space-y-1.5">
+            {transport.map((tr, i) => (
+              <li
+                key={i}
+                className="flex flex-wrap items-baseline gap-x-2 text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium"
+              >
+                <span className="font-extrabold uppercase tracking-wide">
+                  {TRANSPORT_LABEL[String(tr.mode).toUpperCase()] ?? cleanRawMarkup(tr.mode)}
+                </span>
+                <span>from {cleanRawMarkup(tr.departureCity)}</span>
+                {!catalogue && tr.price ? (
+                  <span className="font-bold text-[var(--coral-ink)]">· {cleanRawMarkup(tr.price)}</span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {(trip.bookingConditions?.length ?? 0) > 0 && (
         <div>
-          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">
-            Booking conditions
-          </div>
+          <SectionTitle>Booking conditions</SectionTitle>
           <ul className="space-y-1.5">
             {trip.bookingConditions!.map((item, i) => (
               <li
@@ -441,21 +506,49 @@ function PriceTermsPanel({
         </div>
       )}
 
-      {(trip.cancellation?.length ?? 0) > 0 && (
-        <div>
-          <div className="text-xs md:text-sm uppercase tracking-wider font-extrabold text-[var(--ink)] mb-2">
-            Cancellation
-          </div>
-          <ul className="space-y-1.5">
-            {trip.cancellation!.map((item, i) => (
-              <li
-                key={i}
-                className="text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium"
-              >
-                {cleanRawMarkup(item)}
-              </li>
-            ))}
-          </ul>
+      {/* The trip's own cancellation lines, else its policy / the Booking
+          defaults (Admin → Site settings) as a table (#2.15). */}
+      {(cancellationLines.length > 0 || cancellationTerms.length > 0) && (
+        <div data-testid="trip-cancellation">
+          <SectionTitle>Cancellation</SectionTitle>
+          {cancellationLines.length > 0 ? (
+            <ul className="space-y-1.5">
+              {cancellationLines.map((item, i) => (
+                <li
+                  key={i}
+                  className="text-sm md:text-base leading-relaxed text-[var(--ink)] font-medium"
+                >
+                  {cleanRawMarkup(item)}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <table className="w-full text-sm md:text-base text-[var(--ink)] border-collapse">
+              <thead>
+                <tr className="text-left text-xs uppercase tracking-wider">
+                  <th className="py-1.5 pr-3 font-extrabold border-b border-[var(--ink)]/30">
+                    Cancellation before departure
+                  </th>
+                  <th className="py-1.5 font-extrabold border-b border-[var(--ink)]/30 text-right">
+                    Charge
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {cancellationTerms.map((row, i) => (
+                  <tr key={i} className="border-b border-[var(--ink)]/10">
+                    <td className="py-1.5 pr-3 font-medium">{cleanRawMarkup(row.period)}</td>
+                    <td className="py-1.5 text-right font-bold">{cleanRawMarkup(row.charge)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {cancellationLines.length === 0 && trip.cancellationNote ? (
+            <p className="mt-2 text-xs md:text-sm leading-relaxed text-[var(--ink)]/80">
+              {cleanRawMarkup(trip.cancellationNote)}
+            </p>
+          ) : null}
         </div>
       )}
     </div>
@@ -751,6 +844,7 @@ export function TripGridDetail({
         return (
           <HotelsPanel
             hotels={hotels}
+            hidePrices={isCatalogueTrip(safeTrip)}
             destination={safeTrip.destination || safeTrip.country}
             // Programmed (Open) trips never offer "arrange your own hotel"
             // (client 02/11 #3); other trips show it only when the admin

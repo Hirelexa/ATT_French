@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { createFileRoute, notFound, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, notFound, redirect, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { PayPalScriptProvider, PayPalButtons, FUNDING } from "@paypal/react-paypal-js";
 import { PageFrame } from "@/components/site/PageFrame";
 import { privateHead } from "@/lib/seo";
@@ -23,6 +23,8 @@ import { getToken, getUser, sendOtp, verifyOtp } from "@/lib/auth";
 import { getSiteLang } from "@/lib/i18n";
 import { cleanRawMarkup } from "@/lib/sanitizeProgramText";
 import { friendlyError } from "@/lib/friendlyError";
+import { addDaysISO, formatDateDMY, todayISO } from "@/lib/dates";
+import { scrollPageToTop } from "@/lib/scroll";
 
 const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID as string;
 
@@ -36,6 +38,12 @@ export const Route = createFileRoute("/book/$slug")({
   loader: async ({ params }) => {
     const trip = await fetchTrip(params.slug);
     if (!trip) throw notFound();
+    // Catalogue trips are offered on request and can never be booked online
+    // (platform tests 25/11 #1.3): send the visitor to the trip page, where the
+    // "Get my budget" enquiry is.
+    if (trip.tripType === "catalogue") {
+      throw redirect({ to: "/trips/$slug", params: { slug: trip.slug } });
+    }
     const bankSettings = await fetchBankTransferSettings();
     return { trip, bankSettings };
   },
@@ -406,12 +414,9 @@ const FORM_I18N: Record<FormLang, Record<string, string>> = {
   },
 };
 
+// DD/MM/YYYY whatever the browser locale (client feedback 25/11 #2.4).
 function formatDepartureDate(iso: string) {
-  return new Date(iso + "T00:00:00").toLocaleDateString(undefined, {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
+  return formatDateDMY(iso);
 }
 
 function BookingPage() {
@@ -581,6 +586,17 @@ function BookingForm() {
           (selectedDate && d.date === selectedDate)),
     ) || trip.departures?.[0];
 
+  // Booking lead time (platform tests 25/11 #2.15): the backend refuses online
+  // bookings closer to departure than the trip's booking policy, so say it up
+  // front instead of failing at payment.
+  const leadDays = trip.bookingLeadDays ?? null;
+  const bookingClosesOn =
+    departure?.date && leadDays ? addDaysISO(String(departure.date).slice(0, 10), -leadDays) : null;
+  const bookingClosed = !!bookingClosesOn && todayISO() > bookingClosesOn;
+  const bookingClosedMessage = bookingClosed
+    ? `Online booking for this departure closed on ${formatDateDMY(bookingClosesOn)} (${leadDays} days before departure). Please contact us to check availability.`
+    : null;
+
   const handleApplyDiscount = async () => {
     const code = discountInput.trim().toUpperCase();
     if (!code) return;
@@ -627,6 +643,11 @@ function BookingForm() {
     e.preventDefault();
     setError(null);
 
+    if (bookingClosedMessage) {
+      setError(bookingClosedMessage);
+      return;
+    }
+
     if (step === 2) {
       if (buyerEmail !== buyerConfirmEmail) {
         setError("Buyer email and confirm email do not match.");
@@ -636,7 +657,7 @@ function BookingForm() {
 
     if (step < 4) {
       setStep((s) => (s + 1) as 1 | 2 | 3 | 4);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      scrollPageToTop();
       return;
     }
 
@@ -651,7 +672,7 @@ function BookingForm() {
     try {
       await createBooking(buildBookingPayload("bank"));
       setSubmitted(true);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      scrollPageToTop();
     } catch (err) {
       setError(friendlyError(err, "Something went wrong. Please try again."));
     } finally {
@@ -721,6 +742,14 @@ function BookingForm() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="grid gap-8">
+              {bookingClosedMessage && (
+                <p
+                  role="alert"
+                  className="border-2 border-[var(--ink)] bg-[var(--coral)] px-4 py-3 text-sm font-bold text-white"
+                >
+                  {bookingClosedMessage}
+                </p>
+              )}
               {/* TOP HEADER: LANGUAGE DROPDOWN */}
               <div className="flex items-center justify-between border-b border-[var(--ink)] pb-4">
                 <div className={KICKER}>
@@ -1417,7 +1446,7 @@ function BookingForm() {
                                   try {
                                     await confirmPaypalOrder(data.orderID);
                                     setSubmitted(true);
-                                    window.scrollTo({ top: 0, behavior: "smooth" });
+                                    scrollPageToTop();
                                   } catch (err) {
                                     const message =
                                       err instanceof Error
@@ -1552,6 +1581,8 @@ function BookingForm() {
                     setError(null);
                     if (step > 1) {
                       setStep((s) => (s - 1) as 1 | 2 | 3 | 4);
+                      // Back also starts at the top of the previous step (client 25/11 #2.14).
+                      scrollPageToTop();
                     } else {
                       if (typeof window !== "undefined" && window.history.state?.idx > 0) {
                         router.history.back();
