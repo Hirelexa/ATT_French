@@ -3045,6 +3045,33 @@ export async function fetchBankTransferSettings(): Promise<BankTransferSettings 
   }
 }
 
+// cf261126 payments — Admin → Payments → Payment methods (GET /public/settings/payment-methods).
+// A gateway flag is true only when it is switched on AND configured on the server.
+// Bank details are whatever the team entered; when bank_details_configured is false
+// the checkout says the team will email them — an IBAN is never invented.
+export type PublicPaymentMethods = {
+  paypal_enabled: boolean;
+  stripe_enabled: boolean;
+  openbanking_enabled: boolean;
+  bank_transfer_enabled: boolean;
+  bank_details_configured: boolean;
+  bank_account_holder: string | null;
+  bank_iban: string | null;
+  bank_swift: string | null;
+  bank_name: string | null;
+  bank_transfer_instructions: string | null;
+};
+
+// undefined when unreachable: callers then keep every method visible (the
+// checkout endpoint still refuses a method that is switched off).
+export async function fetchPaymentMethods(): Promise<PublicPaymentMethods | undefined> {
+  try {
+    return await apiFetch<PublicPaymentMethods>("/settings/payment-methods");
+  } catch {
+    return undefined;
+  }
+}
+
 export type CmsFormField = {
   name: string;
   label: string;
