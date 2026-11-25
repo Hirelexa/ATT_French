@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { CalendarDays } from "lucide-react";
 import { responsiveImg, SIZES } from "@/lib/images";
 import { t } from "@/lib/i18n";
+import { formatDateDMY } from "@/lib/dates";
 
 export type HotelItem = {
   image?: string | null;
@@ -122,6 +123,12 @@ export type Trip = {
   originalPrice?: string | null;
   discountCode?: string | null;
   discountInfo?: string | null;
+  /** Lead time + cancellation table (the trip's own or Site settings defaults, #2.15). */
+  bookingLeadDays?: number | null;
+  cancellationTerms?: { period: string; charge: string }[];
+  cancellationNote?: string | null;
+  /** Shown through a signed admin preview link (unpublished trip). */
+  isPreview?: boolean;
 };
 
 export type TripKind = "open" | "past" | "catalogue";
@@ -169,6 +176,27 @@ export function isOnRequestPrice(price?: string | null): boolean {
   return !price || ON_REQUEST_PRICE_RE.test(price.trim());
 }
 
+/**
+ * Catalogue trips never show a price — no price line at all, not even "On
+ * request" (client decision, platform tests 25/11 #1.3).
+ */
+export function isCatalogueTrip(
+  trip: Pick<Trip, "status"> & Partial<Pick<Trip, "mapCategoryOverride" | "tripType" | "slug">>,
+): boolean {
+  if (trip.tripType) return trip.tripType === "catalogue";
+  const slug = (trip.slug || "").toLowerCase();
+  // Make Your Own Trip map pins reuse the blue "catalog" pin but have prices.
+  if (slug.startsWith("mot-") || slug.startsWith("make-your-own-trip")) return false;
+  return tripKind(trip) === "catalogue";
+}
+
+/** True when a real price may be shown for this trip. */
+export function showsPrice(
+  trip: Pick<Trip, "status" | "price"> & Partial<Pick<Trip, "mapCategoryOverride" | "tripType" | "slug">>,
+): boolean {
+  return !isCatalogueTrip(trip) && !isOnRequestPrice(trip.price);
+}
+
 // Client tags (Nov 2026): every trip is an Open trip (dated), a Past trip or a
 // Catalogue trip. "Full" is availability, shown as an extra marker on cards.
 export function getTripStatusLabel(
@@ -182,12 +210,9 @@ export function isFullTrip(trip: Pick<Trip, "status">): boolean {
   return s === "full" || s === "sold out";
 }
 
+// DD/MM/YYYY (client request).
 function formatShortDate(iso: string) {
-  return new Date(iso + "T00:00:00").toLocaleDateString(undefined, {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+  return formatDateDMY(iso) || iso;
 }
 
 function DatePickerButton({ trip }: { trip: Trip }) {
@@ -329,7 +354,7 @@ export function TripCard({ trip }: { trip: Trip }) {
             }
           />
         ))}
-        {!isOnRequestPrice(trip.price) && (
+        {showsPrice(trip) && (
           <span className="absolute top-3 right-3 bg-[var(--coral)] text-[var(--ink)] border border-[var(--ink)] px-2.5 py-1 text-xs md:text-sm tracking-[0.14em] uppercase font-bold">
             {trip.price}
           </span>

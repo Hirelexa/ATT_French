@@ -4,7 +4,7 @@ import { SlidersHorizontal, Search, RotateCcw, X } from "lucide-react";
 import { PageFrame } from "@/components/site/PageFrame";
 import { MapSection } from "@/components/site/MapSection";
 import { MapHighlightProvider } from "@/components/site/MapHighlightContext";
-import { TripCard, tripKind, tripKindLabel, type Trip } from "@/components/site/TripCard";
+import { TripCard, showsPrice, tripKind, tripKindLabel, type Trip } from "@/components/site/TripCard";
 import {
   fetchTrips,
   fetchDestinations,
@@ -118,6 +118,21 @@ function parsePriceNumber(priceStr?: string | null): number {
   const clean = priceStr.replace(/[^0-9.]/g, "");
   const num = parseFloat(clean);
   return Number.isNaN(num) ? 0 : num;
+}
+
+// Price for sorting, or null when the trip shows no price (catalogue trips never
+// do, #1.3) — those always go last, whatever the direction.
+function sortPrice(trip: Trip): number | null {
+  return showsPrice(trip) ? parsePriceNumber(trip.price) : null;
+}
+
+function comparePrice(a: Trip, b: Trip, dir: 1 | -1): number {
+  const pa = sortPrice(a);
+  const pb = sortPrice(b);
+  if (pa === null && pb === null) return 0;
+  if (pa === null) return 1;
+  if (pb === null) return -1;
+  return (pa - pb) * dir;
 }
 
 function TripsIndex() {
@@ -263,10 +278,10 @@ function TripsIndex() {
           return b.destination.localeCompare(a.destination);
         }
         if (selectedOrder === "price-asc") {
-          return parsePriceNumber(a.price) - parsePriceNumber(b.price);
+          return comparePrice(a, b, 1);
         }
         if (selectedOrder === "price-desc") {
-          return parsePriceNumber(b.price) - parsePriceNumber(a.price);
+          return comparePrice(a, b, -1);
         }
         return 0;
       });

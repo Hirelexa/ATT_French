@@ -3,10 +3,10 @@ import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { track } from "@/lib/analytics";
 import { PageFrame } from "@/components/site/PageFrame";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
-import { fetchTrip, fetchTrips, isCatalogTrip } from "@/lib/api";
+import { fetchTrip, fetchTripPreview, fetchTrips, isCatalogTrip } from "@/lib/api";
 import { TripGridDetail } from "@/components/site/TripGridDetail";
 import { PdfLeadButton, PdfLeadDialog } from "@/components/site/PdfLeadDialog";
-import { getTripStatusLabel, tripKind, type Trip } from "@/components/site/TripCard";
+import { getTripStatusLabel, isCatalogueTrip, showsPrice, tripKind, type Trip } from "@/components/site/TripCard";
 import { t } from "@/lib/i18n";
 import {
   htmlTextLength,
@@ -59,18 +59,45 @@ function hasRealDates(trip: Trip): boolean {
   return Boolean(trip.dates && !/on request/i.test(trip.dates));
 }
 
+// Catalogue trips never expose a date or a price (platform tests 25/11 #1.3),
+// also not through text imported from WordPress ("December 28, 2024 – January
+// 5, 2025", "2.200€"): sentences carrying one are dropped from the meta
+// description; with nothing left, a neutral summary is used.
+const MONTH_WORDS =
+  "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre";
+const DATE_LIKE = new RegExp(
+  `\\b(?:\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?(?:${MONTH_WORDS})\\b|(?:${MONTH_WORDS})\\s+\\d{1,2}(?:st|nd|rd|th)?\\b|(?:${MONTH_WORDS})\\s+(?:19|20)\\d{2}\\b|\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}|\\b(?:19|20)\\d{2}-\\d{2}-\\d{2})`,
+  "i",
+);
+const PRICE_LIKE = /([€$£]\s?\d|\d[\d.,\s]*\s?(€|\$|£|\b(EUR|USD|GBP)\b)|\b(price|precio|prix)\b)/i;
+
+function stripDatesAndPrices(text: string): string {
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !DATE_LIKE.test(sentence) && !PRICE_LIKE.test(sentence))
+    .join(" ")
+    .trim();
+}
+
 function tripDescription(trip: Trip): string | undefined {
+  const catalogue = isCatalogueTrip(trip);
   const facts = [
     "Architecture trip guided by architects",
-    hasRealDates(trip) ? cleanRawMarkup(trip.dates) : null,
+    !catalogue && hasRealDates(trip) ? cleanRawMarkup(trip.dates) : null,
     trip.duration ? cleanRawMarkup(trip.duration) : null,
   ]
     .filter(Boolean)
     .join(" · ");
-  const intro = cleanRawMarkup(trip.intro ?? "")
+  let intro = cleanRawMarkup(trip.intro ?? "")
     .replace(NOISE, " ")
     .replace(/\s+/g, " ")
     .trim();
+  if (catalogue) {
+    intro = stripDatesAndPrices(intro);
+    if (intro.length < 40) {
+      intro = `Tailor-made architecture trip to ${cleanRawMarkup(trip.country || trip.destination)}, offered on request: tell us your dates and group and we prepare the programme.`;
+    }
+  }
   return clampText(intro ? `${facts}. ${intro}` : `${facts}.`);
 }
 
@@ -90,11 +117,18 @@ function crumbsFor(trip: Trip): Crumb[] {
 }
 
 export const Route = createFileRoute("/trips/$slug")({
+  // ?preview=<signed token> from the admin's "Open preview ↗" shows a draft /
+  // unpublished trip (platform tests 25/11 #1.5); never indexed.
+  validateSearch: (search: Record<string, unknown>): { preview?: string } =>
+    typeof search.preview === "string" && search.preview ? { preview: search.preview } : {},
+  loaderDeps: ({ search }) => ({ preview: search.preview }),
   // Trip content is edited live from the CRM, so cached loader data must not be
   // reused across visits — otherwise edits don't show up until a hard refresh.
   staleTime: 0,
-  loader: async ({ params }) => {
-    const trip = await fetchTrip(params.slug);
+  loader: async ({ params, deps }) => {
+    const trip = deps.preview
+      ? await fetchTripPreview(params.slug, deps.preview)
+      : await fetchTrip(params.slug);
     if (!trip) throw notFound();
     const otherTrips = await fetchTrips({ slugs: MORE_DEPARTURES_SLUGS });
     return {
@@ -105,6 +139,8 @@ export const Route = createFileRoute("/trips/$slug")({
   head: ({ loaderData }) => {
     if (!loaderData) return privateHead("Trip not found");
     const { trip } = loaderData;
+    // Admin preview of an unpublished trip: noindex, no canonical/JSON-LD.
+    if (trip.isPreview) return privateHead(`Preview – ${tripTitle(trip)}`);
     const path = `/trips/${trip.slug}`;
     const description = tripDescription(trip);
     return buildHead({
@@ -207,7 +243,10 @@ function TripDetail() {
     { label: "Dates", value: kind === "catalogue" ? "" : cleanRawMarkup(trip.dates) },
     trip.duration ? { label: "Duration", value: cleanRawMarkup(trip.duration) } : null,
     trip.participants ? { label: "Group", value: cleanRawMarkup(trip.participants) } : null,
-    { label: "Price", value: cleanRawMarkup(trip.price || "On request") },
+    // Catalogue trips: no price line at all (client decision 25/11, #1.3).
+    isCatalogueTrip(trip)
+      ? null
+      : { label: "Price", value: showsPrice(trip) ? cleanRawMarkup(trip.price) : "On request" },
     { label: "Status", value: getTripStatusLabel(trip) },
   ].filter((f): f is { label: string; value: string } => Boolean(f && f.value));
 
@@ -239,6 +278,14 @@ function TripDetail() {
 
   return (
     <PageFrame>
+      {trip.isPreview && (
+        <div
+          role="status"
+          className="bg-[var(--ink)] text-[var(--paper)] px-4 py-2 text-xs md:text-sm font-bold uppercase tracking-[0.14em] text-center"
+        >
+          Preview — this trip is not published. Only people with this private link can see it.
+        </div>
+      )}
       {/* Red scrolling marquee strip (decorative; the same facts are in the header below) */}
       <div
         aria-hidden

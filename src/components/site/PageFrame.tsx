@@ -4,6 +4,7 @@ import { HeaderMarquee } from "./HeaderMarquee";
 import { VerticalNav, MobileNav, DEFAULT_NAV, type NavItem, type NavSubItem } from "./VerticalNav";
 import { Footer } from "./Footer";
 import { BackButton } from "./BackButton";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { fetchCmsPage, getCmsSection } from "@/lib/api";
 import { cmsLang, t } from "@/lib/i18n";
 
@@ -84,6 +85,9 @@ export function PageFrame({
           animation={marqueeAnimation}
           linkUrl={marqueeLink}
           lang={lang}
+          // EN / ES / FR (client 25/11 #2.17): right end of the header bar on desktop;
+          // on mobile it is a cell of the menu grid (MobileNav).
+          trailing={<LanguageSwitcher variant="desktop" />}
         />
         <MobileNav items={effectiveNav} />
         <div className="flex-1 flex">

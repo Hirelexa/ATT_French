@@ -8,6 +8,21 @@ import mexico from "@/assets/trip-mexico.jpg";
 import porto from "@/assets/trip-porto.jpg";
 import type { Trip } from "@/components/site/TripCard";
 
+// The Booking-conditions cancellation table — the same as Admin → Site
+// settings → Booking defaults (platform tests 25/11 #2.15). It replaces the
+// conflicting static tables this file had (">90 days free / 30% / 60% /
+// 100%"). Only used when the trips API is unreachable; the API sends the
+// trip's own policy or the central default.
+export const BOOKING_CONDITIONS_CANCELLATION: string[] = [
+  "More than 90 days before departure: 15% of the price",
+  "65 to 90 days before departure: 25% of the price",
+  "32 to 64 days before departure: 75% of the price",
+  "15 to 31 days before departure: 85% of the price",
+  "7 to 14 days before departure: 95% of the price",
+  "Less than 7 days before departure: 100% of the price",
+  "*Once air tickets are issued, they will generate 100% of the expenses, unless the rate permits changes or full/partial refunds under service provider conditions.",
+];
+
 // Shared pool used for the trip-detail "hover a day, preview an image" effect.
 export const GALLERY_IMAGES = [tokyo, barcelona, chicago, brasilia, copenhagen, marrakech, mexico, porto];
 
@@ -113,12 +128,7 @@ const CHINA_DETAIL = {
     "Balance payment by 10 August 2026: € 1.400",
     "Payments in other currencies are subject to the exchange rate on the payment date",
   ],
-  cancellation: [
-    "More than 90 days before departure: no charge",
-    "Between 90 and 60 days before departure: 30% of the price",
-    "Between 59 and 30 days before departure: 60% of the price",
-    "Less than 30 days before departure: 100% of the price",
-  ],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: [
     "Itinerary and architect-guided visits as per the programme",
     "Tour leader accompanying the group throughout the trip",
@@ -227,12 +237,7 @@ const JAPAN_DETAIL = {
     "First payment 90 days before departure: € 1.990",
     "Balance payment 45 days before departure: € 1.990",
   ],
-  cancellation: [
-    "More than 90 days before departure: no charge",
-    "Between 90 and 60 days before departure: 30% of the price",
-    "Between 59 and 30 days before departure: 60% of the price",
-    "Less than 30 days before departure: 100% of the price",
-  ],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: [
     "11 nights 4-star hotel accommodations with daily Japanese/Western breakfast",
     "Architect tour guide accompanying all daily visits and studio tours",
@@ -305,11 +310,7 @@ const BARCELONA_DETAIL = {
     "Booking deposit: € 400 plus optional add-ons",
     "Balance payment 60 days before departure: € 1.500",
   ],
-  cancellation: [
-    "More than 60 days before departure: no charge",
-    "Between 59 and 30 days before departure: 50% of the price",
-    "Less than 30 days before departure: 100% of the price",
-  ],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: [
     "5 nights 4-star hotel in central Barcelona with breakfast",
     "Architect-led tours throughout the 6-day programme",
@@ -364,7 +365,7 @@ const MILAN_DETAIL = {
   ],
   hotels: ["Milan · 3 nights · UNAHOTELS Century Milano (4★) or similar"],
   bookingConditions: ["Full payment upon reservation due to peak Salone season availability."],
-  cancellation: ["Non-refundable within 60 days of event."],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: [
     "3 nights 4-star hotel accommodation with daily buffet breakfast",
     "Entrance ticket to Salone del Mobile exhibition grounds",
@@ -413,7 +414,7 @@ const SOUTH_FRANCE_DETAIL = {
   highlights: [],
   hotels: [],
   bookingConditions: ["Booking deposit: € 350", "Balance 45 days prior to departure"],
-  cancellation: ["Standard European cancellation schedule applies."],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: [
     "4 nights 4-star hotel with breakfast",
     "Private touring coach throughout Marseille, Hyères, Saint-Paul and Nice",
@@ -484,7 +485,7 @@ const FINLAND_DETAIL = {
   // invented terms. `included` is not used as a fallback either since the real
   // API already returns it for this trip; left here only for other slug matches.
   bookingConditions: [],
-  cancellation: [],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: [
     "7 nights 4-star hotel accommodations with daily Scandinavian breakfast",
     "Finnish architect tour guide throughout all visits",
@@ -564,7 +565,7 @@ const BRAZIL_DETAIL = {
     "São Paulo · 3 nights · Hotel Fasano / Tivoli Mofarrej (5★) or similar",
   ],
   bookingConditions: ["Booking deposit: € 700", "Balance 60 days before departure"],
-  cancellation: ["Custom NYE package cancellation conditions apply."],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: [
     "8 nights luxury hotel accommodations with breakfast",
     "Domestic flights Rio–Brasília and Brasília–São Paulo",
@@ -629,7 +630,7 @@ const CHICAGO_DETAIL = {
   highlights: [],
   hotels: [],
   bookingConditions: ["Booking deposit: € 500", "Balance 45 days prior to departure"],
-  cancellation: ["Standard cancellation policy applies."],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: [
     "7 nights 4-star hotel in central Chicago with daily breakfast",
     "All architect-led excursions, museum tickets and private building permits",
@@ -690,7 +691,7 @@ const MOROCCO_DETAIL = {
   highlights: [],
   hotels: [],
   bookingConditions: ["Booking deposit: € 350", "Balance 45 days prior to departure"],
-  cancellation: ["Standard European package cancellation rules."],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: [
     "4 nights 5-star hotel accommodation with breakfast",
     "Architect tour leader and official local heritage guides",
@@ -777,7 +778,7 @@ const SEATTLE_VANCOUVER_DETAIL = {
     "Vancouver · 5 nights · The Sutton Place Hotel Vancouver (4★) or similar",
   ],
   bookingConditions: ["Booking deposit: € 550", "Balance 60 days before departure"],
-  cancellation: ["Standard North American package cancellation conditions."],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: [
     "8 nights 4-star hotel accommodations with breakfast",
     "Amtrak Cascades train ticket from Seattle to Vancouver",
@@ -842,7 +843,7 @@ const ANDALUSIA_DETAIL = {
     "Granada · 2 nights · Hotel Alhambra Palace (5★) or similar",
   ],
   bookingConditions: ["Booking deposit: € 400", "Balance 45 days before departure"],
-  cancellation: ["Standard European cancellation policy."],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: [
     "5 nights 4/5-star hotel accommodations with breakfast",
     "Architect tour guide throughout the journey",
@@ -893,7 +894,7 @@ const VENICE_BIENNALE_DETAIL = {
   ],
   hotels: ["Venice · 3 nights · Hotel Indigo Venice - Sant'Elena (4★) or similar"],
   bookingConditions: ["Booking deposit: € 450", "Balance 45 days prior to departure"],
-  cancellation: ["Biennale pass non-refundable once registered."],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: [
     "3 nights 4-star hotel in Venice with breakfast",
     "Official 2-day pass to Venice Architecture Biennale",
@@ -943,7 +944,7 @@ const VENICE_ARTE_DETAIL = {
   ],
   hotels: ["Venice · 3 nights · Splendid Venice - Starhotels Collezione (4★) or similar"],
   bookingConditions: ["Booking deposit: € 450", "Balance 45 days before departure"],
-  cancellation: ["Standard European tour cancellation terms."],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: [
     "3 nights 4-star hotel in Venice with breakfast",
     "Biennale Arte official admissions and museum passes",
@@ -991,7 +992,7 @@ const MILAN_DESIGN_DETAIL = {
   ],
   hotels: ["Milan · 3 nights · NYX Hotel Milan (4★) or similar"],
   bookingConditions: ["Booking deposit: € 300", "Balance 30 days prior"],
-  cancellation: ["Free cancellation up to 60 days before."],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: ["3 nights 4-star hotel with breakfast", "Architect guide and museum admissions"],
   notIncluded: ["Flights to Milan", "Non-listed meals"],
   addons: ["Single supplement · € 260"],
@@ -1040,7 +1041,7 @@ const OSLO_DETAIL = {
   ],
   hotels: ["Oslo · 4 nights · Clarion Hotel The Hub (4★) or similar"],
   bookingConditions: ["Booking deposit: € 400", "Balance 45 days prior to departure"],
-  cancellation: ["Standard European cancellation schedule."],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: ["4 nights 4-star hotel with breakfast", "Architect guide and all museum passes"],
   notIncluded: ["Flights to Oslo", "Non-listed meals"],
   addons: ["Single supplement · € 390"],
@@ -1104,7 +1105,7 @@ const QATAR_EMIRATES_DETAIL = {
     "Dubai · 2 nights · 25hours Hotel One Central (5★) or similar",
   ],
   bookingConditions: ["Booking deposit: € 600", "Balance 60 days before departure"],
-  cancellation: ["Middle East package terms apply."],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: [
     "6 nights 5-star hotel accommodations with breakfast",
     "Flight Doha–Abu Dhabi and private inter-emirate transfers",
@@ -1158,7 +1159,7 @@ const VENICE_WORKSHOP_DETAIL = {
   ],
   hotels: ["Venice · 4 nights · Hotel Ca' Pisani (4★) or similar"],
   bookingConditions: ["Booking deposit: € 400", "Balance 45 days prior to workshop"],
-  cancellation: ["Workshop tuition non-refundable within 30 days."],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: ["4 nights 4-star hotel with breakfast", "Workshop studio space and drawing materials", "Water taxi and boat excursions"],
   notIncluded: ["Flights to Venice", "Personal meals"],
   addons: ["Single supplement · € 320"],
@@ -1208,7 +1209,7 @@ const COPENHAGEN_STUDY_DETAIL = {
   ],
   hotels: ["Copenhagen · 4 nights · Villa Copenhagen / citizenM Rådhuspladsen (4★) or similar"],
   bookingConditions: ["Booking deposit: € 350", "Balance 45 days prior to departure"],
-  cancellation: ["Standard European tour cancellation terms."],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: [
     "4 nights 4-star design hotel with Scandinavian buffet breakfast",
     "Architect tour guide and architectural bicycle rental for 3 days",
@@ -1298,7 +1299,7 @@ const ARGENTINA_DETAIL = {
   ],
   hotels: [],
   bookingConditions: ["Booking deposit: € 550", "Balance 60 days before departure"],
-  cancellation: ["Standard South American package cancellation conditions apply."],
+  cancellation: BOOKING_CONDITIONS_CANCELLATION,
   included: [
     "11 nights 4/5-star hotel accommodations with daily breakfast",
     "Buquebus hydro-ferry tickets Buenos Aires–Colonia–Montevideo",

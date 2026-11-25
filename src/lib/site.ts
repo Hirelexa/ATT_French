@@ -39,6 +39,62 @@ export const LEGACY_UPLOADS_ORIGIN: string | undefined = readEnv(
   "VITE_LEGACY_UPLOADS_ORIGIN",
 )?.replace(/\/+$/, "");
 
+/**
+ * Language versions (client feedback 25/11 #2.17). Each language of the trips site
+ * is its own deployment (VITE_SITE_LANG); the header switcher and the hreflang
+ * alternates link to the same path on the sibling deployment.
+ *
+ *   VITE_SITE_URL_EN / VITE_SITE_URL_ES / VITE_SITE_URL_FR   origin of each language.
+ *
+ * This deployment's own language falls back to VITE_SITE_URL; the others to the
+ * current Vercel previews.
+ */
+export type SiteLanguageCode = "en" | "es" | "fr";
+
+export const SITE_LANGUAGES: ReadonlyArray<{
+  code: SiteLanguageCode;
+  /** Short label shown in the switcher. */
+  short: string;
+  /** Language name in that language (accessible label). */
+  name: string;
+  /** BCP-47 tag for hreflang / lang attributes. */
+  hreflang: string;
+  ogLocale: string;
+}> = [
+  { code: "en", short: "EN", name: "English", hreflang: "en", ogLocale: "en_GB" },
+  { code: "es", short: "ES", name: "Español", hreflang: "es", ogLocale: "es_ES" },
+  { code: "fr", short: "FR", name: "Français", hreflang: "fr", ogLocale: "fr_FR" },
+];
+
+const DEFAULT_LANGUAGE_ORIGINS: Record<SiteLanguageCode, string> = {
+  en: PREVIEW_ORIGIN,
+  es: "https://att-spanish.vercel.app",
+  fr: "https://att-french.vercel.app",
+};
+
+const LANGUAGE_ORIGIN_ENV: Record<SiteLanguageCode, string | undefined> = {
+  en: readEnv("VITE_SITE_URL_EN"),
+  es: readEnv("VITE_SITE_URL_ES"),
+  fr: readEnv("VITE_SITE_URL_FR"),
+};
+
+/** Origin (no trailing slash) serving `lang`; `currentLang` is this deployment's language. */
+export function languageOrigin(lang: SiteLanguageCode, currentLang: SiteLanguageCode): string {
+  const explicit = LANGUAGE_ORIGIN_ENV[lang];
+  const own = lang === currentLang ? readEnv("VITE_SITE_URL") : undefined;
+  return (explicit ?? own ?? DEFAULT_LANGUAGE_ORIGINS[lang]).replace(/\/+$/, "");
+}
+
+/** Absolute URL of `pathWithQuery` (site-relative, "/trips?x=1") on the `lang` deployment. */
+export function languageUrl(
+  lang: SiteLanguageCode,
+  currentLang: SiteLanguageCode,
+  pathWithQuery: string,
+): string {
+  const path = pathWithQuery.startsWith("/") ? pathWithQuery : `/${pathWithQuery}`;
+  return `${languageOrigin(lang, currentLang)}${path}`;
+}
+
 /** Legal note / privacy information (this site's own /legal-note page). */
 export const LEGAL_NOTE_URL = "/legal-note";
 

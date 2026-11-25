@@ -11,10 +11,13 @@ import {
   absoluteUrl,
   DEFAULT_OG_IMAGE_PATH,
   IS_INDEXABLE,
+  languageUrl,
   ORGANIZATION,
+  SITE_LANGUAGES,
   SITE_NAME,
   SITE_URL,
 } from "./site";
+import { getSiteLang } from "./i18n";
 
 export { SITE_URL } from "./site";
 
@@ -80,7 +83,7 @@ export function buildHead(input: SeoInput) {
     { property: "og:url", content: canonical },
     { property: "og:image", content: image },
     ...(input.imageAlt ? [{ property: "og:image:alt", content: input.imageAlt }] : []),
-    { property: "og:locale", content: "en_GB" },
+    ...ogLocaleMeta(),
     { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: title },
     ...(description ? [{ name: "twitter:description", content: description }] : []),
@@ -96,6 +99,34 @@ export function buildHead(input: SeoInput) {
     scripts.push({ type: "application/ld+json", children: serializeJsonLd(input.jsonLd) });
   }
   return { meta, links, scripts };
+}
+
+/**
+ * og:locale of this deployment's language. (No og:locale:alternate: the router keeps
+ * one meta tag per property, so a list of alternates would collapse to one.)
+ */
+function ogLocaleMeta(): Tag[] {
+  const current = getSiteLang();
+  const locale = SITE_LANGUAGES.find((l) => l.code === current)?.ogLocale ?? "en_GB";
+  return [{ property: "og:locale", content: locale }];
+}
+
+/**
+ * Reciprocal hreflang alternates for `path` (client 25/11 #2.17): the same path on
+ * the English, Spanish and French deployments, English as x-default.
+ */
+export function hreflangLinks(path: string): Tag[] {
+  const current = getSiteLang();
+  const [pathname] = (path || "/").split(/[?#]/);
+  const clean = pathname === "/" || !pathname ? "/" : pathname.replace(/\/+$/, "");
+  return [
+    ...SITE_LANGUAGES.map((l) => ({
+      rel: "alternate",
+      hrefLang: l.hreflang,
+      href: languageUrl(l.code, current, clean),
+    })),
+    { rel: "alternate", hrefLang: "x-default", href: languageUrl("en", current, clean) },
+  ];
 }
 
 /** Head for pages that must never be indexed (login, booking flow, 404). */
@@ -131,7 +162,7 @@ export function websiteJsonLd(): JsonLd {
     "@id": `${SITE_URL}/#website`,
     url: `${SITE_URL}/`,
     name: SITE_NAME,
-    inLanguage: "en",
+    inLanguage: getSiteLang(),
     publisher: { "@id": `${SITE_URL}/#organization` },
   };
 }

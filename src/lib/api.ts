@@ -3,6 +3,7 @@ import { latLngToMapPercent } from "@/lib/mapCoordinates";
 import { TRIPS } from "@/data/trips";
 import { createServerFn } from "@tanstack/react-start";
 import { getSiteLang } from "@/lib/i18n";
+import { formatDateRangeDMY } from "@/lib/dates";
 import hero from "@/assets/hero-architecture.jpg";
 import barcelona from "@/assets/trip-barcelona.jpg";
 import chicago from "@/assets/trip-chicago.jpg";
@@ -143,6 +144,12 @@ type PublicTourDetail = PublicTourListItem & {
     day?: number | null;
   }[];
   allowOwnAccommodation?: boolean;
+  /** Booking defaults / the trip's own policy (platform tests 25/11 #2.15). */
+  bookingLeadDays?: number | null;
+  cancellationTerms?: { period: string; charge: string }[];
+  cancellationNote?: string | null;
+  /** Served through a signed admin preview link (draft / unpublished trip). */
+  isPreview?: boolean;
 };
 
 type PublicTourListResponse = {
@@ -510,6 +517,12 @@ export function formatTripDates(
     val.trim() === "-" ||
     val.trim() === "—";
 
+  // Real departure dates are shown as DD/MM/YYYY (client request, 25/11).
+  if (departureDate && departureDate.trim() !== "" && parseDateSafe(departureDate.slice(0, 10))) {
+    const range = formatDateRangeDMY(departureDate.slice(0, 10), returnDate ? returnDate.slice(0, 10) : null);
+    if (range) return range;
+  }
+
   if (!isPlaceholder(itemDates)) {
     return itemDates!.trim();
   }
@@ -756,14 +769,27 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
     .filter(Boolean)
     .sort()
     .pop();
-  const status = MAP_COMPLETED_SLUGS.includes(item.slug)
-    ? "Past"
-    : (staticMatch?.status ??
-      normalizeTripStatus(
-        item.status,
-        lastEnd ?? returnDate ?? departureDate,
-        item.departures ?? departures,
-      ));
+  // The backend's tripType (crud.trip_type_of — the same rule as the admin
+  // tabs) is used as-is (platform tests 25/11 #1.1); the hard-coded slug lists
+  // and the static data only apply to payloads without it.
+  const sentType =
+    item.tripType === "open" || item.tripType === "past" || item.tripType === "catalogue"
+      ? item.tripType
+      : null;
+  const status = sentType
+    ? sentType === "past"
+      ? "Past"
+      : sentType === "catalogue"
+        ? "Open"
+        : normalizeTripStatus(item.status, lastEnd ?? returnDate ?? departureDate, item.departures ?? departures)
+    : MAP_COMPLETED_SLUGS.includes(item.slug)
+      ? "Past"
+      : (staticMatch?.status ??
+        normalizeTripStatus(
+          item.status,
+          lastEnd ?? returnDate ?? departureDate,
+          item.departures ?? departures,
+        ));
   const resolvedCoords = resolveTripCoords(item, staticMatch, textSource);
   const resolvedLat = resolvedCoords.lat;
   const resolvedLng = resolvedCoords.lng;
@@ -826,12 +852,7 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
   // wins; the slug lists below only cover payloads from before that field.
   // Legacy WordPress editions in MAP_COMPLETED_SLUGS stay Past either way —
   // their dates were never imported, so they would otherwise read as Catalogue.
-  const backendType =
-    item.tripType === "open" || item.tripType === "past" || item.tripType === "catalogue"
-      ? MAP_COMPLETED_SLUGS.includes(item.slug)
-        ? "past"
-        : item.tripType
-      : null;
+  const backendType = sentType;
   const isCatalog = backendType
     ? backendType === "catalogue"
     : CATALOG_TRIP_SLUGS.has(item.slug) || (!hasDates && status !== "Past" && !isNiemeyerOrBrazil);
@@ -863,6 +884,8 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
     undefined;
 
   const tripType = backendType ?? (isCatalog ? "catalogue" : status === "Past" ? "past" : "open");
+  // Catalogue trips never show a price — no price line at all (#1.3).
+  const isCatalogueType = tripType === "catalogue";
 
   return {
     slug: item.slug,
@@ -877,10 +900,10 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
     dates: isCatalog ? "" : finalDates,
     departureDate: isNiemeyerOrBrazil || isCatalog ? undefined : departureDate,
     returnDate: isNiemeyerOrBrazil || isCatalog ? undefined : returnDate,
-    price: finalPrice,
-    originalPrice: isNiemeyerOrBrazil ? undefined : extractedOriginalPrice,
-    discountCode: isNiemeyerOrBrazil ? undefined : extractedDiscountCode,
-    discountInfo: isNiemeyerOrBrazil ? undefined : extractedDiscountInfo,
+    price: isCatalogueType ? "" : finalPrice,
+    originalPrice: isNiemeyerOrBrazil || isCatalogueType ? undefined : extractedOriginalPrice,
+    discountCode: isNiemeyerOrBrazil || isCatalogueType ? undefined : extractedDiscountCode,
+    discountInfo: isNiemeyerOrBrazil || isCatalogueType ? undefined : extractedDiscountInfo,
     status:
       backendType === "past"
         ? "Past"
@@ -963,7 +986,7 @@ function toTripDetail(item: PublicTourDetail): Trip {
   const base = toTrip(item);
   const staticMatch = findStaticTrip(item.slug);
   const isCatalog = base.mapCategoryOverride === "catalog";
-  return {
+  const detail: Trip = {
     ...base,
     destination: cleanTripTitle(item.title) || staticMatch?.destination || base.destination,
     continent: item.continent ?? base.continent,
@@ -984,11 +1007,13 @@ function toTripDetail(item: PublicTourDetail): Trip {
           staticMatch?.dates ?? base.dates,
         ),
     price:
-      item.price && item.price !== "On request"
-        ? item.price
-        : staticMatch?.price && staticMatch.price !== "On request"
-          ? staticMatch.price
-          : base.price,
+      base.tripType === "catalogue"
+        ? ""
+        : item.price && item.price !== "On request"
+          ? item.price
+          : staticMatch?.price && staticMatch.price !== "On request"
+            ? staticMatch.price
+            : base.price,
     status:
       isCatalog || base.status === "Past" || base.tripType === "past"
         ? base.tripType === "past"
@@ -1026,9 +1051,14 @@ function toTripDetail(item: PublicTourDetail): Trip {
     bookingConditions: item.bookingConditions?.length
       ? item.bookingConditions.map(cleanRawMarkup)
       : (staticMatch?.bookingConditions ?? []),
-    cancellation: item.cancellation?.length
-      ? item.cancellation.map(cleanRawMarkup)
-      : (staticMatch?.cancellation ?? []),
+    // The trip's own cancellation lines, else the table below (the trip's
+    // policy or Site settings → Booking defaults). The old static table of
+    // data/trips.ts conflicted with the Booking conditions (#2.15).
+    cancellation: item.cancellation?.length ? item.cancellation.map(cleanRawMarkup) : [],
+    cancellationTerms: (item.cancellationTerms ?? []).filter((r) => r && (r.period || r.charge)),
+    cancellationNote: item.cancellationNote ?? null,
+    bookingLeadDays: item.bookingLeadDays ?? null,
+    isPreview: Boolean(item.isPreview),
     included: item.included?.length
       ? item.included.map(cleanRawMarkup)
       : (staticMatch?.included ?? []),
@@ -1063,6 +1093,36 @@ function toTripDetail(item: PublicTourDetail): Trip {
         day: typeof g.day === "number" && g.day >= 0 ? g.day : null,
       })),
     allowOwnAccommodation: Boolean(item.allowOwnAccommodation),
+  };
+  return detail.tripType === "catalogue" ? stripCataloguePrices(detail) : detail;
+}
+
+const PRICE_TEXT_RE = /([€$£]\s?\d|\d[\d.,\s]*\s?(€|\$|£|\b(EUR|USD|GBP|CHF)\b)|\b(EUR|USD|GBP|CHF)\s?\d)/i;
+const PRICE_HEADING_RE = /^\W*(price|prices|precio|precios|prix|tarifs?)\b/i;
+
+/**
+ * Catalogue trips are offered on request: no price, deposit or package price
+ * anywhere (client decision 25/11, #1.3). The backend already strips them; this
+ * also covers the static fallbacks (data/trips.ts) used when a field is empty.
+ */
+export function stripCataloguePrices(trip: Trip): Trip {
+  const noPrice = (line: string) => !PRICE_TEXT_RE.test(line) && !PRICE_HEADING_RE.test(line);
+  return {
+    ...trip,
+    price: "",
+    originalPrice: undefined,
+    discountCode: undefined,
+    discountInfo: undefined,
+    packages: [],
+    addonsDetailed: [],
+    addons: (trip.addons ?? [])
+      .map((a) => a.replace(/\s*[-–:]\s*(?:[€$£]\s?[\d.,]+|[\d.,]+\s?(?:€|EUR|USD|GBP))\s*$/i, "").trim())
+      .filter((a) => a && noPrice(a)),
+    bookingConditions: (trip.bookingConditions ?? []).filter(noPrice),
+    cancellation: (trip.cancellation ?? []).filter(noPrice),
+    hotels: (trip.hotels ?? []).map((h) => (typeof h === "string" ? h : { ...h, price: null })),
+    transport: (trip.transport ?? []).map((tr) => ({ ...tr, price: null })),
+    bookingCtaLabel: trip.bookingCtaLabel || "Get my budget",
   };
 }
 
@@ -1809,6 +1869,8 @@ async function fetchMapTripsInternal(): Promise<Trip[]> {
       .filter((item) => allow.has(item.slug))
       .map((item) => {
         const trip = toTrip(item, textFor(item));
+        // Backend tripType (catalogue / open / past) already decided the status.
+        if (item.tripType) return trip;
         // Catalog trips keep toTrip's status (never "Completed"); the blue pin comes from mapCategoryOverride.
         if (CATALOG_TRIP_SLUGS.has(item.slug)) return trip;
         return {
@@ -1830,6 +1892,7 @@ async function fetchMapTripsInternal(): Promise<Trip[]> {
     const extraOpenTrips = res.data
       .filter((item) => {
         if (allow.has(item.slug)) return false;
+        if (item.tripType && item.tripType !== "open") return false;
         const hasDestination = !!(item.city || item.country || item.title);
         const hasPrice = !!item.price && !/on request|a petici[oó]n|sur demande/i.test(item.price);
         const hasDate =
@@ -1879,6 +1942,25 @@ async function fetchMapTripsInternal(): Promise<Trip[]> {
   const motMapTrips = uniqueMotList.map(motTripToMapTrip);
 
   return [...standardTrips, ...motMapTrips];
+}
+
+/**
+ * A draft / unpublished trip through the admin's signed preview link
+ * (?preview=<token>, platform tests 25/11 #1.5). No static fallback: an
+ * invalid or expired token simply finds nothing.
+ */
+export async function fetchTripPreviewInternal(slug: string, preview: string): Promise<Trip | undefined> {
+  if (!slug || !preview) return undefined;
+  try {
+    const lang = getSiteLang();
+    const langParam = lang !== "en" ? `&lang=${lang}` : "";
+    const item = await apiFetch<PublicTourDetail>(
+      `/tours/${encodeURIComponent(slug)}?site=trip${langParam}&preview=${encodeURIComponent(preview)}`,
+    );
+    return item && item.slug ? toTripDetail(item) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export async function fetchTripInternal(slug: string): Promise<Trip | undefined> {
@@ -3228,6 +3310,12 @@ const getTripServer = createServerFn({ method: "GET" })
     return fetchTripInternal(data);
   });
 
+const getTripPreviewServer = createServerFn({ method: "GET" })
+  .validator((payload: { slug: string; preview: string }) => payload)
+  .handler(async ({ data }) => {
+    return fetchTripPreviewInternal(data.slug, data.preview);
+  });
+
 const getMotTripsServer = createServerFn({ method: "GET" }).handler(async () => {
   return fetchMotTripsInternal();
 });
@@ -3316,6 +3404,10 @@ export async function fetchTrips(params: TripListParams = {}): Promise<Trip[]> {
 
 export async function fetchTrip(slug: string): Promise<Trip | undefined> {
   return getTripServer({ data: slug });
+}
+
+export async function fetchTripPreview(slug: string, preview: string): Promise<Trip | undefined> {
+  return getTripPreviewServer({ data: { slug, preview } });
 }
 
 // Curated WordPress trips for the homepage world map (see MAP_TRIP_SLUGS).

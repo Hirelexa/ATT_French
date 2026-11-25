@@ -14,7 +14,13 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { subscribeRealtime } from "../lib/realtime";
-import { buildHead, graphJsonLd, organizationJsonLd, websiteJsonLd } from "../lib/seo";
+import {
+  buildHead,
+  graphJsonLd,
+  hreflangLinks,
+  organizationJsonLd,
+  websiteJsonLd,
+} from "../lib/seo";
 import { loadAnalytics, onConsentChange, trackPageView } from "../lib/analytics";
 import { ConsentBanner } from "../components/site/ConsentBanner";
 import { getSiteLang } from "../lib/i18n";
@@ -65,7 +71,7 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
@@ -136,6 +142,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       path: "/",
       jsonLd: graphJsonLd([organizationJsonLd(), websiteJsonLd()]),
     });
+    // Same page on the English / Spanish / French deployments (client 25/11 #2.17).
+    const leafPath = (matches[matches.length - 1] as { pathname?: string } | undefined)?.pathname;
+    const alternates = isNotFound ? [] : hreflangLinks(leafPath || "/");
     return {
       meta: [
         { charSet: "utf-8" },
@@ -157,6 +166,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           rel: "stylesheet",
           href: "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&display=swap",
         },
+        ...alternates,
       ],
       scripts: seo.scripts,
     };

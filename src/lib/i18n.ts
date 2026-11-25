@@ -814,9 +814,46 @@ const UI_DICTIONARY_0211: Record<SiteLanguage, Record<string, string>> = {
   },
 };
 
+// Platform tests 25/11: DD/MM/YYYY date fields (#2.4) and the language switcher (#2.17).
+const UI_DICTIONARY_2511: Record<SiteLanguage, Record<string, string>> = {
+  en: {
+    "date.placeholder": "DD/MM/YYYY",
+    "date.openCalendar": "Open calendar",
+    "date.invalid": "Enter a valid date as DD/MM/YYYY.",
+    "date.notBefore": "Choose a date on or after {date}.",
+    "date.notAfter": "Choose a date on or before {date}.",
+    "lang.switcher": "Language",
+    "lang.current": "{name} (current language)",
+  },
+  es: {
+    "date.placeholder": "DD/MM/AAAA",
+    "date.openCalendar": "Abrir calendario",
+    "date.invalid": "Introduce una fecha válida con el formato DD/MM/AAAA.",
+    "date.notBefore": "Elige una fecha igual o posterior al {date}.",
+    "date.notAfter": "Elige una fecha igual o anterior al {date}.",
+    "lang.switcher": "Idioma",
+    "lang.current": "{name} (idioma actual)",
+  },
+  fr: {
+    "date.placeholder": "JJ/MM/AAAA",
+    "date.openCalendar": "Ouvrir le calendrier",
+    "date.invalid": "Saisissez une date valide au format JJ/MM/AAAA.",
+    "date.notBefore": "Choisissez une date à partir du {date}.",
+    "date.notAfter": "Choisissez une date jusqu'au {date}.",
+    "lang.switcher": "Langue",
+    "lang.current": "{name} (langue actuelle)",
+  },
+};
+
 export function t(key: string, defaultText?: string): string {
   const lang = getSiteLang();
-  return UI_DICTIONARY[lang]?.[key] ?? UI_DICTIONARY_0211[lang]?.[key] ?? defaultText ?? key;
+  return (
+    UI_DICTIONARY[lang]?.[key] ??
+    UI_DICTIONARY_0211[lang]?.[key] ??
+    UI_DICTIONARY_2511[lang]?.[key] ??
+    defaultText ??
+    key
+  );
 }
 
 /** `t()` with `{name}` placeholders: tf("trip.day", { n: 3 }) → "Day 3". */

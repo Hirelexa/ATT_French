@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 
 const COLLAPSE_KEY = "nav-collapsed";
 
@@ -166,10 +167,11 @@ export function MobileNav({ items = DEFAULT_NAV }: { items?: NavItem[] }) {
   return (
     // SEO-15: 2×2 grid so every primary section is visible at 320–390 px
     // (the previous horizontal scroller cut the fourth item off-screen).
-    <nav
-      aria-label="Primary mobile"
-      className="md:hidden grid grid-cols-2 border-b border-[var(--ink)] bg-[var(--paper)]"
-    >
+    // Every cell draws its own bottom line (the last row's line is the menu's
+    // bottom edge), so a 3rd row is separated too. The language switcher
+    // (client 25/11 #2.17) is the last cell: beside the last item when the
+    // count is odd, a full-width row otherwise.
+    <nav aria-label="Primary mobile" className="md:hidden grid grid-cols-2 bg-[var(--paper)]">
       {items.map((it) => {
         const active = pathname === it.to || (it.to !== "/" && pathname.startsWith(it.to));
         return (
@@ -177,7 +179,7 @@ export function MobileNav({ items = DEFAULT_NAV }: { items?: NavItem[] }) {
             key={it.to}
             to={it.to}
             className={
-              "px-3 py-3 text-[11px] tracking-[0.16em] uppercase text-center border-[var(--ink)] [&:nth-child(odd)]:border-r [&:nth-child(-n+2)]:border-b " +
+              "flex items-center justify-center px-3 py-3 text-[11px] tracking-[0.16em] uppercase text-center border-[var(--ink)] border-b [&:nth-child(odd)]:border-r " +
               (active ? "bg-[var(--paleblue)] font-semibold" : "")
             }
           >
@@ -185,6 +187,10 @@ export function MobileNav({ items = DEFAULT_NAV }: { items?: NavItem[] }) {
           </Link>
         );
       })}
+      <LanguageSwitcher
+        variant="mobile"
+        className={"border-b border-[var(--ink)] " + (items.length % 2 === 0 ? "col-span-2" : "")}
+      />
     </nav>
   );
 }
