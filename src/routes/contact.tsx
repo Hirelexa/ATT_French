@@ -22,6 +22,7 @@ import {
   type CmsFormField,
 } from "@/lib/api";
 import { friendlyError } from "@/lib/friendlyError";
+import { collectCustomFields, customFieldsPayload } from "@/lib/formFields";
 
 const fieldLabelClass =
   "text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]";
@@ -357,23 +358,9 @@ function ContactPage() {
     "subscribeNewsletter",
   ];
 
-  // Admin-added fields outside the fixed set above have nowhere else to go in
-  // the backend's inquiry schema, so they're appended to the message as a
-  // labeled note rather than silently dropped.
-  function collectExtraFieldNotes(
-    form: FormData,
-    fields: CmsFormField[] | undefined,
-    known: string[],
-  ): string[] {
-    if (!fields) return [];
-    const notes: string[] = [];
-    for (const f of fields) {
-      if (known.includes(f.name)) continue;
-      const v = form.get(f.name);
-      if (v) notes.push(`${f.label}: ${v}`);
-    }
-    return notes;
-  }
+  // Admin-added fields outside the fixed set above are appended to the
+  // message as labeled notes (for humans) AND sent as a structured `fields`
+  // object, which the backend saves on the contact (client feedback 26/11).
 
   async function handleInquirySubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -381,7 +368,11 @@ function ContactPage() {
     setInquiryError(null);
     setInquirySubmitting(true);
     const form = new FormData(formEl);
-    const extraNotes = collectExtraFieldNotes(form, contactForm?.fields, KNOWN_INQUIRY_FIELDS);
+    const { notes: extraNotes, values: customFields } = collectCustomFields(
+      form,
+      contactForm?.fields,
+      KNOWN_INQUIRY_FIELDS,
+    );
     let message = String(form.get("message") ?? "");
     if (extraNotes.length)
       message = message ? `${message}\n\n${extraNotes.join("\n")}` : extraNotes.join("\n");
@@ -398,6 +389,7 @@ function ContactPage() {
         language: String(form.get("language") ?? "English"),
         subscribeNewsletter:
           form.get("subscribeNewsletter") === "on" || form.get("subscribeNewsletter") === "true",
+        fields: customFieldsPayload(customFields),
       });
       setInquirySent(true);
       // SEO-21: a lead is counted only after the server confirmed the submission (no PII sent).
@@ -419,7 +411,11 @@ function ContactPage() {
     setNewsletterError(null);
     setNewsletterSubmitting(true);
     const form = new FormData(formEl);
-    const extraNotes = collectExtraFieldNotes(form, newsletterForm?.fields, KNOWN_INQUIRY_FIELDS);
+    const { notes: extraNotes, values: customFields } = collectCustomFields(
+      form,
+      newsletterForm?.fields,
+      KNOWN_INQUIRY_FIELDS,
+    );
     let message = String(form.get("message") ?? "");
     if (extraNotes.length)
       message = message ? `${message}\n\n${extraNotes.join("\n")}` : extraNotes.join("\n");
@@ -435,6 +431,7 @@ function ContactPage() {
         message,
         subscribeNewsletter: form.get("subscribeNewsletter") === "true",
         language: String(form.get("language") ?? "English"),
+        fields: customFieldsPayload(customFields),
       });
       setNewsletterSent(true);
       track("generate_lead", { form: "newsletter" });
@@ -455,7 +452,17 @@ function ContactPage() {
     setPassportError(null);
     setPassportSubmitting(true);
     const form = new FormData(formEl);
-    const extraNotes = collectExtraFieldNotes(form, passportForm?.fields, KNOWN_INQUIRY_FIELDS);
+    const { notes: extraNotes, values: customFields } = collectCustomFields(
+      form,
+      passportForm?.fields,
+      KNOWN_INQUIRY_FIELDS,
+    );
+    const passportCountry = String(form.get("country") ?? "").trim();
+    const passportInterests = form
+      .getAll("interestedIn")
+      .map((v) => (typeof v === "string" ? v.trim() : ""))
+      .filter(Boolean)
+      .join(", ");
     let message = `Artchitectours Passport Program Registration\nCountry: ${form.get("country") || form.get("destination") || ""}\nInterested in: ${form.get("interestedIn") || ""}`;
     if (extraNotes.length) message = `${message}\n\n${extraNotes.join("\n")}`;
     try {
@@ -469,6 +476,10 @@ function ContactPage() {
         message,
         language: String(form.get("language") ?? "English"),
         subscribeNewsletter: form.get("subscribeNewsletter") === "true",
+        // Client feedback 26/11: structured, so they reach the contact record.
+        country: passportCountry || undefined,
+        interests: passportInterests || undefined,
+        fields: customFieldsPayload(customFields),
       });
       setPassportSent(true);
       track("generate_lead", { form: "passport" });

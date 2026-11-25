@@ -3194,6 +3194,13 @@ export type InquiryPayload = {
   subscribeNewsletter?: boolean;
   // reCAPTCHA v2 token from forms that show the widget; verified by trip-service.
   recaptchaToken?: string;
+  // Client feedback 26/11: saved on the contact (trip-service InquiryCreateSchema).
+  country?: string;
+  city?: string;
+  interests?: string;
+  // Admin-added CMS form fields as {fieldKey: value}; saved on the inquiry and
+  // on the contact through the contact field dictionary.
+  fields?: Record<string, string | string[]>;
 };
 
 async function syncBrevoSubscriber(email: string, firstName?: string, lastName?: string) {
@@ -3243,6 +3250,8 @@ export type NewsletterPayload = {
   message?: string;
   subscribeNewsletter: boolean;
   language: string;
+  // Admin-added CMS form fields as {fieldKey: value} (see InquiryPayload.fields).
+  fields?: Record<string, string | string[]>;
 };
 
 async function subscribeNewsletterInternal(payload: NewsletterPayload) {
@@ -3278,6 +3287,7 @@ async function subscribeNewsletterInternal(payload: NewsletterPayload) {
           message: payload.message || "Newsletter subscription request.",
           language: payload.language,
           subscribeNewsletter: payload.subscribeNewsletter,
+          fields: payload.fields,
         }),
       },
       TRIP_SERVICE_API_BASE_URL,

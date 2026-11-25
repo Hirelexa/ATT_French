@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { createInquiry, fetchCmsForm, parseCmsOption, type CmsFormField } from "@/lib/api";
 import { Recaptcha, RECAPTCHA_SITE_KEY, type RecaptchaHandle } from "@/components/site/Recaptcha";
+import { collectCustomFields, customFieldsPayload } from "@/lib/formFields";
 
 // "Get My Budget" popup for Catalog Trips. Fields, labels, options and the data-protection
 // text come from Admin → Content → Trip Website → Forms → "Catalog Form" (form key
@@ -174,10 +175,13 @@ export function CatalogBudgetDialog({
     setSubmitting(true);
     setError(null);
 
-    // Admin-added fields have no slot in the inquiry, so they're appended to the message.
-    const extras = (fields ?? [])
-      .filter((f) => f.fieldType !== "content" && !KNOWN_FIELDS.includes(f.name) && form.get(f.name))
-      .map((f) => `${f.label}: ${form.get(f.name)}`);
+    // Admin-added fields: appended to the message for humans, and sent
+    // structured (`fields`) so they are saved on the contact (client feedback 26/11).
+    const { notes: extras, values: customFields } = collectCustomFields(
+      form,
+      fields ?? undefined,
+      KNOWN_FIELDS,
+    );
     const origin = typeof window !== "undefined" ? window.location.origin : "";
     const message = [
       `${COPY.tripLine}: ${tripName} (${origin}/trips/${tripSlug})`,
@@ -201,6 +205,7 @@ export function CatalogBudgetDialog({
         language: String(form.get("language") ?? "") || COPY.siteLanguage,
         subscribeNewsletter: subscribe === "true" || subscribe === "on",
         recaptchaToken: captchaToken ?? undefined,
+        fields: customFieldsPayload(customFields),
       });
       setSent(true);
       formEl.reset();
