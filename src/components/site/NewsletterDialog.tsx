@@ -17,6 +17,7 @@ import {
 import { getSiteLang, t } from "@/lib/i18n";
 import type { Trip } from "./TripCard";
 import { friendlyError } from "@/lib/friendlyError";
+import { collectCustomFields, customFieldsPayload } from "@/lib/formFields";
 
 const fieldLabelClass = "text-xs font-bold tracking-[0.14em] uppercase text-[var(--ink)]";
 const fieldClass =
@@ -161,13 +162,13 @@ export function NewsletterDialog({ trips = [] }: { trips?: Trip[] }) {
     setSubmitting(true);
     const form = new FormData(formEl);
 
-    const extraNotes: string[] = [];
-    for (const f of activeFields) {
-      if (f.fieldType !== "content" && !KNOWN_FIELDS.includes(f.name)) {
-        const v = form.get(f.name);
-        if (v) extraNotes.push(`${f.label}: ${v}`);
-      }
-    }
+    // Admin-added fields: in the message for humans, and structured (`fields`)
+    // so the backend saves them on the contact (client feedback 26/11).
+    const { notes: extraNotes, values: customFields } = collectCustomFields(
+      form,
+      activeFields,
+      KNOWN_FIELDS,
+    );
 
     let message = String(form.get("message") ?? "").trim();
     if (extraNotes.length) {
@@ -205,6 +206,7 @@ export function NewsletterDialog({ trips = [] }: { trips?: Trip[] }) {
         message,
         subscribeNewsletter: subscribeNewsletterChoice,
         language: languageChoice,
+        fields: customFieldsPayload(customFields),
       });
       setSent(true);
       formEl.reset();

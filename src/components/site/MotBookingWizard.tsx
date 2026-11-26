@@ -90,7 +90,8 @@ import {
 } from "lucide-react";
 import {
   fetchMotTrip,
-  fetchBankTransferSettings,
+  fetchPaymentMethods,
+  type PublicPaymentMethods,
   type BankTransferSettings,
   fetchMotAvailableDates,
   computeAvailableDatesForTrip,
@@ -193,6 +194,11 @@ const PAYMENT_COPY = {
   bicSwift: "BIC / SWIFT",
   bankNote:
     "Please include your Booking Reference in the transfer description. Your reservation spot is held for 48 hours pending transfer confirmation.",
+  bankDetailsByEmail: "Our team will send you the bank transfer details by email.",
+  bankWireDescription:
+    "Reserve now and pay by bank transfer. Your booking is confirmed once the transfer is received.",
+  noPaymentMethods:
+    "Online payment isn't available right now. Please contact us to complete this booking.",
   loadingPayment: "Loading payment options…",
   processPayment: "Processing…",
   reserveDue: (amount: string) => `Reserve — ${amount} due`,
@@ -215,6 +221,39 @@ const PAYMENT_COPY = {
 
 // Global Payments Open Banking only settles EUR (SEPA) and GBP.
 const BANK_INSTANT_CURRENCIES = new Set(["EUR", "GBP"]);
+
+// Bank details exactly as entered in Admin → Payments → Payment methods.
+function BankDetailsGrid({ settings }: { settings: PublicPaymentMethods }) {
+  return (
+    <div className="space-y-2">
+      <div className="grid sm:grid-cols-2 gap-2 pb-2 border-b border-[var(--ink)]/10">
+        <div>
+          <span className="font-bold text-[var(--ink)]/70">{PAYMENT_COPY.accountHolder}:</span>{" "}
+          <span className="font-bold">{settings.bank_account_holder}</span>
+        </div>
+        {settings.bank_name && (
+          <div>
+            <span className="font-bold text-[var(--ink)]/70">{PAYMENT_COPY.bankName}:</span>{" "}
+            <span className="font-bold">{settings.bank_name}</span>
+          </div>
+        )}
+        <div className="sm:col-span-2">
+          <span className="font-bold text-[var(--ink)]/70">{PAYMENT_COPY.iban}:</span>{" "}
+          <span className="font-bold tracking-wider break-all">{settings.bank_iban}</span>
+        </div>
+        {settings.bank_swift && (
+          <div>
+            <span className="font-bold text-[var(--ink)]/70">{PAYMENT_COPY.bicSwift}:</span>{" "}
+            <span className="font-bold tracking-wider">{settings.bank_swift}</span>
+          </div>
+        )}
+      </div>
+      {settings.bank_transfer_instructions && (
+        <p className="whitespace-pre-line text-[var(--ink)]/80">{settings.bank_transfer_instructions}</p>
+      )}
+    </div>
+  );
+}
 
 function formatRoomSummary(r: { single: number; double: number; twin: number }) {
   const parts: string[] = [];
@@ -527,6 +566,8 @@ function priceFormula(
 export interface MotBookingWizardProps {
   trip: MotTrip;
   availableDates?: string[];
+  /** @deprecated Bank details now come from GET /public/settings/payment-methods
+   *  (Admin → Payments → Payment methods), fetched by the wizard itself. */
   bankSettings?: BankTransferSettings;
   onBookingComplete?: (res: MotCheckoutResponse) => void;
   /**
@@ -561,7 +602,6 @@ export function MotBookingWizard({
 function BookInner({
   trip,
   availableDates = [],
-  bankSettings,
   onBookingComplete,
   embedded = false,
 }: MotBookingWizardProps) {
@@ -929,6 +969,30 @@ function BookInner({
   // "card" pays by credit/debit card without a PayPal account, via PayPal's card
   // funding source — still processed entirely through PayPal, not Stripe.
   const [paymentMethod, setPaymentMethod] = useState<"card" | "paypal" | "bank">("paypal");
+  // cf261126 payments — Admin → Payments → Payment methods. "card" is PayPal's card
+  // funding source (PayPal switch); "Bank Transfer" holds Open Banking and/or the
+  // manual wire. Until the settings load (or if they can't) every method shows —
+  // the checkout endpoint still refuses one that is switched off.
+  const [paymentSettings, setPaymentSettings] = useState<PublicPaymentMethods | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    fetchPaymentMethods().then((pm) => {
+      if (alive) setPaymentSettings(pm);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const paypalAvailable = paymentSettings ? paymentSettings.paypal_enabled : true;
+  const openbankAvailable = paymentSettings ? paymentSettings.openbanking_enabled : true;
+  const wireAvailable = paymentSettings ? paymentSettings.bank_transfer_enabled : true;
+  const availableMethods = (["card", "paypal", "bank"] as const).filter((m) =>
+    m === "bank" ? openbankAvailable || wireAvailable : paypalAvailable,
+  );
+  const methodAvailable = (availableMethods as readonly string[]).includes(paymentMethod);
+  useEffect(() => {
+    if (!methodAvailable && availableMethods.length > 0) setPaymentMethod(availableMethods[0]);
+  }, [methodAvailable, availableMethods.length]);
   // Inside "Bank Transfer": instant pay-by-bank (Global Payments) or manual wire.
   const [bankMode, setBankMode] = useState<"instant" | "wire">("instant");
   // Booking whose Global Payments bank payment we're confirming — set when the
@@ -2235,50 +2299,24 @@ function BookInner({
                     </div>
                   ))}
 
-                  {/* Bank Wire Instructions Card on Confirmation */}
-                  {(paymentMethod === "bank" || (result.pending_balance || 0) > 0) && (
+                  {/* Bank Wire Instructions Card on Confirmation — details only from
+                      Admin → Payments → Payment methods, never a hardcoded account. */}
+                  {wireAvailable && (paymentMethod === "bank" || (result.pending_balance || 0) > 0) && (
                     <div className="border-t-2 border-[var(--ink)] pt-5 space-y-3">
                       <div className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--coral)] flex items-center justify-between">
                         <span>{PAYMENT_COPY.wireInstructionsTitle}</span>
-                        <span className="text-[10px] bg-[var(--paleblue)] text-[var(--ink)] px-2 py-0.5 border border-[var(--ink)]/20 font-bold">
-                          {PAYMENT_COPY.officialAccount}
-                        </span>
+                        {paymentSettings?.bank_details_configured && (
+                          <span className="text-[10px] bg-[var(--paleblue)] text-[var(--ink)] px-2 py-0.5 border border-[var(--ink)]/20 font-bold">
+                            {PAYMENT_COPY.officialAccount}
+                          </span>
+                        )}
                       </div>
                       <div className="p-4 bg-white border border-[var(--ink)]/20 text-xs space-y-2">
-                        <div className="grid sm:grid-cols-2 gap-2 pb-2 border-b border-[var(--ink)]/10">
-                          <div>
-                            <span className="font-bold text-[var(--ink)]/70">
-                              {PAYMENT_COPY.accountHolder}:
-                            </span>{" "}
-                            <span className="font-bold">
-                              {bankSettings?.account_holder ||
-                                bankSettings?.bankAccountHolder ||
-                                "Artchitectours SL"}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="font-bold text-[var(--ink)]/70">
-                              {PAYMENT_COPY.bankName}:
-                            </span>{" "}
-                            <span className="font-bold">
-                              {bankSettings?.bank_name || bankSettings?.bankName || "CaixaBank"}
-                            </span>
-                          </div>
-                          <div className="sm:col-span-2">
-                            <span className="font-bold text-[var(--ink)]/70">IBAN:</span>{" "}
-                            <span className="font-bold tracking-wider break-all">
-                              {bankSettings?.iban ||
-                                bankSettings?.bankIban ||
-                                "ES89 2100 0000 0000 0000 0000"}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="font-bold text-[var(--ink)]/70">BIC/SWIFT:</span>{" "}
-                            <span className="font-bold tracking-wider">
-                              {bankSettings?.swift_bic || bankSettings?.bankSwift || "ESBBESMMXXX"}
-                            </span>
-                          </div>
-                        </div>
+                        {paymentSettings?.bank_details_configured ? (
+                          <BankDetailsGrid settings={paymentSettings} />
+                        ) : (
+                          <p className="font-bold">{PAYMENT_COPY.bankDetailsByEmail}</p>
+                        )}
                         <p className="text-[11px] text-[var(--ink)]/80 font-bold">
                           {PAYMENT_COPY.wireReferenceNotice(result.reference || result.id)}
                         </p>
@@ -4972,8 +5010,16 @@ function BookInner({
           {step === 6 && (
             <div className="space-y-6">
               {/* Payment Method Selector */}
+              {availableMethods.length === 0 && (
+                <div
+                  role="alert"
+                  className="p-4 bg-[#fff5f5] border-2 border-[var(--coral)] text-sm text-[var(--coral)] font-bold"
+                >
+                  {PAYMENT_COPY.noPaymentMethods}
+                </div>
+              )}
               <div className="flex flex-wrap gap-3">
-                {(["card", "paypal", "bank"] as const).map((m) => (
+                {availableMethods.map((m) => (
                   <button
                     key={m}
                     type="button"
@@ -5004,7 +5050,7 @@ function BookInner({
               )}
 
               {/* Card Container */}
-              {paymentMethod === "card" && (
+              {methodAvailable && paymentMethod === "card" && (
                 <div className="border-2 border-[var(--ink)] bg-white p-6 shadow-[4px_4px_0_0_var(--ink)] space-y-4">
                   <div className="flex items-center gap-2 text-base font-bold uppercase tracking-wider text-[var(--ink)] border-b border-[var(--ink)]/10 pb-3">
                     <CreditCard className="w-5 h-5 text-[var(--coral)] shrink-0" aria-hidden />
@@ -5040,7 +5086,7 @@ function BookInner({
               )}
 
               {/* PayPal Container */}
-              {paymentMethod === "paypal" && (
+              {methodAvailable && paymentMethod === "paypal" && (
                 <div className="border-2 border-[var(--ink)] bg-white p-6 shadow-[4px_4px_0_0_var(--ink)] space-y-4">
                   <div className="flex items-center gap-2 text-base font-bold uppercase tracking-wider text-[var(--ink)] border-b border-[var(--ink)]/10 pb-3">
                     <CreditCard className="w-5 h-5 text-[var(--coral)] shrink-0" aria-hidden />
@@ -5076,7 +5122,8 @@ function BookInner({
               )}
 
               {/* Bank Transfer Container */}
-              {paymentMethod === "bank" &&
+              {methodAvailable &&
+                paymentMethod === "bank" &&
                 (() => {
                   const bankCcy = (
                     quote?.breakdown.currency ||
@@ -5086,12 +5133,13 @@ function BookInner({
                   const instantAvailable = BANK_INSTANT_CURRENCIES.has(bankCcy);
                   return (
                     <div className="space-y-4">
-                      {!instantAvailable && (
+                      {openbankAvailable && wireAvailable && !instantAvailable && (
                         <p className="text-xs text-[var(--ink)]/70">
                           {PAYMENT_COPY.bankInstantUnavailable(bankCcy)}
                         </p>
                       )}
 
+                      {openbankAvailable && (
                       <div className="p-6 bg-white border-2 border-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)] space-y-4">
                         <div className="flex items-center gap-2 text-base font-bold uppercase tracking-wider text-[var(--ink)] border-b border-[var(--ink)]/10 pb-3">
                           <ShieldCheck
@@ -5122,6 +5170,45 @@ function BookInner({
                               : "…"}
                         </button>
                       </div>
+                      )}
+
+                      {/* Manual wire transfer (Admin → Payments → Payment methods → Bank transfer) */}
+                      {wireAvailable && (
+                        <div className="p-6 bg-white border-2 border-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)] space-y-4">
+                          <div className="flex items-center gap-2 text-base font-bold uppercase tracking-wider text-[var(--ink)] border-b border-[var(--ink)]/10 pb-3">
+                            <Landmark className="w-5 h-5 text-[var(--coral)] shrink-0" aria-hidden />
+                            <span>{PAYMENT_COPY.bankWire}</span>
+                          </div>
+                          <p className="text-sm text-[var(--ink)]/80">
+                            {PAYMENT_COPY.bankWireDescription}
+                          </p>
+                          <div className="p-4 bg-[var(--paper)] border border-[var(--ink)]/20 text-xs space-y-2">
+                            <div className="font-bold uppercase tracking-[0.1em] text-[var(--ink)]/70">
+                              {PAYMENT_COPY.bankDetailsTitle}
+                            </div>
+                            {paymentSettings?.bank_details_configured ? (
+                              <BankDetailsGrid settings={paymentSettings} />
+                            ) : (
+                              <p className="font-bold">{PAYMENT_COPY.bankDetailsByEmail}</p>
+                            )}
+                            <p className="text-[11px] text-[var(--ink)]/70">{PAYMENT_COPY.bankNote}</p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={submitting || !quote || quoteLoading}
+                            onClick={submit}
+                            className="w-full sm:w-auto bg-[var(--ink)] text-white border-2 border-[var(--ink)] shadow-[4px_4px_0_0_var(--coral)] px-8 py-4 text-base uppercase font-bold tracking-[0.16em] disabled:opacity-50 hover:translate-x-0.5 hover:translate-y-0.5 transition-all cursor-pointer"
+                          >
+                            {submitting
+                              ? PAYMENT_COPY.processPayment
+                              : quote
+                                ? PAYMENT_COPY.reserveDue(
+                                    money(quote.breakdown.due_now, quote.breakdown.currency),
+                                  )
+                                : "…"}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   );
                 })()}
