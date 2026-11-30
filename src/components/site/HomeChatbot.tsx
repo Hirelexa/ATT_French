@@ -245,7 +245,7 @@ async function respond(
     }
 
     return bot(
-      `🏛️ Excellent choice, ${firstName}!\n\nI have created a priority travel lead for **${destination}** with your contact information:\n• Name: ${lead.name}\n• Email: ${lead.email}${lead.phone ? `\n• Phone: ${lead.phone}` : ""}\n\nOur architectural travel advisors in Barcelona will review your request and contact you within 24–48 hours with itinerary details and pricing.\n\nIn the meantime, you can explore the trip or continue asking questions:`,
+      `Excellent choice, ${firstName}!\n\nI have created a priority travel lead for **${destination}** with your contact information:\n• Name: ${lead.name}\n• Email: ${lead.email}${lead.phone ? `\n• Phone: ${lead.phone}` : ""}\n\nOur architectural travel advisors in Barcelona will review your request and contact you within 24–48 hours with itinerary details and pricing.\n\nIn the meantime, you can explore the trip or continue asking questions:`,
       links,
     );
   }
@@ -260,7 +260,7 @@ async function respond(
       ctx.lastSlug = "southern-france";
       ctx.lastName = "Southern France — Marseille to Firminy";
       return bot(
-        `🏛️ **Southern France — Marseille to Firminy** (Make Your Own Trip)\n\n• Highlights: Le Corbusier's Cité Radieuse in Marseille, the Firminy-Vert complex, and the iconic Notre Dame du Haut in Ronchamp.\n• Duration: Flexible (4+ days)\n• Starting Price: From €1,490 per person\n• Inclusions: 4-star boutique design hotels, private transfers, expert architectural guide, and museum entrances.\n\nYou can select your custom departure dates, choose room arrangements, and package flights:`,
+        `**Southern France — Marseille to Firminy** (Make Your Own Trip)\n\n• Highlights: Le Corbusier's Cité Radieuse in Marseille, the Firminy-Vert complex, and the iconic Notre Dame du Haut in Ronchamp.\n• Duration: Flexible (4+ days)\n• Starting Price: From €1,490 per person\n• Inclusions: 4-star boutique design hotels, private transfers, expert architectural guide, and museum entrances.\n\nYou can select your custom departure dates, choose room arrangements, and package flights:`,
         [
           { label: "Customize Southern France Trip", href: "/make-your-own-trip/southern-france" },
           { label: "Book Southern France Now", href: "/make-your-own-trip/southern-france/book" },
@@ -272,7 +272,7 @@ async function respond(
       ctx.lastSlug = "lyon-and-basel";
       ctx.lastName = "Lyon & Basel — Le Corbusier and the Rhine";
       return bot(
-        `🏛️ **Lyon & Basel — Le Corbusier and the Rhine** (Make Your Own Trip)\n\n• Highlights: Sainte Marie de La Tourette Dominican convent, Lyon's Confluence district by Coop Himmelb(l)au, Basel's Vitra Design Museum & Campus by Herzog & de Meuron, Zaha Hadid, and Frank Gehry.\n• Duration: Flexible (5+ days)\n• Starting Price: From €1,850 per person\n• Inclusions: Curated design hotels, private transport along the Rhine corridor, and private architectural guides.\n\nYou can customize your itinerary, add extra nights, and arrange flights:`,
+        `**Lyon & Basel — Le Corbusier and the Rhine** (Make Your Own Trip)\n\n• Highlights: Sainte Marie de La Tourette Dominican convent, Lyon's Confluence district by Coop Himmelb(l)au, Basel's Vitra Design Museum & Campus by Herzog & de Meuron, Zaha Hadid, and Frank Gehry.\n• Duration: Flexible (5+ days)\n• Starting Price: From €1,850 per person\n• Inclusions: Curated design hotels, private transport along the Rhine corridor, and private architectural guides.\n\nYou can customize your itinerary, add extra nights, and arrange flights:`,
         [
           { label: "Customize Lyon & Basel Trip", href: "/make-your-own-trip/lyon-and-basel" },
           { label: "Book Lyon & Basel Route", href: "/make-your-own-trip/lyon-and-basel/book" },
@@ -294,7 +294,7 @@ async function respond(
   // 3. FLIGHT ASSISTANCE & QUESTIONS
   if (/flight|airline|plane|fly|airfare|airport/.test(q)) {
     return bot(
-      `✈️ **Flight Assistance & Policies at Artchitectours**:\n\n• **Internal / Domestic Flights**: Included automatically in tours that cover multiple regions (e.g. Rio de Janeiro to Brasília and Brasília to São Paulo in Brazil, or Doha to Abu Dhabi in the UAE).\n• **International Flights**: You can fly into the destination on your own miles/airline, or our licensed travel agency can arrange coordinating international flights from your home airport.\n• **Make Your Own Trip Builder**: Includes an integrated flight search engine to select and package airline tickets directly with your accommodations.\n\nWould you like an advisor to provide a comprehensive quote including flights?`,
+      `**Flight Assistance & Policies at Artchitectours**:\n\n• **Internal / Domestic Flights**: Included automatically in tours that cover multiple regions (e.g. Rio de Janeiro to Brasília and Brasília to São Paulo in Brazil, or Doha to Abu Dhabi in the UAE).\n• **International Flights**: You can fly into the destination on your own miles/airline, or our licensed travel agency can arrange coordinating international flights from your home airport.\n• **Make Your Own Trip Builder**: Includes an integrated flight search engine to select and package airline tickets directly with your accommodations.\n\nWould you like an advisor to provide a comprehensive quote including flights?`,
       [
         { label: "Request Flight & Trip Quote", href: "#lead" },
         { label: "Contact Customer Support", href: "/contact" },
@@ -602,14 +602,14 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
       return [
         {
           role: "bot",
-          text: `Welcome back, ${fName}! 🏛️\nI'm your Artchitectours travel advisor. How can I help you today? You can ask about our scheduled tours, custom Make Your Own Trips, flight arrangements, or let me recommend a trip for you!`,
+          text: `Welcome back, ${fName}!\nI'm your Artchitectours travel advisor. How can I help you today? You can ask about our scheduled tours, custom Make Your Own Trips, flight arrangements, or let me recommend a trip for you!`,
         },
       ];
     }
     return [
       {
         role: "bot",
-        text: "Welcome to Artchitectours! 🏛️\nI'm your architectural travel assistant.\n\nBefore we begin exploring trips and destinations, could you please tell me your full name?",
+        text: "Welcome to Artchitectours!\nI'm your architectural travel assistant.\n\nBefore we begin exploring trips and destinations, could you please tell me your full name?",
       },
     ];
   });
@@ -669,7 +669,7 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
           ...m,
           {
             role: "bot",
-            text: `Thank you, ${cleanName}! You're all set. ✈️\n\nHow can I help you today? You can ask about our scheduled architecture tours, custom Make Your Own Trips, flight arrangements, or let me recommend a trip matching your interests!`,
+            text: `Thank you, ${cleanName}! You're all set.\n\nHow can I help you today? You can ask about our scheduled architecture tours, custom Make Your Own Trips, flight arrangements, or let me recommend a trip matching your interests!`,
           },
         ]);
         return;
@@ -682,7 +682,7 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
         ...m,
         {
           role: "bot",
-          text: `Nice to meet you, ${fName}! 👋\n\nPlease provide your email address (and optionally your phone number) so our team can follow up with your travel options and itinerary quotes:`,
+          text: `Nice to meet you, ${fName}!\n\nPlease provide your email address (and optionally your phone number) so our team can follow up with your travel options and itinerary quotes:`,
         },
       ]);
       return;
@@ -736,7 +736,7 @@ export function HomeChatbot({ trips }: { trips: Trip[] }) {
         ...m,
         {
           role: "bot",
-          text: `Thank you, ${fName}! You're all set. ✈️\n\nHow can I help you today? You can ask about our scheduled tours, custom Make Your Own Trips (like Southern France or Lyon & Basel), flight arrangements, or let me recommend a trip matching your interests!`,
+          text: `Thank you, ${fName}! You're all set.\n\nHow can I help you today? You can ask about our scheduled tours, custom Make Your Own Trips (like Southern France or Lyon & Basel), flight arrangements, or let me recommend a trip matching your interests!`,
         },
       ]);
       return;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, CheckCircle2, Clock, Landmark, Loader2, Mail } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, Landmark, Loader2, Mail, TriangleAlert } from "lucide-react";
 import {
   fetchMotBankPaymentStatus,
   retryMotBankPayment,
@@ -260,8 +260,9 @@ export function MotBankPaymentStatus({
         )}
 
         {error && phase !== "paid" && (
-          <p role="alert" className="text-xs text-[var(--coral)] font-bold">
-            ⚠ {error}
+          <p role="alert" className="flex items-start gap-1.5 text-xs text-[var(--coral)] font-bold">
+            <TriangleAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{error}</span>
           </p>
         )}
 
