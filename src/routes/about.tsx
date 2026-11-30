@@ -70,20 +70,6 @@ const DEFAULT_NETWORK_LINKS = [
   { l: "Brazil", href: "https://artchitectours.com.br" },
 ];
 
-// Flag for a localised-site link, matched loosely on the label text.
-const SITE_FLAGS: [RegExp, string][] = [
-  [/engl|global|\.com\b/i, "🌐"],
-  [/spa|españa|espana|\bes\b/i, "🇪🇸"],
-  [/fran|\bfr\b/i, "🇫🇷"],
-  [/catal|\bcat\b/i, "🔶"],
-  [/bra[sz]il|\bbr\b/i, "🇧🇷"],
-  [/ital/i, "🇮🇹"],
-  [/portug/i, "🇵🇹"],
-];
-function siteFlag(label: string): string {
-  for (const [re, flag] of SITE_FLAGS) if (re.test(label)) return flag;
-  return "🌐";
-}
 const DEFAULT_CSR_PRINCIPLES = [
   {
     t: "Sustainable travel",

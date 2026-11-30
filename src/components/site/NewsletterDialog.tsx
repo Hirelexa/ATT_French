@@ -15,6 +15,7 @@ import {
   type CmsFormField,
 } from "@/lib/api";
 import { getSiteLang, t } from "@/lib/i18n";
+import { Mail } from "lucide-react";
 import type { Trip } from "./TripCard";
 import { friendlyError } from "@/lib/friendlyError";
 import { collectCustomFields, customFieldsPayload } from "@/lib/formFields";
@@ -378,7 +379,7 @@ export function NewsletterDialog({ trips = [] }: { trips?: Trip[] }) {
 
         {sent ? (
           <div className="p-6 border border-[var(--ink)] bg-[var(--paleblue)]/40 text-center">
-            <span className="text-4xl mb-3 block">✉️</span>
+            <Mail className="w-10 h-10 mx-auto mb-3" aria-hidden="true" />
             <p className="text-sm font-bold uppercase tracking-[0.1em]">
               {t("newsletter.successTitle", "Welcome Aboard")}
             </p>

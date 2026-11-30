@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { t, tf } from "@/lib/i18n";
 import { tripKind, isCatalogueTrip, showsPrice } from "@/components/site/TripCard";
@@ -318,8 +318,9 @@ function HotelsPanel({
                 {title}
               </div>
               {item?.location && (
-                <div className="text-xs md:text-sm text-[var(--ink)] font-medium">
-                  📍 {cleanRawMarkup(item.location)}
+                <div className="text-xs md:text-sm text-[var(--ink)] font-medium flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  {cleanRawMarkup(item.location)}
                 </div>
               )}
               {item?.rating && (

@@ -69,20 +69,6 @@ const DEFAULT_WORLDWIDE_LINKS = [
   { label: "Brazil", href: "https://artchitectours.com.br" },
 ];
 
-// Flag for a localised-site link, matched loosely on the label text.
-const SITE_FLAGS: [RegExp, string][] = [
-  [/engl|global/i, "🌐"],
-  [/spa|españa|espana/i, "🇪🇸"],
-  [/fran/i, "🇫🇷"],
-  [/catal/i, "🔶"],
-  [/bra[sz]il/i, "🇧🇷"],
-  [/ital/i, "🇮🇹"],
-  [/portug/i, "🇵🇹"],
-];
-function siteFlag(label: string): string {
-  for (const [re, flag] of SITE_FLAGS) if (re.test(label)) return flag;
-  return "🌐";
-}
 /** Client 27/10 #4: the passport collects "stamps", never "visas". */
 function stampWording(text: string): string {
   const lang = getSiteLang();
@@ -1193,7 +1179,7 @@ function ContactPage() {
                     "Tag your friends on Instagram and/or Facebook",
                     "Share our post or story with your friends",
                     "Subscribe via our registration form",
-                    "Travel with us, enjoy your discount, and don’t forget your smile 😊",
+                    "Travel with us, enjoy your discount, and don’t forget your smile",
                   ].map((step, idx) => (
                     <li
                       key={idx}
@@ -1230,7 +1216,7 @@ function ContactPage() {
 
             {newsletterSent ? (
               <div className="text-center p-8 border border-[var(--ink)] bg-[var(--paleblue)]/40">
-                <span className="text-4xl mb-3 block">✉️</span>
+                <Mail className="w-10 h-10 mx-auto mb-3" aria-hidden="true" />
                 <h3 className="text-lg font-bold uppercase tracking-[0.1em]">Welcome Aboard</h3>
                 <p className="mt-2 text-sm text-[var(--muted-foreground)]">
                   Subscribed successfully! You will receive updates and special departure alerts

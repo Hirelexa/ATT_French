@@ -25,6 +25,7 @@ import { cleanRawMarkup } from "@/lib/sanitizeProgramText";
 import { friendlyError } from "@/lib/friendlyError";
 import { addDaysISO, formatDateDMY, todayISO } from "@/lib/dates";
 import { scrollPageToTop } from "@/lib/scroll";
+import { Check, ChevronUp, Globe, Ticket } from "lucide-react";
 
 const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID as string;
 
@@ -66,20 +67,20 @@ const KICKER =
 type FormLang = "EN" | "FR" | "ES" | "IT" | "NL" | "DE" | "PT";
 type Currency = "EUR" | "USD" | "GBP";
 
-const LANGUAGES: { code: FormLang; label: string; flag: string }[] = [
-  { code: "EN", label: "English", flag: "🇬🇧" },
-  { code: "FR", label: "Français", flag: "🇫🇷" },
-  { code: "ES", label: "Español", flag: "🇪🇸" },
-  { code: "IT", label: "Italiano", flag: "🇮🇹" },
-  { code: "NL", label: "Nederlands", flag: "🇳🇱" },
-  { code: "DE", label: "Deutsch", flag: "🇩🇪" },
-  { code: "PT", label: "Português", flag: "🇵🇹" },
+const LANGUAGES: { code: FormLang; label: string }[] = [
+  { code: "EN", label: "English" },
+  { code: "FR", label: "Français" },
+  { code: "ES", label: "Español" },
+  { code: "IT", label: "Italiano" },
+  { code: "NL", label: "Nederlands" },
+  { code: "DE", label: "Deutsch" },
+  { code: "PT", label: "Português" },
 ];
 
-const CURRENCIES: { code: Currency; symbol: string; flag: string; rate: number }[] = [
-  { code: "EUR", symbol: "€", flag: "🇪🇺", rate: 1.0 },
-  { code: "USD", symbol: "$", flag: "🇺🇸", rate: 1.08 },
-  { code: "GBP", symbol: "£", flag: "🇬🇧", rate: 0.85 },
+const CURRENCIES: { code: Currency; symbol: string; rate: number }[] = [
+  { code: "EUR", symbol: "€", rate: 1.0 },
+  { code: "USD", symbol: "$", rate: 1.08 },
+  { code: "GBP", symbol: "£", rate: 0.85 },
 ];
 
 const FORM_I18N: Record<FormLang, Record<string, string>> = {
@@ -790,8 +791,9 @@ function BookingForm() {
                     onClick={() => setLangDropdownOpen((o) => !o)}
                     className="flex items-center gap-1.5 border border-[var(--ink)] bg-[var(--paper)] px-3 py-1.5 text-xs font-bold uppercase tracking-wider hover:bg-[oklch(0.96_0.004_90)] cursor-pointer"
                   >
-                    <span>🌐 {activeLangObj.code}</span>
-                    <span className="text-[9px]">▲</span>
+                    <Globe className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{activeLangObj.code}</span>
+                    <ChevronUp className="w-3 h-3" aria-hidden="true" />
                   </button>
                   {langDropdownOpen && (
                     <div className="absolute right-0 top-full mt-1 w-40 bg-[var(--paper)] border border-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)] z-50 py-1">
@@ -808,7 +810,7 @@ function BookingForm() {
                           }`}
                         >
                           <span>{l.label}</span>
-                          <span>{l.flag}</span>
+                          <span className="opacity-60">{l.code}</span>
                         </button>
                       ))}
                     </div>
@@ -1100,7 +1102,7 @@ function BookingForm() {
                           <span>
                             Participant {idx + 1} {idx === 0 ? "(Lead)" : ""}
                           </span>
-                          <span>▲</span>
+                          <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
                         </div>
                         <div className="grid gap-4 p-4 sm:p-6">
                           <div className="grid gap-4 sm:grid-cols-2">
@@ -1548,10 +1550,14 @@ function BookingForm() {
               {/* DISCOUNT CODE BOX (LEFT COLUMN) */}
               <div className="border border-[var(--ink)] bg-[oklch(0.98_0.002_90)] p-4 space-y-3 shadow-sm">
                 <div className="flex items-center justify-between">
-                  <span className={KICKER}>🎟️ {t.discountCode}</span>
+                  <span className={`${KICKER} inline-flex items-center gap-1.5`}>
+                    <Ticket className="w-4 h-4" aria-hidden="true" />
+                    {t.discountCode}
+                  </span>
                   {appliedDiscountCode && (
-                    <span className="text-[10px] bg-emerald-700 text-white px-2.5 py-0.5 font-bold uppercase tracking-wide">
-                      ✓ {appliedDiscountCode} (-{fmt(discountApplied)})
+                    <span className="text-[10px] bg-emerald-700 text-white px-2.5 py-0.5 font-bold uppercase tracking-wide inline-flex items-center gap-1">
+                      <Check className="w-3 h-3" strokeWidth={3} aria-hidden="true" />
+                      {appliedDiscountCode} (-{fmt(discountApplied)})
                     </span>
                   )}
                 </div>
@@ -1669,7 +1675,7 @@ function BookingForm() {
               >
                 {CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
-                    {c.flag} {c.code}
+                    {c.symbol} {c.code}
                   </option>
                 ))}
               </select>

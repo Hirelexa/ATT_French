@@ -67,14 +67,18 @@ import {
 } from "@/components/site/MotBankPaymentStatus";
 import {
   AlertCircle,
+  Armchair,
+  ArrowRight,
   Bed,
   Building2,
   Calendar,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
   CreditCard,
+  Download,
   ExternalLink,
   FileText,
   Landmark,
@@ -82,11 +86,16 @@ import {
   Loader2,
   Luggage,
   Mail,
+  MapIcon,
   MapPin,
   Plane,
   ShieldCheck,
+  Star,
   Tag,
+  TriangleAlert,
   Users,
+  X,
+  Zap,
 } from "lucide-react";
 import {
   fetchMotTrip,
@@ -1911,7 +1920,7 @@ function BookInner({
                   className="px-4 py-2.5 bg-[#185983] text-white font-bold uppercase text-xs tracking-wider border-2 border-[var(--ink)] shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#0f3c59] cursor-pointer flex items-center gap-2"
                 >
                   <Plane className="w-4 h-4" />
-                  ✈️ View & Print Flight Itinerary
+                  View & Print Flight Itinerary
                 </button>
               )}
               <button
@@ -1920,7 +1929,7 @@ function BookInner({
                 className="px-4 py-2.5 bg-[#047857] text-white font-bold uppercase text-xs tracking-wider border-2 border-[var(--ink)] shadow-[3px_3px_0_0_var(--ink)] hover:bg-[#065f46] cursor-pointer flex items-center gap-2"
               >
                 <FileText className="w-4 h-4" />
-                🗺️ View & Print Trip Voucher
+                View & Print Trip Voucher
               </button>
             </div>
           </div>
@@ -2038,7 +2047,8 @@ function BookInner({
                           </div>
                           {allSelfInCity ? (
                             <span className="text-[11px] text-[#047857] font-semibold block mt-0.5">
-                              ✓ Self-arranged accommodation (All days)
+                              <Check className="inline w-3 h-3 align-[-1px] mr-1" strokeWidth={3} aria-hidden="true" />
+                              Self-arranged accommodation (All days)
                             </span>
                           ) : selfDaysInCity.length > 0 ? (
                             <span className="text-[11px] text-[#047857] font-semibold block mt-0.5">
@@ -2830,7 +2840,7 @@ function BookInner({
                         <div className="flex items-center gap-2">
                           <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0" />
                           <span>
-                            ✓ All days in ${c.city} are set to 'Book Your Hotel'. You will arrange
+                            All days in {c.city} are set to 'Book Your Hotel'. You will arrange
                             your own accommodation independently.
                           </span>
                         </div>
@@ -2850,16 +2860,16 @@ function BookInner({
                     >
                       <div className="flex items-center gap-2">
                         {isShort ? (
-                          <span className="text-base">⚠</span>
+                          <TriangleAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
                         ) : (
                           <CheckCircle2 className="w-4 h-4 text-[#047857] shrink-0" />
                         )}
                         <span>
                           {isShort
-                            ? `⚠ ${accommodated} of ${numPax} travelers accommodated. Please add rooms for ${numPax - accommodated} more traveler${numPax - accommodated === 1 ? "" : "s"}.`
+                            ? `${accommodated} of ${numPax} travelers accommodated. Please add rooms for ${numPax - accommodated} more traveler${numPax - accommodated === 1 ? "" : "s"}.`
                             : accommodated === numPax
-                              ? `✓ All ${numPax} travelers accommodated (${accommodated} bed assigned)`
-                              : `✓ Accommodates all ${numPax} travelers (${accommodated} beds assigned)`}
+                              ? `All ${numPax} travelers accommodated (${accommodated} bed assigned)`
+                              : `Accommodates all ${numPax} travelers (${accommodated} beds assigned)`}
                         </span>
                       </div>
                       <div className="text-sm font-bold text-[var(--ink)]">
@@ -2925,8 +2935,13 @@ function BookInner({
                                         : `${capacity} People`}
                                 </span>
                                 {h.stars ? (
-                                  <span className="px-1.5 py-0.5 bg-[#fef08a] border border-[var(--ink)]/20 text-[10px] font-bold text-[#854d0e]">
-                                    {"★".repeat(h.stars)}
+                                  <span
+                                    className="px-1.5 py-0.5 bg-[#fef08a] border border-[var(--ink)]/20 text-[10px] font-bold text-[#854d0e] inline-flex items-center gap-px"
+                                    aria-label={`${h.stars} stars`}
+                                  >
+                                    {Array.from({ length: h.stars }, (_, i) => (
+                                      <Star key={i} className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
+                                    ))}
                                   </span>
                                 ) : null}
                               </div>
@@ -3987,7 +4002,7 @@ function BookInner({
                   <div className="p-2.5 bg-[#fefce8] border border-[#fef08a] text-xs text-[#854d0e] font-medium flex items-center gap-2">
                     <Clock className="w-4 h-4 text-[#ca8a04] shrink-0" />
                     <span>
-                      ✦ Includes 1 extra pre-night on {preNightDate} prior to the start of the
+                      Includes 1 extra pre-night on {preNightDate} prior to the start of the
                       scheduled program.
                     </span>
                   </div>
@@ -3995,7 +4010,7 @@ function BookInner({
                 {durationAdjust !== 0 && (
                   <div className="p-2.5 bg-[var(--paleblue)]/40 border border-[var(--ink)]/20 text-xs text-[var(--ink)]/80 font-medium flex items-center gap-2">
                     <Clock className="w-4 h-4 text-[var(--coral)] shrink-0" />
-                    <span>✦ Trip duration adjusted by {durationAdjust} night(s).</span>
+                    <span>Trip duration adjusted by {durationAdjust} night(s).</span>
                   </div>
                 )}
               </div>
@@ -4028,7 +4043,14 @@ function BookInner({
                       >
                         <div className="flex items-center justify-between gap-2 border-b border-[var(--ink)]/10 pb-1.5">
                           <span className="font-bold uppercase tracking-wider text-[11px] text-[var(--ink)]">
-                            {isLead ? "★ Lead Traveler / Buyer" : `Traveler ${idx + 1}:`}
+                            {isLead ? (
+                              <>
+                                <Star className="inline w-3 h-3 align-[-1px] mr-1 fill-current" aria-hidden="true" />
+                                Lead Traveler / Buyer
+                              </>
+                            ) : (
+                              `Traveler ${idx + 1}:`
+                            )}
                           </span>
                           {isLead && (
                             <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest bg-[var(--coral)] text-white">
@@ -4962,7 +4984,7 @@ function BookInner({
                     role="alert"
                     className="text-xs font-bold text-[var(--coral)] flex items-center gap-1.5 pt-1"
                   >
-                    <span>⚠</span>
+                    <TriangleAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>
                       Please accept the Personal Data processing consent and Booking Terms to
                       proceed to Payment.
@@ -4997,9 +5019,10 @@ function BookInner({
                   {quote.warnings.map((w, i) => (
                     <div
                       key={i}
-                      className="p-3 bg-[#fffbeb] border border-[#fde68a] text-sm text-[#b45309] font-bold"
+                      className="p-3 bg-[#fffbeb] border border-[#fde68a] text-sm text-[#b45309] font-bold flex items-start gap-2"
                     >
-                      ⚠ {w}
+                      <TriangleAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{w}</span>
                     </div>
                   ))}
                 </div>
@@ -5044,7 +5067,7 @@ function BookInner({
                   role="alert"
                   className="p-4 bg-[#fff5f5] border-2 border-[var(--coral)] text-sm text-[var(--coral)] font-bold flex items-center gap-2"
                 >
-                  <span>⚠</span>
+                  <TriangleAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{submitError}</span>
                 </div>
               )}
@@ -6277,13 +6300,27 @@ function FlightCard({
                         : "bg-emerald-50 text-emerald-800 border-emerald-400 font-bold shadow-[1px_1px_0_0_var(--ink)]"
                 }`}
               >
-                {isSoldOut
-                  ? "✕ Sold Out"
-                  : notEnoughSeats
-                    ? `⚠️ Only ${seatsAvailable} seat${seatsAvailable === 1 ? "" : "s"} left (Need ${numPax})`
-                    : seatsAvailable <= 3
-                      ? `⚡ Only ${seatsAvailable} seat${seatsAvailable === 1 ? "" : "s"} left`
-                      : `✓ ${seatsAvailable} seats available`}
+                {isSoldOut ? (
+                  <>
+                    <X className="w-3 h-3" strokeWidth={3} aria-hidden="true" />
+                    Sold Out
+                  </>
+                ) : notEnoughSeats ? (
+                  <>
+                    <TriangleAlert className="w-3 h-3" aria-hidden="true" />
+                    {`Only ${seatsAvailable} seat${seatsAvailable === 1 ? "" : "s"} left (Need ${numPax})`}
+                  </>
+                ) : seatsAvailable <= 3 ? (
+                  <>
+                    <Zap className="w-3 h-3" aria-hidden="true" />
+                    {`Only ${seatsAvailable} seat${seatsAvailable === 1 ? "" : "s"} left`}
+                  </>
+                ) : (
+                  <>
+                    <Check className="w-3 h-3" strokeWidth={3} aria-hidden="true" />
+                    {`${seatsAvailable} seats available`}
+                  </>
+                )}
               </span>
               {f.is_fare_families && (
                 <span className="text-[10px] font-bold px-1.5 py-0.5 border border-indigo-300 bg-indigo-50 text-indigo-800 tracking-wider">
@@ -6505,7 +6542,8 @@ function FlightCard({
           <div className="border-2 border-[var(--ink)]/30 p-3 bg-white space-y-2.5">
             <div className="flex items-center justify-between border-b border-[var(--ink)]/10 pb-2">
               <span className="font-bold uppercase text-[11px] text-[var(--ink)] flex items-center gap-1.5">
-                💺 Seat Availability & Cabin Map ({seatsAvailable} seat
+                <Armchair className="w-3.5 h-3.5" aria-hidden="true" />
+                Seat Availability & Cabin Map ({seatsAvailable} seat
                 {seatsAvailable === 1 ? "" : "s"} remaining in {cabinNormalized})
               </span>
               <span
@@ -6729,7 +6767,7 @@ function downloadTicketAsPdf(elementId: string, title: string) {
 </head>
 <body>
   <div class="no-print max-w-[800px] mx-auto mb-4 flex justify-between items-center bg-blue-50 p-3 border-2 border-[#185983] text-sm text-[#185983] font-mono">
-    <span>🖨️ <strong>Print Dialog Opening…</strong> Select "Save as PDF" to download this document.</span>
+    <span><strong>Print Dialog Opening…</strong> Select "Save as PDF" to download this document.</span>
     <button onclick="window.print()" style="padding: 6px 16px; background: #185983; color: white; font-weight: bold; border: 2px solid #111827; cursor: pointer;">Print / Save as PDF</button>
   </div>
   <div class="ticket-wrapper font-mono">
@@ -6829,7 +6867,7 @@ function FlightTicketModal({
         "Please arrive at the airport at least 3 hours before international departure with your valid passport / travel documents.",
       checkin3:
         "Seats and boarding passes are issued by the airline at online or airport check-in.",
-      downloadPdfBtn: "📥 Download Itinerary (PDF)",
+      downloadPdfBtn: "Download Itinerary (PDF)",
       closeBtn: "Close",
     },
     fr: {
@@ -6868,7 +6906,7 @@ function FlightTicketModal({
         "Présentez-vous à l'aéroport au moins 3 heures avant le départ avec un passeport valide.",
       checkin3:
         "Les sièges et cartes d'embarquement sont délivrés par la compagnie lors de l'enregistrement.",
-      downloadPdfBtn: "📥 Télécharger l'Itinéraire (PDF)",
+      downloadPdfBtn: "Télécharger l'Itinéraire (PDF)",
       closeBtn: "Fermer",
     },
     es: {
@@ -6907,7 +6945,7 @@ function FlightTicketModal({
         "Preséntese en el aeropuerto al menos 3 horas antes de la salida internacional con pasaporte en regla.",
       checkin3:
         "La aerolínea asigna asientos y tarjetas de embarque en el check-in online o en el aeropuerto.",
-      downloadPdfBtn: "📥 Descargar Itinerario (PDF)",
+      downloadPdfBtn: "Descargar Itinerario (PDF)",
       closeBtn: "Cerrar",
     },
   }[lang === "fr" ? "fr" : lang === "es" ? "es" : "en"];
@@ -6927,8 +6965,9 @@ function FlightTicketModal({
               <div className="text-[10px] uppercase font-bold tracking-[0.2em] text-gray-300">
                 {t.iataNotice}
               </div>
-              <h2 className="text-xl sm:text-2xl font-bold uppercase tracking-wide mt-1 text-white">
-                ✈️ {t.title}
+              <h2 className="text-xl sm:text-2xl font-bold uppercase tracking-wide mt-1 text-white flex items-center gap-2">
+                <Plane className="w-5 h-5 shrink-0" aria-hidden="true" />
+                {t.title}
               </h2>
             </div>
             <div className="bg-black text-white px-3 py-1.5 text-xs font-bold uppercase tracking-wider border-2 border-white shadow-[2px_2px_0_0_#000]">
@@ -6997,7 +7036,11 @@ function FlightTicketModal({
                         {t.depart}: {fmtDT(leg.dep)}
                       </span>
                     </div>
-                    <div className="text-xs text-[var(--ink)]/50 font-bold">➔ ➔ ➔</div>
+                    <div className="flex items-center gap-1 text-[var(--ink)]/50" aria-hidden="true">
+                      <ArrowRight className="w-3.5 h-3.5" />
+                      <ArrowRight className="w-3.5 h-3.5" />
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </div>
                     <div className="text-right">
                       <span className="text-2xl font-bold text-[var(--ink)]">
                         {leg.destination}
@@ -7100,6 +7143,7 @@ function FlightTicketModal({
             onClick={handleDownloadPdf}
             className="px-6 py-3 bg-[var(--ink)] text-white font-bold uppercase text-xs md:text-sm tracking-wider border-2 border-[var(--ink)] shadow-[3px_3px_0_0_var(--ink)] hover:bg-black cursor-pointer flex items-center gap-2"
           >
+            <Download className="w-4 h-4" aria-hidden="true" />
             {t.downloadPdfBtn}
           </button>
           <button
@@ -7189,7 +7233,7 @@ function TripTicketModal({
       contactTitle: "Artchitectours Concierge & Emergency Support",
       contactDesc:
         "Our architectural concierge is available 24/7 during your trip: info@artchitectours.com | +34 932 720 000",
-      downloadPdfBtn: "📥 Download Tour Voucher (PDF)",
+      downloadPdfBtn: "Download Tour Voucher (PDF)",
       closeBtn: "Close",
     },
     fr: {
@@ -7214,7 +7258,7 @@ function TripTicketModal({
       contactTitle: "Conciergerie & Assistance 24/7 Artchitectours",
       contactDesc:
         "Notre conciergerie est à votre disposition 24/7 pendant votre voyage : info@artchitectours.com | +34 932 720 000",
-      downloadPdfBtn: "📥 Télécharger le Bon de Voyage (PDF)",
+      downloadPdfBtn: "Télécharger le Bon de Voyage (PDF)",
       closeBtn: "Fermer",
     },
     es: {
@@ -7239,7 +7283,7 @@ function TripTicketModal({
       contactTitle: "Conserjería y Asistencia 24/7 Artchitectours",
       contactDesc:
         "Nuestra conserjería especializada está a su disposición 24/7 durante el viaje: info@artchitectours.com | +34 932 720 000",
-      downloadPdfBtn: "📥 Descargar Bono de Viaje (PDF)",
+      downloadPdfBtn: "Descargar Bono de Viaje (PDF)",
       closeBtn: "Cerrar",
     },
   }[lang === "fr" ? "fr" : lang === "es" ? "es" : "en"];
@@ -7259,12 +7303,14 @@ function TripTicketModal({
               <div className="text-[10px] uppercase font-bold tracking-[0.2em] text-gray-300">
                 {t.agencyNotice}
               </div>
-              <h2 className="text-xl sm:text-2xl font-bold uppercase tracking-wide mt-1 text-white">
-                🗺️ {t.title}
+              <h2 className="text-xl sm:text-2xl font-bold uppercase tracking-wide mt-1 text-white flex items-center gap-2">
+                <MapIcon className="w-5 h-5 shrink-0" aria-hidden="true" />
+                {t.title}
               </h2>
             </div>
             <div className="bg-black text-white px-3 py-1.5 text-xs font-bold uppercase tracking-wider border-2 border-white shadow-[2px_2px_0_0_#000]">
-              ✓ {t.status}
+              <Check className="inline w-3.5 h-3.5 align-[-2px] mr-1" strokeWidth={3} aria-hidden="true" />
+              {t.status}
             </div>
           </div>
 
@@ -7308,7 +7354,8 @@ function TripTicketModal({
               <div className="text-base font-bold uppercase text-[var(--ink)]">{trip.title}</div>
               <div className="grid sm:grid-cols-2 gap-2 text-[var(--ink)]/80">
                 <div>
-                  <strong>{t.dates}:</strong> {formatDateDMY(startDate)} ➔{" "}
+                  <strong>{t.dates}:</strong> {formatDateDMY(startDate)}{" "}
+                  <ArrowRight className="inline w-3.5 h-3.5 align-[-2px]" aria-label="to" />{" "}
                   {formatDateDMY(standardReturnDate)}
                 </div>
                 <div>
@@ -7447,6 +7494,7 @@ function TripTicketModal({
             onClick={handleDownloadPdf}
             className="px-6 py-3 bg-[var(--ink)] text-white font-bold uppercase text-xs md:text-sm tracking-wider border-2 border-[var(--ink)] shadow-[3px_3px_0_0_var(--ink)] hover:bg-black cursor-pointer flex items-center gap-2"
           >
+            <Download className="w-4 h-4" aria-hidden="true" />
             {t.downloadPdfBtn}
           </button>
           <button
