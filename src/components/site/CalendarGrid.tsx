@@ -232,9 +232,13 @@ function MonthCard({
     return () => clearInterval(interval);
   }, [entries.length]);
 
+  // Month cells (empty and trip) are w-full: with an aspect ratio and an auto
+  // width, a grid item takes its width from min-height × ratio (~200px)
+  // instead of its column, so between 768px and ~1360px the six-month rows
+  // overlapped their neighbours by up to ~60px.
   if (entries.length === 0) {
     return (
-      <div className="min-w-0 sm:aspect-[3/4.2] min-h-[280px] md:min-h-[340px] relative flex flex-col justify-between p-4 bg-[var(--paper)] border-r border-b border-[var(--ink)] overflow-hidden text-[var(--ink)] group">
+      <div className="w-full min-w-0 sm:aspect-[3/4.2] min-h-[280px] md:min-h-[340px] relative flex flex-col justify-between p-4 bg-[var(--paper)] border-r border-b border-[var(--ink)] overflow-hidden text-[var(--ink)] group">
         <div className="flex items-center justify-between text-xs md:text-sm font-mono font-extrabold tracking-[0.25em] uppercase text-[var(--ink)] z-10 border-b border-[var(--ink)]/15 pb-2">
           <span>{monthName}</span>
           <span className="opacity-50">{year}</span>
@@ -266,18 +270,19 @@ function MonthCard({
   return (
     <div
       className={
-        "group min-w-0 sm:aspect-[3/4.2] min-h-[280px] md:min-h-[340px] relative flex flex-col bg-[var(--paper)] border-r border-b border-[var(--ink)] outline-none transition-all duration-300 overflow-hidden hover:z-20 " +
+        "group w-full min-w-0 sm:aspect-[3/4.2] min-h-[280px] md:min-h-[340px] relative flex flex-col bg-[var(--paper)] border-r border-b border-[var(--ink)] outline-none transition-all duration-300 overflow-hidden hover:z-20 " +
         (isHighlighted ? "ring-2 ring-inset ring-[var(--coral)]" : "")
       }
     >
-      {/* Month & Year Header Bar */}
-      <div className="flex items-center justify-between px-3.5 py-3 text-[12px] md:text-[14px] font-mono font-extrabold tracking-[0.25em] uppercase text-[var(--ink)] z-10 bg-[var(--paper)] border-b border-[var(--ink)]">
-        <div className="flex items-center gap-1.5">
+      {/* Month & Year Header Bar — wraps the "1/2 · N trips" group onto a second
+          line when the column is narrow instead of printing over the year. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3.5 py-3 text-[12px] md:text-[14px] font-mono font-extrabold tracking-[0.25em] uppercase text-[var(--ink)] z-10 bg-[var(--paper)] border-b border-[var(--ink)]">
+        <div className="flex items-center gap-1.5 whitespace-nowrap">
           <span>{monthName}</span>
           <span className="opacity-50 text-xs">{activeEntry.year || year}</span>
         </div>
         {hasMultiple && (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 whitespace-nowrap">
             <span className="text-[11px] font-mono font-bold opacity-70">
               {(currentIndex % entries.length) + 1}/{entries.length}
             </span>

@@ -259,14 +259,24 @@ function AboutPage() {
         </div>
       </section>
 
-      <section className="grid grid-cols-3 border-b border-[var(--ink)] text-center">
+      {/* Figures sized by the section width (container query), not the viewport:
+          with the side menu open a 768px screen leaves ~120–160px per column and
+          "20,000" at text-6xl ran into "2005". */}
+      <section className="@container grid grid-cols-3 border-b border-[var(--ink)] text-center">
         {[
           { n: siteStats.countriesVisited, l: "Countries visited" },
           { n: siteStats.clientsPerYear, l: "Clients per year" },
           { n: "2005", l: "Founded in Barcelona" },
         ].map((s, i) => (
-          <div key={s.l} className={"p-6 md:p-10 " + (i < 2 ? "border-r border-[var(--ink)]" : "")}>
-            <div className="text-4xl md:text-6xl font-bold tabular-nums leading-none">{s.n}</div>
+          <div
+            key={s.l}
+            className={
+              "p-4 @xl:p-6 @3xl:p-8 @5xl:p-10 " + (i < 2 ? "border-r border-[var(--ink)]" : "")
+            }
+          >
+            <div className="text-2xl @md:text-3xl @xl:text-4xl @3xl:text-5xl @5xl:text-6xl font-bold tabular-nums leading-none whitespace-nowrap">
+              {s.n}
+            </div>
             <div className="mt-3 text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80">
               {s.l}
             </div>
