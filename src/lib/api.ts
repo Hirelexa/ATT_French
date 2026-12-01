@@ -2599,6 +2599,14 @@ export interface MotCheckoutPayload {
     nationality?: string;
     date_of_birth?: string;
     address?: string;
+    // Form fields 01/12 — structured address (mot_booking_passengers columns).
+    address_street?: string;
+    address_number?: string;
+    address_floor?: string;
+    postal_code?: string;
+    city?: string;
+    province?: string;
+    country?: string;
   }>;
   flight_notes?: string;
   flight_mode?: "own" | "recommended" | "arrange";
@@ -2607,6 +2615,8 @@ export interface MotCheckoutPayload {
   bank_return_url?: string;
   newsletter_subscribed?: boolean;
   privacy_consent?: boolean;
+  /** The checkout's consent box covers the booking conditions too. */
+  terms_accepted?: boolean;
   discount_code?: string;
   promotion_password?: string;
   language?: string;
@@ -3152,11 +3162,37 @@ export type PublicParticipant = {
   lastName: string;
   email?: string;
   passportNumber?: string;
+  /** One-line address — older clients only; new forms send the parts below. */
   address?: string;
   phone?: string;
   dob?: string;
   notes?: string;
   vatNumber?: string;
+  // Form fields 01/12 — each saved in its own booking_participants column.
+  nationality?: string;
+  addressStreet?: string;
+  addressNumber?: string;
+  addressFloor?: string;
+  postalCode?: string;
+  city?: string;
+  province?: string;
+  country?: string;
+  preferredLanguage?: string;
+  dietary?: string;
+};
+
+/** Invoice details of a booking (we_travel.bookings.billing_* columns). When
+ * no billing address is sent the lead traveller's address is used. */
+export type BillingDetails = {
+  billingName?: string;
+  billingVatNumber?: string;
+  billingStreet?: string;
+  billingNumber?: string;
+  billingFloor?: string;
+  billingPostalCode?: string;
+  billingCity?: string;
+  billingProvince?: string;
+  billingCountry?: string;
 };
 
 export type PublicAddon = {
@@ -3165,11 +3201,19 @@ export type PublicAddon = {
   price?: number;
 };
 
-export type BookingPayload = {
+export type BookingPayload = BillingDetails & {
   tripSlug: string;
   name: string;
   email: string;
   phone: string;
+  // Form fields 01/12: contact person + consents ticked on the form.
+  firstName?: string;
+  lastName?: string;
+  country?: string;
+  comments?: string;
+  termsAccepted?: boolean;
+  privacyConsent?: boolean;
+  subscribeNewsletter?: boolean;
   travelers: number;
   paymentMethod: "paypal" | "bank";
   paymentToken?: string;
@@ -3240,6 +3284,10 @@ export type InquiryPayload = {
   // Admin-added CMS form fields as {fieldKey: value}; saved on the inquiry and
   // on the contact through the contact field dictionary.
   fields?: Record<string, string | string[]>;
+  // Form fields 01/12 — own trip.inquiries columns.
+  privacyConsent?: boolean;
+  profession?: string;
+  company?: string;
 };
 
 async function syncBrevoSubscriber(email: string, firstName?: string, lastName?: string) {
@@ -3291,6 +3339,7 @@ export type NewsletterPayload = {
   language: string;
   // Admin-added CMS form fields as {fieldKey: value} (see InquiryPayload.fields).
   fields?: Record<string, string | string[]>;
+  privacyConsent?: boolean;
 };
 
 async function subscribeNewsletterInternal(payload: NewsletterPayload) {
@@ -3301,7 +3350,17 @@ async function subscribeNewsletterInternal(payload: NewsletterPayload) {
     try {
       result = await apiFetch<{ status: string }>(
         "/newsletter",
-        { method: "POST", body: JSON.stringify({ email: payload.email }) },
+        {
+          method: "POST",
+          // Form fields 01/12: who subscribed, in which language, from which form.
+          body: JSON.stringify({
+            email: payload.email,
+            firstName: payload.firstName || undefined,
+            lastName: payload.lastName || undefined,
+            language: payload.language || undefined,
+            source: "Trips Portal Newsletter",
+          }),
+        },
         TRIP_SERVICE_API_BASE_URL,
       );
     } catch (err) {
@@ -3327,6 +3386,7 @@ async function subscribeNewsletterInternal(payload: NewsletterPayload) {
           language: payload.language,
           subscribeNewsletter: payload.subscribeNewsletter,
           fields: payload.fields,
+          privacyConsent: payload.privacyConsent,
         }),
       },
       TRIP_SERVICE_API_BASE_URL,

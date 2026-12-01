@@ -18,6 +18,7 @@ import {
   validatePublicDiscount,
   PublicParticipant,
   PublicAddon,
+  type BillingDetails,
 } from "@/lib/api";
 import { getToken, getUser, sendOtp, verifyOtp } from "@/lib/auth";
 import { getSiteLang } from "@/lib/i18n";
@@ -26,6 +27,8 @@ import { friendlyError } from "@/lib/friendlyError";
 import { addDaysISO, formatDateDMY, todayISO } from "@/lib/dates";
 import { scrollPageToTop } from "@/lib/scroll";
 import { Check, ChevronUp, Globe, Ticket } from "lucide-react";
+import { AddressFields, CountryField, type AddressKey } from "@/components/site/AddressFields";
+import { LEGAL_NOTE_URL } from "@/lib/site";
 
 const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID as string;
 
@@ -82,6 +85,134 @@ const CURRENCIES: { code: Currency; symbol: string; rate: number }[] = [
   { code: "USD", symbol: "$", rate: 1.08 },
   { code: "GBP", symbol: "£", rate: 0.85 },
 ];
+
+// Form fields 01/12: labels of the fields added to match the old WeTravel
+// checkout (nationality, preferred language, structured address, invoice
+// details, consents). Every field is saved in its own database column.
+const FIELDS_I18N: Record<string, Record<string, string>> = {
+  EN: {
+    homeAddress: "Home address",
+    nationality: "Nationality",
+    preferredLanguage: "Preferred language",
+    optional: "optional",
+    invoiceDetails: "Invoice details",
+    invoiceHint: "The invoice is issued to the lead participant at the address above.",
+    invoiceDifferent: "Invoice to a company or a different address",
+    billingName: "Name or company",
+    billingVat: "VAT / Tax ID",
+    consents: "Booking conditions & privacy",
+    acceptTerms: "I accept the booking conditions of this trip",
+    acceptPrivacy: "I have read and accept the privacy policy",
+    privacyPolicy: "privacy policy",
+    newsletter: "I want to receive the Artchitectours newsletter",
+    consentsRequired: "Please accept the booking conditions and the privacy policy to continue.",
+  },
+  ES: {
+    homeAddress: "Dirección",
+    nationality: "Nacionalidad",
+    preferredLanguage: "Idioma preferido",
+    optional: "opcional",
+    invoiceDetails: "Datos de facturación",
+    invoiceHint: "La factura se emite a nombre del participante principal con la dirección indicada.",
+    invoiceDifferent: "Facturar a una empresa o a otra dirección",
+    billingName: "Nombre o empresa",
+    billingVat: "NIF / CIF",
+    consents: "Condiciones de reserva y privacidad",
+    acceptTerms: "Acepto las condiciones de reserva de este viaje",
+    acceptPrivacy: "He leído y acepto la política de privacidad",
+    privacyPolicy: "política de privacidad",
+    newsletter: "Quiero recibir la newsletter de Artchitectours",
+    consentsRequired: "Acepta las condiciones de reserva y la política de privacidad para continuar.",
+  },
+  FR: {
+    homeAddress: "Adresse",
+    nationality: "Nationalité",
+    preferredLanguage: "Langue préférée",
+    optional: "facultatif",
+    invoiceDetails: "Facturation",
+    invoiceHint: "La facture est émise au nom du participant principal, à l'adresse ci-dessus.",
+    invoiceDifferent: "Facturer une entreprise ou une autre adresse",
+    billingName: "Nom ou entreprise",
+    billingVat: "N° TVA / identifiant fiscal",
+    consents: "Conditions de réservation et confidentialité",
+    acceptTerms: "J'accepte les conditions de réservation de ce voyage",
+    acceptPrivacy: "J'ai lu et j'accepte la politique de confidentialité",
+    privacyPolicy: "politique de confidentialité",
+    newsletter: "Je souhaite recevoir la newsletter d'Artchitectours",
+    consentsRequired: "Veuillez accepter les conditions de réservation et la politique de confidentialité.",
+  },
+  IT: {
+    homeAddress: "Indirizzo",
+    nationality: "Nazionalità",
+    preferredLanguage: "Lingua preferita",
+    optional: "facoltativo",
+    invoiceDetails: "Dati di fatturazione",
+    invoiceHint: "La fattura è intestata al partecipante principale all'indirizzo indicato.",
+    invoiceDifferent: "Fatturare a un'azienda o a un altro indirizzo",
+    billingName: "Nome o azienda",
+    billingVat: "Partita IVA / codice fiscale",
+    consents: "Condizioni di prenotazione e privacy",
+    acceptTerms: "Accetto le condizioni di prenotazione di questo viaggio",
+    acceptPrivacy: "Ho letto e accetto l'informativa sulla privacy",
+    privacyPolicy: "informativa sulla privacy",
+    newsletter: "Voglio ricevere la newsletter di Artchitectours",
+    consentsRequired: "Accetta le condizioni di prenotazione e l'informativa sulla privacy per continuare.",
+  },
+  NL: {
+    homeAddress: "Adres",
+    nationality: "Nationaliteit",
+    preferredLanguage: "Voorkeurstaal",
+    optional: "optioneel",
+    invoiceDetails: "Factuurgegevens",
+    invoiceHint: "De factuur wordt opgesteld op naam van de hoofddeelnemer op het adres hierboven.",
+    invoiceDifferent: "Factureren aan een bedrijf of een ander adres",
+    billingName: "Naam of bedrijf",
+    billingVat: "Btw-nummer",
+    consents: "Boekingsvoorwaarden en privacy",
+    acceptTerms: "Ik accepteer de boekingsvoorwaarden van deze reis",
+    acceptPrivacy: "Ik heb het privacybeleid gelezen en ga ermee akkoord",
+    privacyPolicy: "privacybeleid",
+    newsletter: "Ik wil de nieuwsbrief van Artchitectours ontvangen",
+    consentsRequired: "Accepteer de boekingsvoorwaarden en het privacybeleid om verder te gaan.",
+  },
+  DE: {
+    homeAddress: "Adresse",
+    nationality: "Staatsangehörigkeit",
+    preferredLanguage: "Bevorzugte Sprache",
+    optional: "optional",
+    invoiceDetails: "Rechnungsdaten",
+    invoiceHint: "Die Rechnung wird auf den Hauptteilnehmer an die obige Adresse ausgestellt.",
+    invoiceDifferent: "Rechnung an eine Firma oder eine andere Adresse",
+    billingName: "Name oder Firma",
+    billingVat: "USt-IdNr. / Steuernummer",
+    consents: "Buchungsbedingungen und Datenschutz",
+    acceptTerms: "Ich akzeptiere die Buchungsbedingungen dieser Reise",
+    acceptPrivacy: "Ich habe die Datenschutzerklärung gelesen und akzeptiere sie",
+    privacyPolicy: "Datenschutzerklärung",
+    newsletter: "Ich möchte den Newsletter von Artchitectours erhalten",
+    consentsRequired: "Bitte akzeptieren Sie die Buchungsbedingungen und die Datenschutzerklärung.",
+  },
+  PT: {
+    homeAddress: "Morada",
+    nationality: "Nacionalidade",
+    preferredLanguage: "Idioma preferido",
+    optional: "opcional",
+    invoiceDetails: "Dados de faturação",
+    invoiceHint: "A fatura é emitida em nome do participante principal, na morada indicada.",
+    invoiceDifferent: "Faturar a uma empresa ou a outra morada",
+    billingName: "Nome ou empresa",
+    billingVat: "NIF / número de contribuinte",
+    consents: "Condições de reserva e privacidade",
+    acceptTerms: "Aceito as condições de reserva desta viagem",
+    acceptPrivacy: "Li e aceito a política de privacidade",
+    privacyPolicy: "política de privacidade",
+    newsletter: "Quero receber a newsletter da Artchitectours",
+    consentsRequired: "Aceite as condições de reserva e a política de privacidade para continuar.",
+  },
+};
+
+// Languages a traveller can choose for the trip / our communication.
+const PREFERRED_LANGUAGES = ["English", "Spanish", "French", "Catalan", "Portuguese", "Italian", "German", "Dutch"];
 
 const FORM_I18N: Record<FormLang, Record<string, string>> = {
   EN: {
@@ -456,6 +587,7 @@ function BookingForm() {
   const [currency, setCurrency] = useState<Currency>("EUR");
 
   const t = FORM_I18N[formLang] || FORM_I18N.EN;
+  const tf = { ...FIELDS_I18N.EN, ...(FIELDS_I18N[formLang] || {}) };
   const currObj = CURRENCIES.find((c) => c.code === currency) || CURRENCIES[0];
 
   // Wizard Step State
@@ -484,6 +616,32 @@ function BookingForm() {
       email: user?.email || "",
     },
   ]);
+
+  // Form fields 01/12: invoice details + consents (own booking columns).
+  const [invoiceDifferent, setInvoiceDifferent] = useState(false);
+  const [billing, setBilling] = useState<BillingDetails>({});
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [privacyConsent, setPrivacyConsent] = useState(false);
+  const [subscribeNewsletter, setSubscribeNewsletter] = useState(false);
+  const consentsOk = termsAccepted && privacyConsent;
+  const billingAddress = {
+    addressStreet: billing.billingStreet,
+    addressNumber: billing.billingNumber,
+    addressFloor: billing.billingFloor,
+    postalCode: billing.billingPostalCode,
+    city: billing.billingCity,
+    province: billing.billingProvince,
+    country: billing.billingCountry,
+  };
+  const BILLING_KEY: Record<AddressKey, keyof BillingDetails> = {
+    addressStreet: "billingStreet",
+    addressNumber: "billingNumber",
+    addressFloor: "billingFloor",
+    postalCode: "billingPostalCode",
+    city: "billingCity",
+    province: "billingProvince",
+    country: "billingCountry",
+  };
 
   // Add-ons & Discount Code State
   // Keyed by row index rather than name — two add-ons on the same trip can share
@@ -683,6 +841,11 @@ function BookingForm() {
       return;
     }
 
+    if (!consentsOk) {
+      setError(tf.consentsRequired);
+      return;
+    }
+
     if (paymentMethod === "paypal" || paymentMethod === "card") {
       // PayPal/card payment is driven entirely by the PayPalButtons widget
       // rendered below (its createOrder/onApprove callbacks do the booking +
@@ -703,11 +866,20 @@ function BookingForm() {
   }
 
   function buildBookingPayload(method: Method) {
+    const lead = participants[0];
     return {
       tripSlug: trip.slug,
       name: `${buyerFirstName} ${buyerLastName}`,
       email: buyerEmail,
-      phone: participants[0]?.phone || "",
+      phone: lead?.phone || "",
+      // Form fields 01/12: contact person, invoice details and consents.
+      firstName: buyerFirstName,
+      lastName: buyerLastName,
+      country: lead?.country || undefined,
+      ...(invoiceDifferent ? billing : {}),
+      termsAccepted,
+      privacyConsent,
+      subscribeNewsletter,
       travelers,
       // Backend only distinguishes "bank" vs "paypal" — the "card" funding
       // source is a frontend PayPalButtons rendering choice, still captured
@@ -1175,19 +1347,54 @@ function BookingForm() {
                               />
                             </label>
 
-                            <label className="grid gap-2 sm:col-span-2">
+                            <label className="grid gap-2 min-w-0">
                               <span className={KICKER}>
-                                {t.address} <span className="text-[var(--coral)]">*</span>
+                                {tf.nationality} <span className="text-[var(--coral)]">*</span>
                               </span>
-                              <input
+                              <CountryField
                                 required
-                                type="text"
-                                placeholder={t.yourAnswer}
-                                value={p.address || ""}
-                                onChange={(e) => updateParticipant(idx, "address", e.target.value)}
-                                className={FIELD_CLS}
+                                value={p.nationality || ""}
+                                onChange={(v) => updateParticipant(idx, "nationality", v)}
+                                lang={formLang}
+                                className={FIELD_CLS + " cursor-pointer"}
                               />
                             </label>
+
+                            <label className="grid gap-2 min-w-0">
+                              <span className={KICKER}>
+                                {tf.preferredLanguage}{" "}
+                                <span className="normal-case tracking-normal text-[var(--ink)]/55">
+                                  ({tf.optional})
+                                </span>
+                              </span>
+                              <select
+                                value={p.preferredLanguage || ""}
+                                onChange={(e) =>
+                                  updateParticipant(idx, "preferredLanguage", e.target.value)
+                                }
+                                className={FIELD_CLS + " cursor-pointer w-full min-w-0"}
+                              >
+                                <option value="">—</option>
+                                {PREFERRED_LANGUAGES.map((l) => (
+                                  <option key={l} value={l}>
+                                    {l}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+
+                            <div className="grid gap-2 min-w-0 sm:col-span-2">
+                              <span className={KICKER}>{tf.homeAddress}</span>
+                              <AddressFields
+                                value={p}
+                                onChange={(key, v) => updateParticipant(idx, key, v)}
+                                lang={formLang}
+                                required
+                                fieldClassName={FIELD_CLS}
+                                labelClassName={KICKER}
+                                idPrefix={`participant-${idx}`}
+                              />
+                            </div>
 
                             <label className="grid gap-2">
                               <span className={KICKER}>
@@ -1372,7 +1579,107 @@ function BookingForm() {
 
               {/* STEP 4: PAYMENT */}
               {step === 4 && (
-                <div className="animate-in fade-in duration-300">
+                <div className="animate-in fade-in duration-300 grid gap-4">
+                  {/* Form fields 01/12: invoice details (bookings.billing_*) */}
+                  <div className="grid gap-3 border border-[var(--ink)] p-4 bg-[var(--paper)]">
+                    <div className={KICKER}>{tf.invoiceDetails}</div>
+                    <p className="text-xs md:text-sm text-[var(--ink)]/75">{tf.invoiceHint}</p>
+                    <label className="flex items-start gap-2 text-xs font-bold tracking-[0.06em] uppercase leading-snug cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={invoiceDifferent}
+                        onChange={(e) => setInvoiceDifferent(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--coral)]"
+                      />
+                      <span>{tf.invoiceDifferent}</span>
+                    </label>
+                    {invoiceDifferent && (
+                      <div className="grid gap-4 pt-1">
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <label className="grid gap-2">
+                            <span className={KICKER}>
+                              {tf.billingName} <span className="text-[var(--coral)]">*</span>
+                            </span>
+                            <input
+                              required
+                              type="text"
+                              autoComplete="organization"
+                              value={billing.billingName || ""}
+                              onChange={(e) => setBilling((b) => ({ ...b, billingName: e.target.value }))}
+                              className={FIELD_CLS}
+                            />
+                          </label>
+                          <label className="grid gap-2">
+                            <span className={KICKER}>{tf.billingVat}</span>
+                            <input
+                              type="text"
+                              value={billing.billingVatNumber || ""}
+                              onChange={(e) =>
+                                setBilling((b) => ({ ...b, billingVatNumber: e.target.value }))
+                              }
+                              className={FIELD_CLS}
+                            />
+                          </label>
+                        </div>
+                        <AddressFields
+                          value={billingAddress}
+                          onChange={(key, v) => setBilling((b) => ({ ...b, [BILLING_KEY[key]]: v }))}
+                          lang={formLang}
+                          required
+                          fieldClassName={FIELD_CLS}
+                          labelClassName={KICKER}
+                          idPrefix="billing"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Form fields 01/12: consents (bookings.terms_accepted_at / privacy_consent_at / newsletter_opt_in) */}
+                  <div
+                    className={`grid gap-3 border p-4 bg-[var(--paper)] ${error === tf.consentsRequired && !consentsOk ? "border-[var(--coral)]" : "border-[var(--ink)]"}`}
+                  >
+                    <div className={KICKER}>{tf.consents}</div>
+                    <label className="flex items-start gap-2 text-xs font-bold tracking-[0.06em] uppercase leading-snug cursor-pointer">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={termsAccepted}
+                        onChange={(e) => setTermsAccepted(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--coral)]"
+                      />
+                      <span>{tf.acceptTerms} *</span>
+                    </label>
+                    <label className="flex items-start gap-2 text-xs font-bold tracking-[0.06em] uppercase leading-snug cursor-pointer">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={privacyConsent}
+                        onChange={(e) => setPrivacyConsent(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--coral)]"
+                      />
+                      <span>
+                        {tf.acceptPrivacy} *{" "}
+                        <a
+                          href={LEGAL_NOTE_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline normal-case tracking-normal"
+                        >
+                          ({tf.privacyPolicy})
+                        </a>
+                      </span>
+                    </label>
+                    <label className="flex items-start gap-2 text-xs font-bold tracking-[0.06em] uppercase leading-snug cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={subscribeNewsletter}
+                        onChange={(e) => setSubscribeNewsletter(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--coral)]"
+                      />
+                      <span>{tf.newsletter}</span>
+                    </label>
+                  </div>
+
                   <div className="grid gap-4 border border-[var(--ink)] p-4 bg-[oklch(0.98_0.002_90)]">
                     <div className={KICKER}>{t.paymentMethod}</div>
                     {amountDueEUR <= 0 ? (
@@ -1421,14 +1728,18 @@ function BookingForm() {
                                 ? "Pay securely by card — no PayPal account required. Processed by PayPal."
                                 : "You'll be redirected to PayPal to complete your payment securely."}
                             </p>
+                            {!consentsOk && (
+                              <p className="text-xs font-bold text-[var(--coral)]">{tf.consentsRequired}</p>
+                            )}
                             {mounted ? (
                               <PayPalButtons
                                 fundingSource={
                                   paymentMethod === "card" ? FUNDING.CARD : FUNDING.PAYPAL
                                 }
                                 style={{ layout: "horizontal", height: 45 }}
-                                disabled={submitting}
+                                disabled={submitting || !consentsOk}
                                 forceReRender={[
+                                  consentsOk,
                                   amountDueEUR,
                                   travelers,
                                   selectedPackage?.id,
@@ -1437,6 +1748,10 @@ function BookingForm() {
                                 ]}
                                 createOrder={async () => {
                                   setError(null);
+                                  if (!consentsOk) {
+                                    setError(tf.consentsRequired);
+                                    throw new Error(tf.consentsRequired);
+                                  }
                                   setSubmitting(true);
                                   try {
                                     const booking = await createBooking(
