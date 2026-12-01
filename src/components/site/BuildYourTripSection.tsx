@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { CTAButton } from "./CTAButton";
 import type { MotTripListItem } from "@/lib/api";
 import { DEFAULT_MOT_TRIPS } from "@/lib/api";
+import { t } from "@/lib/i18n";
 
 export type BuildYourTripCopy = {
   heading?: string;
@@ -235,8 +236,11 @@ function CustomizeTripCard({ trip }: { trip: MotTripListItem }) {
       </div>
 
       <div className="px-5 pb-4 pt-3 flex items-center justify-between border-t border-[var(--ink)]/10 font-mono text-xs text-[var(--ink)]/80">
+        {/* No base price yet (0 / null): never "from € 0". */}
         <span className="font-semibold text-[var(--ink)]">
-          from {trip.currency === "USD" ? "$" : "€"}{Math.round(trip.starting_price)}
+          {trip.starting_price > 0
+            ? `from ${trip.currency === "USD" ? "$" : "€"}${Math.round(trip.starting_price)}`
+            : t("label.priceOnRequest")}
         </span>
         <span className="group-hover:translate-x-1 transition-transform text-[var(--coral)] font-bold flex items-center gap-1">
           Customize &rarr;

@@ -6,7 +6,8 @@ import { WorldMap } from "@/components/ui/world-map";
 import { useMapHighlight } from "./MapHighlightContext";
 import { latLngToMapPercent, snapMapPercentToLandDot, type LatLng } from "@/lib/mapCoordinates";
 import type { Trip } from "./TripCard";
-import { getTripStatusLabel, isOnRequestPrice, isCatalogueTrip } from "./TripCard";
+import { getTripStatusLabel, isOnRequestPrice, isCatalogueTrip, isFullTrip } from "./TripCard";
+import { isPastTrip } from "@/lib/tripTypes";
 import { usePalette } from "@/lib/palette";
 import { t } from "@/lib/i18n";
 import { responsiveImg, SIZES } from "@/lib/images";
@@ -49,6 +50,13 @@ export function isMotMapTrip(trip: Pick<Trip, "slug">): boolean {
 
 export function getTripStatusCategory(trip: Trip): MapTripStatusCategory {
   if (trip.mapCategoryOverride) return trip.mapCategoryOverride;
+  // The client's trip types (T11/T16): the backend's tripType decides, so the
+  // legend's "Past trips" count matches the homepage past shelf and the /trips
+  // "Trip type" filter. Full / Sold out is availability — still an Open trip.
+  if (trip.tripType === "past") return "completed";
+  if (trip.tripType === "catalogue") return "catalog";
+  if (trip.tripType === "open") return "open";
+
   const cta = (trip.bookingCtaLabel || "").toLowerCase();
   const status = (trip.status || "").toLowerCase();
   const slug = (trip.slug || "").toLowerCase();
@@ -63,19 +71,17 @@ export function getTripStatusCategory(trip: Trip): MapTripStatusCategory {
     return "customize";
   }
 
-  // 2. Complete / Completed (Grey)
-  if (
-    status === "completed" ||
-    status === "complete" ||
-    status === "sold out" ||
-    status === "full" ||
-    status === "past"
-  ) {
-    return "completed";
-  }
+  // 2. Past (Grey) — no tripType (static fallback data): the shared Past rule.
+  if (isPastTrip(trip)) return "completed";
 
   // 3. Open Trips (Orange) — if status is explicitly "open", show as open (orange dot)
-  if (status === "open" || status === "active" || status === "upcoming") {
+  if (
+    status === "open" ||
+    status === "active" ||
+    status === "upcoming" ||
+    status === "full" ||
+    status === "sold out"
+  ) {
     return "open";
   }
 
@@ -209,6 +215,26 @@ function nearestFreeLandDots(base: { x: number; y: number }, count: number) {
   return spots;
 }
 
+/**
+ * The trips that get a pin, with their legend category: every trip with a
+ * location, minus a Make Your Own Trip that duplicates a standard trip's pin.
+ * The legend counts (e.g. "Past trips (n)") count exactly these.
+ */
+export function mapPinTrips(trips: Trip[]): (Trip & { statusCategory: MapTripStatusCategory })[] {
+  const cleanSlug = (t: Trip) => t.slug.toLowerCase().replace(/^(mot-|make-your-own-trip-)/, "");
+  const withCategory = trips.map((t) => ({ ...t, statusCategory: getTripStatusCategory(t) }));
+  // Prevent duplicate "customize" (green) pins from overlapping standard tour pins
+  const standardSlugs = new Set(
+    withCategory.filter((t) => t.statusCategory !== "customize").map(cleanSlug),
+  );
+  return withCategory.filter(
+    (t) =>
+      t.lat != null &&
+      t.lng != null &&
+      !(t.statusCategory === "customize" && standardSlugs.has(cleanSlug(t))),
+  );
+}
+
 function categorizeRegion(trip: Trip): "europe" | "americas" | "asia-me" | "other" {
   const continent = (trip.continent ?? "").toLowerCase();
   if (continent.includes("europe")) return "europe";
@@ -281,38 +307,17 @@ export function MapSection({
   const effectiveBottom = (!isBottomDisabled && (bottomMarquee || t("marquee.mapFoot"))) || null;
 
   const plottedTrips = useMemo<TripWithCoords[]>(() => {
-    // Prevent duplicate "customize" (green) pins from overlapping standard tour pins
-    const standardSlugs = new Set(
-      trips
-        .filter((t) => getTripStatusCategory(t) !== "customize")
-        .map((t) => t.slug.toLowerCase().replace(/^(mot-|make-your-own-trip-)/, "")),
-    );
-
-    const dedupedTrips = trips.filter((t) => {
-      if (getTripStatusCategory(t) === "customize") {
-        const cleanSlug = t.slug.toLowerCase().replace(/^(mot-|make-your-own-trip-)/, "");
-        if (standardSlugs.has(cleanSlug)) {
-          return false;
-        }
-      }
-      return true;
+    const withPercent = mapPinTrips(trips).map((t) => {
+      const coords: LatLng = { lat: t.lat as number, lng: t.lng as number };
+      const percent = latLngToMapPercent(coords.lat, coords.lng);
+      const regionGroup = categorizeRegion(t);
+      return {
+        ...t,
+        coords,
+        percent,
+        regionGroup,
+      };
     });
-
-    const withPercent = dedupedTrips
-      .filter((t) => t.lat != null && t.lng != null)
-      .map((t) => {
-        const coords: LatLng = { lat: t.lat as number, lng: t.lng as number };
-        const percent = latLngToMapPercent(coords.lat, coords.lng);
-        const regionGroup = categorizeRegion(t);
-        const statusCategory = getTripStatusCategory(t);
-        return {
-          ...t,
-          coords,
-          percent,
-          regionGroup,
-          statusCategory,
-        };
-      });
 
     const groups = new Map<string, TripWithCoords[]>();
     for (const t of withPercent) {
@@ -1025,6 +1030,12 @@ export function MapSection({
                         {isCompleted && (
                           <span className="absolute top-2 left-2 z-20 bg-black text-white text-[10px] font-extrabold uppercase px-2 py-0.5 tracking-wider shadow-md">
                             PAST TRIP
+                          </span>
+                        )}
+                        {/* A Full trip is still an Open trip, with its Full marker. */}
+                        {active.statusCategory === "open" && isFullTrip(active) && (
+                          <span className="absolute top-2 left-2 z-20 bg-amber-700 text-white text-[10px] font-extrabold uppercase px-2 py-0.5 tracking-wider shadow-md">
+                            {t("tag.full")}
                           </span>
                         )}
                       </div>

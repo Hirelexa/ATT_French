@@ -4,6 +4,7 @@ import { CalendarDays } from "lucide-react";
 import { responsiveImg, SIZES } from "@/lib/images";
 import { t } from "@/lib/i18n";
 import { formatDateDMY } from "@/lib/dates";
+import { isPastTrip } from "@/lib/tripTypes";
 
 export type HotelItem = {
   image?: string | null;
@@ -63,6 +64,8 @@ export type TripAddon = {
 export type Trip = {
   slug: string;
   destination: string;
+  /** Name of the trip's destination record (Admin → Destinations). */
+  city?: string;
   country: string;
   continent?: string;
   image: string;
@@ -87,7 +90,6 @@ export type Trip = {
   addons?: string[];
   packages?: TripPackage[];
   addonsDetailed?: TripAddon[];
-  postBookingTasks?: any[];
   gallery?: string[];
   /** Gallery photos with the admin's caption / alt text and linked itinerary day (0-based). */
   galleryItems?: GalleryItem[];
@@ -114,8 +116,6 @@ export type Trip = {
   // checkout-widget presence, see crud.trip_to_public_list_item. Falls back to
   // the generic CTA copy below when unset (non-WordPress catalog trips).
   bookingCtaLabel?: string | null;
-  checkoutQuestions?: any[];
-  tasks?: any[];
   // Forces the world-map pin colour/category. Make Your Own Trip pins set this to
   // "catalog" so they render as blue dots; routing still uses the slug (see
   // MapSection.isMotMapTrip), so the pin still links to the MYO page.
@@ -143,18 +143,22 @@ export type GalleryItem = {
 
 /**
  * The client's three trip types. The backend sends `tripType` (computed from
- * the admin's "Trip type" + the departure dates); older payloads fall back to
- * the status/catalogue flags derived in lib/api.ts.
+ * the admin's "Trip type" + the departure dates); payloads without it fall
+ * back to the catalogue flag and the shared Past rule (lib/tripTypes).
  */
 export function tripKind(
-  trip: Pick<Trip, "status"> & Partial<Pick<Trip, "mapCategoryOverride" | "tripType">>,
+  trip: Pick<Trip, "status"> &
+    Partial<
+      Pick<
+        Trip,
+        "mapCategoryOverride" | "tripType" | "slug" | "departures" | "departureDate" | "returnDate"
+      >
+    >,
 ): TripKind {
   if (trip.tripType === "open" || trip.tripType === "past" || trip.tripType === "catalogue")
     return trip.tripType;
   if (trip.mapCategoryOverride === "catalog") return "catalogue";
-  const s = (trip.status || "").trim().toLowerCase();
-  if (s === "past" || s === "completed") return "past";
-  return "open";
+  return isPastTrip(trip) ? "past" : "open";
 }
 
 /** Tag shown on cards, trip pages, the calendar and search results. */

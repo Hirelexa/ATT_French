@@ -65,6 +65,16 @@ export function UnicefOfficialLogo({ className = "h-7 w-auto" }: { className?: s
 
 const DEFAULT_COPYRIGHT = "© Artchitectours, All rights reserved";
 
+/**
+ * The copyright line always shows the current year. The Admin text (Content →
+ * Global footer → Copyright) carries a typed year that goes stale — it read
+ * "© Artchitectours 2027" on 30/11/2026. The last year in the text is replaced
+ * (so "2015–2027" becomes "2015–<this year>").
+ */
+function withCurrentYear(text: string, year: number = new Date().getFullYear()): string {
+  return text.replace(/\b(?:19|20)\d{2}\b(?!.*\b(?:19|20)\d{2}\b)/, String(year));
+}
+
 const CALL_CENTER_NUMBERS = [
   { country: "Spain / Intl", num: "+34 935 196 690", href: "tel:+34935196690" },
   { country: "Barcelona Direct", num: "+34 934 141 572", href: "tel:+34934141572" },
@@ -91,7 +101,10 @@ export function Footer({ lang }: { lang?: string }) {
 
   useEffect(() => {
     fetchCmsPage("global-footer", lang)
-      .then((page) => setCopyright(getCmsSection(page, "copyright")?.title || null))
+      .then((page) => {
+        const text = getCmsSection(page, "copyright")?.title;
+        setCopyright(text ? withCurrentYear(text) : null);
+      })
       .catch(() => {});
   }, [lang]);
 

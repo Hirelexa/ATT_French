@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { t, tf } from "@/lib/i18n";
 import { tripKind, isCatalogueTrip, showsPrice } from "@/components/site/TripCard";
 import { formatDateDMY } from "@/lib/dates";
@@ -65,11 +65,8 @@ function useActiveDayOnScroll(
         if (el.getBoundingClientRect().top <= line) active = i;
       });
       if (active !== last) {
-        const first = last === -1;
         last = active;
-        // The first measurement only records the starting day: the slideshow
-        // keeps its own rhythm until the visitor actually scrolls.
-        if (!first) callbackRef.current?.(active);
+        callbackRef.current?.(active);
       }
     };
     const onScroll = () => {
@@ -86,21 +83,53 @@ function useActiveDayOnScroll(
   }, [containerRef, count, enabled]);
 }
 
+/**
+ * Reports whether the itinerary is on screen (any part of it visible in the
+ * viewport — inside the desktop panel or the page). A hidden copy (the
+ * desktop panel on mobile, a collapsed accordion) is never "on screen".
+ */
+function useItineraryInView(
+  containerRef: React.RefObject<HTMLDivElement | null>,
+  count: number,
+  onInView?: (id: string, inView: boolean) => void,
+) {
+  const id = useId();
+  const callbackRef = useRef(onInView);
+  callbackRef.current = onInView;
+  const enabled = Boolean(onInView);
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || !enabled || count === 0 || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      if (entry) callbackRef.current?.(id, entry.isIntersecting);
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      callbackRef.current?.(id, false);
+    };
+  }, [containerRef, count, enabled, id]);
+}
+
 function ProgramPanel({
   programDays,
   onDayHover,
   onActiveDay,
+  onInView,
   activeDay,
   dayImageFor,
 }: {
   programDays: NonNullable<Trip["program"]>;
   onDayHover: (images: string[] | undefined) => void;
   onActiveDay?: (index: number) => void;
+  onInView?: (id: string, inView: boolean) => void;
   activeDay?: number;
   dayImageFor?: (index: number) => Slide | undefined;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   useActiveDayOnScroll(containerRef, programDays.length, onActiveDay);
+  useItineraryInView(containerRef, programDays.length, onInView);
   if (programDays.length === 0) {
     return (
       <div className="text-sm font-mono text-[var(--ink)]/80 uppercase tracking-wider font-semibold">
@@ -694,20 +723,39 @@ export function TripGridDetail({
   const [hoveredDayImages, setHoveredDayImages] = useState<string[] | undefined>(undefined);
   // Catalog trips: "Get My Budget" opens the enquiry popup instead of the booking engine.
   const [budgetOpen, setBudgetOpen] = useState(false);
-  // Photo slideshow (client 02/11 #1 + #9): cover + every gallery photo
-  // uploaded in Admin -> trip wizard -> Photos. It auto-advances, can be driven
-  // with the arrows / swipe / keyboard, and while the visitor scrolls the
-  // itinerary it shows the photo of the day being read (cross-fade).
+  // Photo slideshow (client 02/11 #1 + #9, T9): cover + every gallery photo
+  // uploaded in Admin -> trip wizard -> Photos. While the itinerary is on
+  // screen the photo is scroll-linked: it always shows the photo of the day
+  // being read (cross-fade) and does not auto-advance. Auto-advance only runs
+  // while the itinerary is out of view. Arrows / swipe / keyboard always work.
   const [slideIndex, setSlideIndex] = useState(0);
   const [activeDay, setActiveDay] = useState<number | undefined>(undefined);
   const pausedUntil = useRef(0);
   const [hoverPaused, setHoverPaused] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const { slides, dayPhoto } = trip ? buildSlides(trip) : { slides: [], dayPhoto: () => -1 };
+  const { slides, dayPhoto } = useMemo(
+    () => (trip ? buildSlides(trip) : { slides: [] as Slide[], dayPhoto: (_i: number) => -1 }),
+    [trip],
+  );
   const slideCount = slides.length;
+  // Itinerary copies on screen (desktop panel / mobile accordion).
+  const visibleItineraries = useRef(new Set<string>());
+  const [itineraryInView, setItineraryInView] = useState(false);
+  const handleItineraryInView = useCallback((id: string, inView: boolean) => {
+    if (inView) visibleItineraries.current.add(id);
+    else visibleItineraries.current.delete(id);
+    setItineraryInView(visibleItineraries.current.size > 0);
+  }, []);
+
+  // Scroll-linked mode: the photo matches the day being read.
+  useEffect(() => {
+    if (!itineraryInView || activeDay === undefined) return;
+    const idx = dayPhoto(activeDay);
+    if (idx >= 0) setSlideIndex(idx);
+  }, [itineraryInView, activeDay, dayPhoto]);
 
   useEffect(() => {
-    if (slideCount < 2 || hoverPaused) return;
+    if (slideCount < 2 || hoverPaused || itineraryInView) return;
     const reduce =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -717,7 +765,7 @@ export function TripGridDetail({
       setSlideIndex((i) => (i + 1) % slideCount);
     }, 5000);
     return () => window.clearInterval(id);
-  }, [slideCount, hoverPaused]);
+  }, [slideCount, hoverPaused, itineraryInView]);
 
   if (isLoading) {
     return (
@@ -781,12 +829,8 @@ export function TripGridDetail({
     return slideCount > 1 && idx >= 0 ? slides[idx] : undefined;
   };
 
-  const handleActiveDay = (i: number) => {
-    setActiveDay(i);
-    const idx = dayPhoto(i);
-    if (idx >= 0) setSlideIndex(idx);
-    pausedUntil.current = Date.now() + 8000;
-  };
+  // The photo follows the day through the scroll-linked effect above.
+  const handleActiveDay = (i: number) => setActiveDay(i);
 
   const goSlide = (delta: number) => {
     if (slideCount < 2) return;
@@ -829,6 +873,7 @@ export function TripGridDetail({
             programDays={programDays}
             onDayHover={setHoveredDayImages}
             onActiveDay={handleActiveDay}
+            onInView={handleItineraryInView}
             activeDay={activeDay}
             dayImageFor={dayImageFor}
           />
@@ -951,7 +996,7 @@ export function TripGridDetail({
               className="absolute inset-0 w-full h-full object-cover object-center"
             />
           )}
-          {activeDay !== undefined && programDays[activeDay] && activeTab === "program" && (
+          {itineraryInView && activeDay !== undefined && programDays[activeDay] && (
             <span
               data-active-day={activeDay}
               className="absolute top-3 left-3 bg-[var(--ink)]/80 text-[var(--paper)] font-mono text-[10px] md:text-xs uppercase tracking-widest px-2.5 py-1 rounded-full max-w-[60%] truncate"

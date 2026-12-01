@@ -4,7 +4,14 @@ import { SlidersHorizontal, Search, RotateCcw, X } from "lucide-react";
 import { PageFrame } from "@/components/site/PageFrame";
 import { MapSection } from "@/components/site/MapSection";
 import { MapHighlightProvider } from "@/components/site/MapHighlightContext";
-import { TripCard, showsPrice, tripKind, tripKindLabel, type Trip } from "@/components/site/TripCard";
+import {
+  TripCard,
+  showsPrice,
+  tripKind,
+  tripKindLabel,
+  type Trip,
+  type TripKind,
+} from "@/components/site/TripCard";
 import {
   fetchTrips,
   fetchDestinations,
@@ -60,42 +67,14 @@ export const Route = createFileRoute("/trips/")({
   component: TripsIndex,
 });
 
-const COMPLETED_SLUGS = new Set([
-  "architecture-trip-to-dubai-and-abu-dhabi",
-  "architecture-trip-andalusia",
-  "trip-of-architecture-and-design-milan",
-  "venice-art-biennale-architecture-2024",
-  "study-trip-to-copenhagen-2023",
-  "workshop-for-architectours-in-venice-2023",
-  "architecture-trip-to-oslo-norway",
-  "architectural-trip-to-seattle-and-vancouver",
-  "architecture-trip-to-andalusia-an-architecture-of-the-senses",
-  "milan-salone-del-mobile",
-  "venice-biennale-architecture-2025",
-  "professional-architectural-trip-to-barcelona-uia-congress-special-architectural-tours",
-  "hello-world",
-  "spanish-architecture-catalan-modernism",
-]);
-
-const COMPLETED_IMAGE_RE = /completed|complited|coperend/i;
-
-function isCompletedTrip(trip: {
-  slug?: string;
-  status?: string | null;
-  image?: string | null;
-  mapCategoryOverride?: string | null;
-}): boolean {
-  if (trip.mapCategoryOverride === "catalog") return false;
-  if ((trip as { tripType?: string }).tripType === "past") return true;
-  if ((trip as { tripType?: string }).tripType) return false;
-  if (trip.slug && COMPLETED_SLUGS.has(trip.slug)) return true;
-  const s = (trip.status || "").trim().toLowerCase();
-  if (s === "completed" || s === "complete" || s === "past" || s === "archived") return true;
-  if (trip.mapCategoryOverride === "completed") return true;
-  if (trip.image && COMPLETED_IMAGE_RE.test(trip.image)) return true;
-  if (trip.slug && trip.slug.toLowerCase().includes("completed")) return true;
-  return false;
-}
+// "Trip type" filter values (?type=) → the client's trip types. `tripKind`
+// reads the backend's tripType (shared Past rule in lib/tripTypes as the
+// fallback), so the Past count here matches the map legend and the homepage.
+const TYPE_FILTER_KIND: Record<string, TripKind> = {
+  open: "open",
+  catalog: "catalogue",
+  completed: "past",
+};
 
 /** Readable region for "Similar trips in …" (catalogue region keys are internal names). */
 function regionName(region: string): string {
@@ -237,15 +216,11 @@ function TripsIndex() {
 
         // 2. Trip Type filter — Open / Catalogue / Past (client 02/11 #16)
         const kind = tripKind(t);
-        if (selectedType === "open") {
-          if (kind !== "open" || isCompletedTrip(t)) return false;
-        } else if (selectedType === "catalog") {
-          if (kind !== "catalogue") return false;
-        } else if (selectedType === "completed") {
-          if (!(kind === "past" || isCompletedTrip(t))) return false;
+        if (TYPE_FILTER_KIND[selectedType]) {
+          if (kind !== TYPE_FILTER_KIND[selectedType]) return false;
         } else if (selectedType === "all" && !regionSlug && activeFilterCount === 0) {
-          // By default (when no filters applied), hide completed trips
-          if (isCompletedTrip(t)) return false;
+          // By default (when no filters applied), hide past trips
+          if (kind === "past") return false;
         }
 
         // 3. Continent filter
@@ -298,8 +273,12 @@ function TripsIndex() {
   ]);
 
   const regions = useMemo(() => {
-    return groupTripsByRegion(filteredTrips, destinations);
-  }, [filteredTrips, destinations]);
+    // Featured destinations first (Admin switch, client 23/11 §8.2) unless the
+    // visitor picked a sort order.
+    return groupTripsByRegion(filteredTrips, destinations, {
+      featuredFirst: selectedOrder === "default",
+    });
+  }, [filteredTrips, destinations, selectedOrder]);
 
   const activeRegion = regions.find((r) => r.slug === regionSlug);
   const regionsToShow = activeRegion ? [activeRegion] : regions;

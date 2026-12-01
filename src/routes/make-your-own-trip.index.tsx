@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { buildHead } from "@/lib/seo";
+import { t } from "@/lib/i18n";
 import { fetchMotTrips, type MotTripListItem } from "@/lib/api";
 
 function MotCard({ trip }: { trip: MotTripListItem }) {
@@ -56,7 +57,11 @@ function MotCard({ trip }: { trip: MotTripListItem }) {
       <div className="px-4 py-3 font-mono">
         <div className="text-sm md:text-base font-bold uppercase">{trip.title}</div>
         <div className="mt-1 text-xs uppercase tracking-[0.14em] text-[var(--ink)]/60">
-          {trip.destination} · from {trip.currency} {Math.round(trip.starting_price)} · {trip.min_days}+ days
+          {trip.destination} ·{" "}
+          {trip.starting_price > 0
+            ? `from ${trip.currency} ${Math.round(trip.starting_price)}`
+            : t("label.priceOnRequest")}{" "}
+          · {trip.min_days}+ days
         </div>
       </div>
     </Link>

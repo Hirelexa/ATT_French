@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { breadcrumbJsonLd, buildHead, graphJsonLd, itemListJsonLd } from "@/lib/seo";
 import { responsiveImg, SIZES } from "@/lib/images";
 import { fetchTrips, formatPriceWithSymbolAfter } from "@/lib/api";
-import type { Trip } from "@/components/site/TripCard";
+import { tripKind, type Trip } from "@/components/site/TripCard";
 
 const MONTH_MAP: Record<string, number> = {
   JAN: 1,
@@ -77,7 +77,8 @@ export const Route = createFileRoute("/trips/next-departures")({
       const hasPrice = Boolean(
         t.price && t.price.trim() !== "" && !t.price.toLowerCase().includes("on request"),
       );
-      const isOpen = t.status !== "Completed" && t.status !== "Archived";
+      // Open trips only: a Past trip (backend tripType) is never a "next departure".
+      const isOpen = tripKind(t) === "open";
       return hasDepartures && hasPrice && isOpen;
     });
 
