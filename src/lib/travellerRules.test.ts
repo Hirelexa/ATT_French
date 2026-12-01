@@ -8,10 +8,21 @@ import {
   travellerMessages,
   validateGroupStep,
   validateTravellers,
+  isValidBirthDate,
 } from "./travellerRules";
 
 const m = travellerMessages("en");
-const ok = { first_name: "Ann", last_name: "Lee", email: "ann@example.com", passport_number: "X1234567" };
+const ok = {
+  first_name: "Ann",
+  last_name: "Lee",
+  email: "ann@example.com",
+  passport_number: "X1234567",
+  address_street: "Carrer de Mallorca",
+  address_number: "401",
+  postal_code: "08013",
+  city: "Barcelona",
+  country: "Spain",
+};
 
 describe("rooms vs travellers", () => {
   it("counts single as 1 bed and double/twin as 2", () => {
@@ -86,7 +97,30 @@ describe("validateTravellers", () => {
 
   it("orders errors by traveller then field, so the first one is the first thing to fix", () => {
     const errs = validateTravellers([{ first_name: "", last_name: "", email: "", passport_number: "" }], m);
-    expect(Object.keys(errs)).toEqual(["t0.first_name", "t0.last_name", "t0.email", "t0.passport_number"]);
+    expect(Object.keys(errs)).toEqual([
+      "t0.first_name",
+      "t0.last_name",
+      "t0.email",
+      "t0.passport_number",
+      "t0.address_street",
+      "t0.postal_code",
+      "t0.city",
+      "t0.country",
+    ]);
+  });
+
+  it("requires the lead traveller's address (invoice address) but not the others'", () => {
+    const { address_street: _s, city: _c, ...noAddress } = ok;
+    const errs = validateTravellers([noAddress], m);
+    expect(Object.keys(errs).sort()).toEqual(["t0.address_street", "t0.city"]);
+    expect(validateTravellers([ok, { first_name: "Bo", last_name: "Kim", passport_number: "ab 12345" }], m)).toEqual({});
+  });
+
+  it("accepts an empty date of birth but rejects impossible or future ones", () => {
+    expect(validateTravellers([{ ...ok, date_of_birth: "1985-02-28" }], m)).toEqual({});
+    expect(validateTravellers([{ ...ok, date_of_birth: "1985-02-30" }], m)["t0.date_of_birth"]).toMatch(/date of birth/);
+    expect(isValidBirthDate("2999-01-01", "2026-12-01")).toBe(false);
+    expect(isValidBirthDate("2000-01-01", "2026-12-01")).toBe(true);
   });
 });
 

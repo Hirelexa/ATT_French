@@ -100,9 +100,14 @@ function ClubPage() {
         lastName,
         email: formData.email,
         phone: "",
-        destination: formData.city || "Club Membership",
+        destination: "Club Membership",
         inquiryType: "Club Membership Application",
-        notes: `Affiliation/Profession: ${formData.profession}\nCity/Country: ${formData.city}\nInterests: ${formData.notes}`,
+        // Form fields 01/12: each answer in its own trip.inquiries column
+        // (profession, city, interests) — they used to be dropped.
+        message: `Affiliation/Profession: ${formData.profession}\nCity/Country: ${formData.city}\nInterests: ${formData.notes}`,
+        profession: formData.profession || undefined,
+        city: formData.city.trim() || undefined,
+        interests: formData.notes.trim() || undefined,
         language: "English",
       }).catch((err) => console.warn("Club inquiry error:", err));
       setFormSubmitted(true);

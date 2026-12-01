@@ -41,6 +41,7 @@ import { PayPalScriptProvider, PayPalButtons, FUNDING } from "@paypal/react-payp
 import { PageFrame } from "@/components/site/PageFrame";
 import { MotCalendarPicker } from "@/components/site/MotCalendarPicker";
 import { DateInputDMY } from "@/components/site/DateInputDMY";
+import { CountryField } from "@/components/site/AddressFields";
 import { getToken, getUser } from "@/lib/auth";
 import { addDaysISO, formatDateDMY, todayISO } from "@/lib/dates";
 import { scrollElementToTop, scrollPageToTop } from "@/lib/scroll";
@@ -515,7 +516,19 @@ type Traveller = {
   email?: string;
   phone?: string;
   passport_number?: string;
+  // Form fields 01/12 (one mot_booking_passengers column each)
+  date_of_birth?: string;
+  nationality?: string;
+  address_street?: string;
+  address_number?: string;
+  address_floor?: string;
+  postal_code?: string;
+  city?: string;
+  province?: string;
+  country?: string;
 };
+
+const clean = (v?: string) => (v ?? "").trim() || undefined;
 
 function money(n: number, ccy: string) {
   return `${ccy} ${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -1729,6 +1742,16 @@ function BookInner({
         email: t.email?.trim() || undefined,
         phone: t.phone?.trim() || undefined,
         passport_number: (t.passport_number ?? "").trim(),
+        // Form fields 01/12
+        date_of_birth: clean(t.date_of_birth),
+        nationality: clean(t.nationality),
+        address_street: clean(t.address_street),
+        address_number: clean(t.address_number),
+        address_floor: clean(t.address_floor),
+        postal_code: clean(t.postal_code),
+        city: clean(t.city),
+        province: clean(t.province),
+        country: clean(t.country),
       })),
       flight_notes:
         `${composeFlightNotes() || ""}${composeAccommodationNotes()}`.trim() || undefined,
@@ -1736,6 +1759,8 @@ function BookInner({
       payment_method: method,
       newsletter_subscribed: newsletterOptIn,
       privacy_consent: privacyConsent,
+      // The one consent box covers the privacy policy AND the booking conditions.
+      terms_accepted: privacyConsent,
       discount_code: discountCode.trim() || undefined,
       promotion_password: promotionPassword.trim() || undefined,
       language: getSiteLang(),
@@ -2675,6 +2700,77 @@ function BookInner({
                       maxLength: MAX_PASSPORT,
                       autoComplete: "off",
                     })}
+                    {/* Form fields 01/12: date of birth + nationality for every traveller */}
+                    <div>
+                      <label
+                        htmlFor={`t${i}-date_of_birth`}
+                        className="block mb-1 text-xs font-bold uppercase tracking-[0.1em] text-[var(--ink)]/70"
+                      >
+                        Date of birth (DD/MM/YYYY)
+                      </label>
+                      <DateInputDMY
+                        id={`t${i}-date_of_birth`}
+                        value={t.date_of_birth ?? ""}
+                        max={todayISO()}
+                        invalid={!!err("date_of_birth")}
+                        onChange={(v) => {
+                          updTrav(i, { date_of_birth: v });
+                          setTouched((p) => ({ ...p, [`t${i}.date_of_birth`]: true }));
+                        }}
+                        className="w-full"
+                        inputClassName={(err("date_of_birth") ? FIELD_ERROR : FIELD) + " w-full"}
+                      />
+                      {err("date_of_birth") && (
+                        <FieldError id={`t${i}-date_of_birth`} message={err("date_of_birth")!} />
+                      )}
+                    </div>
+                    <div>
+                      <label
+                        htmlFor={`t${i}-nationality`}
+                        className="block mb-1 text-xs font-bold uppercase tracking-[0.1em] text-[var(--ink)]/70"
+                      >
+                        Nationality
+                      </label>
+                      <CountryField
+                        id={`t${i}-nationality`}
+                        value={t.nationality ?? ""}
+                        onChange={(v) => updTrav(i, { nationality: v })}
+                        lang={getSiteLang()}
+                        className={FIELD + " w-full cursor-pointer"}
+                      />
+                    </div>
+                    {i === 0 && (
+                      <>
+                        <div className="sm:col-span-2 pt-2 text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink)]/80">
+                          Home address (used for the invoice)
+                        </div>
+                        {field("address_street", "Street", { required: true, autoComplete: "address-line1" })}
+                        {field("address_number", "Number", { autoComplete: "address-line2" })}
+                        {field("address_floor", "Floor / door (optional)", { autoComplete: "address-line3" })}
+                        {field("postal_code", "Postal code", { required: true, autoComplete: "postal-code" })}
+                        {field("city", "City", { required: true, autoComplete: "address-level2" })}
+                        {field("province", "Province / state (optional)", { autoComplete: "address-level1" })}
+                        <div className="sm:col-span-2">
+                          <label
+                            htmlFor="t0-country"
+                            className="block mb-1 text-xs font-bold uppercase tracking-[0.1em] text-[var(--ink)]/70"
+                          >
+                            Country *
+                          </label>
+                          <CountryField
+                            id="t0-country"
+                            value={t.country ?? ""}
+                            onChange={(v) => {
+                              updTrav(0, { country: v });
+                              setTouched((p) => ({ ...p, "t0.country": true }));
+                            }}
+                            lang={getSiteLang()}
+                            className={(err("country") ? FIELD_ERROR : FIELD) + " w-full cursor-pointer"}
+                          />
+                          {err("country") && <FieldError id="t0-country" message={err("country")!} />}
+                        </div>
+                      </>
+                    )}
                   </div>
                 );
               })}

@@ -376,6 +376,8 @@ function ContactPage() {
         subscribeNewsletter:
           form.get("subscribeNewsletter") === "on" || form.get("subscribeNewsletter") === "true",
         fields: customFieldsPayload(customFields),
+        // Form fields 01/12: the required privacy checkbox is stored (trip.inquiries.privacy_consent).
+        privacyConsent: form.get("privacyConsent") === "on" ? true : undefined,
       });
       setInquirySent(true);
       // SEO-21: a lead is counted only after the server confirmed the submission (no PII sent).
