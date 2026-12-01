@@ -21,6 +21,12 @@ export const LEGACY_IMAGE_HOSTS = [
 ] as const;
 
 /**
+ * New-platform media storage: admin uploads and the migrated legacy images
+ * (trip, destination and blog photos) live on Cloudinary.
+ */
+export const PLATFORM_IMAGE_HOSTS = ["res.cloudinary.com"] as const;
+
+/**
  * Every width requested through `optimizedSrc` / `srcSetFor` must be listed here:
  * Vercel only renders the widths declared in `images.sizes`.
  */
@@ -35,9 +41,9 @@ export function hostnameOf(url: string | null | undefined): string | null {
   }
 }
 
-/** Legacy hosts plus the backend host (admin uploads), de-duplicated. */
+/** Legacy hosts, platform media hosts and the backend host (admin uploads), de-duplicated. */
 export function imageHosts(backendUrl?: string | null): string[] {
-  const hosts = new Set<string>(LEGACY_IMAGE_HOSTS);
+  const hosts = new Set<string>([...LEGACY_IMAGE_HOSTS, ...PLATFORM_IMAGE_HOSTS]);
   const backend = hostnameOf(backendUrl);
   if (backend) hosts.add(backend);
   return [...hosts];

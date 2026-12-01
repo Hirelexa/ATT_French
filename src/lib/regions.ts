@@ -1,7 +1,14 @@
 import type { Trip } from "@/components/site/TripCard";
 import { CATALOG_SLUG_TO_REGION, type Destination } from "@/lib/api";
 
-export type Region = { slug: string; name: string; trips: Trip[]; image?: string };
+export type Region = {
+  slug: string;
+  name: string;
+  trips: Trip[];
+  image?: string;
+  /** Holds a destination switched to Featured in the Admin (Trips record). */
+  featured?: boolean;
+};
 
 export function slugify(value: string): string {
   return value
@@ -16,11 +23,11 @@ export function slugify(value: string): string {
 // from each category page's og:image so the tile always shows the client's real chosen image
 // instead of whichever destination happened to load first.
 const CATEGORY_IMAGES: Record<string, string> = {
-  "European Architecture": "https://artchitectourstravel.com/wp-content/uploads/2017/05/european-architecture-001.jpg",
-  "Mediterranean-European Architecture": "https://artchitectourstravel.com/wp-content/uploads/2017/11/mediterranean-architecture-001.jpg",
-  America: "https://artchitectourstravel.com/wp-content/uploads/2017/05/american-architecture-001.jpg",
-  "Asia and Oceania": "https://artchitectourstravel.com/wp-content/uploads/2017/06/asian-architecture-001.jpg",
-  "Africa and Middle East": "https://artchitectourstravel.com/wp-content/uploads/2017/08/african-architecture-001.jpg",
+  "European Architecture": "/images/regions/european-architecture-001.jpg",
+  "Mediterranean-European Architecture": "/images/regions/mediterranean-architecture-001.jpg",
+  America: "/images/regions/american-architecture-001.jpg",
+  "Asia and Oceania": "/images/regions/asian-architecture-001.jpg",
+  "Africa and Middle East": "/images/regions/african-architecture-001.jpg",
 };
 
 export function normalizeContinent(rawContinent?: string | null): string {
@@ -56,11 +63,36 @@ export function normalizeContinent(rawContinent?: string | null): string {
   return trimmed;
 }
 
+/**
+ * Featured destinations (client 23/11 §8.2): the Admin's "Featured" switch of
+ * the Trips destination records (lib/api only keeps trips/both records). A
+ * trip belongs to one when its destination record (trip.city, else the
+ * imported place name in trip.country) is a featured destination.
+ */
+export function featuredTripMatcher(destinations: Destination[] = []): (trip: Trip) => boolean {
+  const featured = new Set<string>();
+  for (const d of destinations) {
+    if (!d.isFeatured) continue;
+    if (d.name) featured.add(d.name.toLowerCase().trim());
+  }
+  if (featured.size === 0) return () => false;
+  return (trip) =>
+    [trip.city, trip.country].some((v) => Boolean(v) && featured.has(v!.toLowerCase().trim()));
+}
+
 // Trips carry their region directly via trip.continent from the backend.
-// Destinations provide supplementary fallback continent and image mappings.
-export function groupTripsByRegion(trips: Trip[], destinations: Destination[] = []): Region[] {
+// Destinations provide supplementary fallback continent and image mappings,
+// and their Featured switch: regions / trips of featured destinations come
+// first; with none featured the order is unchanged (alphabetical regions).
+// `featuredFirst: false` keeps the caller's order (e.g. a visitor's sort).
+export function groupTripsByRegion(
+  trips: Trip[],
+  destinations: Destination[] = [],
+  { featuredFirst = true }: { featuredFirst?: boolean } = {},
+): Region[] {
   const continentByCity = new Map<string, string>();
   const imageByContinent = new Map<string, string>();
+  const isFeaturedTrip = featuredFirst ? featuredTripMatcher(destinations) : () => false;
 
   for (const d of destinations) {
     const norm = normalizeContinent(d.continent);
@@ -104,8 +136,20 @@ export function groupTripsByRegion(trips: Trip[], destinations: Destination[] = 
         image: CATEGORY_IMAGES[continent] ?? imageByContinent.get(continent),
       });
     }
-    regions.get(slug)!.trips.push(trip);
+    const region = regions.get(slug)!;
+    region.trips.push(trip);
+    if (isFeaturedTrip(trip)) region.featured = true;
   }
 
-  return Array.from(regions.values()).sort((a, b) => a.name.localeCompare(b.name));
+  for (const region of regions.values()) {
+    if (region.featured) {
+      // Stable: featured destinations' trips first, the rest in their order.
+      region.trips.sort((a, b) => Number(isFeaturedTrip(b)) - Number(isFeaturedTrip(a)));
+    }
+  }
+
+  return Array.from(regions.values()).sort(
+    (a, b) =>
+      Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || a.name.localeCompare(b.name),
+  );
 }

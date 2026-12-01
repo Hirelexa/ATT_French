@@ -8,7 +8,7 @@ import { tripKind, type Trip } from "./TripCard";
 import { t } from "@/lib/i18n";
 import type { CmsSectionItem } from "@/lib/api";
 import { responsiveImg, SIZES } from "@/lib/images";
-import { TRIPS } from "@/data/trips";
+import { isPastTrip, pastTrips } from "@/lib/tripTypes";
 import { SITE_URL } from "@/lib/site";
 import { PdfLeadButton } from "./PdfLeadDialog";
 import csrCo2Image from "@/assets/csr-co2.jpg";
@@ -301,11 +301,7 @@ function MonthCard({
         >
           {entries.map((entry, idx) => {
             const isCurrent = idx === currentIndex % entries.length;
-            const isPast =
-              entry.trip.status === "Past" ||
-              entry.trip.status === "Completed" ||
-              entry.trip.status === "past" ||
-              entry.date.getTime() < Date.now();
+            const isPast = isPastTrip(entry.trip) || entry.date.getTime() < Date.now();
             const isFull =
               !isPast &&
               (entry.trip.status === "Full" ||
@@ -520,23 +516,19 @@ export function CalendarGrid({
   const seenSlugs = new Set<string>();
 
   for (const slug of CALENDAR_FEATURED_SLUGS) {
-    let found = sourceTrips.find((t) => t.slug === slug) ?? TRIPS.find((t) => t.slug === slug);
+    // Only trips the API returned (client T6): a static copy from data/trips.ts
+    // is never injected here — its hard-coded dates go stale. When the API is
+    // down, fetchTrips already falls back to the static data minus past dates.
+    let found = sourceTrips.find((t) => t.slug === slug);
     if (found && !seenSlugs.has(found.slug)) {
       seenSlugs.add(found.slug);
-      // Only Open trips belong in the calendar. Static fallback dates are for
-      // old payloads without a trip type — they must never put dates back on
-      // a trip the admin turned into a Catalogue trip.
-      if (found.tripType && found.tripType !== "open") continue;
-      if (!found.tripType && (!found.departures || found.departures.length === 0)) {
-        const staticData = TRIPS.find((t) => t.slug === slug);
-        if (staticData?.departures && staticData.departures.length > 0) {
-          found = { ...found, departures: staticData.departures };
-        } else if (found.departureDate) {
-          found = {
-            ...found,
-            departures: [{ tourId: found.slug, date: found.departureDate, availableSlots: 10 }],
-          };
-        }
+      // Only Open trips belong in the calendar (never Catalogue or Past ones).
+      if (tripKind(found) !== "open") continue;
+      if ((!found.departures || found.departures.length === 0) && found.departureDate) {
+        found = {
+          ...found,
+          departures: [{ tourId: found.slug, date: found.departureDate, availableSlots: 10 }],
+        };
       }
       calendarTrips.push(found);
     }
@@ -742,76 +734,22 @@ export function CalendarGrid({
     );
   };
 
-  const COMPLETED_SLUGS = new Set([
-    "architecture-trip-to-dubai-and-abu-dhabi",
-    "architecture-trip-andalusia",
-    "trip-of-architecture-and-design-milan",
-    "venice-art-biennale-architecture-2024",
-    "study-trip-to-copenhagen-2023",
-    "workshop-for-architectours-in-venice-2023",
-    "architecture-trip-to-oslo-norway",
-    "architectural-trip-to-seattle-and-vancouver",
-    "architecture-trip-to-andalusia-an-architecture-of-the-senses",
-    "milan-salone-del-mobile",
-    "venice-biennale-architecture-2025",
-    "professional-architectural-trip-to-barcelona-uia-congress-special-architectural-tours",
-    "hello-world",
-    "spanish-architecture-catalan-modernism",
-  ]);
-
-  const isPastEntry = (entry: MonthEntry) => {
-    if (tripKind(entry.trip) === "past") return true;
-    if (entry.trip.mapCategoryOverride === "completed") return true;
-    if (entry.trip.slug && COMPLETED_SLUGS.has(entry.trip.slug)) return true;
-    const s = (entry.trip.status || "").trim().toLowerCase();
-    if (
-      s === "completed" ||
-      s === "complete" ||
-      s === "past" ||
-      s === "archived" ||
-      s === "finalizado" ||
-      s === "completado"
-    )
-      return true;
+  // A departure that is over never sits in the month grid (nor does any
+  // departure of a Past trip). That does NOT make its trip Past: an Open trip
+  // with a later departure stays Open (client T11/T16).
+  const isOverEntry = (entry: MonthEntry) => {
+    if (isPastTrip(entry.trip)) return true;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     return entry.date.getTime() < today.getTime();
   };
 
-  // Past departures never sit in the month grid — they live in the
-  // "Show past trips" shelf at the end of the calendar.
   const resolveMonthEntries = (year: number, month: number): MonthEntry[] =>
-    (entriesByKey.get(`${year}-${month}`) || []).filter((e) => !isPastEntry(e));
+    (entriesByKey.get(`${year}-${month}`) || []).filter((e) => !isOverEntry(e));
 
-  const pastTripsList: Trip[] = [];
-  const seenPastSlugs = new Set<string>();
-
-  for (const list of entriesByKey.values()) {
-    for (const entry of list) {
-      if (isPastEntry(entry) && !seenPastSlugs.has(entry.trip.slug)) {
-        seenPastSlugs.add(entry.trip.slug);
-        pastTripsList.push(entry.trip);
-      }
-    }
-  }
-
-  for (const t of sourceTrips) {
-    if (!t || seenPastSlugs.has(t.slug)) continue;
-    const s = (t.status || "").trim().toLowerCase();
-    if (
-      (t.tripType && t.tripType === "past") ||
-      s === "completed" ||
-      s === "past" ||
-      s === "archived" ||
-      s === "finalizado" ||
-      s === "completado" ||
-      COMPLETED_SLUGS.has(t.slug) ||
-      t.mapCategoryOverride === "completed"
-    ) {
-      seenPastSlugs.add(t.slug);
-      pastTripsList.push(t);
-    }
-  }
+  // "Show past trips" shelf = the Past trips (backend tripType), the same set
+  // the /trips map legend and "Trip type" filter count.
+  const pastTripsList: Trip[] = pastTrips(sourceTrips);
 
   const buildSectionMonths = (year: number, monthIdxs: number[]) =>
     monthIdxs.map((month) => ({
@@ -828,7 +766,7 @@ export function CalendarGrid({
   let nextDeparture: MonthEntry | undefined;
   for (const list of entriesByKey.values()) {
     for (const e of list) {
-      if (isPastEntry(e) || e.date.getTime() < todayStart.getTime()) continue;
+      if (isOverEntry(e)) continue;
       if (!nextDeparture || e.date.getTime() < nextDeparture.date.getTime()) nextDeparture = e;
     }
   }
@@ -880,14 +818,20 @@ export function CalendarGrid({
         className={p === catalogueTile ? "h-full w-full" : sizeClass}
       />
     );
-    // The catalogue PDF download sits under the section heading, so every tile
-    // is one plain link.
+    // Client T12: the catalogue tile also offers the email-gated PDF. The
+    // button is a SIBLING laid over the tile (never a button inside the link),
+    // so the rest of the tile still opens the catalogue list.
     return (
       <div
         key={idx}
         className={p === catalogueTile ? "relative overflow-hidden " + sizeClass : "contents"}
       >
         {card}
+        {p === catalogueTile && (
+          <div className="absolute top-3 right-3 md:top-4 md:right-4 z-10">
+            <PdfLeadButton kind="catalogue" />
+          </div>
+        )}
       </div>
     );
   };

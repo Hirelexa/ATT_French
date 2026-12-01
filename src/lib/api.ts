@@ -4,6 +4,7 @@ import { TRIPS } from "@/data/trips";
 import { createServerFn } from "@tanstack/react-start";
 import { getSiteLang } from "@/lib/i18n";
 import { formatDateRangeDMY } from "@/lib/dates";
+import { LEGACY_PAST_SLUGS, staticFallbackTrips } from "@/lib/tripTypes";
 import hero from "@/assets/hero-architecture.jpg";
 import barcelona from "@/assets/trip-barcelona.jpg";
 import chicago from "@/assets/trip-chicago.jpg";
@@ -126,9 +127,6 @@ type PublicTourDetail = PublicTourListItem & {
   addons: string[];
   packages?: TripPackage[];
   addonsDetailed?: TripAddon[];
-  checkoutQuestions?: unknown[];
-  tasks?: unknown[];
-  postBookingTasks?: unknown[];
   customParagraphs?: {
     title?: string | null;
     content?: string | null;
@@ -176,10 +174,15 @@ export type Destination = {
   sourceUrl?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  /** Admin → Destinations "Featured" switch of this (Trips) record (client 23/11 §8.2). */
+  isFeatured?: boolean;
 };
 
 type DestinationListResponse = {
-  data: Destination[];
+  data: (Destination & {
+    is_featured?: boolean | null;
+    destination_type?: "tours" | "trips" | "both" | null;
+  })[];
   meta: { total: number; page: number | null; limit: number | null };
 };
 
@@ -732,6 +735,17 @@ function resolveTripCoords(
 // derives them from the trip's real Tour departures — never hardcoded here.
 function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip {
   const staticMatch = findStaticTrip(item.slug);
+  // The backend's tripType (crud.trip_type_of — the same rule as the admin
+  // tabs) is used as-is (platform tests 25/11 #1.1); the hard-coded slug lists
+  // and the static data only apply to payloads without it.
+  const sentType =
+    item.tripType === "open" || item.tripType === "past" || item.tripType === "catalogue"
+      ? item.tripType
+      : null;
+  // The static copy's hard-coded dates never stand in for a trip the backend
+  // has typed: they age (client T6 — e.g. Argentina 18–29 Nov 2026 shown as
+  // upcoming after it had passed).
+  const staticDepartures = sentType ? [] : (staticMatch?.departures ?? []);
 
   const rawDepartures =
     item.departures && item.departures.length > 0
@@ -750,17 +764,24 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
               availableSlots: 10,
             },
           ]
-        : (staticMatch?.departures ?? []);
+        : staticDepartures;
 
-  const departures = rawDepartures.length > 0 ? rawDepartures : (staticMatch?.departures ?? []);
+  const departures = rawDepartures.length > 0 ? rawDepartures : staticDepartures;
 
   const departureDate =
-    departures[0]?.date ?? item.departureDate ?? staticMatch?.departureDate ?? undefined;
+    departures[0]?.date ??
+    item.departureDate ??
+    (sentType ? undefined : staticMatch?.departureDate) ??
+    undefined;
   const returnDate =
-    departures[0]?.returnDate ?? item.returnDate ?? staticMatch?.returnDate ?? undefined;
+    departures[0]?.returnDate ??
+    item.returnDate ??
+    (sentType ? undefined : staticMatch?.returnDate) ??
+    undefined;
 
-  const month = deriveMonth(item.month, departureDate, staticMatch?.month);
-  const dates = formatTripDates(item.dates, departureDate, returnDate, staticMatch?.dates);
+  const staticText = sentType ? undefined : staticMatch;
+  const month = deriveMonth(item.month, departureDate, staticText?.month);
+  const dates = formatTripDates(item.dates, departureDate, returnDate, staticText?.dates);
 
   // A trip only becomes "Past" once its LAST departure has ended — the first
   // departure may already be over while a later one is still bookable.
@@ -769,20 +790,13 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
     .filter(Boolean)
     .sort()
     .pop();
-  // The backend's tripType (crud.trip_type_of — the same rule as the admin
-  // tabs) is used as-is (platform tests 25/11 #1.1); the hard-coded slug lists
-  // and the static data only apply to payloads without it.
-  const sentType =
-    item.tripType === "open" || item.tripType === "past" || item.tripType === "catalogue"
-      ? item.tripType
-      : null;
   const status = sentType
     ? sentType === "past"
       ? "Past"
       : sentType === "catalogue"
         ? "Open"
         : normalizeTripStatus(item.status, lastEnd ?? returnDate ?? departureDate, item.departures ?? departures)
-    : MAP_COMPLETED_SLUGS.includes(item.slug)
+    : LEGACY_PAST_SLUGS.has(item.slug)
       ? "Past"
       : (staticMatch?.status ??
         normalizeTripStatus(
@@ -850,7 +864,7 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
   const hasDates = departures.length > 0 || Boolean(item.departureDate);
   // The backend's tripType (admin "Trip type" + dates, Past set automatically)
   // wins; the slug lists below only cover payloads from before that field.
-  // Legacy WordPress editions in MAP_COMPLETED_SLUGS stay Past either way —
+  // Legacy WordPress editions in LEGACY_PAST_SLUGS stay Past either way —
   // their dates were never imported, so they would otherwise read as Catalogue.
   const backendType = sentType;
   const isCatalog = backendType
@@ -893,6 +907,7 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
     searchText: item.searchText ?? undefined,
     mapCategoryOverride: isCatalog ? "catalog" : undefined,
     destination: cleanTripTitle(item.title) || staticMatch?.destination || defaultDestination,
+    city: item.city || undefined,
     country: resolvedCountry,
     continent: resolvedContinent,
     image: fixImageUrl(item.heroImage),
@@ -996,7 +1011,7 @@ function toTripDetail(item: PublicTourDetail): Trip {
       : deriveMonth(
           item.month,
           item.departureDate ?? base.departureDate,
-          staticMatch?.month ?? base.month,
+          (item.tripType ? undefined : staticMatch?.month) ?? base.month,
         ),
     dates: isCatalog
       ? ""
@@ -1004,7 +1019,7 @@ function toTripDetail(item: PublicTourDetail): Trip {
           item.dates,
           item.departureDate ?? base.departureDate,
           item.returnDate ?? base.returnDate,
-          staticMatch?.dates ?? base.dates,
+          (item.tripType ? undefined : staticMatch?.dates) ?? base.dates,
         ),
     price:
       base.tripType === "catalogue"
@@ -1072,9 +1087,6 @@ function toTripDetail(item: PublicTourDetail): Trip {
     addonsDetailed: item.addonsDetailed?.length
       ? item.addonsDetailed
       : (staticMatch?.addonsDetailed ?? []),
-    checkoutQuestions: item.checkoutQuestions,
-    tasks: item.tasks,
-    postBookingTasks: (item as any).postBookingTasks,
     customParagraphs: (item.customParagraphs ?? [])
       .map((p) => ({
         title: cleanRawMarkup(p.title ?? ""),
@@ -1146,7 +1158,7 @@ async function fetchWithMemoryCache<T>(key: string, fetcher: () => Promise<T>): 
   }
 }
 
-async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> {
+export async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> {
   const search = new URLSearchParams();
   search.set("limit", params.limit ? String(params.limit) : "2000");
   search.set("site", "trip");
@@ -1161,28 +1173,13 @@ async function fetchTripsInternal(params: TripListParams = {}): Promise<Trip[]> 
     const res = await apiFetch<PublicTourListResponse>(`/tours${qs ? `?${qs}` : ""}`);
     fetchedTrips = res.data.map((item) => toTrip(item));
   } catch {
-    fetchedTrips = TRIPS.filter(
-      (t) => t.status === "Open" || (t.departures && t.departures.length > 0),
+    // API unreachable: the static copies, without any departure that is over
+    // (client T6). When the API answers, a trip missing from it is NOT added
+    // back from the static data — its hard-coded dates go stale (e.g.
+    // Argentina 18–29 Nov 2026, Brazil Oct 2026 shown as upcoming).
+    fetchedTrips = staticFallbackTrips(
+      TRIPS.filter((t) => t.status === "Open" || (t.departures && t.departures.length > 0)),
     );
-  }
-
-  // Ensure canonical scheduled open trips are present if missing from API
-  const SCHEDULED_SLUGS = new Set([
-    "architecture-trip-to-argentinauruguay",
-    "a-journey-through-moroccan-architecture-rabat-casablanca-marrakech",
-    "architectural-trip-to-brazil",
-    "trip-architecture-south-of-france",
-    "architecture-trip-to-chicago",
-    "architecture-trip-to-helsinki-alvar-aalto",
-    "architecture-trip-to-japan-tradition-contemporary-copy",
-    "architecture-trip-to-japan-2",
-  ]);
-
-  const fetchedSlugs = new Set(fetchedTrips.map((t) => t.slug));
-  for (const staticTrip of TRIPS) {
-    if (SCHEDULED_SLUGS.has(staticTrip.slug) && !fetchedSlugs.has(staticTrip.slug)) {
-      fetchedTrips.push(staticTrip);
-    }
   }
 
   if (!params.slugs?.length) {
@@ -1213,10 +1210,11 @@ const MAP_UPCOMING_SLUGS: readonly string[] = [
   "architecture-trip-to-argentinauruguay", // 12517 — Argentina + Uruguay (to 29 Nov 2026)
 ];
 
-// Trips whose last real edition is already over. Forced to "Completed" on the
-// map — greyed-out dot, B&W hover card, "COMPLETED" tag — regardless of the
-// status the backend derives (some still carry a stale future Tour row).
-const MAP_COMPLETED_SLUGS: readonly string[] = [
+// Legacy WordPress editions kept on the map. Their pin colour follows the
+// backend's tripType like every other trip (most are Catalogue trips now; a
+// Past one gets the grey "Past trip" pin) — see lib/tripTypes for the
+// fallback used when a payload has no tripType.
+const MAP_LEGACY_SLUGS: readonly string[] = [
   "architecture-trip-to-dubai-and-abu-dhabi", // 7114 — 14–20 Jan 2024
   "architecture-trip-andalusia", // 7603 — 28 Dec 2024 – 5 Jan 2025
   "trip-of-architecture-and-design-milan", // 7781 — 31 Oct – 3 Nov 2024
@@ -1344,7 +1342,7 @@ async function fetchCatalogDestinationTrips(): Promise<Trip[]> {
 
 const MAP_TRIP_SLUGS: readonly string[] = [
   ...MAP_UPCOMING_SLUGS,
-  ...MAP_COMPLETED_SLUGS,
+  ...MAP_LEGACY_SLUGS,
   ...CATALOG_TRIP_SLUGS,
 ];
 
@@ -1840,9 +1838,8 @@ export function motTripToMapTrip(mot: MotTripListItem): Trip {
   };
 }
 
-async function fetchMapTripsInternal(): Promise<Trip[]> {
+export async function fetchMapTripsInternal(): Promise<Trip[]> {
   const allow = new Set(MAP_TRIP_SLUGS);
-  const completed = new Set(MAP_COMPLETED_SLUGS);
   let standardTrips: Trip[] = [];
   try {
     const lang = getSiteLang();
@@ -1875,7 +1872,7 @@ async function fetchMapTripsInternal(): Promise<Trip[]> {
         if (CATALOG_TRIP_SLUGS.has(item.slug)) return trip;
         return {
           ...trip,
-          status: completed.has(item.slug)
+          status: LEGACY_PAST_SLUGS.has(item.slug)
             ? ("Past" as const)
             : normalizeTripStatus(
                 item.status,
@@ -1902,15 +1899,26 @@ async function fetchMapTripsInternal(): Promise<Trip[]> {
           (item.lat != null && item.lng != null) || (resolved.lat != null && resolved.lng != null);
         return hasDestination && hasPrice && hasDate && hasCoords;
       })
-      .map((item) => ({ ...toTrip(item, textFor(item)), status: "Open" as const }));
+      // Keeps toTrip's status: a Full open trip stays Open, with its Full marker.
+      .map((item) => toTrip(item, textFor(item)));
+
+    // Every Past trip of the API gets its grey pin when it has a location, not
+    // only the hand-picked slugs above — the map legend's "Past trips" count
+    // must match the homepage "Show past trips" shelf (client T11/T16).
+    const extraPastTrips = res.data
+      .filter((item) => !allow.has(item.slug) && item.tripType === "past")
+      .map((item) => toTrip(item, textFor(item)))
+      .filter((trip) => trip.lat != null && trip.lng != null);
 
     const catalogDestinationTrips = await fetchCatalogDestinationTrips();
-    standardTrips = [...standardTrips, ...extraOpenTrips, ...catalogDestinationTrips];
+    standardTrips = [
+      ...standardTrips,
+      ...extraOpenTrips,
+      ...extraPastTrips,
+      ...catalogDestinationTrips,
+    ];
   } catch {
-    standardTrips = TRIPS.filter((t) => allow.has(t.slug)).map((t) => ({
-      ...t,
-      status: completed.has(t.slug) ? ("Past" as const) : t.status,
-    }));
+    standardTrips = staticFallbackTrips(TRIPS.filter((t) => allow.has(t.slug)));
   }
 
   // Fetch Make Your Own Trips (Customize & Book) to include on the world map
@@ -2736,7 +2744,7 @@ async function fetchDestinationsInternal(): Promise<Destination[]> {
     // Destinations only group the trips by region: if the call fails the
     // trips pages still render (grouped by continent) instead of a 500.
     const res = await apiFetch<DestinationListResponse>(
-      `/destinations?lang=${getSiteLang()}`,
+      `/destinations?lang=${getSiteLang()}&limit=500`,
     ).catch((err) => {
       console.warn("[fetchDestinations] falling back to no destinations:", err);
       return { data: [], meta: { total: 0, page: null, limit: null } } as DestinationListResponse;
@@ -2746,17 +2754,21 @@ async function fetchDestinationsInternal(): Promise<Destination[]> {
     // of every listing page's serialised loader data (~300 KB per page).
     // Client feedback 23/11 §8.2: Tours and Trips destinations are separate
     // records — this site only lists Trips destinations ("both" kept for
-    // legacy rows until they are split by fix_destination_hierarchy.py).
+    // legacy rows until they are split by fix_destination_hierarchy.py) — and
+    // "featured" is managed per website: only the Featured switch of a Trips
+    // record counts here. Featured destinations come first.
     return res.data
       .filter((d) => {
-        const type = (d as { destination_type?: string | null }).destination_type;
+        const type = d.destination_type;
         return !type || type === "trips" || type === "both";
       })
-      .map((d) => ({
+      .map(({ is_featured, destination_type: _type, ...d }) => ({
         ...d,
         image: fixImageUrl(d.image),
         description: "",
-      }));
+        isFeatured: Boolean(is_featured),
+      }))
+      .sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured));
   });
 }
 
