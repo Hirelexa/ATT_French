@@ -5,6 +5,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getSiteLang } from "@/lib/i18n";
 import { formatDateRangeDMY } from "@/lib/dates";
 import { LEGACY_PAST_SLUGS, staticFallbackTrips } from "@/lib/tripTypes";
+import { upcomingDepartures } from "@/lib/nextDepartures";
 import hero from "@/assets/hero-architecture.jpg";
 import barcelona from "@/assets/trip-barcelona.jpg";
 import chicago from "@/assets/trip-chicago.jpg";
@@ -91,6 +92,9 @@ type PublicTourListItem = {
   tripType?: "open" | "past" | "catalogue" | null;
   /** Itinerary places (day titles, overnight cities, hotels) for the searcher. */
   searchText?: string | null;
+  /** Only with `?upcoming=true`: next departure (ISO day, after today in Madrid) and its return. */
+  nextDepartureDate?: string | null;
+  nextReturnDate?: string | null;
 };
 
 type PublicTourProgramDay = { date: string; title: string; body: string; images?: string[] };
@@ -162,6 +166,12 @@ type TripListParams = {
   limit?: number;
   source?: string;
   slugs?: string[];
+  /**
+   * "Next departures" (client feedback 02/12 §1.4): only trips with a departure
+   * after today (Europe/Madrid), soonest first — filtered by the backend
+   * (`?upcoming=true`) and re-checked here by lib/nextDepartures.
+   */
+  upcoming?: boolean;
 };
 
 export type Destination = {
@@ -197,7 +207,24 @@ async function apiFetch<T>(
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.detail ?? body.error ?? `Request failed with status ${res.status}`);
+    // FastAPI may answer with a structured detail ({code, message}), e.g. the 409
+    // "club_already_registered" of a second Club application (client 02/12 §1.3):
+    // keep its readable message and expose the HTTP status and code on the error
+    // (own properties survive the server-function hop) so forms can react.
+    const detail = body?.detail;
+    const structured =
+      detail && typeof detail === "object" && !Array.isArray(detail)
+        ? (detail as { code?: unknown; message?: unknown })
+        : null;
+    const message =
+      (typeof structured?.message === "string" ? structured.message : null) ??
+      (typeof detail === "string" ? detail : null) ??
+      (typeof body?.error === "string" ? body.error : null) ??
+      `Request failed with status ${res.status}`;
+    throw Object.assign(new Error(message), {
+      status: res.status,
+      ...(typeof structured?.code === "string" ? { code: structured.code } : {}),
+    });
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
@@ -959,6 +986,8 @@ function toTrip(item: PublicTourListItem, textSource?: PublicTourListItem): Trip
         : undefined,
     departures: finalDepartures,
     estimatedNextDate: isNiemeyerOrBrazil || isCatalog ? null : (item.estimatedNextDate ?? null),
+    nextDepartureDate: isNiemeyerOrBrazil || isCatalog ? null : (item.nextDepartureDate ?? null),
+    nextReturnDate: isNiemeyerOrBrazil || isCatalog ? null : (item.nextReturnDate ?? null),
     bookingCtaLabel: normalizeBookingCtaLabel(item.bookingCtaLabel),
   };
 }
@@ -1166,6 +1195,7 @@ export async function fetchTripsInternal(params: TripListParams = {}): Promise<T
   if (lang !== "en") search.set("lang", lang);
   if (params.source) search.set("source", params.source);
   if (params.slugs?.length) search.set("slugs", params.slugs.join(","));
+  if (params.upcoming) search.set("upcoming", "true");
   const qs = search.toString();
 
   let fetchedTrips: Trip[] = [];
@@ -1182,7 +1212,13 @@ export async function fetchTripsInternal(params: TripListParams = {}): Promise<T
     );
   }
 
-  if (!params.slugs?.length) {
+  if (params.upcoming) {
+    // Same rule as the backend, on whatever came back (an older backend that
+    // ignores `upcoming`, or the static fallback): only future departures
+    // (after today in Europe/Madrid), soonest first. Catalogue destination
+    // records have no dates, so they are never added here.
+    fetchedTrips = upcomingDepartures(fetchedTrips);
+  } else if (!params.slugs?.length) {
     const have = new Set(fetchedTrips.map((t) => t.slug));
     for (const t of await fetchCatalogDestinationTrips()) {
       if (!have.has(t.slug)) fetchedTrips.push(t);

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { CLUB_JOIN_ID, isPassportLink } from "@/lib/clubPassport";
 
 const COLLAPSE_KEY = "nav-collapsed";
 
@@ -58,8 +59,26 @@ export const DEFAULT_NAV: NavItem[] = [
   },
 ];
 
+/**
+ * Client 02/12 §1.3: there is no separate passport registration — the Passport
+ * comes with the Architecture Trips Club membership. A menu entry (they come
+ * from Admin → Content → Global Header) that points at a passport page or the
+ * old WordPress passport form always opens the Club membership form instead.
+ */
+function toClubForm<T extends { to: string; hash?: string }>(entry: T): T {
+  const target = entry.hash ? `${entry.to}#${entry.hash}` : entry.to;
+  return isPassportLink(target) ? { ...entry, to: "/club", hash: CLUB_JOIN_ID } : entry;
+}
+
+export function guardPassportNav(items: NavItem[]): NavItem[] {
+  return items.map((it) => ({
+    ...toClubForm(it),
+    sub: it.sub?.map((s) => toClubForm(s)),
+  }));
+}
+
 export function VerticalNav({
-  items = DEFAULT_NAV,
+  items: rawItems = DEFAULT_NAV,
   className = "",
   collapsible = true,
 }: {
@@ -67,6 +86,7 @@ export function VerticalNav({
   className?: string;
   collapsible?: boolean;
 }) {
+  const items = guardPassportNav(rawItems);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   // Always start expanded so server and first client render match; the
   // persisted preference is applied client-only, after hydration.
@@ -162,7 +182,8 @@ export function VerticalNav({
   );
 }
 
-export function MobileNav({ items = DEFAULT_NAV }: { items?: NavItem[] }) {
+export function MobileNav({ items: rawItems = DEFAULT_NAV }: { items?: NavItem[] }) {
+  const items = guardPassportNav(rawItems);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     // SEO-15: 2×2 grid so every primary section is visible at 320–390 px

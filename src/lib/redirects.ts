@@ -6,6 +6,10 @@
  */
 import { LEGACY_GONE, LEGACY_REDIRECTS } from "./redirects.generated";
 import { LEGACY_UPLOADS_ORIGIN, TOURS_SITE_URL } from "./site";
+import { CLUB_JOIN_HREF } from "./clubPassport";
+
+/** Old / guessable passport registration paths (any language) -> Club membership form. */
+const PASSPORT_PATH = /^\/(?:passport|pasaporte|passeport|passaporte)(?:-[a-z0-9-]*)?$/;
 
 export type RedirectDecision = { status: 301; location: string } | { status: 410 } | null;
 
@@ -47,6 +51,11 @@ export function resolveLegacyRedirect(pathname: string, search = ""): RedirectDe
 
   const key = normalise(pathname);
   if (LEGACY_GONE.has(key)) return { status: 410 };
+
+  // Client 02/12 §1.3: no separate passport page or form — the Passport comes
+  // with the Architecture Trips Club membership. /passport, /passport-artchitectours,
+  // /pasaporte…, /passeport… all open the Club membership form.
+  if (PASSPORT_PATH.test(key)) return { status: 301, location: CLUB_JOIN_HREF };
 
   const exact = LEGACY_REDIRECTS[key];
   if (exact) return { status: 301, location: resolveTarget(exact) };

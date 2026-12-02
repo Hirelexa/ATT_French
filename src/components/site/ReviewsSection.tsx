@@ -2,31 +2,76 @@ import { useEffect, useRef, useState } from "react";
 import { Star, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { fetchReviews, fetchReviewsSummary, type ReviewsSummary, type SiteReview } from "@/lib/api";
 import { subscribeRealtime } from "@/lib/realtime";
-import { t, tf } from "@/lib/i18n";
+import { getSiteLang, t, tf } from "@/lib/i18n";
 
 /** Kept for older imports. */
 export type Review = { q: string; a: string };
 
 const ROTATE_MS = 6000;
 const CLAMP_CHARS = 420;
+const EN_MONTHS = [
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
+];
+
+/** The admin's month picker and Google reviews give English month names;
+ *  show them in the site's language ("March" → "Marzo" / "Mars"). */
+function localMonth(month?: string | null): string {
+  const raw = (month || "").trim();
+  const index = EN_MONTHS.indexOf(raw.toLowerCase());
+  const lang = getSiteLang();
+  if (index < 0 || lang === "en") return raw;
+  try {
+    const name = new Intl.DateTimeFormat(lang, { month: "long", timeZone: "UTC" }).format(
+      new Date(Date.UTC(2000, index, 1)),
+    );
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  } catch {
+    return raw;
+  }
+}
 
 function byline(r: SiteReview): { name: string; meta: string } {
-  const name = r.authorName?.trim() || "";
+  let name = r.authorName?.trim() || "";
+  // Anonymous Google reviewers come as "Google user" / "A Google user".
+  if (r.source === "google" && /^(a )?google user$/i.test(name)) {
+    name = t("reviews.googleUser", "Google user");
+  }
   const trip = (r.tripTitle || "").trim();
-  const when = [r.month, r.year && r.year > 0 ? r.year : null].filter(Boolean).join(" ");
-  const meta = [r.location, trip, when, r.source === "google" ? "Google review" : null]
+  const when = [localMonth(r.month), r.year && r.year > 0 ? r.year : null]
+    .filter(Boolean)
+    .join(" ");
+  const meta = [
+    r.location,
+    trip,
+    when,
+    r.source === "google" ? t("reviews.googleReview", "Google review") : null,
+  ]
     .filter((x) => x && String(x).trim())
     .join(" · ");
   return { name, meta };
 }
 
 /**
- * Reviews / testimonials carousel (client feedback 02/11 #14). Holds any number
- * of reviews entered in Admin → Content → Reviews (name, country/city, trip,
- * date, text, optional photo and rating, order, on/off), followed by Google
- * reviews when configured. Arrows, dots / progress, swipe on touch screens,
- * autoplay that pauses on hover/focus (and a pause button). Long reviews are
- * clamped with "Read more" so the row never jumps in height.
+ * Reviews / testimonials carousel (client feedback 02/11 #14, 02/12 §1.1–1.2).
+ * Shows every review the API returns, in the API's order — no cap, no
+ * re-sorting here: the reviews entered in Admin → Content → Reviews and the
+ * live Google reviews come as one list, newest first by real review date (or
+ * the admin's manual order, Admin → Company & email settings). Google reviews
+ * carry their Google date and a "Google review" label; the box above shows
+ * Google's real rating and total. Arrows, dots / progress, swipe on touch
+ * screens, autoplay that pauses on hover/focus (and a pause button). Long
+ * reviews are clamped with "Read more" so the row never jumps in height.
  */
 export function ReviewsSection() {
   const [reviews, setReviews] = useState<SiteReview[]>([]);

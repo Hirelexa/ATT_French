@@ -77,7 +77,7 @@ https://artchitectourstravel.com/modernism-mackintosh/,/modernism-mackintosh/,Mo
 https://artchitectourstravel.com/my-account/,/my-account/,My Account - Architecture trips and tourism,200,/login,301,exact,Customer account
 https://artchitectourstravel.com/new-york-architecture/,/new-york-architecture/,"Trip through the architecture of New York, Chicago and Oak Park",200,/trips/new-york-architecture,301,exact,"Same trip, same slug"
 https://artchitectourstravel.com/newsletter/,/newsletter/,Susbscribe to our Newsletter - Architecture trips and tourism,200,/contact#newsletter,301,exact,Newsletter section
-https://artchitectourstravel.com/passport-artchitectours/,/passport-artchitectours/,Passport Artchitectours - Architecture trips and tourism,200,/contact#passport,301,exact,Passport section
+https://artchitectourstravel.com/passport-artchitectours/,/passport-artchitectours/,Passport Artchitectours - Architecture trips and tourism,200,/club#join,301,exact,Passport = Club benefit: Club membership form
 https://artchitectourstravel.com/peru-architecture/,/peru-architecture/,Guided trip by a professional to discover the architecture of Peru,200,/trips/peru-architecture,301,exact,"Same trip, same slug"
 https://artchitectourstravel.com/portuguese-architecture-of-light-alvaro-siza/,/portuguese-architecture-of-light-alvaro-siza/,Portuguese architecture: Alvaro Siza and the architecture of light,200,/trips/portuguese-architecture-of-light-alvaro-siza,301,exact,"Same trip, same slug"
 https://artchitectourstravel.com/product/payment-gateway/,/product/payment-gateway/,Payment gateway - Architecture trips and tourism,200,410,410,gone-proposed,WooCommerce / theme leftover without content equivalent

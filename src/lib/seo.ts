@@ -149,7 +149,8 @@ export function organizationJsonLd(): JsonLd {
     image: absoluteUrl(DEFAULT_OG_IMAGE_PATH),
     description:
       "Travel agency specialised in architecture trips curated and guided by architects: scheduled group departures and tailor-made itineraries worldwide.",
-    email: ORGANIZATION.email,
+    // Client feedback 02/12 §1.5: the email is shown anti-robot formatted, so it is
+    // not published in plain text in every page's JSON-LD either.
     telephone: ORGANIZATION.telephone,
     address: { "@type": "PostalAddress", ...ORGANIZATION.address },
     sameAs: [...ORGANIZATION.sameAs],

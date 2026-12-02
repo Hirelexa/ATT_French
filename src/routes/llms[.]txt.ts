@@ -15,11 +15,12 @@ Artchitectours designs and runs architecture trips worldwide: scheduled group de
 
 - [Home](${u("/")}): Scheduled and proposed architecture trips, map of destinations, FAQ.
 - [Trips](${u("/trips")}): Full catalogue of architecture trips.
-- [Next departures](${u("/trips/next-departures")}): Upcoming departures with dates and prices.
+- [Next departures](${u("/trips/next-departures")}): Upcoming departures with confirmed future dates, soonest first.
 - [Destinations](${u("/destinations")}): Trips grouped by region.
 - [Travel services](${u("/services")}): Student trips, custom itineraries and corporate journeys.
+- [Architecture Trips Club](${u("/club")}): Club benefits and membership application; the Artchitectours Passport (stamps and loyalty discounts) is included with membership.
 - [About](${u("/about")}): Mission, network, reviews and CSR.
-- [Contact](${u("/contact")}): Enquiry form, newsletter and Artchitectours Passport.
+- [Contact](${u("/contact")}): Enquiry form and newsletter.
 
 ## Contact
 
