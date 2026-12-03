@@ -29,6 +29,7 @@ import { scrollPageToTop } from "@/lib/scroll";
 import { Check, ChevronUp, Globe, Ticket } from "lucide-react";
 import { AddressFields, CountryField, type AddressKey } from "@/components/site/AddressFields";
 import { LEGAL_NOTE_URL } from "@/lib/site";
+import { ADDRESS_MAX, FIELD_MAX, clampTo, sameEmail } from "@/lib/travellerRules";
 
 const PAYPAL_CLIENT_ID = import.meta.env.VITE_PAYPAL_CLIENT_ID as string;
 
@@ -824,7 +825,9 @@ function BookingForm() {
     }
 
     if (step === 2) {
-      if (buyerEmail !== buyerConfirmEmail) {
+      // 02/12: emails are unique ignoring case / blanks in the database, so
+      // "Ana@x.com" and "ana@x.com " are the same address here too.
+      if (!sameEmail(buyerEmail, buyerConfirmEmail)) {
         setError("Buyer email and confirm email do not match.");
         return;
       }
@@ -870,7 +873,7 @@ function BookingForm() {
     return {
       tripSlug: trip.slug,
       name: `${buyerFirstName} ${buyerLastName}`,
-      email: buyerEmail,
+      email: buyerEmail.trim(),
       phone: lead?.phone || "",
       // Form fields 01/12: contact person, invoice details and consents.
       firstName: buyerFirstName,
@@ -1221,6 +1224,7 @@ function BookingForm() {
                             required
                             type="text"
                             value={buyerFirstName}
+                            maxLength={FIELD_MAX.contactName}
                             onChange={(e) => setBuyerFirstName(e.target.value)}
                             className={FIELD_CLS}
                           />
@@ -1233,6 +1237,7 @@ function BookingForm() {
                             required
                             type="text"
                             value={buyerLastName}
+                            maxLength={FIELD_MAX.contactName}
                             onChange={(e) => setBuyerLastName(e.target.value)}
                             className={FIELD_CLS}
                           />
@@ -1248,6 +1253,7 @@ function BookingForm() {
                             required
                             type="email"
                             value={buyerEmail}
+                            maxLength={FIELD_MAX.email}
                             onChange={(e) => setBuyerEmail(e.target.value)}
                             className={FIELD_CLS}
                           />
@@ -1260,6 +1266,7 @@ function BookingForm() {
                             required
                             type="email"
                             value={buyerConfirmEmail}
+                            maxLength={FIELD_MAX.email}
                             onChange={(e) => setBuyerConfirmEmail(e.target.value)}
                             className={FIELD_CLS}
                           />
@@ -1286,6 +1293,7 @@ function BookingForm() {
                                 required
                                 type="text"
                                 value={p.firstName}
+                                maxLength={FIELD_MAX.contactName}
                                 onChange={(e) =>
                                   updateParticipant(idx, "firstName", e.target.value)
                                 }
@@ -1300,6 +1308,7 @@ function BookingForm() {
                                 required
                                 type="text"
                                 value={p.lastName}
+                                maxLength={FIELD_MAX.contactName}
                                 onChange={(e) => updateParticipant(idx, "lastName", e.target.value)}
                                 className={FIELD_CLS}
                               />
@@ -1313,6 +1322,7 @@ function BookingForm() {
                                 required
                                 type="email"
                                 value={p.email || ""}
+                                maxLength={FIELD_MAX.email}
                                 onChange={(e) => updateParticipant(idx, "email", e.target.value)}
                                 className={FIELD_CLS}
                               />
@@ -1324,6 +1334,7 @@ function BookingForm() {
                                 type="text"
                                 placeholder={t.yourAnswer}
                                 value={p.vatNumber || ""}
+                                maxLength={FIELD_MAX.vat}
                                 onChange={(e) =>
                                   updateParticipant(idx, "vatNumber", e.target.value)
                                 }
@@ -1340,6 +1351,7 @@ function BookingForm() {
                                 type="text"
                                 placeholder={t.yourAnswer}
                                 value={p.passportNumber || ""}
+                                maxLength={FIELD_MAX.passport}
                                 onChange={(e) =>
                                   updateParticipant(idx, "passportNumber", e.target.value)
                                 }
@@ -1387,7 +1399,9 @@ function BookingForm() {
                               <span className={KICKER}>{tf.homeAddress}</span>
                               <AddressFields
                                 value={p}
-                                onChange={(key, v) => updateParticipant(idx, key, v)}
+                                onChange={(key, v) =>
+                                  updateParticipant(idx, key, clampTo(v, ADDRESS_MAX[key]))
+                                }
                                 lang={formLang}
                                 required
                                 fieldClassName={FIELD_CLS}
@@ -1405,6 +1419,7 @@ function BookingForm() {
                                 type="tel"
                                 placeholder={t.yourAnswer}
                                 value={p.phone || ""}
+                                maxLength={FIELD_MAX.phone}
                                 onChange={(e) => updateParticipant(idx, "phone", e.target.value)}
                                 className={FIELD_CLS}
                               />
@@ -1503,6 +1518,7 @@ function BookingForm() {
                                 type="text"
                                 placeholder={t.yourAnswer}
                                 value={p.notes || ""}
+                                maxLength={FIELD_MAX.notes}
                                 onChange={(e) => updateParticipant(idx, "notes", e.target.value)}
                                 className={FIELD_CLS}
                               />
@@ -1605,6 +1621,7 @@ function BookingForm() {
                               type="text"
                               autoComplete="organization"
                               value={billing.billingName || ""}
+                              maxLength={FIELD_MAX.billingName}
                               onChange={(e) => setBilling((b) => ({ ...b, billingName: e.target.value }))}
                               className={FIELD_CLS}
                             />
@@ -1614,6 +1631,7 @@ function BookingForm() {
                             <input
                               type="text"
                               value={billing.billingVatNumber || ""}
+                              maxLength={FIELD_MAX.vat}
                               onChange={(e) =>
                                 setBilling((b) => ({ ...b, billingVatNumber: e.target.value }))
                               }
@@ -1623,7 +1641,9 @@ function BookingForm() {
                         </div>
                         <AddressFields
                           value={billingAddress}
-                          onChange={(key, v) => setBilling((b) => ({ ...b, [BILLING_KEY[key]]: v }))}
+                          onChange={(key, v) =>
+                            setBilling((b) => ({ ...b, [BILLING_KEY[key]]: clampTo(v, ADDRESS_MAX[key]) }))
+                          }
                           lang={formLang}
                           required
                           fieldClassName={FIELD_CLS}

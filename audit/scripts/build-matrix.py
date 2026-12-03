@@ -134,7 +134,8 @@ add("/clients/", "/about", "inferred", "Client list lives in About")
 add("/contact-us/", "/contact", "exact", "Contact")
 add("/contact-us/company/", "/contact", "inferred", "Company contact form")
 add("/newsletter/", "/contact#newsletter", "exact", "Newsletter section")
-add("/passport-artchitectours/", "/contact#passport", "exact", "Passport section")
+# Client 02/12 §1.3: the Passport comes with Club membership (no separate form).
+add("/passport-artchitectours/", "/club#join", "exact", "Passport = Club benefit: Club membership form")
 for p in ["corporate-social-responsability", "co2-footprint", "unicef-pymes-amigas"]:
     add(f"/{p}/", "/about#csr", "exact", "CSR section")
 add("/faqs/", "/#faq", "exact", "FAQ section on the home page")

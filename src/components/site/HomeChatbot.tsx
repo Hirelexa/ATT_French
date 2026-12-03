@@ -4,6 +4,7 @@ import { fetchTrip, createInquiry, DEFAULT_MOT_TRIPS } from "@/lib/api";
 import type { Trip, HotelItem, TripPackage } from "./TripCard";
 import { isCatalogueTrip } from "./TripCard";
 import { formatDateDMY } from "@/lib/dates";
+import { upcomingDepartures } from "@/lib/nextDepartures";
 
 type BotLink = { label: string; href: string; isLeadAction?: boolean };
 type ChatMessage = { role: "user" | "bot"; text: string; links?: BotLink[] };
@@ -93,20 +94,6 @@ function words(s: string): string[] {
 function isScheduled(trip: Trip): boolean {
   if (trip.status === "Completed") return false;
   return (trip.departures?.length ?? 0) > 0 || Boolean(trip.departureDate);
-}
-
-function nextDepartureTime(trip: Trip): number | null {
-  const dates: number[] = [];
-  for (const d of trip.departures ?? []) {
-    const t = new Date(d.date).getTime();
-    if (!Number.isNaN(t)) dates.push(t);
-  }
-  if (trip.departureDate) {
-    const t = new Date(trip.departureDate).getTime();
-    if (!Number.isNaN(t)) dates.push(t);
-  }
-  const future = dates.filter((t) => t >= Date.now() - 86_400_000).sort((a, b) => a - b);
-  return future[0] ?? (dates.length ? Math.min(...dates) : null);
 }
 
 function priceNumber(trip: Trip): number | null {
@@ -521,16 +508,16 @@ async function respond(
   }
 
   if (/next|upcoming|soon|soonest|when.*(next|leav|go)/.test(q)) {
-    const sorted = scheduled
-      .map((t) => ({ t, when: nextDepartureTime(t) }))
-      .filter((x) => x.when != null)
-      .sort((a, b) => a.when! - b.when!);
-    return sorted.length
+    // Client 02/12 §1.4: the same rule as the Next Departures page — only a
+    // departure strictly after today (Europe/Madrid), soonest first.
+    const upcoming = upcomingDepartures(trips);
+    return upcoming.length
       ? bot(
-          `Next upcoming departures:\n${sorted
+          `Next upcoming departures:\n${upcoming
             .slice(0, 5)
-            .map(({ t }) => tripSummaryLine(t))
+            .map((t) => tripSummaryLine({ ...t, dates: formatDateDMY(t.nextDepartureDate) }))
             .join("\n")}`,
+          [{ label: "See all next departures", href: "/trips/next-departures" }],
         )
       : bot("Contact our team to get notified as soon as new tour dates open.");
   }

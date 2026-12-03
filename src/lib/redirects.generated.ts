@@ -87,7 +87,7 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   "/my-account": "/login",
   "/new-york-architecture": "/trips/new-york-architecture",
   "/newsletter": "/contact#newsletter",
-  "/passport-artchitectours": "/contact#passport",
+  "/passport-artchitectours": "/club#join",
   "/peru-architecture": "/trips/peru-architecture",
   "/portuguese-architecture-of-light-alvaro-siza":
     "/trips/portuguese-architecture-of-light-alvaro-siza",

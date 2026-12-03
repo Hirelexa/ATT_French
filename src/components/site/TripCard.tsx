@@ -112,6 +112,13 @@ export type Trip = {
   // Rough next-occurrence estimate for trips with no real scheduled departure yet --
   // see crud._estimated_next_date on the backend. Never a real bookable date.
   estimatedNextDate?: string | null;
+  /**
+   * Next departure ("YYYY-MM-DD", strictly after today in Europe/Madrid) and its
+   * return day — sent by `/public/tours?upcoming=true` and recomputed by
+   * lib/nextDepartures (client feedback 02/12 §1.4). Unset on other listings.
+   */
+  nextDepartureDate?: string | null;
+  nextReturnDate?: string | null;
   // "Book Now" vs "Book This Tour" -- sourced from the WordPress import's real
   // checkout-widget presence, see crud.trip_to_public_list_item. Falls back to
   // the generic CTA copy below when unset (non-WordPress catalog trips).

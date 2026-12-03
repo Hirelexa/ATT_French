@@ -848,12 +848,95 @@ const UI_DICTIONARY_2511: Record<SiteLanguage, Record<string, string>> = {
   },
 };
 
+// Client feedback 02/12: Next Departures (1.4), Reviews (1.1/1.2), Passport as a Club benefit (1.3), footer (1.5).
+const UI_DICTIONARY_0212: Record<SiteLanguage, Record<string, string>> = {
+  en: {
+    "nextDepartures.empty": "There are no scheduled departures at the moment.",
+    "nextDepartures.emptyTrips": "See all our trips",
+    "nextDepartures.emptyContact": "Ask us about dates",
+    "nextDepartures.departure": "Next departure",
+    "footer.contactForm": "Contact form",
+    "footer.emailUs": "Email us",
+    "reviews.googleReview": "Google review",
+    "reviews.googleUser": "Google user",
+    "club.passportIncluded": "Included with Club membership",
+    "club.passportStep1": "Join the Club: your Passport is issued with your membership.",
+    "club.passportStep2": "Travel with us: every trip or guided tour adds a stamp.",
+    "club.passportStep3": "Collect stamps to unlock bigger discounts on your next trips and tours.",
+    "club.passportCta": "Join the Club to get your Passport",
+    "club.passportNoSeparate": "No separate registration: the Passport comes with your Club membership.",
+    "club.passportImageAlt": "The Artchitectours Passport, included with Club membership",
+    "club.formPassportNote":
+      "Membership includes your Artchitectours Passport — no separate registration needed.",
+    "club.successPassport":
+      "Your Artchitectours Passport is included with your membership: we will send it to you by email with your welcome to the Club, and every trip or tour you book with us adds a stamp.",
+    "club.alreadyRegistered":
+      "This email address is already registered for the Architecture Trips Club, and your Artchitectours Passport comes with that membership. To have it sent again, write to info [at] artchitectours [dot] com.",
+    "club.submitError":
+      "We couldn't send your application. Please try again in a moment or write to info [at] artchitectours [dot] com.",
+  },
+  es: {
+    "nextDepartures.empty": "En este momento no hay salidas programadas.",
+    "nextDepartures.emptyTrips": "Ver todos nuestros viajes",
+    "nextDepartures.emptyContact": "Consúltanos fechas",
+    "nextDepartures.departure": "Próxima salida",
+    "footer.contactForm": "Formulario de contacto",
+    "footer.emailUs": "Escríbenos",
+    "reviews.googleReview": "Opinión de Google",
+    "reviews.googleUser": "Usuario de Google",
+    "club.passportIncluded": "Incluido en la membresía del Club",
+    "club.passportStep1": "Únete al Club: tu Pasaporte se emite con tu membresía.",
+    "club.passportStep2": "Viaja con nosotros: cada viaje o visita guiada suma un sello.",
+    "club.passportStep3":
+      "Colecciona sellos para desbloquear mayores descuentos en tus próximos viajes y visitas.",
+    "club.passportCta": "Únete al Club y consigue tu Pasaporte",
+    "club.passportNoSeparate": "Sin inscripción aparte: el Pasaporte viene con tu membresía del Club.",
+    "club.passportImageAlt": "El Pasaporte Artchitectours, incluido en la membresía del Club",
+    "club.formPassportNote":
+      "La membresía incluye tu Pasaporte Artchitectours: no hace falta inscribirse aparte.",
+    "club.successPassport":
+      "Tu Pasaporte Artchitectours está incluido en tu membresía: te lo enviaremos por email junto con tu bienvenida al Club, y cada viaje o visita que reserves con nosotros suma un sello.",
+    "club.alreadyRegistered":
+      "Esta dirección de email ya está registrada en el Architecture Trips Club, y tu Pasaporte Artchitectours va con esa membresía. Si quieres que te lo reenviemos, escribe a info [at] artchitectours [dot] com.",
+    "club.submitError":
+      "No hemos podido enviar tu solicitud. Inténtalo de nuevo en unos momentos o escribe a info [at] artchitectours [dot] com.",
+  },
+  fr: {
+    "nextDepartures.empty": "Aucun départ n'est programmé pour le moment.",
+    "nextDepartures.emptyTrips": "Voir tous nos voyages",
+    "nextDepartures.emptyContact": "Demandez-nous les dates",
+    "nextDepartures.departure": "Prochain départ",
+    "footer.contactForm": "Formulaire de contact",
+    "footer.emailUs": "Écrivez-nous",
+    "reviews.googleReview": "Avis Google",
+    "reviews.googleUser": "Utilisateur Google",
+    "club.passportIncluded": "Inclus dans l'adhésion au Club",
+    "club.passportStep1": "Rejoignez le Club : votre Passeport est délivré avec votre adhésion.",
+    "club.passportStep2": "Voyagez avec nous : chaque voyage ou visite guidée ajoute un tampon.",
+    "club.passportStep3":
+      "Collectionnez les tampons pour débloquer de plus grandes réductions sur vos prochains voyages et visites.",
+    "club.passportCta": "Rejoignez le Club pour obtenir votre Passeport",
+    "club.passportNoSeparate":
+      "Aucune inscription séparée : le Passeport est inclus dans votre adhésion au Club.",
+    "club.passportImageAlt": "Le Passeport Artchitectours, inclus dans l'adhésion au Club",
+    "club.formPassportNote":
+      "L'adhésion inclut votre Passeport Artchitectours — aucune inscription séparée n'est nécessaire.",
+    "club.successPassport":
+      "Votre Passeport Artchitectours est inclus dans votre adhésion : nous vous l'enverrons par e-mail avec votre bienvenue au Club, et chaque voyage ou visite réservé avec nous ajoute un tampon.",
+    "club.alreadyRegistered":
+      "Cette adresse e-mail est déjà inscrite à l'Architecture Trips Club, et votre Passeport Artchitectours est lié à cette adhésion. Pour le recevoir à nouveau, écrivez à info [at] artchitectours [dot] com.",
+    "club.submitError":
+      "Nous n'avons pas pu envoyer votre demande. Réessayez dans un instant ou écrivez à info [at] artchitectours [dot] com.",
+  },
+};
+
 export function t(key: string, defaultText?: string): string {
   const lang = getSiteLang();
   return (
     UI_DICTIONARY[lang]?.[key] ??
     UI_DICTIONARY_0211[lang]?.[key] ??
     UI_DICTIONARY_2511[lang]?.[key] ??
+    UI_DICTIONARY_0212[lang]?.[key] ??
     defaultText ??
     key
   );

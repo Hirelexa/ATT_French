@@ -35,6 +35,65 @@ export const MAX_PHONE = 60;
 export const MAX_PASSPORT = 20;
 const MIN_PASSPORT = 4;
 
+/**
+ * Database column sizes of the booking / payment forms (client feedback 02/12
+ * §1.6 "forms must comply with the database"): we_travel.bookings,
+ * booking_participants, mot_booking_passengers and the public booking API
+ * (PublicBookingCreate / PublicParticipant). Inputs use them as maxLength so a
+ * value can never be longer than its column.
+ */
+export const FIELD_MAX = {
+  contactName: 120, // bookings.contact_first_name / contact_last_name
+  email: 254, // RFC 5321 (columns are VARCHAR(255))
+  phone: 60,
+  passport: 40, // booking passportNumber / passengers.passport_number
+  vat: 60,
+  nationality: 120,
+  language: 60,
+  billingName: 200,
+  street: 200,
+  streetNumber: 30,
+  floor: 60,
+  postalCode: 20,
+  city: 120,
+  province: 120,
+  country: 120,
+  notes: 4000,
+} as const;
+
+/** Column size of each structured-address part (AddressFields keys). */
+export const ADDRESS_MAX = {
+  addressStreet: FIELD_MAX.street,
+  addressNumber: FIELD_MAX.streetNumber,
+  addressFloor: FIELD_MAX.floor,
+  postalCode: FIELD_MAX.postalCode,
+  city: FIELD_MAX.city,
+  province: FIELD_MAX.province,
+  country: FIELD_MAX.country,
+} as const;
+
+/** Same address parts with the MOT passenger (snake_case) keys. */
+export const PASSENGER_ADDRESS_MAX = {
+  address_street: FIELD_MAX.street,
+  address_number: FIELD_MAX.streetNumber,
+  address_floor: FIELD_MAX.floor,
+  postal_code: FIELD_MAX.postalCode,
+  city: FIELD_MAX.city,
+  province: FIELD_MAX.province,
+  country: FIELD_MAX.country,
+} as const;
+
+/** Cuts a typed value to its column size (the input's maxLength, for setters). */
+export const clampTo = (value: string, max: number) => (value.length > max ? value.slice(0, max) : value);
+
+/**
+ * Emails are unique ignoring case and surrounding blanks in the database
+ * (lower(btrim(email)) indexes, 02/12), so two spellings of the same address
+ * are the same address here too.
+ */
+export const sameEmail = (a: string | null | undefined, b: string | null | undefined) =>
+  (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
+
 /** Beds provided by a room selection: single = 1, double/twin = 2. */
 export const bedsFor = (r: Rooms) => r.single + 2 * (r.double + r.twin);
 
@@ -210,6 +269,8 @@ export function validateTravellers(list: TravellerFields[], m: Messages = travel
       if (i === 0) errors[key("email")] = m.emailRequired;
     } else if (!isValidEmail(email)) {
       errors[key("email")] = m.emailInvalid;
+    } else if (email.length > FIELD_MAX.email) {
+      errors[key("email")] = m.tooLong(FIELD_MAX.email);
     }
 
     if (phone.length > MAX_PHONE) errors[key("phone")] = m.tooLong(MAX_PHONE);
@@ -225,6 +286,13 @@ export function validateTravellers(list: TravellerFields[], m: Messages = travel
     }
     const dob = (t.date_of_birth ?? "").trim();
     if (dob && !isValidBirthDate(dob)) errors[key("date_of_birth")] = m.dobInvalid;
+    // 02/12: never longer than the mot_booking_passengers column.
+    (Object.keys(PASSENGER_ADDRESS_MAX) as (keyof typeof PASSENGER_ADDRESS_MAX)[]).forEach((f) => {
+      const max = PASSENGER_ADDRESS_MAX[f];
+      if (!errors[key(f)] && (t[f] ?? "").trim().length > max) errors[key(f)] = m.tooLong(max);
+    });
+    if ((t.nationality ?? "").trim().length > FIELD_MAX.nationality)
+      errors[key("nationality")] = m.tooLong(FIELD_MAX.nationality);
   });
   return errors;
 }

@@ -9,6 +9,10 @@ import {
   validateGroupStep,
   validateTravellers,
   isValidBirthDate,
+  ADDRESS_MAX,
+  FIELD_MAX,
+  clampTo,
+  sameEmail,
 } from "./travellerRules";
 
 const m = travellerMessages("en");
@@ -132,5 +136,40 @@ describe("translations", () => {
       expect(t.summary(2)).not.toBe(m.summary(2));
       expect(t.roomsShort(1, 4)).toContain("4");
     }
+  });
+});
+
+describe("database column sizes (client feedback 02/12 §1.6)", () => {
+  it("matches the booking / passenger columns", () => {
+    expect(ADDRESS_MAX).toEqual({
+      addressStreet: 200,
+      addressNumber: 30,
+      addressFloor: 60,
+      postalCode: 20,
+      city: 120,
+      province: 120,
+      country: 120,
+    });
+    expect(FIELD_MAX.contactName).toBe(120);
+    expect(FIELD_MAX.passport).toBe(40);
+    expect(FIELD_MAX.vat).toBe(60);
+  });
+
+  it("clamps a value to its column", () => {
+    expect(clampTo("08013", FIELD_MAX.postalCode)).toBe("08013");
+    expect(clampTo("x".repeat(25), FIELD_MAX.postalCode)).toHaveLength(20);
+  });
+
+  it("flags address parts longer than their column", () => {
+    const e = validateTravellers([{ ...ok, postal_code: "1".repeat(21), city: "c".repeat(121) }], m);
+    expect(e["t0.postal_code"]).toBe(m.tooLong(20));
+    expect(e["t0.city"]).toBe(m.tooLong(120));
+    expect(validateTravellers([ok], m)).toEqual({});
+  });
+
+  it("compares emails like the unique index: ignoring case and blanks", () => {
+    expect(sameEmail(" Ana@Example.com", "ana@example.com ")).toBe(true);
+    expect(sameEmail("ana@example.com", "ana@example.org")).toBe(false);
+    expect(sameEmail(undefined, "")).toBe(true);
   });
 });

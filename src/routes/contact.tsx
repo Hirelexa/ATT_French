@@ -2,14 +2,13 @@ import { useState, useEffect } from "react";
 import { breadcrumbJsonLd, buildHead, graphJsonLd } from "@/lib/seo";
 import { LEGAL_NOTE_URL } from "@/lib/site";
 import { track } from "@/lib/analytics";
-import { createFileRoute } from "@tanstack/react-router";
-import { Facebook, Instagram, Youtube, Mail, Star, MapPin, Stamp } from "lucide-react";
+import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Facebook, Instagram, Youtube, Mail, Star, MapPin } from "lucide-react";
 import img from "@/assets/trip-copenhagen.jpg";
 import brasilia from "@/assets/trip-brasilia.jpg";
-import passportCover from "@/assets/contact-passport.jpg";
 import newsletterCover from "@/assets/contact-newsletter.jpg";
 import { PageFrame } from "@/components/site/PageFrame";
-import { t, getSiteLang } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { HeroLayout } from "@/components/site/HeroLayout";
 import { CTAButton } from "@/components/site/CTAButton";
 import {
@@ -23,6 +22,7 @@ import {
 } from "@/lib/api";
 import { friendlyError } from "@/lib/friendlyError";
 import { collectCustomFields, customFieldsPayload } from "@/lib/formFields";
+import { CLUB_JOIN_ID } from "@/lib/clubPassport";
 
 const fieldLabelClass =
   "text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]";
@@ -67,41 +67,6 @@ const DEFAULT_WORLDWIDE_LINKS = [
   { label: "France", href: "https://artchitectours.fr" },
   { label: "Catalonia", href: "https://artchitectours.cat" },
   { label: "Brazil", href: "https://artchitectours.com.br" },
-];
-
-/** Client 27/10 #4: the passport collects "stamps", never "visas". */
-function stampWording(text: string): string {
-  const lang = getSiteLang();
-  if (lang === "es")
-    return text.replace(
-      /\b([Vv])isado(s?)\b/g,
-      (_m, v, pl) => (v === "V" ? "S" : "s") + "ello" + pl,
-    );
-  if (lang === "fr")
-    return text.replace(
-      /\b([Vv])isa(s?)\b/g,
-      (_m, v, pl) => (v === "V" ? "T" : "t") + "ampon" + pl,
-    );
-  return text.replace(/\b([Vv])isa(s?)\b/g, (_m, v, pl) => (v === "V" ? "S" : "s") + "tamp" + pl);
-}
-
-/** The Spanish/French Passport intro was saved as English text; never show
- *  English on the ES/FR sites: use the translated default instead. */
-function looksEnglish(text: string): boolean {
-  return (text.match(/\b(the|you|your|thank|every|with|for|what)\b/gi) ?? []).length >= 3;
-}
-
-const DEFAULT_PASSPORT_TRIPS: [string, string][] = [
-  ["From 2 trips", "5% off"],
-  ["From 3–4 trips", "10% off"],
-  ["From 5–6 trips", "15% off"],
-  ["From 7–8 trips", "20% off"],
-];
-const DEFAULT_PASSPORT_VISITS: [string, string][] = [
-  ["From 2 visits", "10% off"],
-  ["From 3–4 visits", "20% off"],
-  ["From 5–6 visits", "25% off"],
-  ["From 7–8 visits", "Free tour"],
 ];
 
 type ContactGroups = {
@@ -202,19 +167,20 @@ function PrivacyNotice({ purpose }: { purpose: string }) {
 
 export const Route = createFileRoute("/contact")({
   loader: async () => {
-    const [cmsPage, contactForm, newsletterForm, passportForm] = await Promise.all([
+    // Client 02/12 §1.3: no passport form here any more — the Artchitectours
+    // Passport is included with the Architecture Trips Club membership (/club).
+    const [cmsPage, contactForm, newsletterForm] = await Promise.all([
       fetchCmsPage("contact"),
       fetchCmsForm("contact"),
       fetchCmsForm("newsletter"),
-      fetchCmsForm("passport"),
     ]);
-    return { cmsPage, contactForm, newsletterForm, passportForm };
+    return { cmsPage, contactForm, newsletterForm };
   },
   head: () =>
     buildHead({
       title: "Contact Artchitectours: Plan Your Architecture Trip",
       description:
-        "Contact Artchitectours to plan an architecture trip for your group, ask about a departure, subscribe to the newsletter or join the Artchitectours Passport.",
+        "Contact Artchitectours to plan an architecture trip for your group, ask about a departure or subscribe to the newsletter.",
       path: "/contact",
       jsonLd: graphJsonLd([breadcrumbJsonLd([{ name: "Contact", path: "/contact" }])]),
     }),
@@ -226,14 +192,11 @@ function ContactPage() {
     cmsPage,
     contactForm: initialContactForm,
     newsletterForm: initialNewsletterForm,
-    passportForm: initialPassportForm,
   } = Route.useLoaderData();
   const [contactForm, setContactForm] = useState(initialContactForm);
   const [newsletterForm, setNewsletterForm] = useState(initialNewsletterForm);
-  const [passportForm, setPassportForm] = useState(initialPassportForm);
   const [contactFormLang, setContactFormLang] = useState("ENG");
   const [newsletterFormLang, setNewsletterFormLang] = useState("ENG");
-  const [passportFormLang, setPassportFormLang] = useState("ENG");
 
   useEffect(() => {
     if (contactFormLang === "ENG") {
@@ -255,15 +218,16 @@ function ContactPage() {
     });
   }, [newsletterFormLang, initialNewsletterForm]);
 
+  // Old "/contact#passport" links (the retired passport form) land on the
+  // Club membership form: joining the Club is how you get the Passport.
+  // Also when the hash changes while the Contact page is already open.
+  const navigate = useNavigate();
+  const routerHash = useRouterState({ select: (s) => s.location.hash });
   useEffect(() => {
-    if (passportFormLang === "ENG") {
-      setPassportForm(initialPassportForm);
-      return;
+    if (/^#?passport/i.test(routerHash) || /^#passport/i.test(window.location.hash)) {
+      void navigate({ to: "/club", hash: CLUB_JOIN_ID, replace: true });
     }
-    fetchCmsForm("passport", passportFormLang).then((res) => {
-      if (res) setPassportForm(res);
-    });
-  }, [passportFormLang, initialPassportForm]);
+  }, [navigate, routerHash]);
 
   const heroCms = getCmsSection(cmsPage, "hero");
   const heroTitleText = heroCms?.title || "Say hello.\nStart planning.";
@@ -292,28 +256,6 @@ function ContactPage() {
     ? worldwideCms.items.map((i) => ({ label: i.title || "", href: i.linkUrl || "#" }))
     : DEFAULT_WORLDWIDE_LINKS;
 
-  const passportCms = getCmsSection(cmsPage, "passport");
-  const passportBody = passportCms?.body?.trim();
-  const passportIntro = stampWording(
-    passportBody && !(getSiteLang() !== "en" && looksEnglish(passportBody))
-      ? passportBody
-      : t("passport.intro"),
-  );
-  const passportEyebrow = passportCms?.subtitle?.trim() || t("passport.eyebrow");
-  const passportHeading = passportCms?.title?.trim() || t("passport.heading");
-  const passportImage = passportCms?.imageUrl || passportCover;
-  const passportTripsCms = getCmsSection(cmsPage, "passport_trips");
-  const passportTrips = passportTripsCms?.items?.length
-    ? passportTripsCms.items.map((i) => [i.title || "", i.body || ""] as [string, string])
-    : DEFAULT_PASSPORT_TRIPS;
-  const passportTripsHeading = passportTripsCms?.title?.trim() || t("passport.trips");
-  const passportVisitsCms = getCmsSection(cmsPage, "passport_visits");
-  const passportVisitsHeading = passportVisitsCms?.title?.trim() || t("passport.visits");
-  const passportNote = passportVisitsCms?.body?.trim() || t("passport.note");
-  const passportVisits = passportVisitsCms?.items?.length
-    ? passportVisitsCms.items.map((i) => [i.title || "", i.body || ""] as [string, string])
-    : DEFAULT_PASSPORT_VISITS;
-
   const newsletterCms = getCmsSection(cmsPage, "newsletter");
   const newsletterHeading = newsletterCms?.title || "Newsletter Subscription";
   const newsletterIntro =
@@ -326,10 +268,6 @@ function ContactPage() {
   const [newsletterSubmitting, setNewsletterSubmitting] = useState(false);
   const [newsletterSent, setNewsletterSent] = useState(false);
   const [newsletterError, setNewsletterError] = useState<string | null>(null);
-
-  const [passportSubmitting, setPassportSubmitting] = useState(false);
-  const [passportSent, setPassportSent] = useState(false);
-  const [passportError, setPassportError] = useState<string | null>(null);
 
   const KNOWN_INQUIRY_FIELDS = [
     "firstName",
@@ -431,54 +369,6 @@ function ContactPage() {
       track("form_error", { form: "newsletter" });
     } finally {
       setNewsletterSubmitting(false);
-    }
-  }
-
-  async function handlePassportSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const formEl = e.currentTarget;
-    setPassportError(null);
-    setPassportSubmitting(true);
-    const form = new FormData(formEl);
-    const { notes: extraNotes, values: customFields } = collectCustomFields(
-      form,
-      passportForm?.fields,
-      KNOWN_INQUIRY_FIELDS,
-    );
-    const passportCountry = String(form.get("country") ?? "").trim();
-    const passportInterests = form
-      .getAll("interestedIn")
-      .map((v) => (typeof v === "string" ? v.trim() : ""))
-      .filter(Boolean)
-      .join(", ");
-    let message = `Artchitectours Passport Program Registration\nCountry: ${form.get("country") || form.get("destination") || ""}\nInterested in: ${form.get("interestedIn") || ""}`;
-    if (extraNotes.length) message = `${message}\n\n${extraNotes.join("\n")}`;
-    try {
-      await createInquiry({
-        firstName: String(form.get("firstName") ?? ""),
-        lastName: String(form.get("lastName") ?? ""),
-        email: String(form.get("email") ?? ""),
-        phone: String(form.get("phone") ?? ""),
-        destination: String(form.get("country") ?? form.get("destination") ?? ""),
-        inquiryType: "Passport Registration",
-        message,
-        language: String(form.get("language") ?? "English"),
-        subscribeNewsletter: form.get("subscribeNewsletter") === "true",
-        // Client feedback 26/11: structured, so they reach the contact record.
-        country: passportCountry || undefined,
-        interests: passportInterests || undefined,
-        fields: customFieldsPayload(customFields),
-      });
-      setPassportSent(true);
-      track("generate_lead", { form: "passport" });
-      formEl.reset();
-    } catch (err) {
-      setPassportError(
-        friendlyError(err, t("newsletter.error", "Something went wrong. Please try again.")),
-      );
-      track("form_error", { form: "passport" });
-    } finally {
-      setPassportSubmitting(false);
     }
   }
 
@@ -919,219 +809,6 @@ function ContactPage() {
               </a>
             );
           })}
-        </div>
-      </section>
-
-      <section id="passport" className="border-b border-[var(--ink)]">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr]">
-          <div className="relative aspect-video lg:aspect-auto overflow-hidden border-b lg:border-b-0 lg:border-r border-[var(--ink)] group">
-            <img
-              src={passportImage}
-              alt="Passport Artchitectours — for architecture trips and tours"
-              loading="lazy"
-              className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-            />
-          </div>
-          <div className="p-6 md:p-10">
-            <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">
-              {passportEyebrow}
-            </div>
-            <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-4">
-              {passportHeading}
-            </h2>
-            <p className="text-sm md:text-base leading-relaxed max-w-xl text-[var(--ink)] font-medium">
-              {passportIntro}
-            </p>
-
-            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-6">
-              <div>
-                <div className="text-xs md:text-sm tracking-[0.14em] uppercase font-bold border-b border-[var(--ink)] pb-2 mb-2">
-                  {passportTripsHeading}
-                </div>
-                <ul>
-                  {passportTrips.map(([tier, discount]) => (
-                    <li
-                      key={tier}
-                      className="flex items-center justify-between py-2 border-b border-dashed border-[var(--ink)]/30 hover:bg-[var(--paleblue)] transition-colors px-1"
-                    >
-                      <span className="text-sm md:text-base font-medium">{tier}</span>
-                      <span className="text-sm md:text-base font-bold text-[var(--coral-ink)]">
-                        {discount}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <div className="text-xs md:text-sm tracking-[0.14em] uppercase font-bold border-b border-[var(--ink)] pb-2 mb-2">
-                  {passportVisitsHeading}
-                </div>
-                <ul>
-                  {passportVisits.map(([tier, discount]) => (
-                    <li
-                      key={tier}
-                      className="flex items-center justify-between py-2 border-b border-dashed border-[var(--ink)]/30 hover:bg-[var(--paleblue)] transition-colors px-1"
-                    >
-                      <span className="text-sm md:text-base font-medium">{tier}</span>
-                      <span className="text-sm md:text-base font-bold text-[var(--coral-ink)]">
-                        {discount}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-
-            <p className="mt-6 text-xs tracking-[0.05em] uppercase text-[var(--ink)]/80 max-w-xl font-medium">
-              {passportNote}
-            </p>
-          </div>
-        </div>
-
-        {/* Passport Registration Form */}
-        <div className="border-t border-[var(--ink)] p-6 md:p-10 bg-[var(--paper)]">
-          <h3 className="text-xl md:text-2xl font-bold uppercase leading-tight mb-6">
-            {t("passport.register")}
-          </h3>
-
-          {passportSent ? (
-            <div className="p-6 border border-[var(--ink)] bg-[var(--paleblue)]/40 text-center max-w-2xl">
-              <Stamp className="w-8 h-8 mx-auto mb-2 text-[var(--coral-ink)]" aria-hidden />
-              <h4 className="text-lg font-bold uppercase tracking-wide">{t("passport.success")}</h4>
-              <p className="mt-2 text-sm text-[var(--ink)]/80">{t("passport.successText")}</p>
-            </div>
-          ) : (
-            <form className="grid gap-6" onSubmit={handlePassportSubmit}>
-              {passportError && (
-                <div className="text-sm text-red-600 border border-red-600 px-3 py-2">
-                  {passportError}
-                </div>
-              )}
-              {passportForm?.fields?.length ? (
-                <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
-                    {passportForm.fields
-                      .filter((f) => !["textarea", "select", "checkbox"].includes(f.fieldType))
-                      .map((f) =>
-                        renderDynamicField(
-                          f,
-                          passportSubmitting,
-                          setPassportFormLang,
-                          passportFormLang,
-                        ),
-                      )}
-                  </div>
-                  {passportForm.fields
-                    .filter((f) => f.fieldType === "select")
-                    .map((f) =>
-                      renderDynamicField(
-                        f,
-                        passportSubmitting,
-                        setPassportFormLang,
-                        passportFormLang,
-                      ),
-                    )}
-                  {passportForm.fields
-                    .filter((f) => f.fieldType === "textarea")
-                    .map((f) =>
-                      renderDynamicField(
-                        f,
-                        passportSubmitting,
-                        setPassportFormLang,
-                        passportFormLang,
-                      ),
-                    )}
-                  {passportForm.fields.some((f) => f.fieldType === "checkbox") && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-                      {passportForm.fields
-                        .filter((f) => f.fieldType === "checkbox")
-                        .map((f) =>
-                          renderDynamicField(
-                            f,
-                            passportSubmitting,
-                            setPassportFormLang,
-                            passportFormLang,
-                          ),
-                        )}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-                  <label className="grid gap-2">
-                    <span className={fieldLabelClass}>First name *</span>
-                    <input
-                      required
-                      type="text"
-                      name="firstName"
-                      className={fieldClass}
-                      disabled={passportSubmitting}
-                    />
-                  </label>
-                  <label className="grid gap-2">
-                    <span className={fieldLabelClass}>Last name *</span>
-                    <input
-                      required
-                      type="text"
-                      name="lastName"
-                      className={fieldClass}
-                      disabled={passportSubmitting}
-                    />
-                  </label>
-                  <label className="grid gap-2">
-                    <span className={fieldLabelClass}>Email *</span>
-                    <input
-                      required
-                      type="email"
-                      name="email"
-                      className={fieldClass}
-                      disabled={passportSubmitting}
-                    />
-                  </label>
-                  <label className="grid gap-2">
-                    <span className={fieldLabelClass}>Country *</span>
-                    <input
-                      required
-                      type="text"
-                      name="country"
-                      className={fieldClass}
-                      disabled={passportSubmitting}
-                    />
-                  </label>
-                  <label className="grid gap-2">
-                    <span className={fieldLabelClass}>Phone number</span>
-                    <input
-                      type="tel"
-                      name="phone"
-                      className={fieldClass}
-                      disabled={passportSubmitting}
-                    />
-                  </label>
-                  <label className="grid gap-2">
-                    <span className={fieldLabelClass}>I'm interested in: *</span>
-                    <input
-                      required
-                      type="text"
-                      name="interestedIn"
-                      placeholder="e.g. Tours, Trips, Custom Itineraries"
-                      className={fieldClass}
-                      disabled={passportSubmitting}
-                    />
-                  </label>
-                </div>
-              )}
-              <PrivacyNotice purpose="manage your Artchitectours Passport" />
-              <div>
-                <button
-                  type="submit"
-                  disabled={passportSubmitting}
-                  className="border border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--coral)] hover:text-[var(--ink)] px-8 py-3 text-xs md:text-sm font-bold uppercase tracking-[0.2em] transition-colors duration-300 cursor-pointer disabled:opacity-50"
-                >
-                  {passportSubmitting ? "Sending..." : "Send"}
-                </button>
-              </div>
-            </form>
-          )}
         </div>
       </section>
 

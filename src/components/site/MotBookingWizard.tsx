@@ -57,6 +57,8 @@ import {
   MAX_NAME,
   MAX_PASSPORT,
   MAX_PHONE,
+  FIELD_MAX,
+  PASSENGER_ADDRESS_MAX,
   type Rooms,
 } from "@/lib/travellerRules";
 import { CO2_MAX, CO2_MIN, parseCo2Amount } from "@/lib/co2Offset";
@@ -2687,6 +2689,7 @@ function BookInner({
                     {field("email", i === 0 ? "Email" : "Email (optional)", {
                       required: i === 0,
                       type: "email",
+                      maxLength: FIELD_MAX.email,
                       autoComplete: i === 0 ? "email" : "off",
                     })}
                     {i === 0 &&
@@ -2744,12 +2747,33 @@ function BookInner({
                         <div className="sm:col-span-2 pt-2 text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink)]/80">
                           Home address (used for the invoice)
                         </div>
-                        {field("address_street", "Street", { required: true, autoComplete: "address-line1" })}
-                        {field("address_number", "Number", { autoComplete: "address-line2" })}
-                        {field("address_floor", "Floor / door (optional)", { autoComplete: "address-line3" })}
-                        {field("postal_code", "Postal code", { required: true, autoComplete: "postal-code" })}
-                        {field("city", "City", { required: true, autoComplete: "address-level2" })}
-                        {field("province", "Province / state (optional)", { autoComplete: "address-level1" })}
+                        {field("address_street", "Street", {
+                          maxLength: PASSENGER_ADDRESS_MAX.address_street,
+                          required: true,
+                          autoComplete: "address-line1",
+                        })}
+                        {field("address_number", "Number", {
+                          maxLength: PASSENGER_ADDRESS_MAX.address_number,
+                          autoComplete: "address-line2",
+                        })}
+                        {field("address_floor", "Floor / door (optional)", {
+                          maxLength: PASSENGER_ADDRESS_MAX.address_floor,
+                          autoComplete: "address-line3",
+                        })}
+                        {field("postal_code", "Postal code", {
+                          maxLength: PASSENGER_ADDRESS_MAX.postal_code,
+                          required: true,
+                          autoComplete: "postal-code",
+                        })}
+                        {field("city", "City", {
+                          maxLength: PASSENGER_ADDRESS_MAX.city,
+                          required: true,
+                          autoComplete: "address-level2",
+                        })}
+                        {field("province", "Province / state (optional)", {
+                          maxLength: PASSENGER_ADDRESS_MAX.province,
+                          autoComplete: "address-level1",
+                        })}
                         <div className="sm:col-span-2">
                           <label
                             htmlFor="t0-country"
