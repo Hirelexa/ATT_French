@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { createInquiry, fetchCmsForm, parseCmsOption, type CmsFormField } from "@/lib/api";
 import { Recaptcha, RECAPTCHA_SITE_KEY, type RecaptchaHandle } from "@/components/site/Recaptcha";
+import { collectCustomFields, customFieldsPayload } from "@/lib/formFields";
 
 // "Get My Budget" popup for Catalog Trips. Fields, labels, options and the data-protection
 // text come from Admin → Content → Trip Website → Forms → "Catalog Form" (form key
@@ -9,35 +10,66 @@ import { Recaptcha, RECAPTCHA_SITE_KEY, type RecaptchaHandle } from "@/component
 
 // @@COPY-START
 const COPY = {
-  title: "Obtenir mon devis",
-  intro: (trip: string) => `Parlez-nous de vos projets pour ${trip} et nous vous enverrons un devis personnalisé.`,
-  choose: "Choisissez une option",
-  send: "Envoyer",
-  sending: "Envoi…",
-  sent: "Merci — nous avons bien reçu votre demande et vous enverrons votre devis rapidement.",
-  error: "Une erreur s'est produite. Veuillez réessayer.",
-  tripLine: "Voyage du catalogue",
-  defaultInquiry: "Voyages",
-  siteLanguage: "French",
+  title: "Get my budget",
+  intro: (trip: string) => `Tell us about your plans for ${trip} and we'll send you a tailored budget.`,
+  choose: "Choose one option",
+  send: "Send",
+  sending: "Sending…",
+  sent: "Thank you — we've received your request and will send your budget shortly.",
+  error: "Something went wrong. Please try again.",
+  tripLine: "Catalog trip",
+  defaultInquiry: "Trips",
+  siteLanguage: "English",
   // The site language as it may appear in the (possibly translated) Language options.
-  siteLanguageAliases: ["french","français","francés"],
-  captchaLang: "fr",
-  captchaRequired: "Veuillez confirmer que vous n'êtes pas un robot.",
-  captchaFailed: "La vérification reCAPTCHA a échoué. Veuillez réessayer.",
+  siteLanguageAliases: ["english", "anglais", "inglés"],
+  captchaLang: "en",
+  captchaRequired: "Please confirm you are not a robot.",
+  captchaFailed: "reCAPTCHA verification failed. Please try again.",
 };
 
 const FALLBACK_FIELDS: CmsFormField[] = [
-  {name: "firstName",label: "Prénom",fieldType: "text",required: true,options: null},
-  {name: "lastName",label: "Nom",fieldType: "text",required: true,options: null},
-  {name: "email",label: "E-mail",fieldType: "email",required: true,options: null},
-  {name: "phone",label: "Téléphone",fieldType: "tel",required: false,options: null},
-  {name: "destination",label: "Destination",fieldType: "text",required: false,options: null},
-  {name: "groupSize",label: "Taille du groupe",fieldType: "number",required: false,options: null},
-  {name: "inquiryType",label: "Type de demande",fieldType: "select",required: true,options: ["Tours::Visites","Conferences::Conférences","Trips::Voyages","Events::Événements","Presentations and workshops::Présentations et ateliers","Collaboration::Collaboration","Other::Autre"]},
-  {name: "message",label: "Message",fieldType: "textarea",required: false,options: null},
-  {name: "subscribeNewsletter",label: "Abonnement à la newsletter",fieldType: "select",required: true,options: ["true::Je souhaite recevoir la newsletter","false::Je ne souhaite pas recevoir la newsletter"]},
-  {name: "language",label: "Langue",fieldType: "select",required: true,options: ["English::Anglais","French::Français","Spanish::Espagnol","Portuguese::Portugais"]},
-  {name: "privacyNotice",label: "Protection des données",fieldType: "content",required: false,options: ["Responsable : Arquitectura Lúdica S.L.","Finalité : Répondre à toutes les demandes et questions envoyées.","Légitimation : Fondée sur votre consentement.","Destinataires : Vos données sont hébergées sur la plateforme d'hébergement Flashactiva.","Vous avez le droit de rectifier et de mettre à jour vos données personnelles et d'en demander la suppression. Vous pouvez modifier ou supprimer les informations de votre compte à tout moment en envoyant un e-mail à info@artchitectours.com ou auprès de l'Autorité de contrôle compétente.","Plus d'informations dans les [Mentions légales](/about)."]},
+  { name: "firstName", label: "First Name", fieldType: "text", required: true, options: null },
+  { name: "lastName", label: "Last Name", fieldType: "text", required: true, options: null },
+  { name: "email", label: "Email", fieldType: "email", required: true, options: null },
+  { name: "phone", label: "Phone", fieldType: "tel", required: false, options: null },
+  { name: "destination", label: "Destination", fieldType: "text", required: false, options: null },
+  { name: "groupSize", label: "Group Size", fieldType: "number", required: false, options: null },
+  {
+    name: "inquiryType",
+    label: "Inquiry Type",
+    fieldType: "select",
+    required: true,
+    options: ["Tours", "Conferences", "Trips", "Events", "Presentations and workshops", "Collaboration", "Other"],
+  },
+  { name: "message", label: "Message", fieldType: "textarea", required: false, options: null },
+  {
+    name: "subscribeNewsletter",
+    label: "Subscribe Newsletter",
+    fieldType: "select",
+    required: true,
+    options: ["true::I want to receive the newsletter", "false::I do not want to receive the newsletter"],
+  },
+  {
+    name: "language",
+    label: "Language",
+    fieldType: "select",
+    required: true,
+    options: ["English", "French", "Spanish", "Portuguese"],
+  },
+  {
+    name: "privacyNotice",
+    label: "Data protection",
+    fieldType: "content",
+    required: false,
+    options: [
+      "Registrar: Arquitectura Lúdica S.L.",
+      "Purpose: To respond to all inquiries and questions submitted.",
+      "Legitimation: Based on your consent.",
+      "Recipients: Your data is hosted on the Flashactiva hosting platform.",
+      "You have the right to correct and update your personal information and request its deletion. You may amend or remove your account information at any time by sending an email to info@artchitectours.com or to the relevant Control Authority.",
+      "More information in [Legal Notice](/about).",
+    ],
+  },
 ];
 // @@COPY-END
 
@@ -143,10 +175,13 @@ export function CatalogBudgetDialog({
     setSubmitting(true);
     setError(null);
 
-    // Admin-added fields have no slot in the inquiry, so they're appended to the message.
-    const extras = (fields ?? [])
-      .filter((f) => f.fieldType !== "content" && !KNOWN_FIELDS.includes(f.name) && form.get(f.name))
-      .map((f) => `${f.label}: ${form.get(f.name)}`);
+    // Admin-added fields: appended to the message for humans, and sent
+    // structured (`fields`) so they are saved on the contact (client feedback 26/11).
+    const { notes: extras, values: customFields } = collectCustomFields(
+      form,
+      fields ?? undefined,
+      KNOWN_FIELDS,
+    );
     const origin = typeof window !== "undefined" ? window.location.origin : "";
     const message = [
       `${COPY.tripLine}: ${tripName} (${origin}/trips/${tripSlug})`,
@@ -170,6 +205,7 @@ export function CatalogBudgetDialog({
         language: String(form.get("language") ?? "") || COPY.siteLanguage,
         subscribeNewsletter: subscribe === "true" || subscribe === "on",
         recaptchaToken: captchaToken ?? undefined,
+        fields: customFieldsPayload(customFields),
       });
       setSent(true);
       formEl.reset();

@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-// L'ancien sélecteur "/create-trip" est remplacé par le produit
-// "Make Your Own Trip" (Voyages Sur Mesure). Nous conservons la route avec une redirection.
+// The old "/create-trip" picker is superseded by the standalone
+// "Make Your Own Trip" product. Keep the path working with a redirect.
 export const Route = createFileRoute("/create-trip")({
   beforeLoad: () => {
     throw redirect({ to: "/make-your-own-trip" });

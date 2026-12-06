@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, CheckCircle2, Clock, Landmark, Loader2, Mail } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, Landmark, Loader2, Mail, TriangleAlert } from "lucide-react";
 import {
   fetchMotBankPaymentStatus,
   retryMotBankPayment,
   type MotCheckoutResponse,
 } from "@/lib/api";
+import { friendlyError } from "@/lib/friendlyError";
 
 // Global Payments Open Banking — shown after the customer authorises at their
 // bank. The backend asks Global Payments for the real status on every poll;
@@ -14,26 +15,25 @@ const POLL_MS = 3000;
 const POLL_WINDOW_MS = 3 * 60 * 1000;
 
 const COPY = {
-  checkingTitle: "Confirmation de votre paiement bancaire…",
-  checkingBody: "Veuillez garder cette page ouverte pendant que nous confirmons le paiement auprès de votre banque.",
-  paidTitle: "Paiement confirmé",
-  paidBody: (ref: string) => `Merci — votre paiement bancaire pour la réservation ${ref} a bien été reçu.`,
-  emailSent: "Un e-mail de confirmation avec les détails de votre réservation vous a été envoyé.",
-  paidNow: "Payé maintenant",
-  balance: "Solde à régler",
-  pendingTitle: "Paiement en attente",
+  checkingTitle: "Confirming your bank payment…",
+  checkingBody: "Please keep this page open while we confirm the payment with your bank.",
+  paidTitle: "Payment confirmed",
+  paidBody: (ref: string) => `Thank you — your bank payment for booking ${ref} has been received.`,
+  emailSent: "A confirmation email with your booking details is on its way.",
+  paidNow: "Paid now",
+  balance: "Balance to pay",
+  pendingTitle: "Pending payment",
   pendingBody: (ref: string) =>
-    `Votre banque traite encore le paiement de la réservation ${ref}. Votre réservation est conservée en attente de paiement — nous vous enverrons un e-mail dès que le paiement sera confirmé.`,
-  checkAgain: "Vérifier à nouveau",
-  failedTitle: "Paiement bancaire non finalisé",
-  failedBody: "Le paiement a été annulé ou refusé par votre banque. Aucun montant n'a été débité et votre réservation est toujours conservée — vous pouvez réessayer le paiement bancaire.",
-  tryAgain: "Réessayer le paiement bancaire",
-  redirecting: "Redirection vers votre banque…",
-  errorTitle: "Impossible de vérifier le paiement",
-  reference: "Référence de réservation",
+    `Your bank is still processing the payment for booking ${ref}. Your reservation is held as Pending Payment — we will email you as soon as the payment is confirmed.`,
+  checkAgain: "Check again",
+  failedTitle: "Bank payment not completed",
+  failedBody:
+    "The payment was cancelled or declined by your bank. No money has been taken, and your booking is still reserved — you can try the bank payment again.",
+  tryAgain: "Try bank payment again",
+  redirecting: "Redirecting to your bank…",
+  errorTitle: "We couldn't check the payment",
+  reference: "Booking reference",
 };
-
-const SCHEDULE_STATUS: Record<string, string> = { PAID: "PAYÉ", PENDING: "EN ATTENTE", DUE: "À RÉGLER", OVERDUE: "EN RETARD", WAIVED: "ANNULÉ" };
 
 function money(n: number, ccy: string) {
   return `${ccy} ${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -108,7 +108,7 @@ export function MotBankPaymentStatus({
       hasError = true;
       consecutiveErrors.current += 1;
       // Transient lookup failure — keep polling within the window.
-      setError(e instanceof Error ? e.message : "Une erreur s'est produite.");
+      setError(friendlyError(e, "Something went wrong."));
     }
     if (Date.now() - startedAt.current < POLL_WINDOW_MS) {
       const delay = hasError
@@ -139,7 +139,10 @@ export function MotBankPaymentStatus({
     setRetrying(true);
     setError(null);
     try {
-      const { bank_redirect_url, bank_return_reachable } = await retryMotBankPayment(bookingId, bankReturnUrl());
+      const { bank_redirect_url, bank_return_reachable } = await retryMotBankPayment(
+        bookingId,
+        bankReturnUrl(),
+      );
       if (bank_return_reachable || !window.open(bank_redirect_url, "_blank")) {
         window.location.assign(bank_redirect_url);
         return;
@@ -149,15 +152,18 @@ export function MotBankPaymentStatus({
       checkAgain();
     } catch (e) {
       setRetrying(false);
-      setError(e instanceof Error ? e.message : "Impossible de relancer le paiement bancaire.");
+      setError(friendlyError(e, "Could not restart the bank payment."));
     }
   };
 
   const ref = booking?.reference || bookingId.slice(0, 8).toUpperCase();
   const ccy = booking?.currency || "EUR";
-  const paidNow = booking ? booking.paid_amount ?? (booking.grand_total || 0) - (booking.pending_balance || 0) : 0;
+  const paidNow = booking
+    ? (booking.paid_amount ?? (booking.grand_total || 0) - (booking.pending_balance || 0))
+    : 0;
 
-  const shell = "max-w-2xl mx-auto border-2 border-[var(--ink)] bg-white p-6 md:p-8 shadow-[5px_5px_0_0_var(--ink)] space-y-5 font-mono";
+  const shell =
+    "max-w-2xl mx-auto border-2 border-[var(--ink)] bg-white p-6 md:p-8 shadow-[5px_5px_0_0_var(--ink)] space-y-5 font-mono";
   const btn =
     "bg-[var(--coral)] text-white border-2 border-[var(--ink)] shadow-[4px_4px_0_0_var(--ink)] px-6 py-3 text-sm uppercase font-bold tracking-[0.14em] disabled:opacity-50 hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0_0_var(--ink)] transition-all cursor-pointer";
   const btnGhost =
@@ -185,22 +191,29 @@ export function MotBankPaymentStatus({
             <p className="text-sm text-[var(--ink)]/80">{COPY.paidBody(ref)}</p>
             <div className="grid sm:grid-cols-2 gap-3 text-sm">
               <div className="p-3 bg-[var(--paper)]/40 border border-[var(--ink)]/15">
-                <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--ink)]/60 block mb-1">{COPY.paidNow}</span>
+                <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--ink)]/60 block mb-1">
+                  {COPY.paidNow}
+                </span>
                 <span className="font-bold">{money(paidNow, ccy)}</span>
               </div>
               <div className="p-3 bg-[var(--paper)]/40 border border-[var(--ink)]/15">
-                <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--ink)]/60 block mb-1">{COPY.balance}</span>
+                <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--ink)]/60 block mb-1">
+                  {COPY.balance}
+                </span>
                 <span className="font-bold">{money(booking.pending_balance || 0, ccy)}</span>
               </div>
             </div>
             {!!booking.schedule?.length && (
               <div className="space-y-2">
                 {booking.schedule.map((s, i) => (
-                  <div key={s.id ?? i} className="flex justify-between border-t border-[var(--ink)]/15 pt-2 text-sm">
+                  <div
+                    key={s.id ?? i}
+                    className="flex justify-between border-t border-[var(--ink)]/15 pt-2 text-sm"
+                  >
                     <span>
                       {s.name}
                       <span className="text-[var(--ink)]/60 text-xs">
-                        {s.due_date ? ` · ${s.due_date}` : ""} · {SCHEDULE_STATUS[s.status.toUpperCase()] ?? s.status.toUpperCase()}
+                        {s.due_date ? ` · ${s.due_date}` : ""} · {s.status.toUpperCase()}
                       </span>
                     </span>
                     <span className="font-bold">{money(s.amount, s.currency || ccy)}</span>
@@ -247,8 +260,9 @@ export function MotBankPaymentStatus({
         )}
 
         {error && phase !== "paid" && (
-          <p role="alert" className="text-xs text-[var(--coral)] font-bold">
-            ⚠ {error}
+          <p role="alert" className="flex items-start gap-1.5 text-xs text-[var(--coral)] font-bold">
+            <TriangleAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{error}</span>
           </p>
         )}
 

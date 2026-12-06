@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
+import { buildHead } from "@/lib/seo";
+import { t } from "@/lib/i18n";
 import { fetchMotTrips, type MotTripListItem } from "@/lib/api";
 
 function MotCard({ trip }: { trip: MotTripListItem }) {
@@ -55,7 +57,11 @@ function MotCard({ trip }: { trip: MotTripListItem }) {
       <div className="px-4 py-3 font-mono">
         <div className="text-sm md:text-base font-bold uppercase">{trip.title}</div>
         <div className="mt-1 text-xs uppercase tracking-[0.14em] text-[var(--ink)]/60">
-          {trip.destination} · à partir de {trip.currency === "USD" ? "$" : "€"}{Math.round(trip.starting_price)} · {trip.min_days}+ jours
+          {trip.destination} ·{" "}
+          {trip.starting_price > 0
+            ? `from ${trip.currency} ${Math.round(trip.starting_price)}`
+            : t("label.priceOnRequest")}{" "}
+          · {trip.min_days}+ days
         </div>
       </div>
     </Link>
@@ -65,16 +71,13 @@ function MotCard({ trip }: { trip: MotTripListItem }) {
 export const Route = createFileRoute("/make-your-own-trip/")({
   staleTime: 0,
   loader: async () => ({ trips: await fetchMotTrips() }),
-  head: () => ({
-    meta: [
-      { title: "Voyages Sur Mesure — Artchitectours" },
-      {
-        name: "description",
-        content:
-          "Voyages d'architecture configurables : choisissez vos dates, hôtels, options et voyageurs, et réservez en ligne.",
-      },
-    ],
-  }),
+  head: () =>
+    buildHead({
+      title: "Make Your Own Architecture Trip",
+      description:
+        "Configurable architecture trips: pick your dates, hotels, add-ons and travellers, then book online.",
+      path: "/make-your-own-trip",
+    }),
   component: MotIndex,
 });
 
@@ -85,30 +88,31 @@ function MotIndex() {
     <PageFrame showBackButton>
       <div className="bg-[var(--coral)] text-[var(--paper)] border-b border-[var(--ink)] overflow-hidden h-[36px] md:h-[42px] flex items-center">
         <div className="marquee-fast text-[12px] md:text-[13px] tracking-[0.22em] uppercase font-bold px-3">
-          <span>VOYAGE SUR MESURE · CHOISISSEZ VOS DATES · SÉLECTIONNEZ LES HÔTELS · OPTIONS · RÉSERVEZ EN LIGNE · </span>
-          <span aria-hidden>VOYAGE SUR MESURE · CHOISISSEZ VOS DATES · SÉLECTIONNEZ LES HÔTELS · OPTIONS · RÉSERVEZ EN LIGNE · </span>
+          <span>MAKE YOUR OWN TRIP · CHOOSE YOUR DATES · SELECT HOTELS · ADD-ONS · BOOK ONLINE · </span>
+          <span aria-hidden>MAKE YOUR OWN TRIP · CHOOSE YOUR DATES · SELECT HOTELS · ADD-ONS · BOOK ONLINE · </span>
         </div>
       </div>
 
       <div className="px-6 md:px-10 py-8 border-b border-[var(--ink)]">
-        <h1 className="text-3xl md:text-5xl font-bold uppercase font-mono">Voyages Sur Mesure</h1>
+        <h1 className="text-3xl md:text-5xl font-bold uppercase font-mono">Make Your Own Trip</h1>
         <p className="mt-3 max-w-2xl font-mono text-sm md:text-base text-[var(--ink)]/70">
-          Partez de l'un de nos itinéraires d'architecture, puis personnalisez les dates, les hôtels et les options — et
-          réservez en ligne avec un acompte.
+          Start from one of our architecture routes, then tailor the dates, hotels and extras — and
+          book it online with a deposit.
         </p>
       </div>
 
       {trips.length === 0 ? (
         <div className="p-6 md:p-10 font-mono max-w-xl">
           <p className="text-sm text-[var(--ink)]/70 mb-4">
-            Aucun voyage personnalisé n'est encore publié en ligne. Indiquez-nous l'itinéraire et les dates que vous envisager et notre équipe élaborera un plan sur mesure avec tarifs et calendrier de paiement.
+            No custom trips are published online just yet. Tell us the route and dates you have in
+            mind and our team will build a tailored plan with pricing and a payment schedule.
           </p>
           <Link
             to="/contact"
             hash="form"
             className="inline-block bg-[var(--coral)] text-white border-2 border-[var(--ink)] shadow-[3px_3px_0_0_var(--ink)] px-5 py-2.5 text-xs font-bold uppercase tracking-[0.16em]"
           >
-            Contactez-nous →
+            Contact us →
           </Link>
         </div>
       ) : (
