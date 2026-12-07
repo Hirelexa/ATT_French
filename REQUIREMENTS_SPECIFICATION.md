@@ -1,8 +1,7 @@
 # Software Requirements Specification (SRS)
 ## Artchitectours — Architectural Travel Portal & Management System
 
-//**Document Version:** 1.0.0  //
-Document
+**Document Version:** 1.0.0  
 **Date:** August 2026  
 **Status:** Approved / Active Baseline  
 **Project:** Artchitectours Grid Journey  
@@ -12,7 +11,6 @@ Document
 ## Table of Contents
 
 1. [Introduction](#1-introduction)
-Intro
    - 1.1 [Purpose](#11-purpose)
    - 1.2 [Scope](#12-scope)
    - 1.3 [Definitions, Acronyms, and Abbreviations](#13-definitions-acronyms-and-abbreviations)

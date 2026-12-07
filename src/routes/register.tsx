@@ -1,7 +1,10 @@
 import { useState } from "react";
+import { privateHead } from "@/lib/seo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
 import { register, sendOtp } from "@/lib/auth";
+import { friendlyError } from "@/lib/friendlyError";
+import { t, tf } from "@/lib/i18n";
 
 type RegisterSearch = { redirect?: string };
 
@@ -9,11 +12,12 @@ export const Route = createFileRoute("/register")({
   validateSearch: (search: Record<string, unknown>): RegisterSearch => ({
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
   }),
-  head: () => ({ meta: [{ title: "Create an account — Artchitectours" }] }),
+  head: () => privateHead(t("fm.login.createAccount", "Create an account")),
   component: RegisterPage,
 });
 
-const fieldLabelClass = "text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]";
+const fieldLabelClass =
+  "text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]";
 const fieldClass =
   "border border-[var(--ink)] bg-[var(--paper)] px-4 py-3.5 text-[15px] uppercase tracking-[0.05em] text-[var(--ink)] focus:outline-none focus:bg-[var(--paleblue)]";
 
@@ -21,10 +25,14 @@ const fieldClass =
 // chars, at least one uppercase, one lowercase, one digit) so the form fails
 // fast client-side with the same rule the backend will otherwise 422 on.
 function passwordIssue(password: string): string | null {
-  if (password.length < 8) return "Password must be at least 8 characters long";
-  if (!/[A-Z]/.test(password)) return "Password must contain at least one uppercase letter";
-  if (!/[a-z]/.test(password)) return "Password must contain at least one lowercase letter";
-  if (!/[0-9]/.test(password)) return "Password must contain at least one digit";
+  if (password.length < 8)
+    return t("fm.register.pwLength", "Password must be at least 8 characters long");
+  if (!/[A-Z]/.test(password))
+    return t("fm.register.pwUpper", "Password must contain at least one uppercase letter");
+  if (!/[a-z]/.test(password))
+    return t("fm.register.pwLower", "Password must contain at least one lowercase letter");
+  if (!/[0-9]/.test(password))
+    return t("fm.register.pwDigit", "Password must contain at least one digit");
   return null;
 }
 
@@ -34,10 +42,10 @@ function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
-  
+
   // Step: "details" -> "otp"
   const [step, setStep] = useState<"details" | "otp">("details");
-  
+
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -51,7 +59,12 @@ function RegisterPage() {
     setInfoMessage(null);
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match. Please ensure both password fields are identical.");
+      setError(
+        t(
+          "fm.register.pwMismatch",
+          "Passwords do not match. Please ensure both password fields are identical.",
+        ),
+      );
       return;
     }
 
@@ -65,9 +78,11 @@ function RegisterPage() {
     try {
       await sendOtp(email);
       setStep("otp");
-      setInfoMessage(`Verification code sent to ${email}. Please check your inbox.`);
+      setInfoMessage(tf("fm.register.codeSent", { email }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to send verification code.");
+      setError(
+        friendlyError(err, t("fm.register.codeFailed", "Failed to send verification code.")),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -79,7 +94,9 @@ function RegisterPage() {
     setInfoMessage(null);
 
     if (!otp.trim()) {
-      setError("Please enter the verification code sent to your email.");
+      setError(
+        t("fm.register.codeMissing", "Please enter the verification code sent to your email."),
+      );
       return;
     }
 
@@ -94,7 +111,9 @@ function RegisterPage() {
       });
       navigate({ to: redirect || "/trips" });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Registration failed. Please try again.");
+      setError(
+        friendlyError(err, t("fm.register.failed", "Registration failed. Please try again.")),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -103,19 +122,24 @@ function RegisterPage() {
   return (
     <PageFrame>
       <div className="max-w-md mx-auto p-6 md:p-10">
-        <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">Trip Registration</div>
+        <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">
+          {t("fm.register.eyebrow", "Trip Registration")}
+        </div>
         <h1 className="text-3xl md:text-4xl font-bold uppercase leading-[0.95] mb-2">
-          Create an account
+          {t("fm.login.createAccount", "Create an account")}
         </h1>
         <p className="text-sm md:text-base leading-relaxed max-w-sm mb-8 text-[var(--ink)]/85 font-medium">
-          You'll need an account to register for a trip — it only takes a minute.
+          {t(
+            "fm.register.intro",
+            "You'll need an account to register for a trip — it only takes a minute.",
+          )}
         </p>
 
         {step === "details" ? (
           <form onSubmit={handleSendOtp} className="grid gap-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="grid gap-2">
-                <span className={fieldLabelClass}>First name *</span>
+                <span className={fieldLabelClass}>{t("fm.f.firstName", "First name")} *</span>
                 <input
                   required
                   type="text"
@@ -127,7 +151,7 @@ function RegisterPage() {
                 />
               </label>
               <label className="grid gap-2">
-                <span className={fieldLabelClass}>Last name *</span>
+                <span className={fieldLabelClass}>{t("fm.f.lastName", "Last name")} *</span>
                 <input
                   required
                   type="text"
@@ -140,7 +164,7 @@ function RegisterPage() {
               </label>
             </div>
             <label className="grid gap-2">
-              <span className={fieldLabelClass}>Email *</span>
+              <span className={fieldLabelClass}>{t("fm.f.email", "Email")} *</span>
               <input
                 required
                 type="email"
@@ -152,7 +176,7 @@ function RegisterPage() {
               />
             </label>
             <label className="grid gap-2">
-              <span className={fieldLabelClass}>Password *</span>
+              <span className={fieldLabelClass}>{t("fm.f.password", "Password")} *</span>
               <input
                 required
                 type="password"
@@ -164,11 +188,16 @@ function RegisterPage() {
                 disabled={submitting}
               />
               <span className="text-xs tracking-[0.05em] normal-case text-[var(--ink)]/80 font-medium">
-                At least 8 characters, with an uppercase letter, a lowercase letter, and a digit.
+                {t(
+                  "fm.register.pwHint",
+                  "At least 8 characters, with an uppercase letter, a lowercase letter, and a digit.",
+                )}
               </span>
             </label>
             <label className="grid gap-2">
-              <span className={fieldLabelClass}>Confirm Password *</span>
+              <span className={fieldLabelClass}>
+                {t("fm.register.confirmPassword", "Confirm Password")} *
+              </span>
               <input
                 required
                 type="password"
@@ -182,15 +211,19 @@ function RegisterPage() {
             </label>
 
             {error && (
-              <div className="text-sm text-red-600 border border-red-600 px-3 py-2 font-bold uppercase">{error}</div>
+              <div className="text-sm text-red-600 border border-red-600 px-3 py-2 font-bold uppercase">
+                {error}
+              </div>
             )}
 
             <button
               type="submit"
               disabled={submitting}
-              className="mt-2 w-full btn-coral btn-coral-hover py-3.5 text-sm font-bold uppercase tracking-[0.18em] disabled:opacity-60 text-white bg-[var(--coral)] transition-colors hover:opacity-90 cursor-pointer"
+              className="mt-2 w-full btn-coral btn-coral-hover py-3.5 text-sm font-bold uppercase tracking-[0.18em] disabled:opacity-60 text-[var(--ink)] bg-[var(--coral)] transition-colors hover:opacity-90 cursor-pointer"
             >
-              {submitting ? "Sending Verification Code..." : "Send Verification Code"}
+              {submitting
+                ? t("fm.register.sendingCode", "Sending Verification Code...")
+                : t("fm.register.sendCode", "Send Verification Code")}
             </button>
           </form>
         ) : (
@@ -202,7 +235,9 @@ function RegisterPage() {
             )}
 
             <label className="grid gap-2">
-              <span className={fieldLabelClass}>Enter 6-Digit Verification Code *</span>
+              <span className={fieldLabelClass}>
+                {t("fm.register.codeLabel", "Enter 6-Digit Verification Code")} *
+              </span>
               <input
                 required
                 type="text"
@@ -218,15 +253,19 @@ function RegisterPage() {
             </label>
 
             {error && (
-              <div className="text-sm text-red-600 border border-red-600 px-3 py-2 font-bold uppercase">{error}</div>
+              <div className="text-sm text-red-600 border border-red-600 px-3 py-2 font-bold uppercase">
+                {error}
+              </div>
             )}
 
             <button
               type="submit"
               disabled={submitting}
-              className="mt-2 w-full btn-coral btn-coral-hover py-3.5 text-sm font-bold uppercase tracking-[0.18em] disabled:opacity-60 text-white bg-[var(--coral)] transition-colors hover:opacity-90 cursor-pointer"
+              className="mt-2 w-full btn-coral btn-coral-hover py-3.5 text-sm font-bold uppercase tracking-[0.18em] disabled:opacity-60 text-[var(--ink)] bg-[var(--coral)] transition-colors hover:opacity-90 cursor-pointer"
             >
-              {submitting ? "Verifying..." : "Verify & Create Account"}
+              {submitting
+                ? t("fm.register.verifying", "Verifying...")
+                : t("fm.register.verify", "Verify & Create Account")}
             </button>
 
             <div className="flex justify-between text-xs md:text-sm uppercase tracking-[0.1em] mt-2 font-medium">
@@ -235,28 +274,28 @@ function RegisterPage() {
                 onClick={() => setStep("details")}
                 className="hover:underline text-[var(--ink)]/80 cursor-pointer"
               >
-                ← Edit details
+                {t("fm.register.editDetails", "← Edit details")}
               </button>
               <button
                 type="button"
                 onClick={handleSendOtp}
                 disabled={submitting}
-                className="hover:underline text-[var(--coral)] font-bold cursor-pointer"
+                className="hover:underline text-[var(--coral-ink)] font-bold cursor-pointer"
               >
-                Resend Code
+                {t("fm.register.resend", "Resend Code")}
               </button>
             </div>
           </form>
         )}
 
         <p className="mt-6 text-xs md:text-sm tracking-[0.1em] uppercase text-[var(--ink)]/80 font-medium">
-          Already have an account?{" "}
+          {t("fm.register.haveAccount", "Already have an account?")}{" "}
           <Link
             to="/login"
             search={{ redirect }}
-            className="text-[var(--ink)] font-bold hover:text-[var(--coral)] transition-colors"
+            className="text-[var(--ink)] font-bold hover:text-[var(--coral-ink)] transition-colors"
           >
-            Log in
+            {t("fm.login.title", "Log in")}
           </Link>
         </p>
       </div>

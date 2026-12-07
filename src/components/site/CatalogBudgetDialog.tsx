@@ -2,42 +2,155 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { createInquiry, fetchCmsForm, parseCmsOption, type CmsFormField } from "@/lib/api";
 import { Recaptcha, RECAPTCHA_SITE_KEY, type RecaptchaHandle } from "@/components/site/Recaptcha";
+import { collectCustomFields, customFieldsPayload } from "@/lib/formFields";
+import { getSiteLang, t, tf } from "@/lib/i18n";
+import { isYes, languageValue } from "@/lib/formValues";
 
 // "Get My Budget" popup for Catalog Trips. Fields, labels, options and the data-protection
 // text come from Admin → Content → Trip Website → Forms → "Catalog Form" (form key
 // "catalog"); FALLBACK_FIELDS is only used if that form can't be loaded.
 
 // @@COPY-START
-const COPY = {
-  title: "Obtenir mon devis",
-  intro: (trip: string) => `Parlez-nous de vos projets pour ${trip} et nous vous enverrons un devis personnalisé.`,
-  choose: "Choisissez une option",
-  send: "Envoyer",
-  sending: "Envoi…",
-  sent: "Merci — nous avons bien reçu votre demande et vous enverrons votre devis rapidement.",
-  error: "Une erreur s'est produite. Veuillez réessayer.",
-  tripLine: "Voyage du catalogue",
-  defaultInquiry: "Voyages",
-  siteLanguage: "French",
-  // The site language as it may appear in the (possibly translated) Language options.
-  siteLanguageAliases: ["french","français","francés"],
-  captchaLang: "fr",
-  captchaRequired: "Veuillez confirmer que vous n'êtes pas un robot.",
-  captchaFailed: "La vérification reCAPTCHA a échoué. Veuillez réessayer.",
+// Interface text in the site language (keys fm.budget.* in lib/labels/forms.ts).
+// tripLine, defaultInquiry and siteLanguage are saved with the inquiry: they stay English.
+const copy = () => {
+  const lang = getSiteLang();
+  return {
+    title: t("fm.budget.title", "Get my budget"),
+    intro: (trip: string) => tf("fm.budget.intro", { trip }),
+    choose: t("fm.budget.choose", "Choose one option"),
+    send: t("contact.send", "Send"),
+    sending: t("contact.sending", "Sending…"),
+    sent: t(
+      "fm.budget.sent",
+      "Thank you — we've received your request and will send your budget shortly.",
+    ),
+    error: t("newsletter.error", "Something went wrong. Please try again."),
+    tripLine: "Catalog trip",
+    defaultInquiry: "Trips",
+    siteLanguage: "English",
+    // The site language as it may appear in the (possibly translated) Language options,
+    // so the select starts on the language of this site.
+    siteLanguageAliases:
+      lang === "es"
+        ? ["spanish", "espagnol", "español"]
+        : lang === "fr"
+          ? ["french", "français", "francés"]
+          : ["english", "anglais", "inglés"],
+    captchaLang: lang,
+    captchaRequired: t("fm.budget.captchaRequired", "Please confirm you are not a robot."),
+    captchaFailed: t("fm.budget.captchaFailed", "reCAPTCHA verification failed. Please try again."),
+  };
 };
 
-const FALLBACK_FIELDS: CmsFormField[] = [
-  {name: "firstName",label: "Prénom",fieldType: "text",required: true,options: null},
-  {name: "lastName",label: "Nom",fieldType: "text",required: true,options: null},
-  {name: "email",label: "E-mail",fieldType: "email",required: true,options: null},
-  {name: "phone",label: "Téléphone",fieldType: "tel",required: false,options: null},
-  {name: "destination",label: "Destination",fieldType: "text",required: false,options: null},
-  {name: "groupSize",label: "Taille du groupe",fieldType: "number",required: false,options: null},
-  {name: "inquiryType",label: "Type de demande",fieldType: "select",required: true,options: ["Tours::Visites","Conferences::Conférences","Trips::Voyages","Events::Événements","Presentations and workshops::Présentations et ateliers","Collaboration::Collaboration","Other::Autre"]},
-  {name: "message",label: "Message",fieldType: "textarea",required: false,options: null},
-  {name: "subscribeNewsletter",label: "Abonnement à la newsletter",fieldType: "select",required: true,options: ["true::Je souhaite recevoir la newsletter","false::Je ne souhaite pas recevoir la newsletter"]},
-  {name: "language",label: "Langue",fieldType: "select",required: true,options: ["English::Anglais","French::Français","Spanish::Espagnol","Portuguese::Portugais"]},
-  {name: "privacyNotice",label: "Protection des données",fieldType: "content",required: false,options: ["Responsable : Arquitectura Lúdica S.L.","Finalité : Répondre à toutes les demandes et questions envoyées.","Légitimation : Fondée sur votre consentement.","Destinataires : Vos données sont hébergées sur la plateforme d'hébergement Flashactiva.","Vous avez le droit de rectifier et de mettre à jour vos données personnelles et d'en demander la suppression. Vous pouvez modifier ou supprimer les informations de votre compte à tout moment en envoyant un e-mail à info@artchitectours.com ou auprès de l'Autorité de contrôle compétente.","Plus d'informations dans les [Mentions légales](/about)."]},
+// Option values ("value::label") stay the English values the backend expects.
+const fallbackFields = (): CmsFormField[] => [
+  {
+    name: "firstName",
+    label: t("fm.budget.firstName", "First Name"),
+    fieldType: "text",
+    required: true,
+    options: null,
+  },
+  {
+    name: "lastName",
+    label: t("fm.budget.lastName", "Last Name"),
+    fieldType: "text",
+    required: true,
+    options: null,
+  },
+  {
+    name: "email",
+    label: t("fm.f.email", "Email"),
+    fieldType: "email",
+    required: true,
+    options: null,
+  },
+  {
+    name: "phone",
+    label: t("fm.f.phone", "Phone"),
+    fieldType: "tel",
+    required: false,
+    options: null,
+  },
+  {
+    name: "destination",
+    label: t("fm.f.destination", "Destination"),
+    fieldType: "text",
+    required: false,
+    options: null,
+  },
+  {
+    name: "groupSize",
+    label: t("fm.budget.groupSize", "Group Size"),
+    fieldType: "number",
+    required: false,
+    options: null,
+  },
+  {
+    name: "inquiryType",
+    label: t("fm.budget.inquiryType", "Inquiry Type"),
+    fieldType: "select",
+    required: true,
+    options: [
+      `Tours::${t("fm.opt.tours", "Tours")}`,
+      `Conferences::${t("fm.opt.conferences", "Conferences")}`,
+      `Trips::${t("fm.opt.trips", "Trips")}`,
+      `Events::${t("fm.opt.events", "Events")}`,
+      `Presentations and workshops::${t("fm.opt.presentationsAnd", "Presentations and workshops")}`,
+      `Collaboration::${t("fm.opt.collaboration", "Collaboration")}`,
+      `Other::${t("fm.opt.other", "Other")}`,
+    ],
+  },
+  {
+    name: "message",
+    label: t("fm.f.message", "Message"),
+    fieldType: "textarea",
+    required: false,
+    options: null,
+  },
+  {
+    name: "subscribeNewsletter",
+    label: t("fm.budget.subscribe", "Subscribe Newsletter"),
+    fieldType: "select",
+    required: true,
+    options: [
+      `true::${t("fm.opt.wantNewsletter", "I want to receive the newsletter")}`,
+      `false::${t("fm.opt.noNewsletter", "I do not want to receive the newsletter")}`,
+    ],
+  },
+  {
+    name: "language",
+    label: t("fm.f.language", "Language"),
+    fieldType: "select",
+    required: true,
+    options: [
+      `English::${t("fm.opt.english", "English")}`,
+      `French::${t("fm.opt.french", "French")}`,
+      `Spanish::${t("fm.opt.spanish", "Spanish")}`,
+      `Portuguese::${t("fm.opt.portuguese", "Portuguese")}`,
+    ],
+  },
+  {
+    name: "privacyNotice",
+    label: t("fm.f.dataProtection", "Data protection"),
+    fieldType: "content",
+    required: false,
+    options: [
+      t("fm.budget.privacy1", "Registrar: Arquitectura Lúdica S.L."),
+      t("fm.budget.privacy2", "Purpose: To respond to all inquiries and questions submitted."),
+      t("fm.budget.privacy3", "Legitimation: Based on your consent."),
+      t(
+        "fm.budget.privacy4",
+        "Recipients: Your data is hosted on the Flashactiva hosting platform.",
+      ),
+      t(
+        "fm.budget.privacy5",
+        "You have the right to correct and update your personal information and request its deletion. You may amend or remove your account information at any time by sending an email to info@artchitectours.com or to the relevant Control Authority.",
+      ),
+      t("fm.budget.privacy6", "More information in [Legal Notice](/about)."),
+    ],
+  },
 ];
 // @@COPY-END
 
@@ -109,6 +222,7 @@ export function CatalogBudgetDialog({
   tripName: string;
   tripSlug: string;
 }) {
+  const COPY = copy();
   const [fields, setFields] = useState<CmsFormField[] | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
@@ -120,8 +234,8 @@ export function CatalogBudgetDialog({
   useEffect(() => {
     if (!open || fields) return;
     fetchCmsForm("catalog")
-      .then((res) => setFields(res?.fields?.length ? res.fields : FALLBACK_FIELDS))
-      .catch(() => setFields(FALLBACK_FIELDS));
+      .then((res) => setFields(res?.fields?.length ? res.fields : fallbackFields()))
+      .catch(() => setFields(fallbackFields()));
   }, [open, fields]);
 
   useEffect(() => {
@@ -143,10 +257,13 @@ export function CatalogBudgetDialog({
     setSubmitting(true);
     setError(null);
 
-    // Admin-added fields have no slot in the inquiry, so they're appended to the message.
-    const extras = (fields ?? [])
-      .filter((f) => f.fieldType !== "content" && !KNOWN_FIELDS.includes(f.name) && form.get(f.name))
-      .map((f) => `${f.label}: ${form.get(f.name)}`);
+    // Admin-added fields: appended to the message for humans, and sent
+    // structured (`fields`) so they are saved on the contact (client feedback 26/11).
+    const { notes: extras, values: customFields } = collectCustomFields(
+      form,
+      fields ?? undefined,
+      KNOWN_FIELDS,
+    );
     const origin = typeof window !== "undefined" ? window.location.origin : "";
     const message = [
       `${COPY.tripLine}: ${tripName} (${origin}/trips/${tripSlug})`,
@@ -167,9 +284,10 @@ export function CatalogBudgetDialog({
         groupSize: form.get("groupSize") ? Number(form.get("groupSize")) : undefined,
         inquiryType: String(form.get("inquiryType") ?? "") || COPY.defaultInquiry,
         message,
-        language: String(form.get("language") ?? "") || COPY.siteLanguage,
-        subscribeNewsletter: subscribe === "true" || subscribe === "on",
+        language: languageValue(form.get("language")),
+        subscribeNewsletter: isYes(subscribe),
         recaptchaToken: captchaToken ?? undefined,
+        fields: customFieldsPayload(customFields),
       });
       setSent(true);
       formEl.reset();

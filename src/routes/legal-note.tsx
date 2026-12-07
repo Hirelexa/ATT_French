@@ -1,23 +1,23 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
+import { buildHead } from "@/lib/seo";
+import { t } from "@/lib/i18n";
 import { ShieldCheck, FileText, Lock, Scale, Building2, Globe, Mail, Phone, MapPin, Cookie, AlertCircle } from "lucide-react";
 
 export const Route = createFileRoute("/legal-note")({
-  head: () => ({
-    meta: [
-      { title: "Mentions Légales — Artchitectours" },
-      {
-        name: "description",
-        content: "Mentions légales, conditions générales d'utilisation, propriété intellectuelle et protection des données pour Artchitectours Travel.",
-      },
-      { property: "og:title", content: "Mentions Légales — Artchitectours" },
-      { property: "og:description", content: "Mentions légales et conditions d'utilisation d'Artchitectours." },
-    ],
-  }),
+  head: () =>
+    buildHead({
+      title: t("pg.legal.metaTitle", "Legal Note"),
+      description: t(
+        "pg.legal.metaDescription",
+        "Legal notice, terms of use, intellectual property, and data protection privacy information for Artchitectours Travel.",
+      ),
+      path: "/legal-note",
+    }),
   component: LegalNotePage,
 });
 
-const MARQUEE = "MENTIONS LÉGALES · LEGAL NOTE · AVISO LEGAL · MENTIONS LÉGALES · LEGAL NOTE";
+const MARQUEE = "LEGAL NOTE · AVISO LEGAL · MENTIONS LÉGALES · LEGAL NOTE · AVISO LEGAL";
 
 function LegalNotePage() {
   return (
@@ -25,15 +25,15 @@ function LegalNotePage() {
       {/* Header Banner */}
       <section className="bg-[var(--ink)] text-[var(--paper)] px-6 md:px-12 py-12 md:py-16 border-b border-[var(--ink)]">
         <div className="max-w-5xl mx-auto space-y-4">
-          <div className="flex items-center gap-2 text-xs md:text-sm font-bold uppercase tracking-widest text-[#f05d3b]">
+          <div className="flex items-center gap-2 text-xs md:text-sm font-bold uppercase tracking-widest text-[var(--coral)]">
             <ShieldCheck className="w-4 h-4" />
-            <span>Informations Officielles et Conditions Légales</span>
+            <span>{t("pg.legal.eyebrow", "Official Information & Legal Terms")}</span>
           </div>
           <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tight leading-tight">
-            Mentions Légales
+            {t("pg.legal.heading", "Legal Note")}
           </h1>
           <p className="text-sm md:text-lg text-neutral-300 max-w-3xl leading-relaxed">
-            Conformément à la réglementation sur les services de la société de l'information et du commerce électronique, ce document définit les conditions légales, la confidentialité et les droits de propriété intellectuelle applicables aux services d'Artchitectours.
+            In compliance with information society services and electronic commerce regulations, this document establishes the general terms, legal conditions, privacy frameworks, and intellectual property rights governing Artchitectours Travel services.
           </p>
         </div>
       </section>
@@ -45,43 +45,43 @@ function LegalNotePage() {
           {/* Section 1: Entity Identification */}
           <div className="p-6 md:p-8 rounded-xl border-2 border-[var(--ink)] bg-neutral-50 shadow-sm space-y-6">
             <div className="flex items-center gap-3 border-b border-neutral-300 pb-4">
-              <Building2 className="w-6 h-6 text-[#f05d3b]" />
+              <Building2 className="w-6 h-6 text-[var(--coral)]" />
               <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight">
-                1. Informations Générales et Titularité
+                1. General Information & Identity
               </h2>
             </div>
             <p className="text-sm md:text-base leading-relaxed text-neutral-700">
-              Le site web et la plateforme de réservation sont exploités par <strong>Artchitectours Educational & Cultural Travel S.L.</strong>, une agence de voyages immatriculée spécialisée dans les voyages d'architecture, d'urbanisme et les circuits culturels à travers le monde.
+              The website and online booking platform are operated by <strong>Artchitectours Educational & Cultural Travel S.L.</strong>, an officially registered travel agency specializing in architectural, urbanism, and cultural study tours worldwide.
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 text-sm md:text-base">
               <div className="flex items-start gap-3 p-4 rounded-lg bg-white border border-neutral-200">
-                <ShieldCheck className="w-5 h-5 text-[#f05d3b] flex-shrink-0 mt-0.5" />
+                <ShieldCheck className="w-5 h-5 text-[var(--coral)] flex-shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold block text-black">Licence Officielle</span>
-                  <span className="text-neutral-600">Licence d'Agence GC-002148</span>
+                  <span className="font-bold block text-black">Official License</span>
+                  <span className="text-neutral-600">Travel Agency License GC-002148</span>
                 </div>
               </div>
               <div className="flex items-start gap-3 p-4 rounded-lg bg-white border border-neutral-200">
-                <MapPin className="w-5 h-5 text-[#f05d3b] flex-shrink-0 mt-0.5" />
+                <MapPin className="w-5 h-5 text-[var(--coral)] flex-shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold block text-black">Siège Social</span>
-                  <span className="text-neutral-600">Calle Aribau 240, 7º 2ª, 08006 Barcelone, Espagne</span>
+                  <span className="font-bold block text-black">Headquarters</span>
+                  <span className="text-neutral-600">Calle Aribau 240, 7º 2ª, 08006 Barcelona, Spain</span>
                 </div>
               </div>
               <div className="flex items-start gap-3 p-4 rounded-lg bg-white border border-neutral-200">
-                <Mail className="w-5 h-5 text-[#f05d3b] flex-shrink-0 mt-0.5" />
+                <Mail className="w-5 h-5 text-[var(--coral)] flex-shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold block text-black">Courriel de Contact</span>
-                  <a href="mailto:info@artchitectours.com" className="text-[#f05d3b] hover:underline font-medium">
+                  <span className="font-bold block text-black">Direct Contact Email</span>
+                  <a href="mailto:info@artchitectours.com" className="text-[var(--coral)] hover:underline font-medium">
                     info@artchitectours.com
                   </a>
                 </div>
               </div>
               <div className="flex items-start gap-3 p-4 rounded-lg bg-white border border-neutral-200">
-                <Phone className="w-5 h-5 text-[#f05d3b] flex-shrink-0 mt-0.5" />
+                <Phone className="w-5 h-5 text-[var(--coral)] flex-shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold block text-black">Assistance Téléphonique</span>
-                  <a href="tel:+34934141572" className="text-[#f05d3b] hover:underline font-medium">
+                  <span className="font-bold block text-black">Telephone Assistance</span>
+                  <a href="tel:+34934141572" className="text-[var(--coral)] hover:underline font-medium">
                     +34 934 141 572
                   </a>
                 </div>
@@ -92,98 +92,98 @@ function LegalNotePage() {
           {/* Section 2: Conditions of Use */}
           <div className="space-y-4">
             <div className="flex items-center gap-3 border-b-2 border-[var(--ink)] pb-3">
-              <FileText className="w-6 h-6 text-[#f05d3b]" />
+              <FileText className="w-6 h-6 text-[var(--coral)]" />
               <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight">
-                2. Conditions Générales d'Utilisation
+                2. General Conditions of Use
               </h2>
             </div>
             <p className="text-sm md:text-base leading-relaxed text-neutral-700">
-              L'accès et la navigation sur ce site confèrent la qualité d'Utilisateur, impliquant l'acceptation pleine et sans réserve de toutes les dispositions incluses dans ces Mentions Légales dès l'accès au site.
+              Access to and use of this website grant you the status of User, which implies full, unreserved acceptance of all provisions included in this Legal Note upon accessing the site.
             </p>
             <p className="text-sm md:text-base leading-relaxed text-neutral-700">
-              L'Utilisateur s'engage à utiliser le site, ses services et ses contenus conformément à la législation en vigueur, à la bonne foi, à l'ordre public et aux usages établis. Il est interdit d'utiliser le site à des fins illicites ou préjudiciables à Artchitectours ou à des tiers.
+              The User agrees to use the website, its services, and contents in accordance with current legislation, good faith, accepted customs, and public order. Users shall refrain from using the site for unlawful purposes or any actions that may harm or disable the rights of Artchitectours or third parties.
             </p>
           </div>
 
           {/* Section 3: Intellectual Property */}
           <div className="space-y-4">
             <div className="flex items-center gap-3 border-b-2 border-[var(--ink)] pb-3">
-              <Globe className="w-6 h-6 text-[#f05d3b]" />
+              <Globe className="w-6 h-6 text-[var(--coral)]" />
               <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight">
-                3. Propriété Intellectuelle et Industrielle
+                3. Intellectual & Industrial Property
               </h2>
             </div>
             <p className="text-sm md:text-base leading-relaxed text-neutral-700">
-              L'ensemble des contenus de ce site web — notamment les textes, photographies d'architecture, logos, marques, icônes, code source, itinéraires et graphismes — sont la propriété exclusive d'<strong>Artchitectours</strong> ou font l'objet d'une autorisation d'utilisation, et sont protégés par les lois sur la propriété intellectuelle.
+              All contents of this website — including but not limited to texts, high-resolution photographs, architectural route graphics, brand logos, software, design structures, audio-visual materials, and custom trip itineraries — are the exclusive property of <strong>Artchitectours</strong> or its licensors and are protected under international intellectual property laws.
             </p>
             <p className="text-sm md:text-base leading-relaxed text-neutral-700">
-              Toute reproduction, distribution, communication publique ou transformation totale ou partielle des contenus sans l'autorisation écrite préalable d'Artchitectours est strictement interdite.
+              Any total or partial reproduction, distribution, public communication, transformation, or extraction of website contents without explicit written consent from Artchitectours is strictly prohibited.
             </p>
           </div>
 
           {/* Section 4: User Responsibility */}
           <div className="space-y-4">
             <div className="flex items-center gap-3 border-b-2 border-[var(--ink)] pb-3">
-              <AlertCircle className="w-6 h-6 text-[#f05d3b]" />
+              <AlertCircle className="w-6 h-6 text-[var(--coral)]" />
               <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight">
-                4. Responsabilité et Conduite de l'Utilisateur
+                4. User Responsibility & Conduct
               </h2>
             </div>
             <p className="text-sm md:text-base leading-relaxed text-neutral-700">
-              L'Utilisateur s'engage à ne réaliser aucun comportement susceptible de porter atteinte à l'image, aux intérêts ou aux droits d'Artchitectours. Sont notamment interdits :
+              Users undertake not to carry out any conduct that could damage the image, interests, or rights of Artchitectours or prevent other users from utilizing the website normally. Prohibited acts include:
             </p>
             <ul className="list-disc list-inside space-y-2 text-sm md:text-base text-neutral-700 pl-2">
-              <li>L'utilisation d'outils automatisés d'extraction de données (web scraping) sans autorisation préalable.</li>
-              <li>L'introduction de virus, programmes malveillants ou scripts destructeurs sur les systèmes du site.</li>
-              <li>Les tentatives d'accès non autorisé aux serveurs, bases de données ou comptes utilisateurs.</li>
+              <li>Using automated systems, scrapers, or spiders to collect data without prior authorization.</li>
+              <li>Introducing or spreading computer viruses, malware, or compromised code into the network infrastructure.</li>
+              <li>Attempting to bypass security controls, alter server configurations, or access restricted database areas.</li>
             </ul>
           </div>
 
           {/* Section 5: Limitation of Liability */}
           <div className="space-y-4">
             <div className="flex items-center gap-3 border-b-2 border-[var(--ink)] pb-3">
-              <Scale className="w-6 h-6 text-[#f05d3b]" />
+              <Scale className="w-6 h-6 text-[var(--coral)]" />
               <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight">
-                5. Exemption et Limitation de Responsabilité
+                5. Exemption & Limitations of Liability
               </h2>
             </div>
             <p className="text-sm md:text-base leading-relaxed text-neutral-700">
-              Artchitectours met en œuvre toutes les mesures de sécurité et techniques nécessaires pour garantir le bon fonctionnement du site. Néanmoins, l'agence décline toute responsabilité en cas d'interruption de service, d'erreurs de réseau ou de pannes imputables à des tiers.
+              Artchitectours adopts all necessary security and technical measures to ensure continuous access to the website. However, we cannot guarantee the absolute absence of technical errors, service interruptions, or line failures caused by third-party telecommunication providers.
             </p>
             <p className="text-sm md:text-base leading-relaxed text-neutral-700">
-              Les liens hypertextes vers des sites tiers sont fournis uniquement à titre informatif. Artchitectours n'exerce aucun contrôle sur le contenu ou les politiques de confidentialité de ces plateformes externes.
+              Our website may contain hyperlinks to external third-party websites (such as institutional partners or flight providers). Artchitectours does not exercise control over external content and assumes no responsibility for the policies, accessibility, or practices of external platforms.
             </p>
           </div>
 
           {/* Section 6: Data Protection & Privacy */}
           <div className="p-6 md:p-8 rounded-xl border-2 border-[var(--ink)] bg-neutral-900 text-white space-y-4">
             <div className="flex items-center gap-3 border-b border-neutral-700 pb-3">
-              <Lock className="w-6 h-6 text-[#f05d3b]" />
+              <Lock className="w-6 h-6 text-[var(--coral)]" />
               <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight text-white">
-                6. Protection des Données et Confidentialité (RGPD)
+                6. Data Protection & Privacy (GDPR / LOPD)
               </h2>
             </div>
             <p className="text-sm md:text-base leading-relaxed text-neutral-200">
-              Conformément au Règlement (UE) 2016/679 (RGPD), les données personnelles transmises via les formulaires de contact ou de réservation sont traitées avec une stricte confidentialité par Artchitectours.
+              In accordance with Regulation (EU) 2016/679 (GDPR) and Spanish Organic Law 3/2018 (LOPD-GDD), Artchitectours ensures that all personal data submitted through contact forms, booking systems, or newsletter subscriptions are treated with strict confidentiality.
             </p>
             <p className="text-sm md:text-base leading-relaxed text-neutral-200">
-              Vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, de portabilité et d'opposition sur vos données personnelles en envoyant une demande écrite à <a href="mailto:info@artchitectours.com" className="text-[#f05d3b] underline font-bold">info@artchitectours.com</a> accompagnés d'un justificatif d'identité.
+              You have the right to request access, rectification, erasure, restriction of processing, data portability, and opposition regarding your personal data. To exercise your rights, please send a written request to <a href="mailto:info@artchitectours.com" className="text-[var(--coral)] underline font-bold">info@artchitectours.com</a> specifying your request.
             </p>
           </div>
 
           {/* Section 7: Cookies & Jurisdiction */}
           <div className="space-y-4">
             <div className="flex items-center gap-3 border-b-2 border-[var(--ink)] pb-3">
-              <Cookie className="w-6 h-6 text-[#f05d3b]" />
+              <Cookie className="w-6 h-6 text-[var(--coral)]" />
               <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight">
-                7. Politique de Cookies et Juridiction Applicable
+                7. Cookies Policy & Legal Jurisdiction
               </h2>
             </div>
             <p className="text-sm md:text-base leading-relaxed text-neutral-700">
-              Ce site web utilise des cookies techniques et analytiques pour améliorer l'expérience de navigation et établir des statistiques de fréquentation. Vous pouvez configurer ou désactiver les cookies via les paramètres de votre navigateur.
+              This website uses cookies to enhance navigation experience, remember user preferences, and collect anonymous statistical traffic data. Users can customize or disable cookies through their browser options at any time.
             </p>
             <p className="text-sm md:text-base leading-relaxed text-neutral-700">
-              Les présentes Mentions Légales sont régies par le droit espagnol. Tout litige relatif à l'utilisation du site sera soumis à la compétence exclusive des Tribunaux de <strong>Barcelone, Espagne</strong>.
+              This Legal Note is governed in each of its points by Spanish legislation. Any controversy or conflict arising from or related to the use of this website shall be submitted to the exclusive jurisdiction of the Courts of <strong>Barcelona, Spain</strong>.
             </p>
           </div>
 
@@ -191,15 +191,15 @@ function LegalNotePage() {
           <div className="pt-6 border-t border-neutral-300 flex justify-between items-center">
             <Link
               to="/"
-              className="px-6 py-3 rounded-lg bg-[var(--ink)] text-[var(--paper)] font-bold uppercase tracking-wider text-sm hover:bg-[#f05d3b] transition-colors"
+              className="px-6 py-3 rounded-lg bg-[var(--ink)] text-[var(--paper)] font-bold uppercase tracking-wider text-sm hover:bg-[var(--coral)] transition-colors"
             >
-              Retour à l'Accueil
+              {t("pg.legal.backHome", "Back to Home")}
             </Link>
             <Link
               to="/contact"
               className="px-6 py-3 rounded-lg border-2 border-[var(--ink)] font-bold uppercase tracking-wider text-sm hover:bg-neutral-100 transition-colors"
             >
-              Contact & Demandes
+              {t("pg.legal.contact", "Contact Support")}
             </Link>
           </div>
 

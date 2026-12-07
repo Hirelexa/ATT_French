@@ -15,22 +15,34 @@ import {
 } from "@/components/ui/select";
 import { createInquiry } from "@/lib/api";
 import type { Trip } from "./TripCard";
+import { friendlyError } from "@/lib/friendlyError";
+import { siteLanguageName, t } from "@/lib/i18n";
+import { isYes, languageValue } from "@/lib/formValues";
 
 const fieldLabelClass = "text-xs font-bold tracking-[0.14em] uppercase text-[var(--ink)]";
 const fieldClass =
   "w-full border border-[var(--ink)] bg-[var(--paper)] rounded-none px-3.5 py-3 text-sm uppercase tracking-[0.05em] text-[var(--ink)] truncate focus:outline-none focus:bg-[oklch(0.96_0.004_90)]";
 
-const INQUIRY_TYPES = [
-  "Visites guidées",
-  "Conférences",
-  "Voyages d'architecture",
-  "Événements",
-  "Présentations et ateliers",
-  "Collaboration",
-  "Autre",
+// Visible labels in the site language; the option values sent to the backend stay English.
+const inquiryTypes = () => [
+  { value: "Tours", label: t("fm.opt.tours", "Tours") },
+  { value: "Conferences", label: t("fm.opt.conferences", "Conferences") },
+  { value: "Trips", label: t("fm.opt.trips", "Trips") },
+  { value: "Events", label: t("fm.opt.events", "Events") },
+  {
+    value: "Presentations and workshops",
+    label: t("fm.opt.presentationsAnd", "Presentations and workshops"),
+  },
+  { value: "Collaboration", label: t("fm.opt.collaboration", "Collaboration") },
+  { value: "Other", label: t("fm.opt.other", "Other") },
 ];
 
-const LANGUAGES = ["Français", "Anglais", "Espagnol", "Portugais"];
+const languages = () => [
+  { value: "English", label: t("fm.opt.english", "English") },
+  { value: "Spanish", label: t("fm.opt.spanish", "Spanish") },
+  { value: "French", label: t("fm.opt.french", "French") },
+  { value: "Portuguese", label: t("fm.opt.portuguese", "Portuguese") },
+];
 
 export function BookingHelpDialog({ trips }: { trips: Trip[] }) {
   const [open, setOpen] = useState(false);
@@ -45,10 +57,10 @@ export function BookingHelpDialog({ trips }: { trips: Trip[] }) {
     setError(null);
     setSubmitting(true);
     const form = new FormData(formEl);
-    const trip = trips.find((t) => t.slug === selectedTrip);
+    const trip = trips.find((tr) => tr.slug === selectedTrip);
     let message = String(form.get("message") ?? "");
     if (trip) {
-      const tripLine = `Voyage : ${trip.destination} (${trip.dates})`;
+      const tripLine = `Trip: ${trip.destination} (${trip.dates})`;
       message = message ? `${tripLine}\n\n${message}` : tripLine;
     }
     try {
@@ -61,14 +73,16 @@ export function BookingHelpDialog({ trips }: { trips: Trip[] }) {
         groupSize: form.get("groupSize") ? Number(form.get("groupSize")) : undefined,
         inquiryType: String(form.get("inquiryType") ?? ""),
         message,
-        language: String(form.get("language") ?? "Français"),
-        subscribeNewsletter: form.get("subscribeNewsletter") === "true",
+        language: languageValue(form.get("language")),
+        subscribeNewsletter: isYes(form.get("subscribeNewsletter")),
       });
       setSent(true);
       formEl.reset();
       setSelectedTrip("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Une erreur est survenue. Veuillez réessayer.");
+      setError(
+        friendlyError(err, t("newsletter.error", "Something went wrong. Please try again.")),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -90,42 +104,44 @@ export function BookingHelpDialog({ trips }: { trips: Trip[] }) {
           type="button"
           className="flex items-center whitespace-nowrap bg-[var(--coral)] border border-[var(--ink)] shadow-[2px_2px_0_0_var(--ink)] px-4 py-2.5 md:px-5 md:py-3 font-extrabold text-[12px] md:text-[14px] uppercase tracking-[-0.01em] leading-none text-[var(--paper)] hover:brightness-110 active:brightness-95 transition-[filter] cursor-pointer"
         >
-          Besoin d'aide avec une réservation ?
+          {t("fm.help.title", "Need help with a booking?")}
         </button>
       </DialogTrigger>
 
       <DialogContent className="rounded-none border-[var(--ink)] max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="uppercase tracking-[0.05em] font-extrabold text-lg">
-            Besoin d'aide avec une réservation ?
+            {t("fm.help.title", "Need help with a booking?")}
           </DialogTitle>
         </DialogHeader>
 
         {sent ? (
           <div className="p-4 border border-[var(--ink)] bg-[var(--paleblue)]/40 text-center">
             <p className="text-sm font-bold uppercase tracking-[0.1em]">
-              Merci — nous avons bien reçu votre demande.
+              {t("fm.help.sentTitle", "Thanks — we've received your request.")}
             </p>
             <p className="mt-1 text-sm text-[var(--ink)]/80">
-              Notre équipe vous répondra dans les plus brefs délais.
+              {t("fm.help.sentText", "Our team will get back to you shortly.")}
             </p>
           </div>
         ) : (
           <form className="grid gap-6" onSubmit={handleSubmit}>
             <div className="grid gap-4">
               <span className="text-[11px] font-bold tracking-[0.18em] uppercase text-[var(--ink)]/60 border-b border-[var(--ink)]/20 pb-1">
-                Voyage
+                {t("fm.help.trip", "Trip")}
               </span>
               <label className="grid gap-2">
-                <span className={fieldLabelClass}>Sélectionner un voyage</span>
+                <span className={fieldLabelClass}>{t("fm.help.selectTrip", "Select trip")}</span>
                 <Select value={selectedTrip} onValueChange={setSelectedTrip}>
                   <SelectTrigger className="w-full border border-[var(--ink)] bg-[var(--paper)] rounded-none px-3.5 py-3 h-auto text-sm uppercase tracking-[0.05em] focus:outline-none focus:bg-[oklch(0.96_0.004_90)] cursor-pointer">
-                    <SelectValue placeholder="Sélectionnez un voyage (optionnel)" />
+                    <SelectValue
+                      placeholder={t("fm.help.selectTripPlaceholder", "Select a trip (optional)")}
+                    />
                   </SelectTrigger>
                   <SelectContent className="rounded-none border-[var(--ink)] max-h-[16rem]">
-                    {trips.map((t) => (
-                      <SelectItem key={t.slug} value={t.slug}>
-                        {t.destination} — {t.dates}
+                    {trips.map((tr) => (
+                      <SelectItem key={tr.slug} value={tr.slug}>
+                        {tr.destination} — {tr.dates}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -133,7 +149,7 @@ export function BookingHelpDialog({ trips }: { trips: Trip[] }) {
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label className="grid gap-2">
-                  <span className={fieldLabelClass}>Destination</span>
+                  <span className={fieldLabelClass}>{t("fm.f.destination", "Destination")}</span>
                   <input
                     type="text"
                     name="destination"
@@ -142,7 +158,7 @@ export function BookingHelpDialog({ trips }: { trips: Trip[] }) {
                   />
                 </label>
                 <label className="grid gap-2">
-                  <span className={fieldLabelClass}>Taille du groupe</span>
+                  <span className={fieldLabelClass}>{t("fm.f.groupSize", "Group size")}</span>
                   <input
                     type="number"
                     name="groupSize"
@@ -153,7 +169,7 @@ export function BookingHelpDialog({ trips }: { trips: Trip[] }) {
                 </label>
               </div>
               <label className="grid gap-2">
-                <span className={fieldLabelClass}>Type de demande</span>
+                <span className={fieldLabelClass}>{t("fm.f.inquiryType", "Inquiry type")}</span>
                 <select
                   required
                   name="inquiryType"
@@ -162,28 +178,28 @@ export function BookingHelpDialog({ trips }: { trips: Trip[] }) {
                   disabled={submitting}
                 >
                   <option value="" disabled>
-                    Sélectionnez une option
+                    {t("fm.f.selectOption", "Select an option")}
                   </option>
-                  {INQUIRY_TYPES.map((o) => (
-                    <option key={o} value={o}>
-                      {o}
+                  {inquiryTypes().map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="grid gap-2">
-                <span className={fieldLabelClass}>Message</span>
+                <span className={fieldLabelClass}>{t("fm.f.message", "Message")}</span>
                 <textarea rows={4} name="message" className={fieldClass} disabled={submitting} />
               </label>
             </div>
 
             <div className="grid gap-4">
               <span className="text-[11px] font-bold tracking-[0.18em] uppercase text-[var(--ink)]/60 border-b border-[var(--ink)]/20 pb-1">
-                Vos coordonnées
+                {t("fm.help.yourDetails", "Your details")}
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label className="grid gap-2">
-                  <span className={fieldLabelClass}>Prénom</span>
+                  <span className={fieldLabelClass}>{t("fm.f.firstName", "First name")}</span>
                   <input
                     required
                     type="text"
@@ -193,7 +209,7 @@ export function BookingHelpDialog({ trips }: { trips: Trip[] }) {
                   />
                 </label>
                 <label className="grid gap-2">
-                  <span className={fieldLabelClass}>Nom</span>
+                  <span className={fieldLabelClass}>{t("fm.f.lastName", "Last name")}</span>
                   <input
                     required
                     type="text"
@@ -203,7 +219,7 @@ export function BookingHelpDialog({ trips }: { trips: Trip[] }) {
                   />
                 </label>
                 <label className="grid gap-2">
-                  <span className={fieldLabelClass}>E-mail</span>
+                  <span className={fieldLabelClass}>{t("fm.f.email", "Email")}</span>
                   <input
                     required
                     type="email"
@@ -213,7 +229,7 @@ export function BookingHelpDialog({ trips }: { trips: Trip[] }) {
                   />
                 </label>
                 <label className="grid gap-2">
-                  <span className={fieldLabelClass}>Téléphone</span>
+                  <span className={fieldLabelClass}>{t("fm.f.phone", "Phone")}</span>
                   <input type="tel" name="phone" className={fieldClass} disabled={submitting} />
                 </label>
               </div>
@@ -221,31 +237,37 @@ export function BookingHelpDialog({ trips }: { trips: Trip[] }) {
 
             <div className="grid gap-4">
               <span className="text-[11px] font-bold tracking-[0.18em] uppercase text-[var(--ink)]/60 border-b border-[var(--ink)]/20 pb-1">
-                Préférences
+                {t("fm.help.preferences", "Preferences")}
               </span>
               <label className="grid gap-2">
-                <span className={fieldLabelClass}>S'abonner à la newsletter</span>
+                <span className={fieldLabelClass}>
+                  {t("fm.f.subscribeNewsletterShort", "Subscribe newsletter")}
+                </span>
                 <select
                   name="subscribeNewsletter"
                   defaultValue="false"
                   className={fieldClass}
                   disabled={submitting}
                 >
-                  <option value="true">Je souhaite recevoir la newsletter</option>
-                  <option value="false">Je ne souhaite pas recevoir la newsletter</option>
+                  <option value="true">
+                    {t("fm.opt.wantNewsletter", "I want to receive the newsletter")}
+                  </option>
+                  <option value="false">
+                    {t("fm.opt.noNewsletter", "I do not want to receive the newsletter")}
+                  </option>
                 </select>
               </label>
               <label className="grid gap-2">
-                <span className={fieldLabelClass}>Langue</span>
+                <span className={fieldLabelClass}>{t("fm.f.language", "Language")}</span>
                 <select
                   name="language"
-                  defaultValue="Français"
+                  defaultValue={siteLanguageName()}
                   className={fieldClass}
                   disabled={submitting}
                 >
-                  {LANGUAGES.map((o) => (
-                    <option key={o} value={o}>
-                      {o}
+                  {languages().map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
                     </option>
                   ))}
                 </select>
@@ -263,7 +285,7 @@ export function BookingHelpDialog({ trips }: { trips: Trip[] }) {
               disabled={submitting}
               className="w-full text-white bg-[var(--coral)] hover:opacity-90 transition-opacity py-3 text-xs font-bold uppercase tracking-[0.22em] disabled:opacity-60 cursor-pointer"
             >
-              {submitting ? "Envoi en cours..." : "Envoyer la demande"}
+              {submitting ? t("fm.f.sendingDots", "Sending...") : t("fm.help.send", "Send request")}
             </button>
           </form>
         )}

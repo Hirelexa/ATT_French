@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { CTAButton } from "./CTAButton";
 import type { MotTripListItem } from "@/lib/api";
-import { DEFAULT_MOT_TRIPS } from "@/lib/api";
+import { t, tf } from "@/lib/i18n";
+import { localizeDuration } from "@/lib/localize";
 
 export type BuildYourTripCopy = {
   heading?: string;
@@ -23,20 +24,35 @@ export type BuildYourTripCopy = {
   }>;
 };
 
-const FLIGHT_STEP = {
-  title: "Ajoutez vos vols",
-  body: "Intégrez des vols recommandés ou choisissez de réserver vos propres vols.",
-};
+// Default steps in the site language (06/12); the CMS steps are shown as typed.
+const flightStep = () => ({
+  title: t("hm.byt.flightsTitle", "Select flights"),
+  body: t("hm.byt.flightsBody", "Include recommended flights or choose to arrange your own travel."),
+});
 
-const DEFAULT_STEPS = [
-  { title: "Choisissez votre itinéraire", body: "Partez de l'un de nos itinéraires d'architecture et choisissez vos dates de voyage." },
-  { title: "Sélectionnez vos hôtels", body: "Choisissez la catégorie d'hôtel et les chambres adaptées à vous et à votre groupe." },
-  { title: "Ajoutez des options", body: "Personnalisez le voyage avec des options et indiquez le nombre de voyageurs." },
-  FLIGHT_STEP,
-  { title: "Réservez en ligne", body: "Confirmez votre voyage sur mesure en ligne avec un acompte." },
+const defaultSteps = () => [
+  {
+    title: t("hm.byt.routeTitle", "Choose your route"),
+    body: t("hm.byt.routeBody", "Start from one of our architecture itineraries and pick your travel dates."),
+  },
+  {
+    title: t("hm.byt.hotelsTitle", "Select your hotels"),
+    body: t("hm.byt.hotelsBody", "Pick the hotel tier and room setup that suits you and your group."),
+  },
+  {
+    title: t("hm.byt.extrasTitle", "Add extras"),
+    body: t("hm.byt.extrasBody", "Tailor the trip with optional add-ons and set the number of travellers."),
+  },
+  flightStep(),
+  {
+    title: t("hm.byt.bookTitle", "Book online"),
+    body: t("hm.byt.bookBody", "Confirm your custom trip online with a deposit — no back-and-forth."),
+  },
 ];
 
 function normalizeSteps(passedSteps?: { title: string; body: string }[]): { title: string; body: string }[] {
+  const DEFAULT_STEPS = defaultSteps();
+  const FLIGHT_STEP = flightStep();
   if (!passedSteps || passedSteps.length === 0) return DEFAULT_STEPS;
   if (passedSteps.length >= 5) return passedSteps.slice(0, 5);
 
@@ -62,16 +78,16 @@ function normalizeSteps(passedSteps?: { title: string; body: string }[]): { titl
   return list.slice(0, 5);
 }
 
-const DEFAULT_HEADING = "Composez Votre Voyage";
-const DEFAULT_SUBTITLE = "Vos dates, vos hôtels, votre itinéraire d'architecture";
+const DEFAULT_HEADING = "Build Your Trip";
+const DEFAULT_SUBTITLE = "Your dates, your hotels, your architecture route";
 const DEFAULT_INTRO =
-  "Aucun départ programmé ne vous convient ? Partez de l'un de nos itinéraires et personnalisez-le.";
-const DEFAULT_CTA = "Composez Votre Voyage";
+  "Can't find a scheduled departure that fits? Start from one of our routes and tailor it.";
+const DEFAULT_CTA = "Build Your Trip";
 
-const DEFAULT_CUSTOMIZE_HEADING = "Options de Voyages Personnalisés";
-const DEFAULT_CUSTOMIZE_SUBTITLE = "Sélectionnez un itinéraire pour commencer";
+const DEFAULT_CUSTOMIZE_HEADING = "Customize Your Trip Options";
+const DEFAULT_CUSTOMIZE_SUBTITLE = "Select an itinerary to begin";
 const DEFAULT_CUSTOMIZE_INTRO =
-  "Choisissez un itinéraire architectural et personnalisez vos dates, hôtels, vols et activités.";
+  "Choose an architectural route and customize your dates, hotels, flights, and activities.";
 
 const FALLBACK_ARCH_IMAGES: Record<string, string> = {
   france: "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=80",
@@ -144,10 +160,10 @@ function CustomTripCard({ item }: { item: { title: string; subtitle?: string; bo
 
       <div className="px-5 pb-4 pt-3 flex items-center justify-between border-t border-[var(--ink)]/10 font-mono text-xs text-[var(--ink)]/80">
         <span className="font-semibold text-[var(--ink)]">
-          {item.body || "Personnaliser"}
+          {item.body || t("hm.byt.customize", "Customize")}
         </span>
         <span className="group-hover:translate-x-1 transition-transform text-[var(--coral)] font-bold flex items-center gap-1">
-          Personnaliser &rarr;
+          {t("hm.byt.customizeArrow", "Customize →")}
         </span>
       </div>
     </Link>
@@ -206,7 +222,7 @@ function CustomizeTripCard({ trip }: { trip: MotTripListItem }) {
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
           <div className="absolute top-3 left-3 bg-black/60 backdrop-blur-md text-white text-[10px] font-mono tracking-widest uppercase px-2.5 py-1 rounded">
-            {trip.min_days}+ jours
+            {localizeDuration(`${trip.min_days}+ days`)}
           </div>
           {images.length > 1 && (
             <div className="absolute bottom-2.5 right-2.5 flex gap-1 z-10">
@@ -235,11 +251,16 @@ function CustomizeTripCard({ trip }: { trip: MotTripListItem }) {
       </div>
 
       <div className="px-5 pb-4 pt-3 flex items-center justify-between border-t border-[var(--ink)]/10 font-mono text-xs text-[var(--ink)]/80">
+        {/* No base price yet (0 / null): never "from € 0". */}
         <span className="font-semibold text-[var(--ink)]">
-          dès {trip.currency === "USD" ? "$" : "€"}{Math.round(trip.starting_price)}
+          {trip.starting_price > 0
+            ? tf("hm.byt.fromPrice", {
+                price: `${trip.currency === "USD" ? "$" : "€"}${Math.round(trip.starting_price)}`,
+              })
+            : t("label.priceOnRequest")}
         </span>
         <span className="group-hover:translate-x-1 transition-transform text-[var(--coral)] font-bold flex items-center gap-1">
-          Personnaliser &rarr;
+          {t("hm.byt.customizeArrow", "Customize →")}
         </span>
       </div>
     </Link>
@@ -254,8 +275,10 @@ export function BuildYourTripSection({
   trips?: MotTripListItem[];
 }) {
   const steps = normalizeSteps(copy.steps);
-  const displayTrips =
-    trips && trips.length >= 3 ? trips.slice(0, 4) : DEFAULT_MOT_TRIPS.slice(0, 4);
+  // Exactly the published Make Your Own trips (client 05/12 #8): fetchMotTrips
+  // already falls back to the built-in ones when the API call fails, so a
+  // short list is no longer padded with them.
+  const displayTrips = (trips ?? []).slice(0, 4);
 
   return (
     <section
@@ -266,19 +289,19 @@ export function BuildYourTripSection({
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-10 md:mb-14">
           <span className="inline-block text-xs font-mono font-bold tracking-[0.2em] uppercase text-[var(--coral)] bg-[var(--coral)]/10 px-3 py-1 rounded-full mb-3">
-            Itinéraires d'Architecture Sur Mesure
+            {t("hm.byt.eyebrow", "Custom Architecture Itineraries")}
           </span>
           <h2
             id="build-your-trip-heading"
             className="text-3xl sm:text-4xl md:text-5xl font-extrabold uppercase tracking-tight text-[var(--ink)] leading-[1.05]"
           >
-            {copy.heading || DEFAULT_HEADING}
+            {copy.heading || t("hm.byt.heading", DEFAULT_HEADING)}
           </h2>
           <p className="mt-4 text-base md:text-lg font-medium text-[var(--ink)]/80">
-            {copy.subtitle || DEFAULT_SUBTITLE}
+            {copy.subtitle || t("hm.byt.subtitle", DEFAULT_SUBTITLE)}
           </p>
           <p className="mt-2 text-xs sm:text-sm tracking-wide text-[var(--ink)]/60 uppercase max-w-xl mx-auto">
-            {copy.intro || DEFAULT_INTRO}
+            {copy.intro || t("hm.byt.intro", DEFAULT_INTRO)}
           </p>
         </div>
 
@@ -286,15 +309,16 @@ export function BuildYourTripSection({
         <div className="mb-6 md:mb-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-3">
             <h3 className="text-xl md:text-2xl font-bold uppercase tracking-tight text-[var(--ink)]">
-              {copy.customizeHeading || DEFAULT_CUSTOMIZE_HEADING}
+              {copy.customizeHeading || t("hm.byt.customizeHeading", DEFAULT_CUSTOMIZE_HEADING)}
             </h3>
             <span className="text-xs font-mono text-[var(--ink)]/60 uppercase tracking-widest">
-              {copy.customizeSubtitle || DEFAULT_CUSTOMIZE_SUBTITLE}
+              {copy.customizeSubtitle ||
+                t("hm.byt.customizeSubtitle", DEFAULT_CUSTOMIZE_SUBTITLE)}
             </span>
           </div>
 
           <p className="text-sm md:text-base text-[var(--ink)]/80 font-medium">
-            {copy.customizeIntro || DEFAULT_CUSTOMIZE_INTRO}
+            {copy.customizeIntro || t("hm.byt.customizeIntro", DEFAULT_CUSTOMIZE_INTRO)}
           </p>
         </div>
 
@@ -345,9 +369,9 @@ export function BuildYourTripSection({
         {/* CTA Button & Below Section Content */}
         <div className="flex flex-col items-center justify-center pt-4 gap-4">
           {copy.ctaLinkUrl && (copy.ctaLinkUrl.startsWith("http://") || copy.ctaLinkUrl.startsWith("https://")) ? (
-            <CTAButton href={copy.ctaLinkUrl}>{copy.cta || DEFAULT_CTA}</CTAButton>
+            <CTAButton href={copy.ctaLinkUrl}>{copy.cta || t("hm.byt.cta", DEFAULT_CTA)}</CTAButton>
           ) : (
-            <CTAButton to={copy.ctaLinkUrl || "/make-your-own-trip"}>{copy.cta || DEFAULT_CTA}</CTAButton>
+            <CTAButton to={copy.ctaLinkUrl || "/make-your-own-trip"}>{copy.cta || t("hm.byt.cta", DEFAULT_CTA)}</CTAButton>
           )}
           {copy.ctaContentBelow && (
             <p className="mt-2 text-sm text-[var(--ink)]/75 max-w-2xl text-center font-medium leading-relaxed">

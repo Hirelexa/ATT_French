@@ -1,3 +1,5 @@
+import { t } from "@/lib/i18n";
+
 export type FaqCopy = {
   eyebrow?: string;
   heading?: string;
@@ -5,31 +7,42 @@ export type FaqCopy = {
   faqs?: Array<{ question: string; answer: string }>;
 };
 
-const DEFAULT_FAQS = [
+// Shown only when the CMS has no FAQ items; in the site language (06/12).
+const defaultFaqs = () => [
   {
-    question: "Qu'est-ce qu'Artchitectours ?",
-    answer:
-      "Artchitectours est une agence de voyages spécialisée dans les voyages d'architecture. Chaque itinéraire est conçu par des architectes et axé sur l'architecture, l'urbanisme et le design.",
+    question: t("hm.faq.q1", "What is Artchitectours?"),
+    answer: t(
+      "hm.faq.a1",
+      "Artchitectours is a travel agency specialized in architectural trips. Every itinerary is curated by architects and focuses on architecture, urbanism and design.",
+    ),
   },
   {
-    question: "Comment les voyages sont-ils conçus ?",
-    answer:
-      "Les voyages sont conçus et guidés par des architectes qui sélectionnent des bâtiments, des agences et des parcours urbains à forte valeur architecturale.",
+    question: t("hm.faq.q2", "How are the trips curated?"),
+    answer: t(
+      "hm.faq.a2",
+      "Trips are designed and led by architects who select buildings, studios and city routes with genuine architectural or urban-planning significance, rather than standard tourist stops.",
+    ),
   },
   {
-    question: "Puis-je rejoindre un voyage en groupe ou réserver un séjour sur mesure ?",
-    answer:
-      "Les deux sont possibles. Vous pouvez vous inscrire à un départ programmé ou contacter notre équipe pour concevoir un voyage d'architecture sur mesure pour votre groupe.",
+    question: t("hm.faq.q3", "Can I join a scheduled group trip or book a custom itinerary?"),
+    answer: t(
+      "hm.faq.a3",
+      "Both are available. You can book a spot on a scheduled open departure, or contact Artchitectours to plan a custom architectural trip for your group.",
+    ),
   },
   {
-    question: "Quelles destinations propose Artchitectours ?",
-    answer:
-      "Artchitectours propose des voyages d'architecture en Europe, en Amérique et en Asie, notamment au Brésil, au Japon, en Espagne et aux États-Unis.",
+    question: t("hm.faq.q4", "Which destinations does Artchitectours cover?"),
+    answer: t(
+      "hm.faq.a4",
+      "Artchitectours runs architectural trips across Europe, the Americas and Asia, including destinations such as Brazil, Japan, Spain, and the United States.",
+    ),
   },
   {
-    question: "Comment réserver un voyage ?",
-    answer:
-      "Consultez la page Voyages, choisissez une date programmée et suivez le processus de réservation. Pour une demande sur mesure, contactez-nous directement via la page Contact.",
+    question: t("hm.faq.q5", "How do I book a trip?"),
+    answer: t(
+      "hm.faq.a5",
+      "Open the Trips page, choose a scheduled or proposed trip, and follow the booking flow. For custom requests, use the Contact page to reach the team directly.",
+    ),
   },
 ];
 
@@ -56,43 +69,29 @@ function FaqColumn({ items }: { items: Array<{ question: string; answer: string 
   );
 }
 
+// No FAQPage JSON-LD: Google retired FAQ rich results (backlog SEO-22/25). The
+// answers are plain server-rendered text inside <details>, readable without JS.
 export function FaqSection({ copy }: { copy?: FaqCopy }) {
-  const eyebrow = copy?.eyebrow || "FAQ";
-  const heading = copy?.heading || "Questions fréquemment posées";
+  const eyebrow = copy?.eyebrow || t("hm.faq.eyebrow", "FAQ");
+  const heading = copy?.heading || t("hm.faq.heading", "Frequently asked questions");
   const intro = copy?.intro;
-  const items = copy?.faqs && copy.faqs.length > 0 ? copy.faqs : DEFAULT_FAQS;
+  const items = copy?.faqs && copy.faqs.length > 0 ? copy.faqs : defaultFaqs();
 
   const mid = Math.ceil(items.length / 2);
   const leftFaqs = items.slice(0, mid);
   const rightFaqs = items.slice(mid);
 
-  const faqSchema = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: items.map((f) => ({
-      "@type": "Question",
-      name: f.question,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: f.answer,
-      },
-    })),
-  };
-
   return (
-    <section className="border-b border-[var(--ink)] px-6 md:px-10 py-8 md:py-10">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
-      />
+    <section
+      id="faq"
+      className="border-b border-[var(--ink)] px-6 md:px-10 py-8 md:py-10 scroll-mt-4"
+    >
       {eyebrow && (
         <div className="text-xs md:text-sm font-bold tracking-[0.14em] uppercase text-[var(--ink)]/80 mb-3">
           {eyebrow}
         </div>
       )}
-      <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-4">
-        {heading}
-      </h2>
+      <h2 className="text-2xl md:text-4xl font-bold uppercase leading-[0.95] mb-4">{heading}</h2>
       {intro && (
         <p className="text-sm md:text-base text-[var(--ink)]/80 font-medium mb-6 max-w-3xl leading-relaxed">
           {intro}

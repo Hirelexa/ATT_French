@@ -1,5 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { PageFrame } from "@/components/site/PageFrame";
+import { privateHead } from "@/lib/seo";
+import { t, tf } from "@/lib/i18n";
 import { MotBookingWizard } from "@/components/site/MotBookingWizard";
 import {
   fetchMotTrip,
@@ -25,15 +27,12 @@ export const Route = createFileRoute("/make-your-own-trip/$slug/book")({
     }
     return { trip, availableDates, bankSettings };
   },
-  head: ({ loaderData }) => {
-    if (!loaderData) return { meta: [{ title: "Voyage non trouvé — Artchitectours" }] };
-    const { trip } = loaderData;
-    return {
-      meta: [
-        { title: `Réserver ${trip.title} — Voyages Sur Mesure — Artchitectours` },
-      ],
-    };
-  },
+  head: ({ loaderData }) =>
+    privateHead(
+      loaderData
+        ? tf("hm.mot.bookTitle", { title: loaderData.trip.title })
+        : t("hm.mot.notFound", "Trip not found"),
+    ),
   component: MotBookPage,
 });
 
