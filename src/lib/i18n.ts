@@ -8,25 +8,10 @@ import { PAGE_LABELS } from "@/lib/labels/pages";
 import { FORM_LABELS } from "@/lib/labels/forms";
 
 export function getSiteLang(): SiteLanguage {
-  let envLang = "";
-  try {
-    if (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.VITE_SITE_LANG) {
-      envLang = import.meta.env.VITE_SITE_LANG.toString();
-    }
-  } catch {}
-  if (
-    !envLang &&
-    typeof process !== "undefined" &&
-    process &&
-    process.env &&
-    process.env.VITE_SITE_LANG
-  ) {
-    envLang = process.env.VITE_SITE_LANG.toString();
-  }
-  const clean = envLang.toLowerCase().trim();
-  if (clean === "es" || clean === "spa" || clean === "spanish") return "es";
-  if (clean === "fr" || clean === "fra" || clean === "french") return "fr";
-  // French deployment (Hirelexa/ATT_French): French when VITE_SITE_LANG is not set.
+  // French deployment (ATT_French): always French. The language is fixed here
+  // instead of read from VITE_SITE_LANG: on 07/12 the Vercel project's value
+  // made the French site render in Spanish after the sync with the trips code
+  // (the old copy forced the language in vite.config.ts).
   return "fr";
 }
 
